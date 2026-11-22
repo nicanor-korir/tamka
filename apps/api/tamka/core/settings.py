@@ -38,6 +38,10 @@ class Settings(BaseSettings):
     email_outbox_dir: str | None = None
     web_base_url: str = "http://localhost:3000"
 
+    # Behind the Next proxy (and a host's load balancer), request.client is the proxy. Set this to
+    # the number of trusted proxies that append to X-Forwarded-For; 0 = don't trust the header.
+    trusted_proxy_hops: int = Field(default=0, ge=0, le=5)
+
     # FSRS (ADR 0003). Fuzzing spreads due dates; tests turn it off for determinism.
     fsrs_desired_retention: float = Field(default=0.9, gt=0.5, lt=1.0)
     fsrs_fuzzing: bool = True

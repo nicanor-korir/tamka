@@ -132,8 +132,17 @@ def merge_guest(db: Session, guest_id: uuid.UUID, user_id: uuid.UUID) -> bool:
 # ───────────── routes ─────────────
 
 
-def _client_ip(request: Request) -> str:
-    return request.client.host if request.client else "unknown"
+def client_ip(request: Request, trusted_hops: int) -> str:
+    """The learner's IP for rate limits. Each trusted proxy appends the address it saw to
+    X-Forwarded-For, so the client is the entry `trusted_hops` from the right; anything further
+    left could be spoofed by the client and is ignored."""
+    peer = request.client.host if request.client else "unknown"
+    if trusted_hops <= 0:
+        return peer
+    hops = [h.strip() for h in request.headers.get("x-forwarded-for", "").split(",") if h.strip()]
+    if len(hops) < trusted_hops:
+        return peer
+    return hops[-trusted_hops]
 
 
 @router.post("/magic-link", status_code=204)
@@ -145,7 +154,8 @@ def request_magic_link(
     db: DbSession,
     settings: AppSettings,
 ) -> Response:
-    if not magic_link_limiter.allow(f"ip:{_client_ip(request)}", f"email:{body.email}"):
+    ip = client_ip(request, settings.trusted_proxy_hops)
+    if not magic_link_limiter.allow(f"ip:{ip}", f"email:{body.email}"):
         raise ApiError(429, "rate_limited", "Too many sign-in links. Try again in an hour.")
     token = secrets.token_urlsafe(32)
     db.add(

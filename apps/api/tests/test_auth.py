@@ -12,6 +12,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine, func, select, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
+from starlette.requests import Request
 
 from alembic import command
 from tamka.auth.email import (
@@ -22,7 +23,7 @@ from tamka.auth.email import (
     get_email_sender,
     magic_link_email,
 )
-from tamka.auth.magic import magic_link_limiter
+from tamka.auth.magic import client_ip, magic_link_limiter
 from tamka.content.load import load_content
 from tamka.core.db import get_session
 from tamka.core.settings import Settings, get_settings
@@ -394,3 +395,21 @@ def test_resend_errors_and_provider_selection(tmp_path: Path) -> None:
     with pytest.raises(EmailError, match="RESEND_API_KEY"):
         get_email_sender(Settings(email_provider="resend", resend_api_key=None))
     assert isinstance(get_email_sender(Settings(email_outbox_dir=str(tmp_path))), ConsoleSender)
+
+
+def _request(peer: str, xff: str | None) -> Request:
+    headers = [(b"x-forwarded-for", xff.encode())] if xff else []
+    return Request({"type": "http", "client": (peer, 1234), "headers": headers})
+
+
+def test_client_ip_behind_trusted_proxies() -> None:
+    # No trusted proxies: the header is ignored (anyone can send it).
+    assert client_ip(_request("10.0.0.5", "203.0.113.9"), 0) == "10.0.0.5"
+    # One trusted proxy (the Next server): the last entry is the learner.
+    assert client_ip(_request("10.0.0.5", "203.0.113.9"), 1) == "203.0.113.9"
+    # A spoofed entry on the left is ignored.
+    assert client_ip(_request("10.0.0.5", "6.6.6.6, 203.0.113.9"), 1) == "203.0.113.9"
+    # Two proxies (load balancer + Next): count from the right.
+    assert client_ip(_request("10.0.0.5", "203.0.113.9, 10.0.0.2"), 2) == "203.0.113.9"
+    # Fewer entries than hops: fall back to the peer.
+    assert client_ip(_request("10.0.0.5", None), 1) == "10.0.0.5"
