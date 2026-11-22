@@ -1,28 +1,54 @@
 """ASGI entrypoint: `uvicorn tamka.main:app`."""
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
 from tamka import __version__
 from tamka.core import db
-
-app = FastAPI(title="Tamka API", version=__version__)
-
-
-@app.get("/health", tags=["meta"])
-def health() -> dict[str, str]:
-    """Liveness: the process is up. Never touches dependencies."""
-    return {"status": "ok", "version": __version__}
+from tamka.core.errors import install_error_handlers
+from tamka.core.logging import configure_logging, request_context_middleware
+from tamka.core.settings import get_settings
 
 
-@app.get("/health/ready", tags=["meta"], response_model=None)
-def ready() -> dict[str, object] | JSONResponse:
-    """Readiness: dependencies (the database) are reachable."""
-    try:
-        db.ping()
-    except SQLAlchemyError:
-        return JSONResponse(
-            status_code=503, content={"status": "unavailable", "checks": {"db": "error"}}
-        )
-    return {"status": "ok", "checks": {"db": "ok"}}
+def create_app() -> FastAPI:
+    settings = get_settings()
+    app = FastAPI(
+        title="Tamka API",
+        version=__version__,
+        description="Lessons, attempts, FSRS reviews and the trust loop. Contract: docs/05-API.md.",
+    )
+    install_error_handlers(app)
+    # Order: CORS is outermost so even error responses carry CORS headers.
+    app.middleware("http")(request_context_middleware)
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
+        allow_headers=["Content-Type", "X-CSRF-Token", "X-Request-ID"],
+        expose_headers=["X-Request-ID"],
+    )
+
+    @app.get("/health", tags=["meta"])
+    def health() -> dict[str, str]:
+        """Liveness: the process is up. Never touches dependencies."""
+        return {"status": "ok", "version": __version__}
+
+    @app.get("/health/ready", tags=["meta"], response_model=None)
+    def ready() -> dict[str, object] | JSONResponse:
+        """Readiness: dependencies (the database) are reachable."""
+        try:
+            db.ping()
+        except SQLAlchemyError:
+            return JSONResponse(
+                status_code=503, content={"status": "unavailable", "checks": {"db": "error"}}
+            )
+        return {"status": "ok", "checks": {"db": "ok"}}
+
+    return app
+
+
+configure_logging(get_settings().log_level)
+app = create_app()

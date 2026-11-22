@@ -4,9 +4,9 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy.exc import OperationalError
 
-from tamka.main import app
+from tamka.main import create_app
 
-client = TestClient(app)
+client = TestClient(create_app())
 
 
 def test_health_ok() -> None:

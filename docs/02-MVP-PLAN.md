@@ -14,8 +14,9 @@ Rough effort for one developer working with Claude Code: M0–M2 in about 2 week
 - [x] **M0-02 Local infrastructure.** `docker-compose.yml` with Postgres 16 plus pgvector, and MinIO (S3-compatible) for audio.
   - AC: `docker compose up -d` gives a healthy db and storage. The api connects using `DATABASE_URL`.
   - Notes: MinIO images are no longer published, so local storage is SeaweedFS's S3 gateway on :9000 (ADR 0004). Postgres extensions (pgcrypto, citext, unaccent, pg_trgm, vector) are created by `infra/postgres/init.sql`. The api exposes `/health` (liveness) and `/health/ready` (checks `DATABASE_URL`). `.env.example` added. Note: `docker compose up -d --wait` reports failure because `storage-init` is a one-shot; use plain `up -d`.
-- [ ] **M0-03 API skeleton.** FastAPI app with `GET /health`, settings via pydantic-settings, structured JSON logging, the error format from `docs/05-API.md`, and CORS for the web origin.
+- [x] **M0-03 API skeleton.** FastAPI app with `GET /health`, settings via pydantic-settings, structured JSON logging, the error format from `docs/05-API.md`, and CORS for the web origin.
   - AC: `pytest` covers health and the error format. OpenAPI docs are served at `/docs`.
+  - Notes: `create_app()` factory in `tamka/main.py`; `tamka/core/{settings,db,errors,logging,request_id}.py`. Request ids are ULIDs (`X-Request-ID`). Access logs are JSON with method, path (no query string), status, duration; uvicorn's access log (which includes client IPs) is disabled. Validation errors return 400 `validation_error` per the spec, not FastAPI's default 422. Documented 500 `internal_error` and `/health/ready` in `docs/05-API.md`.
 - [ ] **M0-04 Web skeleton and tokens.** Next.js App Router with TypeScript strict. `packages/ui` exports `design/tamka.css` (tokens plus `tk-*` components). Fonts load from Google Fonts: Bricolage Grotesque, Source Sans 3, JetBrains Mono. There's a theme toggle (`data-theme`).
   - AC: a `/styleguide` dev page renders every component from `docs/08-DESIGN-SYSTEM.md` in light and dark. Axe finds 0 violations.
 - [ ] **M0-05 Content validator.** A JSON Schema check (`content/schema/*.json`) plus checks that:

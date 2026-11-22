@@ -16,6 +16,16 @@ Base URL `/v1`, JSON only. Auth is a session cookie `tamka_session` (signed, htt
 | 404 | `*_not_found` |
 | 409 | `already_decided`, `revision_conflict` |
 | 429 | `rate_limited` |
+| 500 | `internal_error` (details are logged, never returned) |
+
+`request_id` is a ULID. It's also returned in the `X-Request-ID` response header; a well-formed incoming `X-Request-ID` is reused, anything else is replaced. Unknown routes return `not_found`.
+
+## Health (unversioned)
+
+| Method | Path | Returns |
+| --- | --- | --- |
+| GET | `/health` | Liveness: `{status: "ok", version}` |
+| GET | `/health/ready` | Readiness: `{status, checks: {db}}`; `503` if the database is unreachable |
 
 ## Session and auth
 
