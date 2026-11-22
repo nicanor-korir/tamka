@@ -1,6 +1,7 @@
 """M4-02 / M4-03: review sessions, completion, summary and the memory curve."""
 
 import itertools
+import uuid
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -238,3 +239,27 @@ def test_memory_curve(guest: TestClient, db: Session) -> None:
     assert mem["reviews"] and {"at", "rating"} == set(mem["reviews"][0])
     missing = guest.get("/v1/lexemes/sw.asante/memory")
     assert (missing.status_code, missing.json()["error"]["code"]) == (404, "card_not_found")
+
+
+def test_age_cards_cli_refuses_production(monkeypatch: pytest.MonkeyPatch) -> None:
+    from tamka.core.settings import get_settings
+    from tamka.dev import age_cards as cli
+
+    monkeypatch.setenv("ENV", "production")
+    get_settings.cache_clear()
+    try:
+        assert cli.main([str(uuid.uuid4()), "1"]) == 2
+    finally:
+        monkeypatch.delenv("ENV")
+        get_settings.cache_clear()
+
+
+def test_age_cards_makes_cards_due(guest: TestClient, db: Session) -> None:
+    from tamka.dev.age_cards import age_cards as age
+
+    play(guest, db, "sw.u01.l01")
+    gid = uuid.UUID(me(guest))
+    assert session(guest).json()["items"] == []
+    assert age(db, gid, 30) > 0
+    db.commit()
+    assert session(guest).json()["items"]
