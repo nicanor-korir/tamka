@@ -24,7 +24,10 @@ Several key models are **non-commercial (NC)**. That's fine for a portfolio or r
 | `intfloat/multilingual-e5-small` | Lexicon embeddings for RAG (M8) | MIT (verify on the model card) | |
 | Anthropic API (model in `LLM_MODEL`) | Few-shot drafting and evaluation system | Commercial API terms | Never send learner PII |
 | `google/WaxalNLP` (WAXAL) | ASR/TTS data (v2) | CC BY 4.0 | Includes Kikuyu and Swahili |
-| AfriVoices-KE (2026; ~3,000 h; Dholuo, Kikuyu, Kalenjin, Maasai, Somali) | ASR data (v2) | **Check before use** | arXiv 2604.08448 |
+| AfriVoices-KE (2026; ~3,000 h; Dholuo, Kikuyu, Kalenjin, Maasai, Somali) | ASR and TTS data (Nandi plan, §8) | CC BY 4.0 (paper §7) | arXiv 2604.08448. HF org `Anv-ke`, access by request form. Kalenjin: 521 h (122 scripted, 399 unscripted); Nandi 43.3%, Kipsigis 56.7% |
+| `KalenjinAI/kakara` (Kokoro-82M fine-tuned on ~290 h of Kalenjin) | TTS baseline (Nandi plan) | **Check the model card**. Base Kokoro-82M is Apache-2.0; training data (ANV Kalenjin) is CC BY 4.0 | CPU-friendly ONNX; rule-based G2P |
+| `Rekody/whisper-large-v3-turbo-kalenjin` | ASR baseline (Nandi plan) | **Check the model card** (base Whisper is MIT) | Reported CER 0.196 on Kalenjin; uses the `sw` language token |
+| `Tonykip/chamgei-kal2sw-nllb600m` (LoRA) | MT baseline (Nandi plan) | Inherits NLLB's CC BY-NC 4.0; **check the card** | ~28k kln–sw pairs; the card notes stylistic drift in ~30% of outputs |
 | Kalenjin–Kiswahili parallel corpus (USIU-Africa; Zenodo 13355021; ~30k pairs) | MT training and eval | **Check the Zenodo record** | Also mirrored as `thinkKenya/kenyan-low-resource-language-data` |
 | Owner- and reviewer-authored content | Lessons, clean test sets | Project licence (CC BY-SA 4.0 suggested) | Contributors agree to it on joining |
 | `sacrebleu` | chrF++ | Apache 2.0 | |
@@ -113,3 +116,66 @@ Rejections are kept, labelled with their reason, as negative examples for later 
 - Track runs with MLflow (local) or Weights & Biases (free tier). Choose one in M6 and record it in an ADR.
 - Every model you publish gets a model card: data, licences, intended use, limits, eval table.
 - No test-set data in training, ever. The manifest check also runs on training data paths.
+
+## 8. Nandi training plan
+
+Nandi is the hardest of the core languages: little data, mixed-dialect labels and no support in the big multilingual models. The approach is the same for every model: **start from the best open Kalenjin baseline, fine-tune on Nandi-weighted data, and keep it only if it beats the baseline on our own Nandi test set.** Tasks are `N-01`…`N-08` in `docs/02-MVP-PLAN.md`.
+
+### 8.1 Separate Nandi from "Kalenjin" (data curation)
+
+- Most Kalenjin data mixes dialects. In AfriVoices-KE Kalenjin, Nandi is 43.3% of 521 h, so about 225 h. Kipsigis makes up the rest.
+- Keep the dialect label on every row (`dialect: nandi | kipsigis | unknown`).
+- **Train on all Kalenjin, weighted toward Nandi.** Start with a 2:1 Nandi:Kipsigis sampling ratio and tune it on the dev set.
+- **Evaluate on Nandi only.**
+- For text corpora with no dialect labels (e.g. the USIU Kalenjin–Kiswahili pairs): have reviewers label a 500-pair sample, then train a small dialect classifier (character n-gram logistic regression is enough) to label the rest. Report the classifier's accuracy.
+- Spelling normalisation: write `ml/tamka_ml/text/kln_normalize.py`, documenting each rule (apostrophes, doubled vowels, casing), so references and outputs are compared fairly. Report scores both raw and normalised.
+
+### 8.2 Nandi test sets (do this first; needs the owner + 2 Nandi speakers)
+
+| Set | Size | How |
+| --- | --- | --- |
+| `evals/sets/sw-kln-nandi/clean.jsonl` and `en-kln-nandi/clean.jsonl` | 150–300 sentences each | Written fresh by Nandi speakers across greetings, family, market, directions, everyday talk. Never published before a run |
+| `evals/speech/kln-nandi/clean/` | 200 clips, ≥ 10 speakers, 50/50 gender split where possible | Speakers read the clean sentences **plus** 1–2 min of free speech each. Transcribed and double-checked |
+| `evals/sets/kln-nandi/tts-rating.jsonl` | 50 sentences | For listening tests (MOS 1–5 plus "sounds Nandi?" yes/no) |
+
+These sets are frozen in the manifest and never used for training. Speaker consent follows `docs/09-DATA-ETHICS-PRIVACY.md` (voice-donation rules).
+
+### 8.3 Speech recognition
+
+- **Baseline:** `Rekody/whisper-large-v3-turbo-kalenjin` (reported CER 0.196 on Kalenjin). Also compare `facebook/mms-1b-all` with an adapter (non-commercial licence).
+- **Fine-tune:** Whisper large-v3-turbo with LoRA (rank 16–32), using the **unscripted** AfriVoices hours as well as the scripted ones (closer to learner speech). Use Nandi-weighted sampling, speed, noise and gain augmentation, and SpecAugment. Whisper has no Kalenjin token: use `sw` as the stand-in, as the baseline did, and document it.
+- **Metrics:** WER and CER on the Nandi clean speech set (raw and normalised), reported separately for scripted and free speech, with 95% bootstrap CIs.
+- **Keep it if:** CER beats the baseline on the Nandi set by more than the CI width.
+
+### 8.4 Text-to-speech
+
+- **Baseline:** `KalenjinAI/kakara` (Kokoro-82M, ~290 h Kalenjin, CPU-friendly).
+- **Fine-tune:** continue training on Nandi-only clean, single-speaker clips (studio-quality subset, or new recordings from one consenting Nandi voice).
+- **Metrics:** MOS from at least 5 Nandi listeners on the 50-sentence rating set, a "sounds Nandi?" rate, and intelligibility (run our ASR on the TTS output; CER vs the input text).
+- Until it scores MOS ≥ 3.5 and beats the baseline, lessons use native recordings only.
+
+### 8.5 Translation (for generation and auto-checks)
+
+- **Data:** Kalenjin–Kiswahili parallel corpus (~30k pairs), dialect-labelled per §8.1. Add reviewer-approved pairs from the review queue as they accumulate.
+- **Baseline:** `Tonykip/chamgei-kal2sw-nllb600m`, plus `llm-fewshot-rag` from the eval harness.
+- **Fine-tune:** LoRA on NLLB-200-distilled-600M, sw→kln and kln→sw, with Nandi-weighted sampling and a repurposed language tag (document which). Use English↔Nandi by pivoting through Kiswahili; there's too little direct en–kln data.
+- **Metrics:** chrF++ on the Nandi clean sets, plus lexicon coverage and a reviewer adequacy sample (50 items, 2 raters, κ).
+
+### 8.6 LLM layer (Talk with Tamka, exercise drafting)
+
+- **Ground it, don't fine-tune it** at first: inject retrieved verified Nandi lexicon entries and example pairs, and block output tokens that aren't in the lexicon (lexicon-coverage check).
+- Once there are ≥ 2,000 reviewed Nandi drafts (approved plus rejected with reasons), try **SFT, then DPO** on a small open model and compare with grounded prompting on the same eval.
+
+### 8.7 Order, hardware and outputs
+
+| # | Task | Hardware | Output |
+| --- | --- | --- | --- |
+| 1 | Test sets and lexicon (§8.2) | None | Frozen sets, manifest |
+| 2 | Run all baselines | Free Colab/Kaggle GPU | Eval run on `/quality` |
+| 3 | Dialect classifier and normalisation (§8.1) | CPU | Labelled corpora, accuracy report |
+| 4 | ASR LoRA (§8.3) | One 24 GB GPU, a few hours per run | HF model + model card |
+| 5 | MT LoRA (§8.5) | Same | HF model + model card |
+| 6 | TTS fine-tune (§8.4) | Same | HF model + listening-test report |
+| 7 | Plug the winners into the router and the speaking exercise | — | Updated `model_routes` |
+
+Every published model card lists its data sources and licences, dialect mix, training config, and baseline-vs-ours scores on the Nandi sets, plus known limits (e.g. weaker on Kipsigis, tone not modelled).
