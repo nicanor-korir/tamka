@@ -87,7 +87,7 @@ export default async function LandingPage() {
 
           <div className={styles.heroArt}>
             <div className={styles.heroBackdrop} aria-hidden="true" />
-            <section className={`tk-card ${styles.lessonCard}`} aria-labelledby="sample-title">
+            <section className={`tk-card ${styles.lessonCard}`} aria-label="Sample lesson">
               <div className={styles.cardTop} aria-hidden="true">
                 <span className="tk-progress">
                   <span style={{ width: "45%" }} />

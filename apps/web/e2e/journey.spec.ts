@@ -122,9 +122,13 @@ test.describe("landing without JavaScript", () => {
   test("renders its content and links", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: "Speak Kenya's languages the way people really talk." })).toBeVisible();
-    await expect(page.locator('[lang="kln"]', { hasText: "Iamunee?" })).toBeVisible();
-    await expect(page.getByText("How are you doing?", { exact: true })).toBeVisible();
-    await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+    // The hero card is its own region: "Iamunee?" also appears on the Nandi language card.
+    const sample = page.getByRole("region", { name: "Sample lesson", exact: true });
+    await expect(sample.getByText("Iamunee?", { exact: true })).toBeVisible();
+    await expect(sample.getByText("Iamunee?", { exact: true })).toHaveAttribute("lang", "kln");
+    const correct = sample.getByRole("list", { name: "Answers", exact: true }).getByRole("listitem").filter({ hasText: "How are you doing?" });
+    await expect(correct).toHaveCount(1);
+    await expect(correct).toContainText("Correct");
     await expect(page.getByRole("banner").getByRole("link", { name: "Get started", exact: true })).toHaveAttribute("href", "/start");
     await expect(page.getByRole("banner").getByRole("link", { name: "Log in", exact: true })).toHaveAttribute("href", "/save?intent=login");
     for (const heading of ["Hear it. Say it. Keep it.", "Five languages to start", "AI you can check.", "Speak Gĩkũyũ, Nandi or Sheng? Help check the course."]) {
@@ -135,10 +139,10 @@ test.describe("landing without JavaScript", () => {
     await expect(page.locator('#languages a[href="/start?lang=sw"]')).toBeVisible();
     await expect(page.locator('#languages a[href="/start?lang=kln-nandi"]')).toContainText("Chamgei! Iamunee?");
     await expect(page.locator("#languages").getByText("Coming soon", { exact: true })).toHaveCount(2);
-    await expect(page.getByText("See you tomorrow.", { exact: false })).toBeVisible();
+    await expect(page.getByRole("contentinfo").getByText("See you tomorrow.", { exact: false })).toBeVisible();
 
     // In-page navigation works without JS.
-    await page.getByRole("link", { name: "How the AI is checked", exact: true }).click();
+    await page.getByRole("navigation", { name: "Main", exact: true }).getByRole("link", { name: "How the AI is checked", exact: true }).click();
     await expect(page).toHaveURL(/#trust$/);
   });
 });
