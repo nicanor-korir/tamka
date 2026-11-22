@@ -100,7 +100,7 @@ On Linux, `uv run --extra tts python -m tamka_ml.tts.batch run` does all three s
 1. Author or generate the content, then open a PR with JSON at `trust: pending_review`.
 2. CI validates it. Merging loads it into staging.
 3. Reviewers approve in the app: 2 approvals verify an item (1 for owner-seeded items, where the owner is a native speaker of that language).
-4. The nightly export updates `trust` in JSON with a bot commit.
+4. The export writes reviewers' decisions back to JSON: `cd apps/api && uv run python -m tamka.content.export ../../content` (`--dry-run` to preview). It updates `trust`, `reviewed_by` (`user:<id>` for in-app reviewers) and `reviewed_revision`, and for items a reviewer corrected, `prompt`, `answer` and `explanation`. Loading the exported JSON afterwards changes nothing. Run it nightly as a bot commit (a scheduled workflow is a follow-up), or by hand before editing content.
 5. Production loads only `verified` items.
 
 ## Seed status (this kit)

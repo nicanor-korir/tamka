@@ -169,7 +169,7 @@ Roles (M5-02): every account is a learner; `reviewer` and `admin` are granted wi
 - **skip:** no state change. The task stays open for others.
 - Resolving a task resolves its reports (`kept` / `corrected` / `removed`), which shows the reporters an in-app note.
 - Three or more open reports from **different learners** on a verified item set it to `pending_review` automatically (pulled from lessons). Counting distinct reporters stops one person from pulling an item alone.
-- **Corrections and JSON.** After a reviewer edit the database is ahead of `content/`. The loader detects JSON that equals an *older* revision of the item and keeps the database version (reported as "export needed") instead of reverting the correction. An export command that writes reviewer corrections and trust back to JSON is a follow-up (docs/07 → Review workflow).
+- **Corrections and JSON.** After a reviewer edit the database is ahead of `content/`. The loader detects JSON that equals an *older* revision of the item and keeps the database version (reported as "export needed") instead of reverting the correction. `python -m tamka.content.export` writes reviewer corrections and trust back to JSON (docs/07 → Review workflow); loading the exported JSON is a no-op.
 
 ## Evals (read-only, public)
 
