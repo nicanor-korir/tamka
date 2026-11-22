@@ -1,0 +1,82 @@
+import type { ReactElement } from "react";
+import { cx } from "./cx";
+import { Icon, type IconName } from "./Icon";
+
+export interface NavItem {
+  href: string;
+  label: string;
+  icon: IconName;
+  active?: boolean;
+  /** Badge count, e.g. reviews due. */
+  count?: number;
+}
+
+export interface TabBarProps {
+  items: NavItem[];
+  /** The raised Talk tab (v2). Hidden until Talk ships. */
+  talk?: { href: string; active?: boolean };
+  label?: string;
+}
+
+/** Mobile primary navigation. Labels are always visible. */
+export function TabBar({ items, talk, label = "Main" }: TabBarProps): ReactElement {
+  const tabs = items.map((item) => (
+    <a
+      key={item.href}
+      className={cx("tk-tab", item.active && "is-active")}
+      href={item.href}
+      aria-current={item.active ? "page" : undefined}
+    >
+      <Icon name={item.icon} />
+      {item.label}
+      {item.count ? <span className="tk-count">{item.count}</span> : null}
+    </a>
+  ));
+  if (talk) {
+    const mid = Math.ceil(tabs.length / 2);
+    tabs.splice(
+      mid,
+      0,
+      <a
+        key="talk"
+        className={cx("tk-tab", talk.active && "is-active")}
+        href={talk.href}
+        aria-current={talk.active ? "page" : undefined}
+      >
+        <span className="tk-talk">
+          <Icon name="mic" />
+        </span>
+        Talk
+      </a>,
+    );
+  }
+  return (
+    <nav className="tk-tabbar" aria-label={label}>
+      {tabs}
+    </nav>
+  );
+}
+
+export interface SidebarProps {
+  items: NavItem[];
+  label?: string;
+}
+
+/** Desktop navigation (`tk-nav`). */
+export function Sidebar({ items, label = "Main" }: SidebarProps): ReactElement {
+  return (
+    <nav className="tk-nav" aria-label={label}>
+      {items.map((item) => (
+        <a key={item.href} href={item.href} className={item.active ? "is-active" : undefined} aria-current={item.active ? "page" : undefined}>
+          <Icon name={item.icon} />
+          {item.label}
+          {item.count ? (
+            <span className="tk-mono" style={{ marginLeft: "auto", fontSize: 13 }}>
+              {item.count}
+            </span>
+          ) : null}
+        </a>
+      ))}
+    </nav>
+  );
+}

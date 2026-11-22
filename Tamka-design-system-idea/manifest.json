@@ -1,0 +1,91 @@
+{
+  "manifestVersion": 3,
+  "name": "Tamka",
+  "namespace": "Tamka",
+  "files": [
+    "components/Banner/README.md",
+    "components/Button/README.md",
+    "components/ExerciseOption/README.md",
+    "components/FeedbackSheet/README.md",
+    "components/LanguageChip/README.md",
+    "components/PathNode/README.md",
+    "components/Progress/README.md",
+    "components/PronunciationMeter/README.md",
+    "components/Switch/README.md",
+    "components/TabBar/README.md",
+    "components/TrustBadge/README.md",
+    "components/VoiceOrb/README.md",
+    "components/WordCard/README.md",
+    "components/bundle.css",
+    "tokens.css"
+  ],
+  "libraries": [],
+  "components": [
+    {
+      "name": "Banner",
+      "group": "Status",
+      "summary": "An inline, persistent message about the state of the app or a feature: offline, a blocked microphone, something not yet available, a report sent."
+    },
+    {
+      "name": "Button",
+      "group": "Actions",
+      "summary": "The tactile, press-edged button used for every action in Tamka."
+    },
+    {
+      "name": "ExerciseOption",
+      "group": "Lesson",
+      "summary": "One answer choice in a multiple-choice, listening or match exercise."
+    },
+    {
+      "name": "FeedbackSheet",
+      "group": "Lesson",
+      "summary": "The bottom sheet that slides up (160ms) after Check."
+    },
+    {
+      "name": "LanguageChip",
+      "group": "Navigation",
+      "summary": "A pill that names a language, with that language's identity dot."
+    },
+    {
+      "name": "PathNode",
+      "group": "Navigation",
+      "summary": "One lesson on the learning path."
+    },
+    {
+      "name": "Progress",
+      "group": "Lesson",
+      "summary": "The lesson progress bar (top of every lesson) plus the two motivational stats: the streak (flame, amber) and XP (star, murram)."
+    },
+    {
+      "name": "PronunciationMeter",
+      "group": "Voice",
+      "summary": "Per-syllable feedback from the pronunciation model (CTC-based goodness of pronunciation)."
+    },
+    {
+      "name": "Switch",
+      "group": "Forms",
+      "summary": "An on/off setting that takes effect immediately, built on a real checkbox with role=\"switch\"."
+    },
+    {
+      "name": "TabBar",
+      "group": "Navigation",
+      "summary": "Mobile primary navigation: five tabs, with Talk raised in the centre as a small voice orb, because speaking is the product's core."
+    },
+    {
+      "name": "TrustBadge",
+      "group": "Trust",
+      "summary": "Shows where a piece of content came from."
+    },
+    {
+      "name": "VoiceOrb",
+      "group": "Voice",
+      "summary": "The single control for voice conversations with Tamka."
+    },
+    {
+      "name": "WordCard",
+      "group": "Lexicon",
+      "summary": "A lexicon entry: the term in the target style, a speaker button, the gloss, tags (language, dialect or region, and for Sheng a last seen in use date), its trus…"
+    }
+  ],
+  "assetGroups": []
+}

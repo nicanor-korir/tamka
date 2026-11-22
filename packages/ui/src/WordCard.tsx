@@ -1,0 +1,48 @@
+import type { ReactElement, ReactNode } from "react";
+import { SpeakerButton } from "./Button";
+import { TrustBadge, type BadgeTrustStatus } from "./TrustBadge";
+
+export function Tag({ children }: { children: ReactNode }): ReactElement {
+  return <span className="tk-tag">{children}</span>;
+}
+
+export interface WordCardProps {
+  /** The lexeme text, NFC. */
+  term: string;
+  /** BCP 47 tag of the term. */
+  lang?: string;
+  /** English gloss. */
+  gloss: string;
+  /** Language, dialect/region and (Sheng) date tags. */
+  tags?: string[];
+  trust: BadgeTrustStatus;
+  /** Optional example sentence (target language). */
+  example?: ReactNode;
+  onPlay?: () => void;
+}
+
+/** A lexicon entry. */
+export function WordCard({ term, lang, gloss, tags = [], trust, example, onPlay }: WordCardProps): ReactElement {
+  return (
+    <article className="tk-word">
+      <header>
+        <span className="term" lang={lang}>
+          {term}
+        </span>
+        <SpeakerButton text={term} onClick={onPlay} />
+      </header>
+      <p className="gloss">{gloss}</p>
+      <div className="meta">
+        {tags.map((t) => (
+          <Tag key={t}>{t}</Tag>
+        ))}
+        <TrustBadge status={trust} />
+      </div>
+      {example ? (
+        <p className="example" lang={lang}>
+          {example}
+        </p>
+      ) : null}
+    </article>
+  );
+}

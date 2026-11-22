@@ -1,0 +1,71 @@
+import type { ButtonHTMLAttributes, ReactElement, ReactNode } from "react";
+import { Button } from "./Button";
+import { cx } from "./cx";
+import { Icon } from "./Icon";
+
+export type OptionStatus = "idle" | "selected" | "correct" | "incorrect";
+
+export interface ExerciseOptionProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  /** Keyboard hint, 1–4. */
+  keyHint: number;
+  status?: OptionStatus;
+  /** BCP 47 tag when the option is target-language text. */
+  lang?: string;
+}
+
+const STATE_WORD: Partial<Record<OptionStatus, string>> = { correct: "Correct", incorrect: "Not this one" };
+
+/** One answer choice. Judged states carry an icon and a word, never colour alone. */
+export function ExerciseOption({ keyHint, status = "idle", lang, className, children, type = "button", ...rest }: ExerciseOptionProps): ReactElement {
+  const judged = status === "correct" || status === "incorrect";
+  return (
+    <button
+      type={type}
+      className={cx("tk-option", status !== "idle" && `is-${status}`, className)}
+      aria-pressed={judged ? undefined : status === "selected"}
+      {...rest}
+    >
+      <kbd aria-hidden="true">{keyHint}</kbd>
+      <span lang={lang}>{children}</span>
+      {judged ? (
+        <span className="tk-state">
+          <Icon name={status === "correct" ? "check" : "x"} />
+          {STATE_WORD[status]}
+        </span>
+      ) : null}
+    </button>
+  );
+}
+
+export type FeedbackResult = "correct" | "incorrect" | "almost";
+
+export interface FeedbackSheetProps {
+  result: FeedbackResult;
+  /** Headline, e.g. "Close: check the tilde". */
+  title: ReactNode;
+  /** Explanation; put the correct form in <b>. */
+  children?: ReactNode;
+  actionLabel: string;
+  onAction?: () => void;
+  className?: string;
+}
+
+const ACTION_VARIANT = { correct: "correct", incorrect: "incorrect", almost: "almost" } as const;
+
+/** Bottom sheet after Check. `almost` = accepted with a tip (e.g. diacritics differ). */
+export function FeedbackSheet({ result, title, children, actionLabel, onAction, className }: FeedbackSheetProps): ReactElement {
+  return (
+    <div className={cx("tk-feedback", `is-${result}`, className)} role="status">
+      <span className="tk-badge-ico">
+        <Icon name={result === "incorrect" ? "x" : "check"} />
+      </span>
+      <div>
+        <h4>{title}</h4>
+        {children ? <p>{children}</p> : null}
+      </div>
+      <Button variant={ACTION_VARIANT[result]} onClick={onAction}>
+        {actionLabel}
+      </Button>
+    </div>
+  );
+}

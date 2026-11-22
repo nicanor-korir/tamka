@@ -1,0 +1,63 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tamka</title>
+<style>
+  html, body { margin:0; height:100%; }
+  body { background:var(--surface); color:var(--ink); font-family:var(--font-display); overflow:hidden; }
+  .cover { position:relative; height:288px; overflow:hidden; }
+  .art { position:absolute; top:0; left:480px; width:480px; height:288px; overflow:hidden; }
+  .art svg { display:block; width:480px; height:288px; }
+  .brand { fill:var(--murram); }
+  .tint { fill:var(--murram-soft); }
+  .voice { fill:var(--jacaranda); }
+  .deep { fill:var(--ink); }
+  .blk { rx:var(--radius-md); }
+  .wave { fill:var(--surface); rx:4px; }
+  .wave.soft { fill:var(--jacaranda-soft); }
+  .words { position:absolute; left:var(--space-6); right:var(--space-6); bottom:var(--space-6); max-width:440px; }
+  .name { margin:0; font-size:112px; line-height:.9; font-weight:700; letter-spacing:-.03em; color:var(--ink); }
+  .tag { margin:var(--space-2) 0 0 4px; font-family:var(--font-sans); font-size:14px; line-height:20px; color:var(--ink-muted); }
+</style>
+</head>
+<body>
+<div class="cover">
+<div class="art" aria-hidden="true">
+<svg viewBox="0 0 480 288" width="480" height="288">
+<!--
+  blocks      murram 128×232 slab bled off the top (brand, largest) · murram-soft 128×32 tint under it · jacaranda 128×160 (voice) · ink 192×224 bleeding off the right edge — about a third of 960×288
+  arrangement one tall murram slab with satellites; bottoms on one line space-6 above the edge; space-4 gutters
+  pattern     voice waveform: 8px pills (rx = half width) at a space-4 pitch, rising and falling like a spoken word, cut from the ink block in surface and in jacaranda-soft over the jacaranda block. Chosen because Tamka means "pronounce" and the README puts voice first
+  scales      sides in space-2 multiples; gutters space-4; pitch space-4; corners radius-md; pill rx 4 (half of space-2)
+-->
+<rect class="brand blk" x="16" y="-16" width="128" height="232" rx="12"/>
+<rect class="tint blk" x="16" y="232" width="128" height="32" rx="12"/>
+<rect class="voice blk" x="160" y="104" width="128" height="160" rx="12"/>
+<rect class="deep blk" x="304" y="40" width="192" height="224" rx="12"/>
+<rect class="wave soft" x="180" y="176" width="8" height="16" rx="4"/>
+<rect class="wave soft" x="196" y="164" width="8" height="40" rx="4"/>
+<rect class="wave soft" x="212" y="148" width="8" height="72" rx="4"/>
+<rect class="wave soft" x="228" y="160" width="8" height="48" rx="4"/>
+<rect class="wave soft" x="244" y="140" width="8" height="88" rx="4"/>
+<rect class="wave soft" x="260" y="168" width="8" height="32" rx="4"/>
+<rect class="wave" x="328" y="140" width="8" height="24" rx="4"/>
+<rect class="wave" x="344" y="128" width="8" height="48" rx="4"/>
+<rect class="wave" x="360" y="112" width="8" height="80" rx="4"/>
+<rect class="wave" x="376" y="92" width="8" height="120" rx="4"/>
+<rect class="wave" x="392" y="120" width="8" height="64" rx="4"/>
+<rect class="wave" x="408" y="104" width="8" height="96" rx="4"/>
+<rect class="wave" x="424" y="132" width="8" height="40" rx="4"/>
+<rect class="wave" x="440" y="144" width="8" height="16" rx="4"/>
+<rect class="wave" x="456" y="124" width="8" height="56" rx="4"/>
+<rect class="wave" x="472" y="136" width="8" height="32" rx="4"/>
+</svg>
+</div>
+<div class="words">
+<h1 class="name">Tamka</h1>
+<p class="tag">Speak Kenya's languages, checked by the people who speak them.</p>
+</div>
+</div>
+</body>
+</html>

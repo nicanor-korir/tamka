@@ -1,0 +1,19 @@
+/* App-level overrides on top of @tamka/ui/tamka.css. Colours come only from tokens. */
+
+/* next/font self-hosts the three families under generated names; point the design tokens at them. */
+:root {
+  --font-display: var(--font-bricolage), var(--font-source-sans), system-ui, sans-serif;
+  --font-sans: var(--font-source-sans), system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, monospace;
+}
+
+html {
+  background: var(--surface);
+  color-scheme: light;
+}
+html[data-theme="dark"] {
+  color-scheme: dark;
+}
+body {
+  min-height: 100vh;
+}

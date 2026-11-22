@@ -69,8 +69,8 @@ Required: `id`, `lang`, `text`, `gloss_en`, `trust`, `sources`. Use `dialect` fo
 
 | Language | File | Items | Status |
 | --- | --- | --- | --- |
-| Kiswahili | `content/sw/unit-01-greetings.json`, `unit-02-market.json` | Seeds | `pending_review`. Basic, standard phrases, but they still need a Kenyan reviewer |
-| Gĩkũyũ | `content/ki/unit-01-greetings.json` | Seeds | `pending_review`. Needs 2 native reviewers. Unit 2 (market) is to be written with them |
+| Kiswahili | `content/sw/unit-01-greetings.json`, `unit-02-market.json` | Seeds | `verified` by the owner (2026-11-22), except 7 unit-02 items still `pending_review` |
+| Gĩkũyũ | `content/ki/unit-01-greetings.json` | Seeds | `verified` by the owner (2026-11-22). Unit 2 (market) is to be written with reviewers |
 | Nandi | `content/kln-nandi/unit-01-greetings.json` | Seeds | Chamgei, Iamunee and Saisere come from the owner and are proposed `verified`, with the owner as reviewer (PRD open question 3). Everything else is pending |
 
 The MVP target is 2 units × 3 lessons × 10 items for sw and ki, and 1 unit for Nandi. Grow the content with reviewers, not ahead of them.

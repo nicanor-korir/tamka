@@ -1,0 +1,163 @@
+/* Tamka — generated from tokens.json */
+:root, [data-theme="light"] {
+  --surface: #fbf7f0; /* Page background. Warm paper in light, deep earth in dark. */
+  --surface-raised: #ffffff; /* Cards, sheets, exercise options, word cards. */
+  --surface-sunken: #f2ebdf; /* Progress tracks, input wells, locked path nodes, tags. */
+  --line: #e3d9c9; /* Decorative hairlines and resting card borders. Never the only edge of a control. */
+  --line-strong: #8e8270; /* Control borders (3:1 on surface in both themes): quiet buttons, inputs, keyboard hints. */
+  --ink: #1d1a16; /* Body text and headings on surface, surface-raised, surface-sunken and every -soft tint. */
+  --ink-muted: #5e564b; /* Secondary text, glosses, captions on surface and surface-raised (4.5:1 in both themes). */
+  --murram: #b8440f; /* Brand. The one primary action per screen (Check, Continue, Start lesson) and the current path node. Named for Kenya's red murram roads. */
+  --murram-deep: #8a300a; /* The 4px press edge under murram buttons and nodes. Never text. */
+  --murram-soft: #f8e1d3; /* Brand tint: halos around the current node, highlighted rows. Ink text on it. */
+  --on-murram: #ffffff; /* Text and icons on a murram fill. */
+  --jacaranda: #6b4fbb; /* Voice and selection: the speaker and mic buttons, a selected-but-unchecked option, AI-generated badges. Named for Nairobi's jacaranda trees. */
+  --jacaranda-soft: #ece6fa; /* Fill behind a selected option and the AI badge. Ink or jacaranda text on it. */
+  --leaf: #276b43; /* Correct, done, verified. Always paired with a check icon and the word, never colour alone. */
+  --leaf-deep: #1c4f31; /* Press edge under leaf buttons and completed nodes. */
+  --leaf-soft: #ddf1e3; /* Correct feedback sheet, correct option, verified badge. Leaf or ink text on it. */
+  --on-leaf: #ffffff; /* Text and icons on a leaf fill. */
+  --clay: #b42318; /* Incorrect, error, mispronounced syllable. Always paired with an icon and words. */
+  --clay-deep: #86190f; /* Press edge under clay buttons. */
+  --clay-soft: #fbe3de; /* Incorrect feedback sheet and option. Clay or ink text on it. */
+  --on-clay: #ffffff; /* Text and icons on a clay fill. */
+  --amber: #8a5a00; /* Needs review, close-but-not-quite pronunciation, streak flame. Text-safe on amber-soft and surface. */
+  --amber-soft: #fbefd3; /* Pending-review badge and warnings. Amber or ink text on it. */
+  --focus: var(--jacaranda); /* Keyboard focus ring: 3px solid, 3px offset, on every interactive element. */
+  --lang-english: #3b4a5c; /* Identity dot for Kenyan English. Always beside the language name. */
+  --lang-swahili: #0f6e74; /* Identity dot for Kiswahili (coastal teal). Always beside the language name. */
+  --lang-sheng: #b0246b; /* Identity dot for Sheng (matatu magenta). Always beside the language name. */
+  --lang-kikuyu: #3f6b1f; /* Identity dot for Gĩkũyũ (Mt Kenya forest). Always beside the language name. */
+  --lang-nandi: #1e5fa8; /* Identity dot for Nandi / Kalenjin (Rift Valley sky). Always beside the language name. */
+  --shadow-press: 0 4px 0 #e3d9c9; /* The tactile press edge under quiet buttons and options. It collapses to none on :active. */
+  --shadow-sheet: 0 -8px 24px rgba(29, 26, 22, 0.08); /* Bottom feedback sheets in a lesson. */
+}
+[data-theme="dark"] {
+  --surface: #15120e;
+  --surface-raised: #201c17;
+  --surface-sunken: #0f0d0a;
+  --line: #3a332a;
+  --line-strong: #7a6f5f;
+  --ink: #f4ede2;
+  --ink-muted: #b5aa99;
+  --murram: #f07a3e;
+  --murram-deep: #b3521f;
+  --murram-soft: #3a2216;
+  --on-murram: #1a0f08;
+  --jacaranda: #b39df2;
+  --jacaranda-soft: #2a2240;
+  --leaf: #6ccb8f;
+  --leaf-deep: #4a9e69;
+  --leaf-soft: #17301f;
+  --on-leaf: #0d1f14;
+  --clay: #f2836b;
+  --clay-deep: #c9604a;
+  --clay-soft: #3a1b16;
+  --on-clay: #1f0b07;
+  --amber: #e9b44c;
+  --amber-soft: #33280f;
+  --focus: var(--jacaranda);
+  --lang-english: #9fb3c8;
+  --lang-swahili: #5cc6c9;
+  --lang-sheng: #f17db5;
+  --lang-kikuyu: #9acb6b;
+  --lang-nandi: #7eb3f0;
+  --shadow-press: 0 4px 0 #0b0907;
+  --shadow-sheet: 0 -8px 24px rgba(0, 0, 0, 0.4);
+}
+:root {
+  --space-1: 4px; /* Icon-to-label nudges. */
+  --space-2: 8px; /* Gap inside chips and badges. */
+  --space-3: 12px; /* Gap between exercise options. */
+  --space-4: 16px; /* Card padding, mobile gutters. */
+  --space-6: 24px; /* Section padding, sheet padding. */
+  --space-8: 32px; /* Between page sections. */
+  --space-12: 48px; /* Desktop gutters, hero spacing. */
+  --radius-sm: 6px; /* Tags, keyboard hints. */
+  --radius-md: 12px; /* Buttons, options, inputs. */
+  --radius-lg: 20px; /* Cards, sheets, word cards. */
+  --radius-pill: 999px; /* Chips, badges, progress bars, waveform bars. */
+  --font-display: "Bricolage Grotesque", "Source Sans 3", system-ui, sans-serif;
+  --font-sans: "Source Sans 3", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --text-display-xl: 700 56px/60px var(--font-display); /* Marketing hero only. */
+  --text-display-l: 700 40px/44px var(--font-display); /* Celebration and page titles. */
+  --text-heading: 700 28px/34px var(--font-display); /* Exercise prompts and section heads. */
+  --text-title: 600 20px/26px var(--font-display); /* Card titles, sheet headlines. */
+  --text-target: 600 24px/34px var(--font-sans); /* Words in the language being learned. Larger so tildes and tone marks stay legible. */
+  --text-body-l: 400 18px/28px var(--font-sans); /* Lesson body, option text. */
+  --text-body: 400 16px/24px var(--font-sans); /* Default UI text. */
+  --text-label: 600 14px/20px var(--font-sans); /* Buttons, chips, badges, nav. */
+  --text-caption: 400 13px/18px var(--font-sans); /* Metadata, timestamps, sources. */
+  --text-data: 500 14px/20px var(--font-mono); /* Scores, metrics, keyboard hints on the model-quality page. */
+}
+.display-xl {
+  font-family: var(--font-display);
+  font-size: 56px;
+  line-height: 60px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.display-l {
+  font-family: var(--font-display);
+  font-size: 40px;
+  line-height: 44px;
+  font-weight: 700;
+  letter-spacing: -0.015em;
+}
+.heading {
+  font-family: var(--font-display);
+  font-size: 28px;
+  line-height: 34px;
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.title {
+  font-family: var(--font-display);
+  font-size: 20px;
+  line-height: 26px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.target {
+  font-family: var(--font-sans);
+  font-size: 24px;
+  line-height: 34px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.body-l {
+  font-family: var(--font-sans);
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.body {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.label {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.caption {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.data {
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  letter-spacing: 0;
+}

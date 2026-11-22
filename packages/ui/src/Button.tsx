@@ -1,0 +1,47 @@
+import type { ButtonHTMLAttributes, ReactElement } from "react";
+import { cx } from "./cx";
+import { Icon, type IconName } from "./Icon";
+
+export type ButtonVariant = "primary" | "quiet" | "correct" | "incorrect" | "almost" | "ghost";
+
+export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+  /** `primary` once per screen. `quiet` is the default secondary style. */
+  variant?: ButtonVariant;
+  /** Full width (lesson buttons on mobile). */
+  block?: boolean;
+}
+
+export function Button({ variant = "quiet", block = false, className, type = "button", ...rest }: ButtonProps): ReactElement {
+  return (
+    <button
+      type={type}
+      className={cx("tk-btn", variant !== "quiet" && `tk-btn-${variant}`, block && "tk-btn-block", className)}
+      {...rest}
+    />
+  );
+}
+
+export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label" | "children"> {
+  /** Accessible name. Required: the button has no visible text. */
+  label: string;
+  icon: IconName;
+  /** The large jacaranda record/mic button. */
+  voice?: boolean;
+}
+
+export function IconButton({ label, icon, voice = false, className, type = "button", ...rest }: IconButtonProps): ReactElement {
+  return (
+    <button type={type} aria-label={label} className={cx("tk-icon-btn", voice && "is-voice", className)} {...rest}>
+      <Icon name={icon} />
+    </button>
+  );
+}
+
+export interface SpeakerButtonProps extends Omit<IconButtonProps, "label" | "icon" | "voice"> {
+  /** The text the audio speaks; the accessible name becomes "Play <text>". */
+  text: string;
+}
+
+export function SpeakerButton({ text, ...rest }: SpeakerButtonProps): ReactElement {
+  return <IconButton label={`Play ${text}`} icon="speaker" {...rest} />;
+}
