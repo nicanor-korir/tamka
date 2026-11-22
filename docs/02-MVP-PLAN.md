@@ -67,7 +67,7 @@ Rough effort for one developer working with Claude Code: M0–M2 in about 2 week
 - [x] **M2-03 Attempt log.** Every attempt row records user or guest, item, answer, verdict, latency_ms, hints used, client timestamp and app version. Append-only.
   - AC: rows are written. An UPDATE or DELETE is rejected by a DB trigger or by permissions.
   - Notes: row trigger `attempts_no_update` (UPDATE/DELETE, migration 0001) plus statement trigger `attempts_no_truncate` (migration 0002; row triggers don't fire on TRUNCATE ... CASCADE). Tests check every recorded field and all three rejections; a drift test now also compares triggers between `db/schema.sql` and the migrations. Heads-up for M3-06: the guest→user merge must re-own attempts, which the trigger blocks; do it in a dedicated SECURITY DEFINER function rather than weakening the trigger.
-- [ ] **M2-04 Lesson player UI.** One client component that renders the four exercise types. It has:
+- [x] **M2-04 Lesson player UI.** One client component that renders the four exercise types. It has:
   - a progress bar;
   - select ≠ submit (Check button);
   - keyboard keys 1–4 to choose and Enter to check;
@@ -75,11 +75,11 @@ Rough effort for one developer working with Claude Code: M0–M2 in about 2 week
   - wrong items re-queued at the end of the lesson;
   - quit confirmation.
   - AC: Playwright e2e completes a lesson by keyboard only. Visual match with the Lesson, Type and Match artboards in `design/SCREENS.md`.
-- [ ] **M2-05 listen_type extras.** An ĩ/ũ/Ĩ/Ũ key row that inserts at the cursor, a 0.7× replay, and "Can't listen now", which skips listening items for 15 minutes.
+- [x] **M2-05 listen_type extras.** An ĩ/ũ/Ĩ/Ũ key row that inserts at the cursor, a 0.7× replay, and "Can't listen now", which skips listening items for 15 minutes.
   - AC: e2e covers typing "Wĩ" via the helper key. Skipping removes listening items from the queue.
-- [ ] **M2-06 Lesson complete.** XP, accuracy, time, new words with their next review date (from FSRS), and Continue.
+- [x] **M2-06 Lesson complete.** XP, accuracy, time, new words with their next review date (from FSRS), and Continue.
   - AC: numbers match the attempts. Next-review dates come from the scheduler.
-  - Status: API done (`POST /v1/lessons/{id}/complete`, 6 tests incl. an independent FSRS replay check; `tamka/srs/scheduler.py` holds the M4-01 rating mapping). UI built (`/lesson/[id]/done`); tick M2-04/05/06 after the e2e suite's first green CI run.
+  - Notes: API `POST /v1/lessons/{id}/complete` (FSRS replay of the run; `tamka/srs/scheduler.py` holds the M4-01 rating mapping) and `/lesson/[id]/done`. M2-04..06 confirmed by the owner after green CI on ad465d3 (keyboard-only lesson, tilde key, skip listening, match_pairs tap log, axe light/dark).
 
 **DoD M2:** a guest can play Kiswahili Unit 1, Lesson 1 end to end on a phone and on desktop; attempts are logged; grading tests pass.
 
@@ -89,21 +89,22 @@ Rough effort for one developer working with Claude Code: M0–M2 in about 2 week
 
 - [ ] **M3-01 Landing page.** Per the Main artboard: Nandi hero card (Iamunee?), how it works, language cards, AI-you-can-check, reviewer CTA, footer (Saisere!).
   - AC: Lighthouse ≥ 90 for performance and accessibility on mobile. Works without JavaScript except the theme toggle.
-- [ ] **M3-02 Onboarding.** Steps: language, goal and daily minutes, then level. Nandi shows "beta"; Gĩkũyũ and Kiswahili are core. A choice is required before Continue. The result is a guest session plus the course enrolment.
+  - Status: built; no-JS e2e green on ad465d3. Waiting for the owner's Lighthouse run on the production build.
+- [x] **M3-02 Onboarding.** Steps: language, goal and daily minutes, then level. Nandi shows "beta"; Gĩkũyũ and Kiswahili are core. A choice is required before Continue. The result is a guest session plus the course enrolment.
   - AC: e2e goes from landing to the first lesson in ≤ 6 clicks.
-  - Status: API done (`GET /v1/languages`, `POST /v1/enrolments`, `GET /v1/me`; `apps/api/tamka/courses/api.py`). UI pending.
-- [ ] **M3-03 Guest sessions.** A signed httpOnly cookie with the guest id. Progress is stored server-side under that guest id.
+  - Notes: `/start` (API: `GET /v1/languages`, `POST /v1/enrolments`, `GET /v1/me`). Level defaults to "I'm new" (as in the artboard), so the e2e path is 6 clicks. Green CI on ad465d3.
+- [x] **M3-03 Guest sessions.** A signed httpOnly cookie with the guest id. Progress is stored server-side under that guest id.
   - AC: progress survives a reload and a new tab. Clearing cookies starts fresh.
-  - Status: signed httpOnly cookie in place since M2-01; API tests cover new tab (same cookie → same guest and progress), cleared cookies (fresh guest) and a deleted guest. Browser e2e pending with the M3 UI.
-- [ ] **M3-04 Home and path.** Unit banner, nodes (done / current / locked, with an unlock rule: finish the previous lesson), reviews-due card, streak and XP. Desktop uses the sidebar; mobile uses the tab bar.
+  - Notes: signed httpOnly cookie; API tests plus browser e2e (reload, new tab, cleared cookies). Green CI on ad465d3.
+- [x] **M3-04 Home and path.** Unit banner, nodes (done / current / locked, with an unlock rule: finish the previous lesson), reviews-due card, streak and XP. Desktop uses the sidebar; mobile uses the tab bar.
   - AC: matches the Home and MobileHome artboards. Locked nodes explain why on tap.
-  - Status: API done (`GET /v1/courses/{lang}/path` with done/current/locked and stats). UI pending.
-- [ ] **M3-05 Streaks and XP.** XP = 10 per lesson + 1 per correct answer + 5 for a perfect lesson. A streak day is any local day the daily goal is met; the user's timezone is used. Missed days never produce shame copy.
+  - Notes: `/learn` + `GET /v1/courses/{lang}/path`. Unit banner uses the full language colour with surface-raised text (owner decision 2026-11-22; docs/08 exception, contrast-tested for all five tokens in both themes). Green CI on ad465d3.
+- [x] **M3-05 Streaks and XP.** XP = 10 per lesson + 1 per correct answer + 5 for a perfect lesson. A streak day is any local day the daily goal is met; the user's timezone is used. Missed days never produce shame copy.
   - AC: unit tests cover timezone edges (Africa/Nairobi and Europe/Berlin).
-  - Status: logic and tests done (`apps/api/tamka/progress/streaks.py`, `tests/test_streaks.py`: 23:50/00:10 Nairobi, Berlin spring-forward and fall-back, goal minutes summed per local day). Guests got a `timezone` column (migration 0003). No-shame copy lands with the M3-04 UI.
-- [ ] **M3-06 Save progress (auth).** Email magic link (signed, 15-minute expiry) that creates the user and merges guest progress (attempts, cards, enrolments, streak). Rate-limited.
+  - Notes: `apps/api/tamka/progress/streaks.py`, `tests/test_streaks.py` (23:50/00:10 Nairobi, Berlin DST both ways); guests got a `timezone` column (migration 0003); no-shame copy on /learn.
+- [x] **M3-06 Save progress (auth).** Email magic link (signed, 15-minute expiry) that creates the user and merges guest progress (attempts, cards, enrolments, streak). Rate-limited.
   - AC: e2e: guest does a lesson → signs up → the same progress is on a second browser.
-  - Status: API done (`apps/api/tamka/auth/magic.py`, `email.py`; 11 tests incl. the second-browser journey, merge conflicts, rate limit, token reuse/expiry). Email provider: Resend in production (owner decision 2026-11-22), console + JSON outbox in dev/CI. The attempts trigger allows only a pure guest→user re-own while `tamka.merging` is set (migration 0004). UI pending.
+  - Notes: `apps/api/tamka/auth/magic.py` + `/save`, `/auth/callback`. Resend in production (owner decision), console + JSON outbox in dev/CI; the attempts trigger allows only a pure guest→user re-own during a merge (migration 0004); `TRUSTED_PROXY_HOPS` gives per-learner rate limits behind the proxy. Second-browser e2e green on ad465d3.
 
 **DoD M3:** the full first-lesson journey works in under 60 s; progress persists; an account can be created and merged.
 

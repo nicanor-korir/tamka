@@ -95,15 +95,22 @@
   align-items: center;
   gap: 32px;
 }
+/* The one exception to "language colours are identity dots" (docs/08): the unit banner is
+   filled with the language token, and everything on it uses --surface-raised. The contrast of
+   every lang-* token against --surface-raised is tested in packages/ui/test/lang-contrast.test.ts. */
 .banner {
   width: 100%;
   padding: 18px 20px;
-  border: 1px solid var(--line);
   border-radius: var(--radius-lg);
-  background: var(--surface-raised);
+  background: var(--c);
+  color: var(--surface-raised);
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+.banner .kicker,
+.banner .unitSub {
+  color: var(--surface-raised);
 }
 .kicker {
   display: flex;
@@ -114,13 +121,6 @@
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ink-muted);
-}
-.dot {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  background: var(--c);
-  flex: none;
 }
 .unitTitle {
   font: 700 26px/32px var(--font-display);

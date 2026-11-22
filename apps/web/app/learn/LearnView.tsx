@@ -52,9 +52,8 @@ export function LearnView({ me, lang, path }: LearnViewProps) {
           const headingId = `unit-${u}`;
           return (
             <section key={unit.id} className={styles.unit} aria-labelledby={headingId}>
-              <div className={styles.banner}>
+              <div className={styles.banner} style={langColorStyle(lang)}>
                 <p className={styles.kicker}>
-                  <i className={styles.dot} style={langColorStyle(lang)} aria-hidden="true" />
                   {name} · Unit {u + 1}
                 </p>
                 <h2 id={headingId} className={styles.unitTitle}>

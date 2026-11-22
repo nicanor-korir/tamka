@@ -78,6 +78,30 @@ test.describe("M3-01/02: landing to the first lesson", () => {
     expect(clicks).toBeLessThanOrEqual(6);
   });
 
+  test("the whole first-lesson journey takes under 60 s (DoD M3, PRD journey 1)", async ({ page }, testInfo) => {
+    // A script answers far faster than a person, so this bounds the app's own latency (page loads,
+    // API round trips, grading, completion), not the human p50 the PRD tracks in analytics.
+    const started = Date.now();
+    await page.goto("/");
+    await page.getByRole("banner").getByRole("link", { name: "Get started", exact: true }).click();
+    await page.getByRole("button", { name: /Kiswahili/ }).click();
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await page.getByRole("button", { name: /Family & heritage/ }).click();
+    await page.getByRole("button", { name: "Continue", exact: true }).click();
+    await page.getByRole("button", { name: "Start first lesson", exact: true }).click();
+    await page.waitForURL("**/lesson/sw.u01.l01");
+    const firstItemAt = Date.now();
+    await finishFirstLesson(page);
+    await expect(page.getByRole("heading", { level: 1, name: "Lesson complete", exact: true })).toBeVisible();
+    const elapsed = Date.now() - started;
+    testInfo.annotations.push(
+      { type: "landing → first item (ms)", description: String(firstItemAt - started) },
+      { type: "landing → lesson complete (ms)", description: String(elapsed) },
+    );
+    console.log(`journey timing: first item ${firstItemAt - started} ms, complete ${elapsed} ms`);
+    expect(elapsed).toBeLessThan(60_000);
+  });
+
   test("Continue waits for a choice on each step", async ({ page }) => {
     await page.goto("/start");
     const next = page.getByRole("button", { name: "Continue", exact: true });

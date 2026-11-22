@@ -8,7 +8,7 @@ The visual source of truth is the **Tamka** design system (tokens, brand book, 1
 
 ## Brand in one paragraph
 
-Warm paper surfaces, with one brand hue, **murram** (red earth), used only for the single primary action per screen and the current lesson. **Jacaranda** (purple) means voice and selection: speaker, mic, the voice orb, selected options, AI badges. Feedback colours are **leaf** (correct), **clay** (incorrect) and **amber** (almost / pending / fading), each with a `-soft` fill. Each language has an identity dot (`lang-*`), used only beside the language's name. Type: **Bricolage Grotesque** for display, **Source Sans 3** for UI (it has full ĩ/ũ coverage), **JetBrains Mono** for numbers. Depth comes from a solid 4px *press edge* under buttons and options that collapses on tap. No gradients, no emoji, no tribal patterns.
+Warm paper surfaces, with one brand hue, **murram** (red earth), used only for the single primary action per screen and the current lesson. **Jacaranda** (purple) means voice and selection: speaker, mic, the voice orb, selected options, AI badges. Feedback colours are **leaf** (correct), **clay** (incorrect) and **amber** (almost / pending / fading), each with a `-soft` fill. Each language has an identity dot (`lang-*`), used only beside the language's name, with one exception: the unit banner (below). Type: **Bricolage Grotesque** for display, **Source Sans 3** for UI (it has full ĩ/ũ coverage), **JetBrains Mono** for numbers. Depth comes from a solid 4px *press edge* under buttons and options that collapses on tap. No gradients, no emoji, no tribal patterns.
 
 ## Tokens (summary; full list in `design/tokens.json`)
 
@@ -47,7 +47,7 @@ Themes: `data-theme="light|dark"` on `<html>`. The default follows `prefers-colo
 | `tk-banner` (+ `is-info\|warn\|error\|success`) | `<Banner>` | Offline, mic blocked, coming soon |
 | `tk-nav` | `<Sidebar>` | Desktop navigation. `soon` items as in `<TabBar>` (`.tk-nav .is-soon`) |
 
-**Unit banner (M3-04).** The Learn artboard fills the unit banner with the language colour. That conflicts with "each language has an identity dot, used only beside the language's name" (above), so the banner is a neutral raised card with the language's dot beside "Language · Unit N". The language switcher is a `<details>` disclosure of `tk-lang` links (works without JS); `a.tk-lang[aria-current="page"]` marks the active one.
+**Unit banner (M3-04): the one exception to "language colours are identity dots"** (owner decision 2026-11-22, matching the Learn artboard). The banner background is the language's `lang-*` token and all text and icons on it use `surface-raised`. No identity dot inside the banner (it would vanish against its own colour). Every `lang-*` token must keep ≥ 4.5:1 against `surface-raised` in light and dark; `packages/ui/test/lang-contrast.test.ts` enforces it, so a token change that breaks the banner fails CI. Current minimum: 6.0:1 (`lang-swahili`, light). The language switcher is a `<details>` disclosure of `tk-lang` links (works without JS); `a.tk-lang[aria-current="page"]` marks the active one.
 
 M3 additions to `packages/ui/tamka.css` (not in `design/tamka.css`) are grouped at its end under "M3 additions".
 
