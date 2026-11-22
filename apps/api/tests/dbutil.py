@@ -1,5 +1,6 @@
 """Helpers for tests that need their own throwaway Postgres database."""
 
+import os
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -14,7 +15,9 @@ API_DIR = Path(__file__).resolve().parents[1]
 
 @contextmanager
 def scratch_database(name: str) -> Iterator[str]:
-    """Create an empty database (with the same extensions as prod), yield its URL, drop it."""
+    """Create an empty database, yield its URL, drop it. The name gets the process id appended so
+    concurrent test runs (e.g. two terminals, or CI shards) never share a database."""
+    name = f"{name}_{os.getpid()}"
     base = make_url(get_settings().database_url)
     admin = create_engine(base.set(database="postgres"), isolation_level="AUTOCOMMIT")
     url = base.set(database=name)

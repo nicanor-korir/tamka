@@ -57,6 +57,16 @@ Required: `id`, `lang`, `text`, `gloss_en`, `trust`, `sources`. Use `dialect` fo
 8. **Culture notes** go in `guidebook_md`, never in items.
 9. **Register:** mark anything informal or rude. Rude content is never used in lessons.
 
+## Loading into the database
+
+`cd apps/api && uv run python -m tamka.content.load ../../content` (add `--dry-run` to preview, `--only-verified` in production). It's idempotent: a second run reports `0 rows changed`.
+
+- Every string is NFC-normalised; `text_folded` (for search) is computed from `text`.
+- **Revisions.** The loader hashes each entry's content (items: type, prompt, answer, explanation, lexemes; lexemes: text, glosses, pos, dialect, register, dates). Editing `notes` or `sources` is not a content change. A content change bumps `revision` and, for items, stores a snapshot in `item_revisions`.
+- **Signatures.** A `verified` entry is *signed* for a revision when `reviewed_by` is non-empty and `reviewed_revision` (default 1) equals that revision. When you edit verified content, it drops to `pending_review` unless you also bump `reviewed_revision` to the new revision with the reviewer's sign-off (e.g. after the owner re-reads it). Leftover `reviewed_by` from the old text never verifies an edit.
+- **Reviewer decisions win.** If the content is unchanged, the loader keeps the trust status stored in the database (reviewers decide in the app). A signed `verified` or a `rejected` in JSON is applied; an unsigned status in JSON never downgrades a reviewer's decision.
+- Nothing is deleted: entries removed from JSON are listed as *stale* in the report.
+
 ## Review workflow
 
 1. Author or generate the content, then open a PR with JSON at `trust: pending_review`.

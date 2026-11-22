@@ -43,6 +43,7 @@
         "explanation": { "type": "string" },
         "trust": { "$ref": "#/$defs/trust" },
         "reviewed_by": { "type": "array", "items": { "type": "string" } },
+        "reviewed_revision": { "type": "integer", "minimum": 1, "description": "Revision the reviewers in reviewed_by signed. Default 1. Bump it with a re-review when editing verified content." },
         "notes": { "type": "string" }
       },
       "allOf": [
