@@ -36,7 +36,7 @@ design/         tokens.json, tamka.css, screen inventory
 
 | Task | Command |
 | --- | --- |
-| Install everything | `pnpm install && (cd apps/api && uv sync)` |
+| Install everything | `pnpm install && (cd apps/api && uv sync) && (cd ml && uv sync)` |
 | Run web + api + db | `docker compose up -d db && pnpm dev` (runs web on :3000, api on :8000) |
 | Migrate DB | `cd apps/api && uv run alembic upgrade head` |
 | Load content | `cd apps/api && uv run python -m tamka.content.load ../../content` |

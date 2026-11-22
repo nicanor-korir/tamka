@@ -8,8 +8,9 @@ Rough effort for one developer working with Claude Code: M0–M2 in about 2 week
 
 ## M0 — Foundations
 
-- [ ] **M0-01 Monorepo.** pnpm workspaces with `apps/web`, `apps/api` (uv project), `packages/ui`, `content`, `ml`. Root scripts: `dev`, `lint`, `typecheck`, `test`, `content:validate`.
+- [x] **M0-01 Monorepo.** pnpm workspaces with `apps/web`, `apps/api` (uv project), `packages/ui`, `content`, `ml`. Root scripts: `dev`, `lint`, `typecheck`, `test`, `content:validate`.
   - AC: `pnpm install` and `uv sync` succeed on a clean clone. `pnpm dev` starts web on :3000 and api on :8000.
+  - Notes: `ml/` and `content/` are also workspace packages (for `lint`/`test` scripts). TypeScript is pinned to 5.x because typescript-eslint doesn't support TS 7 yet. ESLint uses `eslint-config-next` flat config (Next 16 dropped `next lint`). `uv sync` is needed in both `apps/api` and `ml`.
 - [ ] **M0-02 Local infrastructure.** `docker-compose.yml` with Postgres 16 plus pgvector, and MinIO (S3-compatible) for audio.
   - AC: `docker compose up -d` gives a healthy db and storage. The api connects using `DATABASE_URL`.
 - [ ] **M0-03 API skeleton.** FastAPI app with `GET /health`, settings via pydantic-settings, structured JSON logging, the error format from `docs/05-API.md`, and CORS for the web origin.

@@ -1,0 +1,7 @@
+{
+  "name": "content",
+  "private": true,
+  "scripts": {
+    "validate": "uv run ../scripts/validate_content.py ."
+  }
+}
