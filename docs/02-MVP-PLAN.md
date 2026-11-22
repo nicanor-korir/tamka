@@ -57,8 +57,9 @@ Rough effort for one developer working with Claude Code: M0–M2 in about 2 week
 
 ## M2 — Lesson core
 
-- [ ] **M2-01 Lesson API.** `GET /v1/lessons/{id}` returns the items to show (verified only, unless `SERVE_PENDING_CONTENT`), in order, with signed audio URLs. `POST /v1/attempts` grades and logs.
+- [x] **M2-01 Lesson API.** `GET /v1/lessons/{id}` returns the items to show (verified only, unless `SERVE_PENDING_CONTENT`), in order, with signed audio URLs. `POST /v1/attempts` grades and logs.
   - AC: contract tests match `docs/05-API.md`. Pending items never appear when the flag is off.
+  - Notes: `apps/api/tamka/lessons/`, `tamka/auth/session.py`. Needed a minimal guest session now (`POST /v1/session/guest`, signed `tamka_session` + double-submit `tamka_csrf`); M3-03 adds persistence/expiry ACs on top. 22 contract tests against the real seeds loaded into a scratch DB. Spec changes in `docs/05-API.md`: no lexeme text/gloss before an attempt (it leaked answers), HMAC-shuffled options, `pairs` as `{left,right}`, `audio_status`, attempt response adds `explanation` and `lexemes`, new errors `csrf_failed` and `already_signed_in`. Old revisions are graded against their `item_revisions` snapshot.
 - [x] **M2-02 Grading service.** Implements the rules in `docs/05-API.md` → Grading: NFC; case, punctuation and whitespace folding; a diacritic mismatch gives `almost` (accepted with a tip) unless strict mode is on; accepted alternatives per item.
   - Port `scripts/reference_grading.py`; its 10 table cases pass today.
   - AC: table-driven tests including "Wi mwega?" vs "Wĩ mwega?" → `almost`, "nĩ wega" vs "Nĩ wega" → `correct`, and strict mode → `incorrect`.

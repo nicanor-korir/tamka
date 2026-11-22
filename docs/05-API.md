@@ -12,9 +12,9 @@ Base URL `/v1`, JSON only. Auth is a session cookie `tamka_session` (signed, htt
 | --- | --- |
 | 400 | `invalid_answer`, `validation_error` |
 | 401 | `auth_required` |
-| 403 | `forbidden_role`, `language_not_assigned` |
+| 403 | `forbidden_role`, `language_not_assigned`, `csrf_failed` |
 | 404 | `*_not_found` |
-| 409 | `already_decided`, `revision_conflict` |
+| 409 | `already_decided`, `revision_conflict`, `already_signed_in` |
 | 429 | `rate_limited` |
 | 500 | `internal_error` (details are logged, never returned) |
 
@@ -31,7 +31,7 @@ Base URL `/v1`, JSON only. Auth is a session cookie `tamka_session` (signed, htt
 
 | Method | Path | Body / query | Returns |
 | --- | --- | --- | --- |
-| POST | `/session/guest` | — | Sets the cookie. `{guest_id}` |
+| POST | `/session/guest` | — | Sets `tamka_session` and `tamka_csrf`. `{guest_id}`. Idempotent for an existing guest; `409 already_signed_in` for a user. No CSRF header needed (it's how a client gets the token) |
 | GET | `/me` | — | `{kind: "guest"\|"user", id, email?, roles[], settings, enrolments[]}` |
 | POST | `/auth/magic-link` | `{email}` | `204`. Sends an email. Rate limit: 5 per hour per IP and per email |
 | POST | `/auth/verify` | `{token}` | Sets a user session and merges the guest. `{user}` |
@@ -49,7 +49,14 @@ Base URL `/v1`, JSON only. Auth is a session cookie `tamka_session` (signed, htt
 | GET | `/lessons/{id}` | `{lesson, items:[ItemDTO]}`. Verified items only (unless `SERVE_PENDING_CONTENT`) |
 | POST | `/lessons/{id}/complete` | body `{duration_ms}` → `{xp, accuracy, new_words:[{lexeme, next_review_at}], streak}` |
 
-**ItemDTO**: `{id, revision, type, prompt, options?, pairs?, audio_url?, audio_source?: "native"|"synthetic", trust, lexemes:[{id,text,gloss_en}]}`. The correct answer is **not** sent to the client before the attempt. Match pairs are sent shuffled, with opaque ids.
+**ItemDTO**: `{id, revision, type, prompt, options?, pairs?: {left:[{id,text}], right:[{id,text}]}, audio_url?, audio_source?: "native"|"synthetic", audio_status: "not_needed"|"missing"|"ready", trust, lexemes:[{id}]}`.
+
+The correct answer is **not** sent to the client before the attempt:
+
+- `options` (choose_*) are shuffled with a permutation keyed by HMAC(secret, item id, revision): stable for a revision (cacheable offline), but the authored order isn't visible. `{choice}` is the index *as shown*.
+- `pairs` tiles have opaque ids and each side is shuffled independently.
+- `lexemes` carries ids only, because a lexeme's text or gloss would reveal the answer (e.g. the gloss is the correct choose_meaning option). The attempt response returns the full lexemes.
+- `audio_url` is a signed URL (1 h), native recordings first. When `audio_status` is `missing` (Nandi until recordings exist), the client shows "Audio coming soon" and skips listening items.
 
 ## Attempts (grading)
 
@@ -61,10 +68,13 @@ Base URL `/v1`, JSON only. Auth is a session cookie `tamka_session` (signed, htt
   "latency_ms": 2300, "hints_used": 0, "client_ts": "2026-11-22T11:02:00Z" }
 ```
 
+Requires a session (`401 auth_required`) and the CSRF header (`403 csrf_failed`). Optional header `X-App-Version` is logged. The item must be servable (`404 item_not_found` otherwise). An older `item_revision` is graded against that revision's snapshot; an unknown one is `409 revision_conflict`. An answer shape that doesn't fit the item type is `400 invalid_answer`. `xp_delta` is 1 for correct or almost.
+
 →
 
 ```json
-{ "verdict": "almost", "correct_answer": "Wĩ mwega?", "tip": "Mind the tilde: Wĩ",
+{ "verdict": "almost", "correct_answer": "Wĩ mwega?", "tip": "Mind the tilde: Wĩ mwega?",
+  "explanation": null, "lexemes": [{ "id": "ki.wi_mwega", "text": "Wĩ mwega?", "gloss_en": "Are you well? (everyday greeting)" }],
   "diff": [{ "pos": 1, "expected": "ĩ", "got": "i" }],
   "xp_delta": 1, "card_updates": [{ "lexeme_id": "ki.wi_mwega", "due": "2026-11-23T..." }] }
 ```

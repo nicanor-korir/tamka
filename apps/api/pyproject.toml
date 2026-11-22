@@ -7,6 +7,7 @@ dependencies = [
   "alembic>=1.14",
   "boto3>=1.44.9",
   "fastapi>=0.115",
+  "itsdangerous>=2.2",
   "pgvector>=0.3",
   "psycopg[binary]>=3.2",
   "pydantic-settings>=2.16.3",

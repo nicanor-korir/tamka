@@ -6,10 +6,12 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
 from tamka import __version__
+from tamka.auth.session import router as session_router
 from tamka.core import db
 from tamka.core.errors import install_error_handlers
 from tamka.core.logging import configure_logging, request_context_middleware
 from tamka.core.settings import get_settings
+from tamka.lessons.api import router as lessons_router
 from tamka.lexicon.api import router as lexicon_router
 
 
@@ -48,6 +50,8 @@ def create_app() -> FastAPI:
             )
         return {"status": "ok", "checks": {"db": "ok"}}
 
+    app.include_router(session_router)
+    app.include_router(lessons_router)
     app.include_router(lexicon_router)
 
     return app
