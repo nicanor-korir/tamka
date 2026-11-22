@@ -8,7 +8,6 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine, func, select
 from sqlalchemy.orm import Session
 
-from alembic import command
 from tamka.admin.__main__ import grant, listing, revoke
 from tamka.auth.session import Learner, encode_session
 from tamka.content.load import load_content
@@ -25,22 +24,24 @@ from tamka.models import (
 from tamka.storage import InMemoryObjectStore
 from tamka.trust.api import report_limiter
 from tamka.trust.service import ensure_task
-from tests.dbutil import API_DIR, alembic_config, scratch_database
+from tests.dbutil import API_DIR, loaded_template, scratch_database
 from tests.test_lessons_api import SECRET, make_client
 
 pytestmark = pytest.mark.usefixtures("require_db")
 CONTENT = API_DIR.parent.parent / "content"
 
 
+@pytest.fixture(scope="module")
+def template() -> Iterator[str]:
+    with loaded_template("tamka_test_trust_tpl", CONTENT) as url:
+        yield url
+
+
 @pytest.fixture
-def engine() -> Iterator[Engine]:
-    """A fresh database per test: decisions change content state."""
-    with scratch_database("tamka_test_trust") as url:
-        command.upgrade(alembic_config(url), "head")
+def engine(template: str) -> Iterator[Engine]:
+    """A fresh copy of the loaded database per test: decisions change content state."""
+    with scratch_database("tamka_test_trust", template=template) as url:
         eng = create_engine(url)
-        with Session(eng) as db:
-            load_content(db, CONTENT)
-            db.commit()
         yield eng
         eng.dispose()
 

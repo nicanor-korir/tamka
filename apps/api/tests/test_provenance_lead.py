@@ -7,26 +7,26 @@ import pytest
 from sqlalchemy import Engine, create_engine, select
 from sqlalchemy.orm import Session
 
-from alembic import command
 from tamka.admin.__main__ import grant, listing, revoke
-from tamka.content.load import load_content
 from tamka.models import Item, ReviewerLanguage, User
 from tamka.trust.provenance import origin_of
-from tests.dbutil import alembic_config, scratch_database
+from tests.dbutil import loaded_template, scratch_database
 from tests.test_trust import CONTENT, as_user, client, decide, queue
 
 pytestmark = pytest.mark.usefixtures("require_db")
 
 
+@pytest.fixture(scope="module")
+def template() -> Iterator[str]:
+    with loaded_template("tamka_test_provenance_tpl", CONTENT) as url:
+        yield url
+
+
 @pytest.fixture
-def engine() -> Iterator[Engine]:
-    """A fresh, loaded database per test (decisions change content state)."""
-    with scratch_database("tamka_test_provenance") as url:
-        command.upgrade(alembic_config(url), "head")
+def engine(template: str) -> Iterator[Engine]:
+    """A fresh copy of the loaded database per test (decisions change content state)."""
+    with scratch_database("tamka_test_provenance", template=template) as url:
         eng = create_engine(url)
-        with Session(eng) as db:
-            load_content(db, CONTENT)
-            db.commit()
         yield eng
         eng.dispose()
 
