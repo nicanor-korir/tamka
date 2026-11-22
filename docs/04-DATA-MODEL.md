@@ -18,10 +18,11 @@ guests ─(merge)─► users
 eval_runs 1─* eval_results ;  model_routes (lang, task → system_id)
 ```
 
-**Learner identity:** progress tables hold either `user_id` or `guest_id` (a CHECK constraint requires exactly one). On sign-up, a merge transaction moves guest rows to the user:
+**Learner identity:** progress tables hold either `user_id` or `guest_id` (a CHECK constraint requires exactly one). Where a table holds one row per learner (`cards` per lexeme, `enrolments` per language), uniqueness uses two partial unique indexes, one per id column, because a plain `UNIQUE` treats NULLs as distinct. On sign-up, a merge transaction moves guest rows to the user:
 
 - attempts, cards, enrolments and lesson_completions are re-owned;
 - duplicate cards are resolved by keeping the one with the later `last_review`;
+- duplicate enrolments (same language) keep the user's existing row;
 - then `guests.merged_into` is set.
 
 ## Roles

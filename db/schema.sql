@@ -146,6 +146,10 @@ CREATE TABLE enrolments (
   created_at  timestamptz NOT NULL DEFAULT now(),
   CHECK ((user_id IS NULL) <> (guest_id IS NULL))
 );
+-- One enrolment per (learner, lang). Partial indexes because user_id/guest_id are nullable
+-- (a plain UNIQUE treats NULLs as distinct). Same pattern as cards.
+CREATE UNIQUE INDEX enrolments_user_lang  ON enrolments (user_id, lang)  WHERE user_id IS NOT NULL;
+CREATE UNIQUE INDEX enrolments_guest_lang ON enrolments (guest_id, lang) WHERE guest_id IS NOT NULL;
 CREATE TABLE lesson_completions (
   id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id      uuid REFERENCES users(id),
