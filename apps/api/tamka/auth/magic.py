@@ -155,7 +155,9 @@ def request_magic_link(
     settings: AppSettings,
 ) -> Response:
     ip = client_ip(request, settings.trusted_proxy_hops)
-    if not magic_link_limiter.allow(f"ip:{ip}", f"email:{body.email}"):
+    if not magic_link_limiter.allow(
+        f"ip:{ip}", f"email:{body.email}", limit=settings.magic_link_per_hour
+    ):
         raise ApiError(429, "rate_limited", "Too many sign-in links. Try again in an hour.")
     token = secrets.token_urlsafe(32)
     db.add(

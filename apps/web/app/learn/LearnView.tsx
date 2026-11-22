@@ -7,6 +7,8 @@ import { flattenPath, lockedReason, streakMessage } from "@/lib/learn/path";
 import type { CoursePath, Me } from "@/lib/learn/types";
 import { languageName } from "@/lib/lesson/language";
 import { reviewHref } from "@/lib/review/api";
+import { Notes } from "@/components/trust/Notes";
+import type { Notification } from "@/lib/trust/types";
 import { LockedNode } from "./LockedNode";
 import styles from "./learn.module.css";
 
@@ -14,13 +16,15 @@ export interface LearnViewProps {
   me: Pick<Me, "kind" | "enrolments">;
   lang: string;
   path: CoursePath;
+  /** Resolved reports the learner hasn't seen (M5-04 in-app notes). */
+  notifications?: Notification[];
 }
 
 /**
  * Home and path (design/SCREENS.md → Learn — home & path, Mobile home). One responsive layout:
  * Sidebar + right rail from 768 px, a tab bar below. Server-rendered; only locked nodes hydrate.
  */
-export function LearnView({ me, lang, path }: LearnViewProps) {
+export function LearnView({ me, lang, path, notifications = [] }: LearnViewProps) {
   const name = languageName(lang);
   const { stats } = path;
   const nav = appNav("learn", stats.reviews_due, lang);
@@ -48,6 +52,7 @@ export function LearnView({ me, lang, path }: LearnViewProps) {
 
       <main className={styles.path}>
         <h1 className="visually-hidden">Your {name} path</h1>
+        <Notes notifications={notifications} />
         {path.units.map((unit, u) => {
           const unitNodes = nodes.filter((n) => n.unit.id === unit.id);
           const headingId = `unit-${u}`;

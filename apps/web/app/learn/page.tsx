@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { apiGet, hasSessionCookie } from "@/lib/api-server";
 import { pickLanguage } from "@/lib/learn/path";
 import type { CoursePath, Me } from "@/lib/learn/types";
+import type { Notification } from "@/lib/trust/types";
 import { LearnView } from "./LearnView";
 import styles from "./learn.module.css";
 
@@ -25,10 +26,13 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
   const lang = pickLanguage(me.data.enrolments, typeof requested === "string" ? requested : null);
   if (!lang) redirect("/start");
 
-  const path = await apiGet<CoursePath>(`/v1/courses/${encodeURIComponent(lang)}/path`, { session: true });
+  const [path, notes] = await Promise.all([
+    apiGet<CoursePath>(`/v1/courses/${encodeURIComponent(lang)}/path`, { session: true }),
+    apiGet<{ notifications: Notification[] }>("/v1/notifications", { session: true }),
+  ]);
   if (!path.ok) return <LoadError />;
 
-  return <LearnView me={me.data} lang={lang} path={path.data} />;
+  return <LearnView me={me.data} lang={lang} path={path.data} notifications={notes.ok ? notes.data.notifications : []} />;
 }
 
 function LoadError() {

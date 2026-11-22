@@ -306,6 +306,10 @@
   margin-left: 0;
   width: 100%;
 }
+/* The item's badge and "Report a problem" (M5-01/04), full width under the action. */
+.sheet :global(.tk-feedback-extra) {
+  grid-column: 1 / -1;
+}
 .wrongLetter {
   color: var(--amber);
   font-weight: 700;

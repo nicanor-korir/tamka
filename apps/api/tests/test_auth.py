@@ -413,3 +413,22 @@ def test_client_ip_behind_trusted_proxies() -> None:
     assert client_ip(_request("10.0.0.5", "203.0.113.9, 10.0.0.2"), 2) == "203.0.113.9"
     # Fewer entries than hops: fall back to the peer.
     assert client_ip(_request("10.0.0.5", None), 1) == "10.0.0.5"
+
+
+def test_magic_link_limit_is_configurable(engine: Engine, outbox: Path) -> None:
+    settings = Settings(
+        session_secret=SECRET,
+        email_provider="console",
+        email_outbox_dir=str(outbox),
+        magic_link_per_hour=2,
+    )
+    app = create_app()
+
+    def session() -> Iterator[Session]:
+        with Session(engine, expire_on_commit=False) as db:
+            yield db
+
+    app.dependency_overrides[get_session] = session
+    app.dependency_overrides[get_settings] = lambda: settings
+    guest = as_guest(TestClient(app))
+    assert [request_link(guest, "cfg@example.com").status_code for _ in range(3)] == [204, 204, 429]

@@ -19,24 +19,28 @@ export interface WordCardProps {
   /** Optional example sentence (target language). */
   example?: ReactNode;
   onPlay?: () => void;
+  /** Replaces the default speaker button (e.g. one with a source label); `null` = no audio. */
+  audio?: ReactNode;
+  /** Replaces the default static badge (e.g. a badge that opens its explainer). */
+  badge?: ReactNode;
 }
 
 /** A lexicon entry. */
-export function WordCard({ term, lang, gloss, tags = [], trust, example, onPlay }: WordCardProps): ReactElement {
+export function WordCard({ term, lang, gloss, tags = [], trust, example, onPlay, audio, badge }: WordCardProps): ReactElement {
   return (
     <article className="tk-word">
       <header>
         <span className="term" lang={lang}>
           {term}
         </span>
-        <SpeakerButton text={term} onClick={onPlay} />
+        {audio === undefined ? <SpeakerButton text={term} onClick={onPlay} /> : audio}
       </header>
       <p className="gloss">{gloss}</p>
       <div className="meta">
         {tags.map((t) => (
           <Tag key={t}>{t}</Tag>
         ))}
-        <TrustBadge status={trust} />
+        {badge ?? <TrustBadge status={trust} />}
       </div>
       {example ? (
         <p className="example" lang={lang}>

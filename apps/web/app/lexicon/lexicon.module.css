@@ -1,0 +1,173 @@
+/* Lexicon — living dictionary (design/SCREENS.md; Sheng drift panel is v2). Tokens only. */
+
+.layout {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "main";
+  align-items: start;
+  /* Room for the fixed tab bar. */
+  padding-bottom: 112px;
+}
+.sidebar {
+  grid-area: nav;
+  display: none;
+}
+.main {
+  grid-area: main;
+  min-width: 0;
+  max-width: 1160px;
+  padding: 24px 16px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.title {
+  font: 700 36px/42px var(--font-display);
+  letter-spacing: -0.02em;
+}
+.sub {
+  color: var(--ink-muted);
+  font: var(--text-body-l);
+}
+
+.search {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 760px;
+}
+.searchRow {
+  position: relative;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.searchIcon {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  color: var(--ink-muted);
+  pointer-events: none;
+}
+.searchInput {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  padding-left: 44px;
+}
+.searchInput::placeholder {
+  color: var(--ink-muted);
+}
+.verified {
+  max-width: 560px;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.chips :global(.tk-lang) {
+  min-height: 44px;
+}
+.chips :global(.tk-lang):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.results {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+}
+.count {
+  font: var(--text-label);
+  color: var(--ink-muted);
+}
+.empty {
+  color: var(--ink);
+}
+.grid {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.cell {
+  display: flex;
+}
+.cell :global(.tk-word) {
+  width: 100%;
+}
+.cell :global(.tk-word .term) {
+  overflow-wrap: anywhere;
+}
+.cell :global(.tk-word .tk-icon-btn) {
+  width: 44px;
+  height: 44px;
+}
+.more {
+  min-width: 160px;
+}
+.more[aria-disabled="true"] {
+  pointer-events: none;
+}
+
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+}
+
+@media (min-width: 640px) {
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 768px) {
+  .layout {
+    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-areas: "nav main";
+    padding-bottom: 0;
+  }
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    align-self: stretch;
+    min-height: 100vh;
+    padding: 24px 16px;
+    border-right: 1px solid var(--line);
+  }
+  .sidebar > :global(a) {
+    margin: 0 12px;
+  }
+  .main {
+    padding: 40px 32px 64px;
+  }
+  .title {
+    font: var(--text-display-l);
+  }
+}
+@media (min-width: 1100px) {
+  .layout {
+    grid-template-columns: 260px minmax(0, 1fr);
+  }
+  .grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

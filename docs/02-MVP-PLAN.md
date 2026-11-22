@@ -138,17 +138,19 @@ Rough effort for one developer working with Claude Code: M0–M2 in about 2 week
 
 - [ ] **M5-01 Trust badges everywhere.** Lesson header, lexicon cards and the feedback sheet show Native-verified, Pending review or AI-generated. Tapping one opens an explainer and "Report a problem".
   - AC: every rendered item has a badge. Snapshot tests cover all three states.
+  - Status: badge + explainer (modal sheet, Escape/focus return) in the lesson header, feedback sheet, lexicon cards and reviewer task card; inline-HTML snapshots of all three states. Tick after green CI.
 - [x] **M5-02 Roles.** `learner | reviewer | admin` in `user_roles` (one row per user and role; learner is implicit). A reviewer's languages and dialects live in `reviewer_languages` (one row per user, language and dialect). Admins can grant roles and reviewer languages from a CLI.
   - AC: reviewer endpoints return 403 for learners. Reviewers see only their languages.
   - Notes: `apps/api/tamka/auth/roles.py` (`require_reviewer`), admin CLI `python -m tamka.admin grant|revoke|list`. Tests: 403 for guests and plain users, language scoping on queue/detail/decision, dialect scoping, CLI. API-only task.
 - [ ] **M5-03 Review queue.** Per the Review artboard: the source, the proposed text, auto-check results (if any), a dialect select, an optional correction, reject reasons, and keys A / E / R / S. Two approvals are needed to verify, except for owner-seeded content, which needs one.
   - AC: after two approvals the item becomes verified and appears in lessons. A correction creates a new revision. A reject removes the item from lessons.
-  - Status: API done (`apps/api/tamka/trust/`; loader opens/resolves tasks; one open task per item, migration 0006; owner-seeded = all lexemes sourced from the owner → 1 approval). Tests cover two approvals → served in lessons, edit → revision 2 + new task with the editor's approval, reject → never served, skip, 409s, and the loader not reverting a correction. Reviewer UI pending.
+  - Status: API done (`apps/api/tamka/trust/`; loader opens/resolves tasks; one open task per item, migration 0006; owner-seeded = all lexemes sourced from the owner → 1 approval). Tests cover two approvals → served in lessons, edit → revision 2 + new task with the editor's approval, reject → never served, skip, 409s, and the loader not reverting a correction. Reviewer UI: `/reviewer` (role gate, queue, task card per item type, correction editor, A/E/R/S keys). Tick after the first green CI run of `e2e/trust.spec.ts`.
 - [ ] **M5-04 Report a problem.** A sheet (per the Report artboard) creates a review task linked to the item. The learner gets an in-app note when it's resolved.
   - AC: a report shows up at the top of the reviewer queue. Three or more open reports on a verified item auto-flag it.
-  - Status: API done (`POST /v1/reports`, `GET/POST /v1/notifications`). "Three or more" counts distinct reporters. Report sheet and notes UI pending.
+  - Status: API done (`POST /v1/reports`, `GET/POST /v1/notifications`). "Three or more" counts distinct reporters. UI: report sheet from the feedback sheet and the badge explainer (lessons and reviews), dismissible notes on /learn and /review. Tick after green CI.
 - [ ] **M5-05 Lexicon page.** Search, language chips, a "Verified only" toggle, word cards with audio, tags (dialect, region) and badges.
   - AC: matches the Lexicon artboard (the Sheng drift panel is omitted in the MVP).
+  - Status: `/lexicon` (works without JS: chips are links, GET form, `?cursor=` load more), signed audio with the synthetic label, tags and badges. Tick after green CI.
 
 **DoD M5:** a reviewer can turn pending content into verified content, and learners can report problems that land in the queue.
 

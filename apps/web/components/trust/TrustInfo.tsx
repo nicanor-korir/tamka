@@ -1,0 +1,78 @@
+"use client";
+
+import { Button, TRUST_EXPLAINER, TrustBadge, type BadgeTrustStatus } from "@tamka/ui";
+import { useId, useRef, useState } from "react";
+import type { ReportTarget } from "@/lib/trust/types";
+import { ReportSheet } from "./ReportSheet";
+import { Sheet } from "./Sheet";
+import styles from "./trust.module.css";
+
+export interface TrustInfoProps {
+  status: BadgeTrustStatus;
+  /** Shorter badge text (e.g. "Verified" on word cards). */
+  label?: string;
+  /** The item to report. Without one (lexicon words), the explainer says where reports go instead. */
+  report?: ReportTarget;
+  /** Shown instead of "Report a problem" when there's nothing to report from here. */
+  noReportNote?: string;
+}
+
+/**
+ * A trust badge that explains itself (M5-01): tapping it opens a sheet saying what Native-verified,
+ * Pending review or AI-generated means, with "Report a problem" for the item (M5-04).
+ */
+export function TrustInfo({ status, label, report, noReportNote }: TrustInfoProps) {
+  const id = useId();
+  const [open, setOpen] = useState<"explainer" | "report" | null>(null);
+  const explainer = TRUST_EXPLAINER[status];
+  const titleId = `${id}-title`;
+  const badgeRef = useRef<HTMLButtonElement>(null);
+
+  return (
+    <>
+      <TrustBadge ref={badgeRef} status={status} label={label} expanded={open !== null} onOpen={() => setOpen("explainer")} />
+      {open === "explainer" ? (
+        <Sheet labelledBy={titleId} onClose={() => setOpen(null)} returnFocus={badgeRef}>
+          <h2 id={titleId} className={styles.title}>
+            {explainer.title}
+          </h2>
+          <p className={styles.explainText}>{explainer.text}</p>
+          <ul className={styles.legendList} aria-label="What the badges mean">
+            {(Object.keys(TRUST_EXPLAINER) as BadgeTrustStatus[])
+              .filter((s) => s !== status)
+              .map((s) => (
+                <li key={s}>
+                  <TrustBadge status={s} />
+                  <span>{TRUST_EXPLAINER[s].text}</span>
+                </li>
+              ))}
+          </ul>
+          {report ? (
+            <>
+              <p className={styles.explainText}>Something wrong with it? Tell us and a native reviewer will check.</p>
+              <Button variant="primary" block onClick={() => setOpen("report")} data-autofocus>
+                Report a problem
+              </Button>
+            </>
+          ) : (
+            <p className={styles.explainText}>{noReportNote ?? "Something wrong? Use “Report a problem” on a lesson that uses it."}</p>
+          )}
+        </Sheet>
+      ) : null}
+      {open === "report" && report ? <ReportSheet target={report} onClose={() => setOpen(null)} returnFocus={badgeRef} /> : null}
+    </>
+  );
+}
+
+/** "Report a problem" as a link-styled button that opens the report sheet (feedback sheet entry point). */
+export function ReportButton({ target, className }: { target: ReportTarget; className?: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <>
+      <button type="button" className={`${styles.reportLink} ${className ?? ""}`} aria-haspopup="dialog" onClick={() => setOpen(true)}>
+        Report a problem
+      </button>
+      {open ? <ReportSheet target={target} onClose={() => setOpen(false)} /> : null}
+    </>
+  );
+}

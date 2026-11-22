@@ -1,0 +1,308 @@
+/**
+ * M5 trust loop e2e against the real API, database and loaded content (CI: SERVE_PENDING_CONTENT=false;
+ * Kiswahili unit 2 has 7 pending items, so 7 open review tasks after the load):
+ * (a) a learner reports an item from the lesson feedback sheet → (b) it's at the top of two sw
+ * reviewers' queues; both approve (A) → the learner's /learn shows the in-app note; (c) two
+ * approvals on a pending unit-2 item put it in its lesson; (d) a correction (E) makes revision 2,
+ * needing one more approval; (e) /lexicon search, chips and the no-JS form; (f) axe in light and
+ * dark on /reviewer, /lexicon, the report sheet and the badge explainer.
+ *
+ * Reviewers are made with the admin CLI (`uv run python -m tamka.admin grant … reviewer --lang sw`)
+ * and sign in by magic link. The API allows 5 sign-in links per IP per hour, so the two reviewers
+ * sign in once per attempt (beforeAll) and the reviewer tests share them, serially.
+ */
+import { execFileSync } from "node:child_process";
+import path from "node:path";
+import { expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
+import { SW, answerByKeyboard, current, enrolGuest, expectNoAxeViolations, newestLink } from "./helpers";
+
+const API_DIR = path.resolve(__dirname, "../../api");
+
+interface QueueTask {
+  id: string;
+  kind: string;
+  item_id: string | null;
+  approvals: number;
+  approvals_needed: number;
+  reports: number;
+}
+
+function grantReviewer(email: string): void {
+  execFileSync("uv", ["--directory", API_DIR, "run", "python", "-m", "tamka.admin", "grant", email, "reviewer", "--lang", "sw"], { stdio: "pipe" });
+}
+
+/** A browser context signed in as `email` via the magic-link outbox (same flow as journey.spec.ts). */
+async function signIn(browser: Browser, email: string, testInfo: TestInfo): Promise<BrowserContext> {
+  const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL });
+  const page = await context.newPage();
+  await page.goto("/save?intent=login");
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByRole("button", { name: "Send me a link", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Check your email" })).toBeVisible();
+  await expect.poll(() => newestLink(email), { timeout: 10_000 }).not.toBeNull();
+  await page.goto(newestLink(email)!);
+  await page.waitForURL((url) => url.pathname !== "/auth/callback");
+  const me = (await (await page.request.get("/api/v1/me")).json()) as { kind: string };
+  expect(me.kind).toBe("user");
+  await page.close();
+  return context;
+}
+
+async function swQueue(page: Page): Promise<QueueTask[]> {
+  const res = await page.request.get("/api/v1/reviewer/queue?lang=sw&limit=100");
+  expect(res.ok()).toBe(true);
+  return ((await res.json()) as { tasks: QueueTask[] }).tasks;
+}
+
+async function lessonItemIds(page: Page, lessonId: string): Promise<string[]> {
+  const res = await page.request.get(`/api/v1/lessons/${lessonId}`);
+  expect(res.ok()).toBe(true);
+  return ((await res.json()) as { items: Array<{ id: string }> }).items.map((i) => i.id);
+}
+
+/** The open task card, by its task id. */
+const taskCard = (page: Page, taskId: string) => page.locator(`article[data-task-id="${taskId}"]`);
+const notice = (page: Page) => page.getByRole("main").locator(".tk-banner");
+
+/** Opens a task on /reviewer and presses a decision key with focus on the card heading (not a field). */
+async function decideByKey(page: Page, taskId: string, key: "a" | "e"): Promise<string> {
+  await page.goto(`/reviewer?lang=sw&task=${taskId}`);
+  const card = taskCard(page, taskId);
+  await expect(card).toBeVisible();
+  await card.getByRole("heading", { level: 2 }).focus();
+  await page.keyboard.press(key);
+  await expect(notice(page)).toBeVisible();
+  return (await notice(page).textContent()) ?? "";
+}
+
+test.describe("M5 trust loop: reports, reviewer queue, decisions", () => {
+  test.describe.configure({ mode: "serial" });
+
+  let reviewers: BrowserContext[] = [];
+  let r1: Page;
+  let r2: Page;
+
+  test.beforeAll(async ({ browser }, testInfo) => {
+    const run = `${Date.now()}-${testInfo.workerIndex}-${testInfo.retry}`;
+    const emails = [1, 2].map((n) => `e2e-reviewer${n}-${run}@example.com`);
+    for (const email of emails) grantReviewer(email);
+    reviewers = [];
+    for (const email of emails) reviewers.push(await signIn(browser, email, testInfo));
+    r1 = await reviewers[0]!.newPage();
+    r2 = await reviewers[1]!.newPage();
+  });
+
+  test.afterAll(async () => {
+    for (const context of reviewers) await context.close();
+  });
+
+  test("(a, b) a learner's report tops the queue; two approvals resolve it and the learner gets a note", async ({ page }) => {
+    // (a) Report the first item of Kiswahili lesson 1 from its feedback sheet.
+    await enrolGuest(page, "sw");
+    await page.goto("/lesson/sw.u01.l01");
+    const { id: itemId } = await current(page);
+    await answerByKeyboard(page, SW, { advance: false });
+    const sheet = page.locator(".tk-feedback");
+    await expect(sheet.getByRole("button", { name: "Native-verified: what does this mean?", exact: true })).toBeVisible();
+    await sheet.getByRole("button", { name: "Report a problem", exact: true }).click();
+    const report = page.getByRole("dialog", { name: "Report a problem", exact: true });
+    await report.getByRole("radio", { name: "Sounds unnatural", exact: true }).check();
+    await report.getByLabel("Tell us more (optional)", { exact: true }).fill("e2e: please check this one");
+    await report.getByRole("button", { name: "Send report", exact: true }).click();
+    await expect(report.getByText("Thanks — a reviewer will look at it.", { exact: true })).toBeVisible();
+    await report.getByRole("button", { name: "Done", exact: true }).click();
+    await expect(report).toHaveCount(0);
+    // The lesson is where it was: same item, feedback still showing.
+    await expect(page.locator("main[data-item-id]")).toHaveAttribute("data-item-id", itemId);
+    await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeVisible();
+
+    // (b) Reported tasks come first (priority 10): everything above ours is a reported task too.
+    await r1.goto("/reviewer?lang=sw");
+    const queue = r1.getByRole("navigation", { name: "Queue", exact: true });
+    const ours = queue.locator(`button[data-item-id="${itemId}"]`);
+    await expect(ours).toBeVisible();
+    await expect(ours.getByText(/^\d+ reports?$/)).toBeVisible();
+    const items = await queue.getByRole("button").all();
+    const index = await (async () => {
+      for (let i = 0; i < items.length; i++) if ((await items[i]!.getAttribute("data-item-id")) === itemId) return i;
+      return -1;
+    })();
+    expect(index).toBeGreaterThanOrEqual(0);
+    for (const above of items.slice(0, index)) await expect(above.getByText(/^\d+ reports?$/)).toBeVisible();
+    const taskId = (await ours.getAttribute("data-task-id"))!;
+
+    // Reviewer 1 opens it from the queue and approves with A.
+    await ours.click();
+    const card = taskCard(r1, taskId);
+    await expect(card.getByRole("heading", { level: 2, name: "Is this natural Kiswahili?", exact: true })).toBeFocused();
+    await expect(card.getByText("e2e: please check this one", { exact: false })).toBeVisible();
+    await r1.keyboard.press("a");
+    await expect(notice(r1)).toContainText("Approved");
+    // A retry may find an earlier attempt's approval already on this task.
+    if (!(await notice(r1).textContent())?.includes("verified now")) {
+      await expect(notice(r1)).toHaveText("Approved: 1 of 2 approvals. Another reviewer checks it next.");
+      expect(await decideByKey(r2, taskId, "a")).toBe("Approved. It's verified now, so learners will see it in lessons.");
+    }
+
+    // The learner hears back on /learn, and Dismiss marks the note seen.
+    await page.goto("/learn");
+    const notes = page.getByRole("region", { name: "Updates on your reports", exact: true });
+    const note = notes.getByText("A reviewer checked the item you reported and kept it as it was.", { exact: true });
+    await expect(note).toBeVisible();
+    await notes.getByRole("button", { name: /^Dismiss/ }).first().click();
+    await expect(note).toHaveCount(0);
+    await page.reload();
+    await expect(page.getByRole("region", { name: "Updates on your reports", exact: true })).toHaveCount(0);
+  });
+
+  test("(c) two approvals put a pending Kiswahili unit 2 item into its lesson", async ({ page }) => {
+    const task = (await swQueue(r1)).find((t) => t.kind === "new_content" && t.item_id?.startsWith("sw.u02.") && t.approvals === 0);
+    expect(task, "an untouched pending sw unit 2 task").toBeTruthy();
+    const itemId = task!.item_id!;
+    const lessonId = itemId.split(".").slice(0, 3).join(".");
+
+    await enrolGuest(page, "sw");
+    expect(await lessonItemIds(page, lessonId)).not.toContain(itemId);
+
+    expect(await decideByKey(r1, task!.id, "a")).toBe("Approved: 1 of 2 approvals. Another reviewer checks it next.");
+    expect(await lessonItemIds(page, lessonId)).not.toContain(itemId);
+    expect(await decideByKey(r2, task!.id, "a")).toBe("Approved. It's verified now, so learners will see it in lessons.");
+    expect(await lessonItemIds(page, lessonId)).toContain(itemId);
+  });
+
+  test("(d) a correction (E) makes revision 2, which needs one more approval", async () => {
+    const task = (await swQueue(r1)).find((t) => t.kind === "new_content" && t.item_id?.startsWith("sw.u02.") && t.approvals === 0);
+    expect(task, "an untouched pending sw unit 2 task").toBeTruthy();
+    const itemId = task!.item_id!;
+
+    await r1.goto(`/reviewer?lang=sw&task=${task!.id}`);
+    const card = taskCard(r1, task!.id);
+    await card.getByText("Your correction (optional)", { exact: true }).click();
+    // English only: reviewers' target-language fixes come from native speakers, not tests.
+    await card.getByLabel("Explanation for learners", { exact: true }).fill("Reviewed in an automated test.");
+    // Keys don't fire while typing in the field.
+    await r1.keyboard.press("e");
+    await expect(card.getByLabel("Explanation for learners", { exact: true })).toHaveValue("Reviewed in an automated test.e");
+    await card.getByLabel("Explanation for learners", { exact: true }).fill("Reviewed in an automated test.");
+    await card.getByRole("heading", { level: 2 }).focus();
+    await r1.keyboard.press("e");
+    await expect(notice(r1)).toHaveText("Correction saved as revision 2. It has your approval (1 of 2) and needs 1 more.");
+
+    // Reviewer 2 sees the revision task with one approval of two, on revision 2.
+    const revision = (await swQueue(r2)).find((t) => t.item_id === itemId);
+    expect(revision).toMatchObject({ kind: "revision", approvals: 1, approvals_needed: 2 });
+    const detail = (await (await r2.request.get(`/api/v1/reviewer/tasks/${revision!.id}`)).json()) as { item: { revision: number; trust: string; explanation: string } };
+    expect(detail.item).toMatchObject({ revision: 2, trust: "pending_review", explanation: "Reviewed in an automated test." });
+  });
+
+  for (const colorScheme of ["light", "dark"] as const) {
+    test(`(f) axe on /reviewer with a task open (${colorScheme})`, async () => {
+      await r1.emulateMedia({ colorScheme });
+      await r1.goto("/reviewer?lang=sw");
+      await expect(r1.locator("html")).toHaveAttribute("data-theme", colorScheme);
+      await expect(r1.locator("article[data-task-id]")).toBeVisible();
+      await expectNoAxeViolations(r1);
+    });
+  }
+
+  test("learners can't open /reviewer", async ({ page }) => {
+    await enrolGuest(page, "sw");
+    await page.goto("/reviewer");
+    await expect(page.getByRole("heading", { level: 1, name: "Reviewing needs a reviewer account", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Log in", exact: true })).toHaveAttribute("href", "/save?intent=login");
+  });
+});
+
+test.describe("M5-05: lexicon", () => {
+  test("(e) search as you type, across languages, and the language chips", async ({ page }) => {
+    await page.goto("/lexicon");
+    await expect(page.getByRole("heading", { level: 1, name: "Lexicon", exact: true })).toBeVisible();
+    const search = page.getByRole("searchbox", { name: "Search the lexicon", exact: true });
+
+    await search.fill("wega");
+    await page.waitForURL((url) => url.searchParams.get("q") === "wega");
+    const niWega = words(page).locator('.term[lang="ki"]', { hasText: /^Nĩ wega$/ });
+    await expect(niWega).toBeVisible();
+
+    await search.fill("thank");
+    await page.waitForURL((url) => url.searchParams.get("q") === "thank");
+    for (const tag of ["sw", "ki", "kln"]) await expect(words(page).locator(`.term[lang="${tag}"]`).first()).toBeVisible();
+
+    await page.getByRole("navigation", { name: "Languages", exact: true }).getByRole("link", { name: "Gĩkũyũ", exact: true }).click();
+    await page.waitForURL((url) => url.searchParams.get("lang") === "ki" && url.searchParams.get("q") === "thank");
+    await expect(niWega).toBeVisible();
+    await expect(words(page).locator('.term:not([lang="ki"])')).toHaveCount(0);
+    // Every card has a badge.
+    await expect(words(page).getByRole("article")).toHaveCount(await words(page).locator(".tk-trust[data-trust]").count());
+  });
+
+  test("Lexicon is live in the app navigation", async ({ page }) => {
+    await enrolGuest(page, "sw");
+    await page.goto("/learn");
+    await page.getByRole("navigation", { name: "App", exact: true }).getByRole("link", { name: "Lexicon", exact: true }).click();
+    await page.waitForURL((url) => url.pathname === "/lexicon");
+  });
+
+  test.describe("without JavaScript", () => {
+    test.use({ javaScriptEnabled: false });
+
+    test("(e) the search form is a plain GET form", async ({ page }) => {
+      await page.goto("/lexicon");
+      await page.getByRole("searchbox", { name: "Search the lexicon", exact: true }).fill("wega");
+      await page.getByRole("button", { name: "Search", exact: true }).click();
+      await page.waitForURL((url) => url.searchParams.get("q") === "wega");
+      await expect(words(page).locator('.term[lang="ki"]', { hasText: /^Nĩ wega$/ })).toBeVisible();
+      const chip = page.getByRole("navigation", { name: "Languages", exact: true }).getByRole("link", { name: "Gĩkũyũ", exact: true });
+      await chip.click();
+      await page.waitForURL((url) => url.searchParams.get("lang") === "ki" && url.searchParams.get("q") === "wega");
+      await expect(chip).toHaveAttribute("aria-current", "page");
+      await expect(words(page).locator('.term[lang="ki"]', { hasText: /^Nĩ wega$/ })).toBeVisible();
+      await expect(words(page).locator('.term:not([lang="ki"])')).toHaveCount(0);
+    });
+  });
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test.describe(`(f) axe on M5 surfaces (${colorScheme})`, () => {
+    test.use({ colorScheme });
+
+    test("lexicon and a word's badge explainer", async ({ page }) => {
+      await page.goto("/lexicon?q=thank");
+      await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+      await expect(words(page).getByRole("article").first()).toBeVisible();
+      await expectNoAxeViolations(page);
+      await words(page).getByRole("article").first().getByRole("button", { name: /: what does this mean\?$/ }).click();
+      await expect(page.getByRole("dialog")).toBeVisible();
+      await expectNoAxeViolations(page, '[role="dialog"]');
+    });
+
+    test("lesson badge explainer and report sheet", async ({ page }) => {
+      await enrolGuest(page, "sw");
+      await page.goto("/lesson/sw.u01.l01");
+      await current(page);
+      const badge = page.locator("main[data-item-id]").getByRole("button", { name: "Native-verified: what does this mean?", exact: true });
+      await badge.click();
+      const explainer = page.getByRole("dialog", { name: "Native-verified", exact: true });
+      await expect(explainer).toBeVisible();
+      await expectNoAxeViolations(page, '[role="dialog"]');
+      // Escape closes it and focus goes back to the badge.
+      await page.keyboard.press("Escape");
+      await expect(explainer).toHaveCount(0);
+      await expect(badge).toBeFocused();
+
+      await badge.click();
+      await explainer.getByRole("button", { name: "Report a problem", exact: true }).click();
+      const report = page.getByRole("dialog", { name: "Report a problem", exact: true });
+      await expect(report).toBeVisible();
+      await expectNoAxeViolations(page, '[role="dialog"]');
+      await page.keyboard.press("Escape");
+      await expect(report).toHaveCount(0);
+      await expect(badge).toBeFocused();
+    });
+  });
+}
+
+/** The lexicon's results. */
+function words(page: Page) {
+  return page.getByRole("region", { name: "Words", exact: true });
+}

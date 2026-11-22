@@ -17,6 +17,20 @@ describe("TrustBadge", () => {
   });
 });
 
+describe("TrustBadge as a button (M5-01)", () => {
+  it("opens its explainer: a real button named by its label, with aria-haspopup and aria-expanded", () => {
+    let opened = 0;
+    render(<TrustBadge status="pending_review" onOpen={() => opened++} expanded />);
+    const button = screen.getByRole("button", { name: "Pending review: what does this mean?" });
+    expect(button.getAttribute("type")).toBe("button");
+    expect(button.getAttribute("aria-haspopup")).toBe("dialog");
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(button.className).toBe("tk-trust review");
+    button.click();
+    expect(opened).toBe(1);
+  });
+});
+
 describe("Switch", () => {
   it("is a real checkbox exposed as a switch, labelled by its row", () => {
     render(<Switch label="Donate my recordings" description="Off by default" />);

@@ -1,5 +1,5 @@
 /** Shared e2e helpers: course answers from content/ (the source of truth), keyboard answering, axe. */
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, type Page } from "@playwright/test";
@@ -37,8 +37,11 @@ export async function optionTexts(page: Page): Promise<string[]> {
   return Promise.all(buttons.map(async (b) => (await b.locator("span").first().textContent()) ?? ""));
 }
 
-/** Answers the current item correctly with the keyboard only, then continues. */
-export async function answerByKeyboard(page: Page, items: Map<string, ContentItem>): Promise<string> {
+/**
+ * Answers the current item correctly with the keyboard only, then continues. With
+ * `{ advance: false }` it stops on the feedback sheet (e.g. to report the item).
+ */
+export async function answerByKeyboard(page: Page, items: Map<string, ContentItem>, { advance = true }: { advance?: boolean } = {}): Promise<string> {
   const { id, type } = await current(page);
   const item = items.get(id);
   if (!item) throw new Error(`${id} isn't in the content file`);
@@ -73,15 +76,19 @@ export async function answerByKeyboard(page: Page, items: Map<string, ContentIte
   await page.keyboard.press("Enter");
   await expect(feedback(page)).toBeVisible();
   await expect(feedback(page)).not.toContainText("Not quite");
+  if (!advance) return type;
   await page.keyboard.press("Enter");
   // Wait for the sheet to go, so the next read sees the next item.
   await expect(page.locator(".tk-feedback")).toHaveCount(0);
   return type;
 }
 
-export async function expectNoAxeViolations(page: Page) {
+/** axe on the whole page, or only inside `include` (e.g. an open modal sheet: the page behind is inert). */
+export async function expectNoAxeViolations(page: Page, include?: string) {
   await page.emulateMedia({ reducedMotion: "reduce" });
-  const results = await new AxeBuilder({ page }).analyze();
+  const builder = new AxeBuilder({ page });
+  if (include) builder.include(include);
+  const results = await builder.analyze();
   expect(results.violations, JSON.stringify(results.violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target) })), null, 2)).toEqual([]);
 }
 
@@ -97,4 +104,27 @@ export async function enrolGuest(page: Page, lang = "sw"): Promise<void> {
     data: { lang, goal: "family", daily_min: 10, level: "new", timezone: "Africa/Nairobi" },
   });
   expect(res.ok()).toBe(true);
+}
+
+/**
+ * Magic-link emails: the API runs with EMAIL_PROVIDER=console and EMAIL_OUTBOX_DIR=e2e/.outbox
+ * (playwright.config.ts) and writes each email there as `{to, subject, text, html, link}`.
+ */
+export const OUTBOX = path.resolve(__dirname, ".outbox");
+
+/** The newest magic link sent to `email`, or null. File names start with a timestamp: name order is send order. */
+export function newestLink(email: string): string | null {
+  let files: string[];
+  try {
+    files = readdirSync(OUTBOX)
+      .filter((f) => f.endsWith(".json"))
+      .sort();
+  } catch {
+    return null;
+  }
+  const links = files
+    .map((f) => JSON.parse(readFileSync(path.join(OUTBOX, f), "utf8")) as { to: string; link?: string })
+    .filter((m) => m.to.toLowerCase() === email.toLowerCase() && m.link)
+    .map((m) => m.link!);
+  return links.at(-1) ?? null;
 }

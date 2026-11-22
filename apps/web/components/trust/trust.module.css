@@ -1,0 +1,243 @@
+/* Trust loop sheets (State — report a problem sheet) and the badge explainer. Tokens only. */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: color-mix(in srgb, var(--ink) 45%, transparent);
+}
+.sheet {
+  position: relative;
+  width: min(100%, 560px);
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-4) var(--space-6) var(--space-6);
+  border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+  background: var(--surface-raised);
+  color: var(--ink);
+  box-shadow: var(--shadow-sheet);
+  animation: sheet-up 0.16s ease-out;
+}
+.grip {
+  align-self: center;
+  width: 40px;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--line-strong);
+}
+.close {
+  position: absolute;
+  top: var(--space-6);
+  right: var(--space-4);
+  width: 44px;
+  height: 44px;
+  border: 0;
+  box-shadow: none;
+  background: transparent;
+  color: var(--ink);
+}
+.title {
+  margin: 0;
+  padding-right: 52px;
+  font: 700 26px/32px var(--font-display);
+  letter-spacing: -0.02em;
+}
+.explainText {
+  margin: 0;
+  font: var(--text-body);
+}
+.legendList {
+  list-style: none;
+  margin: 0;
+  padding: var(--space-3) 0 0;
+  border-top: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.legendList li {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
+  font: var(--text-label);
+}
+
+/* The reported item with its badge. Text is --ink on the sunken surface. */
+.itemCard {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+.itemCard :global(.tk-trust) {
+  margin-left: auto;
+}
+.itemText {
+  font: 600 20px/28px var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.itemGloss {
+  color: var(--ink);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.fieldset {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.legend {
+  padding: 0;
+  margin-bottom: var(--space-2);
+  font: 700 16px/24px var(--font-sans);
+}
+.radio {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 48px;
+  padding: var(--space-2) var(--space-4);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  cursor: pointer;
+}
+.radio:has(input:checked) {
+  border-color: var(--jacaranda);
+  background: var(--jacaranda-soft);
+}
+.radio:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.radio input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  flex: none;
+  accent-color: var(--jacaranda);
+}
+.field {
+  display: flex;
+  flex-direction: column;
+}
+.textarea {
+  min-height: 96px;
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font: 400 16px/24px var(--font-sans);
+  resize: vertical;
+}
+.textarea::placeholder {
+  color: var(--ink-muted);
+}
+.textarea:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.counter {
+  align-self: flex-end;
+  margin-top: var(--space-1);
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+.error {
+  margin: 0;
+  color: var(--clay);
+  font-weight: 700;
+}
+.note {
+  margin: 0;
+  text-align: center;
+  font: var(--text-label);
+  color: var(--ink-muted);
+}
+
+/* "Report a problem" on the feedback sheet: a text button, 44px tall. */
+.reportLink {
+  min-height: 44px;
+  padding: 0 var(--space-1);
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 700 15px/20px var(--font-sans);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.reportLink:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* In-app notes (resolved reports) on /learn and /review. */
+.notes {
+  width: 100%;
+  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.notes:focus {
+  outline: none;
+}
+.dismiss {
+  min-height: 44px;
+  min-width: 44px;
+  padding: 0 var(--space-2);
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  font: 700 14px/20px var(--font-sans);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  margin: -12px -8px -12px 0;
+}
+.dismiss:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet {
+    animation: none;
+  }
+}
+@media (min-width: 768px) {
+  .backdrop {
+    align-items: center;
+    padding: var(--space-4);
+  }
+  .sheet {
+    border-radius: var(--radius-lg);
+  }
+}

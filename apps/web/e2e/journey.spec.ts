@@ -7,29 +7,8 @@
  * Magic-link emails: the API runs with EMAIL_PROVIDER=console and EMAIL_OUTBOX_DIR=e2e/.outbox
  * (playwright.config.ts) and writes each email there as `{to, subject, text, html, link}`.
  */
-import { readdirSync, readFileSync } from "node:fs";
-import path from "node:path";
 import { expect, test, type Locator, type Page } from "@playwright/test";
-import { SW, answerByKeyboard, enrolGuest, expectNoAxeViolations } from "./helpers";
-
-const OUTBOX = path.resolve(__dirname, ".outbox");
-
-/** The newest magic link sent to `email`, or null. File names start with a timestamp: name order is send order. */
-function newestLink(email: string): string | null {
-  let files: string[];
-  try {
-    files = readdirSync(OUTBOX)
-      .filter((f) => f.endsWith(".json"))
-      .sort();
-  } catch {
-    return null;
-  }
-  const links = files
-    .map((f) => JSON.parse(readFileSync(path.join(OUTBOX, f), "utf8")) as { to: string; link?: string })
-    .filter((m) => m.to.toLowerCase() === email.toLowerCase() && m.link)
-    .map((m) => m.link!);
-  return links.at(-1) ?? null;
-}
+import { SW, answerByKeyboard, enrolGuest, expectNoAxeViolations, newestLink } from "./helpers";
 
 /** Onboards a fresh guest into Kiswahili from /start and lands on the first lesson. */
 async function onboardKiswahili(page: Page): Promise<void> {

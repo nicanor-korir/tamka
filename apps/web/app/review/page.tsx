@@ -7,6 +7,7 @@ import { pickLanguage } from "@/lib/learn/path";
 import type { Me } from "@/lib/learn/types";
 import { defaultWord } from "@/lib/review/summary";
 import type { LexemeMemory, ReviewSummary } from "@/lib/review/types";
+import type { Notification } from "@/lib/trust/types";
 import { ReviewHub } from "./ReviewHub";
 import styles from "./review.module.css";
 
@@ -27,7 +28,10 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
   const lang = pickLanguage(me.data.enrolments, typeof requested === "string" ? requested : null);
   if (!lang) redirect("/start");
 
-  const summary = await apiGet<ReviewSummary>(`/v1/reviews/summary?lang=${encodeURIComponent(lang)}`, { session: true });
+  const [summary, notes] = await Promise.all([
+    apiGet<ReviewSummary>(`/v1/reviews/summary?lang=${encodeURIComponent(lang)}`, { session: true }),
+    apiGet<{ notifications: Notification[] }>("/v1/notifications", { session: true }),
+  ]);
   if (!summary.ok) return <LoadError />;
 
   const now = new Date();
@@ -41,6 +45,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
       memory={memory?.ok ? memory.data : null}
       now={now.toISOString()}
       timeZone={me.data.timezone || undefined}
+      notifications={notes.ok ? notes.data.notifications : []}
     />
   );
 }

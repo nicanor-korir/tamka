@@ -5,6 +5,8 @@ import { appNav } from "@/lib/learn/nav";
 import { langTag, languageName } from "@/lib/lesson/language";
 import { STRENGTH_LABEL, STRENGTH_TONE, dueWords, estimateMinutes, hubState, percent, wordCount } from "@/lib/review/summary";
 import type { LexemeMemory, ReviewSummary } from "@/lib/review/types";
+import { Notes } from "@/components/trust/Notes";
+import type { Notification } from "@/lib/trust/types";
 import { ModeStart } from "./ModeStart";
 import { WhyNow } from "./WhyNow";
 import styles from "./review.module.css";
@@ -17,6 +19,8 @@ export interface ReviewHubProps {
   /** ISO time of this render. */
   now: string;
   timeZone?: string;
+  /** Resolved reports the learner hasn't seen (M5-04 in-app notes). */
+  notifications?: Notification[];
 }
 
 /** Due words shown in the list before "+ N more" (ReviewHub artboard). */
@@ -26,7 +30,7 @@ const LIST_MAX = 5;
  * Review hub (design/SCREENS.md → Review hub, M4-03). Server-rendered; only the mode toggle and the
  * chart's word picker hydrate. Counts are the API's (GET /reviews/summary).
  */
-export function ReviewHub({ lang, summary, memory, now, timeZone }: ReviewHubProps) {
+export function ReviewHub({ lang, summary, memory, now, timeZone, notifications = [] }: ReviewHubProps) {
   const name = languageName(lang);
   const tag = langTag(lang);
   const nav = appNav("review", summary.due_now, lang);
@@ -43,6 +47,7 @@ export function ReviewHub({ lang, summary, memory, now, timeZone }: ReviewHubPro
       </header>
 
       <main className={styles.main}>
+        <Notes notifications={notifications} />
         <section className={styles.hero} data-state={state} aria-labelledby="hub-title">
           <div className={styles.heroText}>
             <p className={styles.eyebrow}>Review · {name}</p>

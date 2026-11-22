@@ -10,7 +10,6 @@ import {
   IconButton,
   ProgressBar,
   SpeakerButton,
-  TrustBadge,
   cx,
   type OptionStatus,
 } from "@tamka/ui";
@@ -18,6 +17,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ReviewDone } from "@/app/review/session/ReviewDone";
+import { ReportButton, TrustInfo } from "@/components/trust/TrustInfo";
 import { ApiError, completeLesson, postAttempt } from "@/lib/lesson/api";
 import { langTag, languageName, praiseFor, usesTildeVowels } from "@/lib/lesson/language";
 import {
@@ -38,6 +38,7 @@ import { SPECIAL_LETTERS, insertAtCaret, markDiff, nfc, nfcCaret } from "@/lib/l
 import type { AttemptResult, ItemDTO } from "@/lib/lesson/types";
 import { completeReview } from "@/lib/review/api";
 import type { ReviewCompleteResult } from "@/lib/review/types";
+import { reportTarget } from "@/lib/trust/target";
 import styles from "./lesson.module.css";
 
 const SLOW_RATE = 0.7;
@@ -305,7 +306,7 @@ export function LessonPlayer({ source }: { source: PlayerSource }) {
       <div className={styles.body}>
         <div className={styles.kickerRow}>
           <p className={styles.kicker}>{kicker}</p>
-          <TrustBadge status={item.trust} />
+          <TrustInfo status={item.trust} report={reportTarget(item, lesson.lang, feedback)} />
         </div>
         <ItemView
           key={itemKey}
@@ -604,10 +605,18 @@ function Feedback({
   // choose_meaning answers are English; the other types answer in the target language.
   const answerLang = item.type === "choose_meaning" || item.type === "match_pairs" ? undefined : lang;
   const correct = result.correct_answer ? nfc(result.correct_answer) : null;
+  // M5-01/04: the item's provenance and a way to report it, on every verdict.
+  const target = reportTarget(item, lessonLang, result);
+  const extra = (
+    <>
+      <TrustInfo status={item.trust} report={target} />
+      <ReportButton target={target} />
+    </>
+  );
 
   if (result.verdict === "incorrect") {
     return (
-      <FeedbackSheet result="incorrect" headingLevel={2} className={styles.sheet} title="Not quite" actionLabel="Got it" onAction={onContinue}>
+      <FeedbackSheet result="incorrect" headingLevel={2} className={styles.sheet} title="Not quite" actionLabel="Got it" onAction={onContinue} extra={extra}>
         {correct ? (
           <>
             {item.type === "match_pairs" ? "Correct pairs: " : "Correct answer: "}
@@ -623,7 +632,7 @@ function Feedback({
     const tilde = result.tip?.startsWith("Mind the tilde") ?? false;
     const title = tilde ? "Almost: mind the tilde" : result.tip?.startsWith("Mind the accents") ? "Almost: mind the accents" : "Almost: check your spelling";
     return (
-      <FeedbackSheet result="almost" headingLevel={2} className={styles.sheet} title={title} actionLabel="Continue" onAction={onContinue}>
+      <FeedbackSheet result="almost" headingLevel={2} className={styles.sheet} title={title} actionLabel="Continue" onAction={onContinue} extra={extra}>
         {correct ? (
           <span lang={answerLang}>
             {markDiff(correct, result.diff).map((seg, i) =>
@@ -652,6 +661,7 @@ function Feedback({
       title={praise ? <span lang={lang}>{praise.text}</span> : "Correct"}
       actionLabel="Continue"
       onAction={onContinue}
+      extra={extra}
     >
       {praise ? `${praise.translation} ` : null}
       {result.explanation ? (

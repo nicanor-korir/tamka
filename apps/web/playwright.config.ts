@@ -37,6 +37,9 @@ export default defineConfig({
         SERVE_PENDING_CONTENT: "false",
         EMAIL_PROVIDER: "console",
         EMAIL_OUTBOX_DIR,
+        // Every e2e browser signs in from 127.0.0.1; the production limit (5/h per IP) would make
+        // retried runs fail on rate limiting rather than on real bugs.
+        MAGIC_LINK_PER_HOUR: "100",
         WEB_BASE_URL: webOrigin,
       },
     },
