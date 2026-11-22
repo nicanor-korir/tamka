@@ -1,0 +1,31 @@
+{
+  "id": "ki.u01",
+  "lang": "ki",
+  "position": 1,
+  "title": "Greetings",
+  "lessons": [
+    {
+      "id": "ki.u01.l01",
+      "position": 1,
+      "title": "Saying hello",
+      "items": [
+        {
+          "id": "ki.u01.l01.i01",
+          "type": "choose_meaning",
+          "lexemes": ["ki.wi_mwega"],
+          "prompt": { "text": "Wĩ mwega?", "audio": true },
+          "answer": { "options": ["Are you well?", "Thank you", "Goodbye", "Good night"], "correct": 0 },
+          "trust": "pending_review"
+        },
+        {
+          "id": "ki.u01.l01.i02",
+          "type": "listen_type",
+          "lexemes": ["ki.ni_wega"],
+          "prompt": { "audio": true, "hint_en": "thank you" },
+          "answer": { "accepted": ["Nĩ wega"], "strict_diacritics": false },
+          "trust": "pending_review"
+        }
+      ]
+    }
+  ]
+}

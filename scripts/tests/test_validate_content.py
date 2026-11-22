@@ -1,0 +1,197 @@
+"""Fixture tests for scripts/validate_content.py (M0-05)."""
+
+from __future__ import annotations
+
+import json
+import shutil
+import unicodedata
+from collections.abc import Callable
+from pathlib import Path
+from typing import Any
+
+import pytest
+from conftest import REAL_CONTENT
+from validate_content import main, validate
+
+UNIT = Path("ki/unit-01-greetings.json")
+LEXICON = Path("lexicon/ki.jsonl")
+
+
+def edit_unit(root: Path, fn: Callable[[dict[str, Any]], None]) -> None:
+    path = root / UNIT
+    unit = json.loads(path.read_text(encoding="utf-8"))
+    fn(unit)
+    path.write_text(json.dumps(unit, ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def edit_lexicon(root: Path, fn: Callable[[list[dict[str, Any]]], None]) -> None:
+    path = root / LEXICON
+    rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+    fn(rows)
+    path.write_text(
+        "".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8"
+    )
+
+
+def first_item(unit: dict[str, Any]) -> dict[str, Any]:
+    item: dict[str, Any] = unit["lessons"][0]["items"][0]
+    return item
+
+
+def assert_error(root: Path, *fragments: str) -> None:
+    report = validate(root)
+    assert not report.ok, "expected validation errors"
+    assert any(all(f in e for f in fragments) for e in report.errors), report.errors
+
+
+def test_valid_fixture_passes(content_tree: Path) -> None:
+    report = validate(content_tree)
+    assert report.errors == []
+    assert report.warnings == []
+    assert (report.lexemes, report.units, report.lessons, report.items) == (2, 1, 1, 2)
+
+
+def test_real_content_passes() -> None:
+    report = validate(REAL_CONTENT)
+    assert report.errors == [], "\n".join(report.errors)
+
+
+def test_main_exit_codes(content_tree: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    assert main([str(content_tree)]) == 0
+    assert "0 errors" in capsys.readouterr().out
+    edit_unit(content_tree, lambda u: first_item(u).update(lexemes=[]))
+    assert main([str(content_tree)]) == 1
+    out = capsys.readouterr().out
+    assert "ERROR ki/unit-01-greetings.json: ki.u01.l01.i01: item has no lexemes" in out
+
+
+def test_non_nfc_string_in_unit(content_tree: Path) -> None:
+    nfd = unicodedata.normalize("NFD", "Wĩ mwega?")
+    assert nfd != "Wĩ mwega?"
+    edit_unit(content_tree, lambda u: first_item(u)["prompt"].update(text=nfd))
+    assert_error(content_tree, "ki/unit-01-greetings.json", "lessons[0].items[0].prompt.text", "not NFC")
+
+
+def test_non_nfc_string_in_lexicon(content_tree: Path) -> None:
+    def make_nfd(rows: list[dict[str, Any]]) -> None:
+        rows[1]["text"] = unicodedata.normalize("NFD", rows[1]["text"])
+
+    edit_lexicon(content_tree, make_nfd)
+    assert_error(content_tree, "lexicon/ki.jsonl:2", "ki.ni_wega", "text is not NFC")
+
+
+def test_duplicate_item_id(content_tree: Path) -> None:
+    def dup(unit: dict[str, Any]) -> None:
+        items = unit["lessons"][0]["items"]
+        items[1]["id"] = items[0]["id"]
+
+    edit_unit(content_tree, dup)
+    assert_error(content_tree, "ki.u01.l01.i01", "duplicate item id")
+
+
+def test_duplicate_lesson_id_across_units(content_tree: Path) -> None:
+    shutil.copy(content_tree / UNIT, content_tree / "ki" / "unit-02-copy.json")
+    assert_error(content_tree, "unit-02-copy.json: ki.u01", "duplicate unit id")
+    assert_error(content_tree, "ki.u01.l01", "duplicate lesson id")
+
+
+def test_duplicate_lexeme_id_across_files(content_tree: Path) -> None:
+    shutil.copy(content_tree / LEXICON, content_tree / "lexicon" / "ki-extra.jsonl")
+    assert_error(content_tree, "lexicon/ki.jsonl:1", "ki.wi_mwega", "duplicate lexeme id")
+
+
+def test_item_with_empty_lexemes(content_tree: Path) -> None:
+    edit_unit(content_tree, lambda u: first_item(u).update(lexemes=[]))
+    assert_error(content_tree, "ki.u01.l01.i01", "item has no lexemes")
+
+
+def test_lexeme_with_empty_gloss(content_tree: Path) -> None:
+    edit_lexicon(content_tree, lambda rows: rows[1].update(gloss_en=""))
+    assert_error(content_tree, "lexicon/ki.jsonl:2: ki.ni_wega: gloss_en is empty")
+
+
+def test_lexeme_with_whitespace_gloss(content_tree: Path) -> None:
+    edit_lexicon(content_tree, lambda rows: rows[1].update(gloss_en="   "))
+    assert_error(content_tree, "lexicon/ki.jsonl:2: ki.ni_wega: gloss_en is empty")
+
+
+def test_unknown_lexeme_ref(content_tree: Path) -> None:
+    edit_unit(content_tree, lambda u: first_item(u).update(lexemes=["ki.does_not_exist"]))
+    assert_error(content_tree, "ki.u01.l01.i01", "unknown lexeme ki.does_not_exist")
+
+
+def test_verified_without_reviewed_by(content_tree: Path) -> None:
+    edit_unit(content_tree, lambda u: first_item(u).update(trust="verified"))
+    assert_error(content_tree, "ki.u01.l01.i01", "verified", "reviewed_by")
+
+
+def test_verified_lexeme_without_reviewed_by(content_tree: Path) -> None:
+    def verify_first(rows: list[dict[str, Any]]) -> None:
+        rows[0]["trust"] = "verified"
+        rows[0].pop("reviewed_by", None)
+
+    edit_lexicon(content_tree, verify_first)
+    assert_error(content_tree, "lexicon/ki.jsonl:1", "verified", "reviewed_by")
+
+
+def test_correct_index_out_of_range(content_tree: Path) -> None:
+    edit_unit(content_tree, lambda u: first_item(u)["answer"].update(correct=9))
+    assert_error(content_tree, "ki.u01.l01.i01", "out of range")
+
+
+def test_schema_violation_reports_path(content_tree: Path) -> None:
+    edit_unit(content_tree, lambda u: first_item(u).update(type="not_a_type"))
+    assert_error(content_tree, "schema: lessons[0].items[0].type")
+
+
+def test_invalid_json_unit(content_tree: Path) -> None:
+    (content_tree / UNIT).write_text('{"id": "ki.u01",\n  "lang": }\n', encoding="utf-8")
+    assert_error(content_tree, "ki/unit-01-greetings.json:2:", "invalid JSON")
+
+
+def test_invalid_jsonl_line(content_tree: Path) -> None:
+    with (content_tree / LEXICON).open("a", encoding="utf-8") as f:
+        f.write("{not json\n")
+    assert_error(content_tree, "lexicon/ki.jsonl:3:", "invalid JSON")
+
+
+def test_missing_schema_dir(content_tree: Path) -> None:
+    shutil.rmtree(content_tree / "schema")
+    report = validate(content_tree)
+    assert len(report.errors) == 1
+    assert "schema directory not found" in report.errors[0]
+
+
+def test_nandi_audio_is_warning_only(content_tree: Path) -> None:
+    nandi = content_tree / "kln-nandi"
+    nandi.mkdir()
+    lex = json.loads((REAL_CONTENT / "lexicon" / "kln-nandi.jsonl").read_text("utf-8").splitlines()[0])
+    with (content_tree / "lexicon" / "kln-nandi.jsonl").open("w", encoding="utf-8") as f:
+        f.write(json.dumps(lex, ensure_ascii=False) + "\n")
+    unit = {
+        "id": "kln-nandi.u01",
+        "lang": "kln-nandi",
+        "position": 1,
+        "title": "Greetings",
+        "lessons": [
+            {
+                "id": "kln-nandi.u01.l01",
+                "position": 1,
+                "title": "Hello",
+                "items": [
+                    {
+                        "id": "kln-nandi.u01.l01.i01",
+                        "type": "listen_type",
+                        "lexemes": [lex["id"]],
+                        "prompt": {"audio": True},
+                        "answer": {"accepted": [lex["text"]]},
+                        "trust": "pending_review",
+                    }
+                ],
+            }
+        ],
+    }
+    (nandi / "unit-01-greetings.json").write_text(json.dumps(unit, ensure_ascii=False), "utf-8")
+    report = validate(content_tree)
+    assert report.ok, report.errors
+    assert any("kln-nandi.u01.l01.i01" in w and "native recording" in w for w in report.warnings)

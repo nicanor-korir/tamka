@@ -19,13 +19,14 @@ Rough effort for one developer working with Claude Code: M0–M2 in about 2 week
   - Notes: `create_app()` factory in `tamka/main.py`; `tamka/core/{settings,db,errors,logging,request_id}.py`. Request ids are ULIDs (`X-Request-ID`). Access logs are JSON with method, path (no query string), status, duration; uvicorn's access log (which includes client IPs) is disabled. Validation errors return 400 `validation_error` per the spec, not FastAPI's default 422. Documented 500 `internal_error` and `/health/ready` in `docs/05-API.md`.
 - [ ] **M0-04 Web skeleton and tokens.** Next.js App Router with TypeScript strict. `packages/ui` exports `design/tamka.css` (tokens plus `tk-*` components). Fonts load from Google Fonts: Bricolage Grotesque, Source Sans 3, JetBrains Mono. There's a theme toggle (`data-theme`).
   - AC: a `/styleguide` dev page renders every component from `docs/08-DESIGN-SYSTEM.md` in light and dark. Axe finds 0 violations.
-- [ ] **M0-05 Content validator.** A JSON Schema check (`content/schema/*.json`) plus checks that:
+- [x] **M0-05 Content validator.** A JSON Schema check (`content/schema/*.json`) plus checks that:
   - all strings are NFC;
   - ids are unique;
   - every item has at least one lexeme;
   - every lexeme has a gloss.
   - A working starter is in `scripts/validate_content.py`. Wire it into `pnpm content:validate` and CI, and add fixture tests.
   - AC: `pnpm content:validate` passes on the seeds and fails with a clear message on a broken fixture.
+  - Notes: `scripts/validate_content.py` is a self-contained uv script (PEP 723 header, `jsonschema>=4.23`) with `validate(root) -> Report`. Added checks: NFC on keys too, unique unit/lesson/item/lexeme ids, empty `gloss_en`, `verified` lexemes as well as items need `reviewed_by`, unit `lang` matches its folder, invalid JSON reported as file:line:col. Fixture tests in `scripts/tests` (`pnpm content:test`). Known gaps (not fixed): `format: date` isn't enforced, `speak_compare` has no prompt/answer rules, and prompt/answer are open objects.
 - [ ] **M0-06 CI.** GitHub Actions runs lint, typecheck, unit tests (web and api), content validation, and a Postgres service for api tests.
   - AC: a PR shows all checks green. Main is protected.
 

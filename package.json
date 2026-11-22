@@ -9,6 +9,7 @@
     "lint": "pnpm -r --if-present lint",
     "typecheck": "pnpm -r --if-present typecheck",
     "test": "pnpm -r --if-present test",
-    "content:validate": "uv run scripts/validate_content.py content"
+    "content:validate": "uv run scripts/validate_content.py content",
+    "content:test": "uv run --no-project --with pytest --with 'jsonschema>=4.23' pytest scripts/tests -q"
   }
 }
