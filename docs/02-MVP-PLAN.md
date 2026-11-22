@@ -119,7 +119,7 @@ Rough effort for one developer working with Claude Code: M0–M2 in about 2 week
 
 - [ ] **M5-01 Trust badges everywhere.** Lesson header, lexicon cards and the feedback sheet show Native-verified, Pending review or AI-generated. Tapping one opens an explainer and "Report a problem".
   - AC: every rendered item has a badge. Snapshot tests cover all three states.
-- [ ] **M5-02 Roles.** `learner | reviewer | admin`. Reviewers carry languages and dialects. Admins can grant roles from a CLI.
+- [ ] **M5-02 Roles.** `learner | reviewer | admin` in `user_roles` (one row per user and role; learner is implicit). A reviewer's languages and dialects live in `reviewer_languages` (one row per user, language and dialect). Admins can grant roles and reviewer languages from a CLI.
   - AC: reviewer endpoints return 403 for learners. Reviewers see only their languages.
 - [ ] **M5-03 Review queue.** Per the Review artboard: the source, the proposed text, auto-check results (if any), a dialect select, an optional correction, reject reasons, and keys A / E / R / S. Two approvals are needed to verify, except for owner-seeded content, which needs one.
   - AC: after two approvals the item becomes verified and appears in lessons. A correction creates a new revision. A reject removes the item from lessons.

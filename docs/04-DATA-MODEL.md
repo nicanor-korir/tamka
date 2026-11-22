@@ -12,7 +12,8 @@ languages 1─* units 1─* lessons 1─* items *─* lexemes 1─* audio_assets
                                         ├─* review_tasks 1─* review_decisions (reviewers)
                                         └─* reports (learners) ─► review_tasks
 
-users 1─* user_roles (learner | reviewer[lang, dialect] | admin)
+users 1─* user_roles (reviewer | admin; learner is implicit)
+users 1─* reviewer_languages (lang, dialect)
 guests ─(merge)─► users
 eval_runs 1─* eval_results ;  model_routes (lang, task → system_id)
 ```
@@ -22,6 +23,12 @@ eval_runs 1─* eval_results ;  model_routes (lang, task → system_id)
 - attempts, cards, enrolments and lesson_completions are re-owned;
 - duplicate cards are resolved by keeping the one with the later `last_review`;
 - then `guests.merged_into` is set.
+
+## Roles
+
+- `user_roles(user_id, role)`, PK `(user_id, role)`: at most one row per role per user. Every user is a learner; rows are stored for `reviewer` and `admin` (a `learner` row is allowed but not required).
+- `reviewer_languages(user_id, lang, dialect)`, PK `(user_id, lang, dialect)`, `dialect NOT NULL DEFAULT 'standard'`: the languages and dialects a reviewer may review. A reviewer can hold several (e.g. `kln-nandi/nandi` and `sw/standard`). Rows are only meaningful while the user holds the `reviewer` role; the app enforces this when granting and revoking.
+- The reviewer queue filters tasks by `lang` in the reviewer's `reviewer_languages`; the dialect is shown and preselected on decisions.
 
 ## IDs
 

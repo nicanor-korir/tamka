@@ -31,12 +31,12 @@ CREATE TABLE guests (
   merged_into   uuid REFERENCES users(id),
   created_at    timestamptz NOT NULL DEFAULT now()
 );
+-- One row per (user, role). 'learner' is implicit for every user; rows exist for reviewer/admin.
 CREATE TABLE user_roles (
-  user_id   uuid REFERENCES users(id) ON DELETE CASCADE,
+  user_id   uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   role      user_role NOT NULL,
-  lang      text,            -- for reviewers: language code
-  dialect   text,            -- e.g. 'nandi', 'kipsigis', 'standard'
-  PRIMARY KEY (user_id, role, lang)
+  granted_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, role)
 );
 CREATE TABLE magic_links (
   token_hash  text PRIMARY KEY,
@@ -55,6 +55,13 @@ CREATE TABLE languages (
   name        text NOT NULL,           -- native display name: 'Kiswahili', 'Gĩkũyũ', 'Nandi'
   status      text NOT NULL DEFAULT 'core',   -- core | beta | coming_soon
   color_token text NOT NULL            -- 'lang-swahili' etc.
+);
+-- What a reviewer may review. The app only writes rows for users holding the 'reviewer' role.
+CREATE TABLE reviewer_languages (
+  user_id   uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  lang      text NOT NULL REFERENCES languages(code),
+  dialect   text NOT NULL DEFAULT 'standard',   -- e.g. 'standard', 'nandi', 'kipsigis'
+  PRIMARY KEY (user_id, lang, dialect)
 );
 CREATE TABLE units (
   id          text PRIMARY KEY,        -- 'sw.u01'
