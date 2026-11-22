@@ -19,11 +19,11 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useReducer, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ApiError, completeLesson, postAttempt } from "@/lib/lesson/api";
 import { langTag, languageName, praiseFor, usesTildeVowels } from "@/lib/lesson/language";
-import { judgePairs } from "@/lib/lesson/pairs";
 import {
   answerFor,
   currentItem,
   hasListeningAhead,
+  hintsOf,
   initialLessonState,
   lessonReducer,
   progressOf,
@@ -97,8 +97,8 @@ export function LessonPlayer({ payload }: { payload: LessonPayload }) {
         item_revision: item.revision,
         answer,
         latency_ms: Math.max(0, Date.now() - state.itemShownAt),
-        // Pairs can't be judged tap by tap (the API sends no pairing before the attempt).
-        hints_used: 0,
+        // Wrong match_pairs taps; the server recounts from the tap log (CLAUDE.md rule 8).
+        hints_used: hintsOf(state),
         client_ts: new Date().toISOString(),
       });
       dispatch({ type: "graded", result });
@@ -188,10 +188,11 @@ export function LessonPlayer({ payload }: { payload: LessonPayload }) {
   const completing = useRef(false);
   const nothingPlayed = state.phase === "complete" && state.finished.length === 0;
   useEffect(() => {
-    if (state.phase !== "complete" || nothingPlayed || !state.startedAt || completing.current) return;
+    const sessionId = state.lessonSessionId;
+    if (state.phase !== "complete" || nothingPlayed || !sessionId || completing.current) return;
     completing.current = true;
-    const startedAt = state.startedAt;
-    completeLesson(lesson.id, { duration_ms: Math.max(0, Date.now() - Date.parse(startedAt)), started_at: startedAt })
+    // The server bounds the run with its own clock (lesson_session_id); duration_ms is display only.
+    completeLesson(lesson.id, { duration_ms: Math.max(0, Date.now() - state.startedAtMs), lesson_session_id: sessionId })
       .then((result) => {
         saveResult({ lessonId: lesson.id, lang: lesson.lang, title: lesson.title, result });
         router.replace(`/lesson/${encodeURIComponent(lesson.id)}/done`);
@@ -200,7 +201,7 @@ export function LessonPlayer({ payload }: { payload: LessonPayload }) {
         completing.current = false;
         setCompleteError(message(e));
       });
-  }, [state.phase, state.startedAt, nothingPlayed, lesson, router, completeTry]);
+  }, [state.phase, state.lessonSessionId, state.startedAtMs, nothingPlayed, lesson, router, completeTry]);
 
   const closeQuit = () => {
     dispatch({ type: "closeQuit" });
@@ -487,46 +488,48 @@ function ListenType({ item, lang, lessonLang, selection, feedback, disabled, pro
   );
 }
 
-function MatchPairs({ item, lang, selection, feedback, submitted, disabled, promptRef, onTap }: ItemViewProps) {
+/**
+ * Two columns of tiles. Picking one tile per side is a tap: matching keys turn both tiles leaf
+ * and fade them out; different keys shake them and reset. Instant feedback is provisional: the
+ * whole tap log goes to the server, whose verdict is the truth (CLAUDE.md rule 8).
+ */
+function MatchPairs({ item, lang, selection, disabled, promptRef, onTap }: ItemViewProps) {
   const tiles = item.pairs ?? { left: [], right: [] };
-  const sel = selection?.kind === "pairs" ? selection : { left: null, right: null, pairs: [] as Array<[string, string]> };
-  const submittedPairs = submitted && "pairs" in submitted ? submitted.pairs : sel.pairs;
-  const judged =
-    feedback?.verdict === "correct"
-      ? new Map(submittedPairs.flat().map((id) => [id, true]))
-      : feedback
-        ? judgePairs(feedback.correct_answer, tiles, submittedPairs)
-        : null;
+  if (selection?.kind !== "pairs") return null;
+  const sel = selection;
   const keyed = tiles.left.length + tiles.right.length <= 9;
+  const textOf = (id: string) => [...tiles.left, ...tiles.right].find((t) => t.id === id)?.text ?? "";
+  const last = sel.taps[sel.taps.length - 1];
+  const announcement = sel.wrong
+    ? `${textOf(sel.wrong[0])} and ${textOf(sel.wrong[1])} don't match. Try again.`
+    : last && sel.matched.includes(last[0])
+      ? `Matched ${textOf(last[0])} with ${textOf(last[1])}.`
+      : "";
+  // Alternate the shake class so every wrong tap restarts the animation.
+  const shake = sel.misses % 2 === 0 ? styles.shakeA : styles.shakeB;
 
   const column = (side: "left" | "right", list: typeof tiles.left, offset: number) => (
     <div className={styles.column} role="group" aria-label={side === "left" ? languageNameFor(lang) : "English"}>
       {list.map((tile, i) => {
-        const pairIndex = submittedPairs.findIndex((p) => p[side === "left" ? 0 : 1] === tile.id);
+        const matched = sel.matched.includes(tile.id);
+        const wrong = sel.wrong?.includes(tile.id) ?? false;
         const selected = sel[side] === tile.id;
-        const verdict = judged?.get(tile.id);
-        const tag = verdict === true ? "Correct" : verdict === false ? "Not this one" : pairIndex >= 0 ? `Pair ${pairIndex + 1}` : null;
         return (
           <button
             key={tile.id}
             type="button"
-            className={cx(
-              styles.tile,
-              selected && styles.isSelected,
-              pairIndex >= 0 && verdict === undefined && styles.isPaired,
-              verdict === true && styles.isCorrect,
-              verdict === false && styles.isIncorrect,
-            )}
-            aria-pressed={selected}
-            disabled={disabled}
+            className={cx(styles.tile, selected && styles.isSelected, matched && styles.isMatched, wrong && cx(styles.isIncorrect, shake))}
+            aria-pressed={matched ? undefined : selected}
+            disabled={disabled || matched}
             data-side={side}
+            data-state={matched ? "matched" : wrong ? "wrong" : selected ? "selected" : "idle"}
             onClick={() => onTap(side, tile.id)}
           >
             {keyed ? <kbd aria-hidden="true">{offset + i + 1}</kbd> : null}
             <span lang={side === "left" ? lang : undefined} data-text>
               {tile.text}
             </span>
-            {tag ? <span className={styles.pairTag}>{tag}</span> : null}
+            {matched ? <span className={styles.pairTag}>Correct</span> : wrong ? <span className={styles.pairTag}>Not this one</span> : null}
           </button>
         );
       })}
@@ -536,11 +539,14 @@ function MatchPairs({ item, lang, selection, feedback, submitted, disabled, prom
   return (
     <>
       <Prompt promptRef={promptRef}>{item.prompt.instruction ?? "Match the pairs"}</Prompt>
-      <p className={styles.instruction}>Tap a word on each side to pair them. Tap a paired word to undo it.</p>
+      <p className={styles.instruction}>Tap a word on each side to match them.</p>
       <div className={styles.tiles}>
         {column("left", tiles.left, 0)}
         {column("right", tiles.right, tiles.left.length)}
       </div>
+      <p className={styles.srOnly} aria-live="polite">
+        {announcement}
+      </p>
     </>
   );
 }

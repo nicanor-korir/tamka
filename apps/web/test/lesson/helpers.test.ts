@@ -1,10 +1,8 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { readCookie } from "@/lib/lesson/api";
-import { judgePairs } from "@/lib/lesson/pairs";
 import { formatDuration, formatNextReview, parseResult } from "@/lib/lesson/result";
 import { SKIP_LISTENING_KEY, SKIP_LISTENING_MS, isListeningSkipped, skipListening } from "@/lib/lesson/skipListening";
 import { insertAtCaret, markDiff, nfcCaret } from "@/lib/lesson/text";
-import { matchPairs } from "./fixtures";
 
 afterEach(() => localStorage.clear());
 
@@ -82,30 +80,6 @@ describe("Can't listen now storage", () => {
   it("ignores garbage", () => {
     localStorage.setItem(SKIP_LISTENING_KEY, "soon");
     expect(isListeningSkipped(now)).toBe(false);
-  });
-});
-
-describe("judgePairs", () => {
-  const tiles = matchPairs.pairs!;
-  const answer = "Nĩ wega = thank you; Wĩ mwega? = Are you well?";
-
-  it("marks each submitted pair right or wrong from the correct answer", () => {
-    const v = judgePairs(answer, tiles, [
-      ["a1", "b1"],
-      ["a2", "b2"],
-    ]);
-    expect(v?.get("a1")).toBe(false);
-    expect(v?.get("b2")).toBe(false);
-    const ok = judgePairs(answer, tiles, [
-      ["a1", "b2"],
-      ["a2", "b1"],
-    ]);
-    expect([...(ok?.values() ?? [])].every(Boolean)).toBe(true);
-  });
-
-  it("gives up on unknown tiles or no answer", () => {
-    expect(judgePairs(null, tiles, [])).toBeNull();
-    expect(judgePairs(answer, tiles, [["zz", "b1"]])).toBeNull();
   });
 });
 

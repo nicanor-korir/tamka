@@ -7,6 +7,8 @@ export type ItemTrust = "verified" | "pending_review" | "ai_generated";
 export interface Tile {
   id: string;
   text: string;
+  /** Opaque pair key, equal on the two tiles of a pair (instant feedback; the server re-grades). */
+  key: string;
 }
 
 export interface ItemPrompt {
@@ -49,9 +51,12 @@ export interface LessonInfo {
 export interface LessonPayload {
   lesson: LessonInfo;
   items: ItemDTO[];
+  /** Signed token with the server's start time for this run; sent back to /complete. */
+  lesson_session_id: string;
 }
 
-export type Answer = { choice: number } | { text: string } | { pairs: Array<[string, string]> };
+/** match_pairs sends every tap in order, wrong ones included, as [leftId, rightId]. */
+export type Answer = { choice: number } | { text: string } | { taps: Array<[string, string]> };
 
 export type Verdict = "correct" | "almost" | "incorrect";
 
@@ -72,6 +77,8 @@ export interface AttemptResult {
   verdict: Verdict;
   correct_answer: string | null;
   tip: string | null;
+  /** The server's count (for match_pairs, its own count of wrong taps). */
+  hints_used: number;
   diff: DiffMark[];
   explanation: string | null;
   lexemes: Lexeme[];

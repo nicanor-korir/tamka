@@ -42,7 +42,7 @@ async function current(page: Page): Promise<{ id: string; type: string }> {
 
 /** The option texts in the order shown (the server shuffles them). */
 async function optionTexts(page: Page): Promise<string[]> {
-  const buttons = await page.getByRole("group", { name: "Answers" }).getByRole("button").all();
+  const buttons = await page.getByRole("group", { name: "Answers", exact: true }).getByRole("button").all();
   return Promise.all(buttons.map(async (b) => (await b.locator("span").first().textContent()) ?? ""));
 }
 
@@ -60,7 +60,7 @@ async function answerByKeyboard(page: Page, items: Map<string, ContentItem>): Pr
     expect(index, `${want} among ${texts.join(" | ")}`).toBeGreaterThanOrEqual(0);
     await page.keyboard.press(String(index + 1));
   } else if (type === "listen_type") {
-    await expect(page.getByLabel("Your answer")).toBeFocused();
+    await expect(page.getByLabel("Your answer", { exact: true })).toBeFocused();
     await page.keyboard.type(answer.accepted![0]!);
   } else if (type === "match_pairs") {
     const left = await page.locator('[data-side="left"] [data-text]').allTextContents();
@@ -70,7 +70,7 @@ async function answerByKeyboard(page: Page, items: Map<string, ContentItem>): Pr
       const ri = right.indexOf(r);
       expect(li, `tile ${l}`).toBeGreaterThanOrEqual(0);
       expect(ri, `tile ${r}`).toBeGreaterThanOrEqual(0);
-      // Left tiles are keys 1…n, right tiles n+1…2n.
+      // Left tiles are keys 1…n, right tiles n+1…2n. Keys match instantly; the server re-grades.
       await page.keyboard.press(String(li + 1));
       await page.keyboard.press(String(left.length + ri + 1));
     }
@@ -78,7 +78,7 @@ async function answerByKeyboard(page: Page, items: Map<string, ContentItem>): Pr
     throw new Error(`unexpected item type ${type}`);
   }
 
-  await expect(page.getByRole("button", { name: "Check" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Check", exact: true })).toBeEnabled();
   await page.keyboard.press("Enter");
   await expect(feedback(page)).toBeVisible();
   await expect(feedback(page)).not.toContainText("Not quite");
@@ -103,21 +103,26 @@ for (const viewport of [
 
     test("a guest completes it by keyboard only and sees the API's numbers", async ({ page }) => {
       await page.goto("/lesson/sw.u01.l01");
-      const progress = page.getByRole("progressbar", { name: "Lesson progress" });
+      const progress = page.getByRole("progressbar", { name: "Lesson progress", exact: true });
       await expect(progress).toHaveAttribute("aria-valuemax", "9");
 
+      const completeRequest = page.waitForRequest((r) => r.method() === "POST" && r.url().endsWith("/lessons/sw.u01.l01/complete"));
       const types = new Set<string>();
       for (let i = 0; i < 9; i++) types.add(await answerByKeyboard(page, SW));
+      // The run is bounded by the server's clock: the lesson_session_id from GET /lessons/{id}.
+      const body = (await completeRequest).postDataJSON() as Record<string, unknown>;
+      expect(Object.keys(body).sort()).toEqual(["duration_ms", "lesson_session_id"]);
+      expect(typeof body.lesson_session_id).toBe("string");
       expect([...types].sort()).toEqual(["choose_meaning", "choose_target", "listen_type", "match_pairs"]);
 
       await page.waitForURL("**/lesson/sw.u01.l01/done");
-      await expect(page.getByRole("heading", { level: 1, name: "Lesson complete" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "Lesson complete", exact: true })).toBeVisible();
       // docs/05: 10 + 1 per accepted answer (9) + 5 for all right first time; accuracy 100%.
-      await expect(page.getByText("+24")).toBeVisible();
-      await expect(page.getByText("100%")).toBeVisible();
-      await expect(page.getByRole("heading", { name: "New words · next review" })).toBeVisible();
+      await expect(page.getByText("+24", { exact: true })).toBeVisible();
+      await expect(page.getByText("100%", { exact: true })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "New words · next review", exact: true })).toBeVisible();
       await expect(page.locator('[lang="sw"]', { hasText: "Habari yako?" })).toBeVisible();
-      await expect(page.getByRole("link", { name: "Continue" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Continue", exact: true })).toBeVisible();
     });
   });
 }
@@ -131,7 +136,7 @@ test("a wrong answer shows the correct one and comes back at the end", async ({ 
   const texts = await optionTexts(page);
   const wrong = texts.findIndex((t) => t !== want);
 
-  await expect(page.getByRole("button", { name: "Check" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Check", exact: true })).toBeDisabled();
   await page.keyboard.press(String(wrong + 1));
   await page.keyboard.press("Enter");
   await expect(feedback(page)).toContainText("Not quite");
@@ -142,15 +147,51 @@ test("a wrong answer shows the correct one and comes back at the end", async ({ 
   expect((await current(page)).id).not.toBe(first.id);
 });
 
+test("match pairs: a wrong tap shakes and resets, then all right is correct and not re-queued", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/lesson/sw.u01.l01");
+  for (let i = 0; i < 9 && (await current(page)).type !== "match_pairs"; i++) await answerByKeyboard(page, SW);
+  const { id } = await current(page);
+  const pairs = SW.get(id)!.answer.pairs!;
+  const left = await page.locator('[data-side="left"] [data-text]').allTextContents();
+  const right = await page.locator('[data-side="right"] [data-text]').allTextContents();
+  const keyFor = (l: string, r: string) => [String(left.indexOf(l) + 1), String(left.length + right.indexOf(r) + 1)];
+  const tile = (side: string, text: string) => page.locator(`[data-side="${side}"]`, { has: page.locator("[data-text]", { hasText: text }) });
+
+  // One wrong tap: the first left word with the second pair's English.
+  const [wl, wr] = keyFor(pairs[0]![0], pairs[1]![1]);
+  await page.keyboard.press(wl!);
+  await page.keyboard.press(wr!);
+  await expect(tile("left", pairs[0]![0])).toHaveAttribute("data-state", "wrong");
+  await expect(tile("left", pairs[0]![0])).toContainText("Not this one");
+  await expect(page.getByRole("button", { name: "Check", exact: true })).toBeDisabled();
+
+  for (const [l, r] of pairs) {
+    const [a, b] = keyFor(l, r);
+    await page.keyboard.press(a!);
+    await page.keyboard.press(b!);
+    // Reduced motion: no fade, the matched tile stays with its label.
+    await expect(tile("left", l)).toHaveAttribute("data-state", "matched");
+    await expect(tile("left", l)).toBeVisible();
+    await expect(tile("left", l)).toContainText("Correct");
+  }
+  await page.keyboard.press("Enter");
+  await expect(feedback(page)).toBeVisible();
+  await expect(feedback(page)).not.toContainText("Not quite");
+  await page.keyboard.press("Enter");
+  // It was the last item: no re-queue, straight to the summary.
+  await page.waitForURL("**/lesson/sw.u01.l01/done");
+});
+
 test("quitting asks first, in the page", async ({ page }) => {
   await page.goto("/lesson/sw.u01.l01");
-  await page.getByRole("button", { name: "Quit lesson" }).click();
-  const dialog = page.getByRole("alertdialog", { name: "Quit this lesson?" });
+  await page.getByRole("button", { name: "Quit lesson", exact: true }).click();
+  const dialog = page.getByRole("alertdialog", { name: "Quit this lesson?", exact: true });
   await expect(dialog).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await page.keyboard.press("Escape");
-  await dialog.getByRole("button", { name: "Quit lesson" }).click();
+  await dialog.getByRole("button", { name: "Quit lesson", exact: true }).click();
   await page.waitForURL((url) => url.pathname === "/");
 });
 
@@ -161,7 +202,7 @@ test.describe("listen_type extras (M2-05)", () => {
     const { id } = await current(page);
     expect(KI.get(id)?.answer.accepted).toContain("Wĩ mwega?");
 
-    const input = page.getByLabel("Your answer");
+    const input = page.getByLabel("Your answer", { exact: true });
     await expect(input).toBeFocused();
     await page.keyboard.type("W");
     await page.getByRole("button", { name: "Insert ĩ", exact: true }).click();
@@ -185,11 +226,11 @@ test.describe("listen_type extras (M2-05)", () => {
 
   test("Can't listen now removes listening items, for 15 minutes", async ({ page }) => {
     await page.goto("/lesson/sw.u01.l01");
-    const progress = page.getByRole("progressbar", { name: "Lesson progress" });
+    const progress = page.getByRole("progressbar", { name: "Lesson progress", exact: true });
     await expect(progress).toHaveAttribute("aria-valuemax", "9");
-    await page.getByRole("button", { name: "Can't listen now" }).click();
+    await page.getByRole("button", { name: "Can't listen now", exact: true }).click();
     await expect(progress).toHaveAttribute("aria-valuemax", "7");
-    await expect(page.getByRole("button", { name: "Can't listen now" })).toBeHidden();
+    await expect(page.getByRole("button", { name: "Can't listen now", exact: true })).toBeHidden();
 
     await page.reload();
     await expect(progress).toHaveAttribute("aria-valuemax", "7");
@@ -200,7 +241,7 @@ test.describe("listen_type extras (M2-05)", () => {
 
 test("Nandi items without recordings say audio is coming soon", async ({ page }) => {
   await page.goto("/lesson/kln-nandi.u01.l01");
-  await expect(page.getByText("Audio coming soon")).toBeVisible();
+  await expect(page.getByText("Audio coming soon", { exact: true })).toBeVisible();
   await expect(page.locator('[lang="kln"]').first()).toBeVisible();
 });
 
@@ -247,7 +288,7 @@ for (const colorScheme of ["light", "dark"] as const) {
         );
       });
       await page.goto("/lesson/ki.u01.l01/done");
-      await expect(page.getByRole("heading", { level: 1, name: "Wega mũno!" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "Wega mũno!", exact: true })).toBeVisible();
       await expectNoAxeViolations(page);
     });
   });

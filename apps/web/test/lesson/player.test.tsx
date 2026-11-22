@@ -241,36 +241,59 @@ describe("LessonPlayer: listen_type (M2-05)", () => {
 });
 
 describe("LessonPlayer: match_pairs", () => {
-  it("pairs tiles by keyboard and submits all pairs at the end", async () => {
+  const tile = (text: string) => screen.getByText(text, { selector: "[data-text]" }).closest("button")!;
+
+  it("gives instant feedback per tap and sends the whole tap log with the wrong-tap count", async () => {
     play([matchPairs]);
-    // Left tiles are 1–2, right tiles 3–4.
+    // Left tiles are keys 1–2, right tiles 3–4. 1 + 3 = Nĩ wega + Are you well?: wrong.
+    key("1");
+    expect(tile("Nĩ wega").getAttribute("aria-pressed")).toBe("true");
+    key("3");
+    expect(tile("Nĩ wega").getAttribute("data-state")).toBe("wrong");
+    expect(tile("Are you well?").getAttribute("data-state")).toBe("wrong");
+    expect(screen.getAllByText("Not this one")).toHaveLength(2);
+    expect(tile("Nĩ wega").className).toMatch(/shake/);
+    expect(screen.getByText(/don't match\. Try again\./).getAttribute("aria-live")).toBe("polite");
+    expect(check().hasAttribute("disabled")).toBe(true);
+
     key("1");
     key("4");
-    expect(screen.getAllByText("Pair 1")).toHaveLength(2);
-    expect(check().hasAttribute("disabled")).toBe(true);
+    expect(tile("Nĩ wega").getAttribute("data-state")).toBe("matched");
+    expect(tile("thank you").getAttribute("data-state")).toBe("matched");
+    expect(tile("Nĩ wega").hasAttribute("disabled")).toBe(true);
+    expect(screen.getAllByText("Correct")).toHaveLength(2);
+    expect(screen.queryByText("Not this one")).toBeNull();
+
     key("2");
     key("3");
-    grade = () => result({ verdict: "correct", correct_answer: "Nĩ wega = thank you; Wĩ mwega? = Are you well?" });
+    grade = () => result({ verdict: "correct", hints_used: 1 });
+    expect(check().hasAttribute("disabled")).toBe(false);
     key("Enter");
     await waitFor(() => expect(attempts).toHaveLength(1));
-    expect(attempts[0]?.body.answer).toEqual({
-      pairs: [
-        ["a1", "b2"],
-        ["a2", "b1"],
-      ],
+    expect(attempts[0]?.body).toMatchObject({
+      answer: {
+        taps: [
+          ["a1", "b1"],
+          ["a1", "b2"],
+          ["a2", "b1"],
+        ],
+      },
+      hints_used: 1,
     });
+    await waitFor(() => expect(status().textContent).toContain("Wega mũno!"));
   });
 
-  it("shakes and marks wrong pairs after an incorrect attempt", async () => {
-    play([matchPairs]);
+  it("trusts the server: an incorrect verdict shows the sheet and re-queues the item", async () => {
+    play([matchPairs, chooseTarget]);
     key("1");
-    key("3");
-    key("2");
     key("4");
+    key("2");
+    key("3");
     grade = () => result({ verdict: "incorrect", correct_answer: "Nĩ wega = thank you; Wĩ mwega? = Are you well?" });
     key("Enter");
-    await waitFor(() => expect(status().textContent).toContain("Correct pairs:"));
-    expect(screen.getAllByText("Not this one")).toHaveLength(4);
+    await waitFor(() => expect(status().textContent).toContain("Not quite"));
+    expect(status().textContent).toContain("Correct pairs:");
+    expect(status().textContent).toContain("It'll come back later in this lesson.");
   });
 });
 
@@ -283,10 +306,28 @@ describe("LessonPlayer: complete", () => {
     key("Enter");
     await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/lesson/ki.u01.l01/done"));
     const call = vi.mocked(fetch).mock.calls.find(([u]) => String(u).endsWith("/complete"));
-    const body = JSON.parse(String(call?.[1]?.body)) as { duration_ms: number; started_at: string };
+    const body = JSON.parse(String(call?.[1]?.body)) as Record<string, unknown>;
+    expect(Object.keys(body).sort()).toEqual(["duration_ms", "lesson_session_id"]);
+    expect(body.lesson_session_id).toBe("session-token-ki");
     expect(body.duration_ms).toBeGreaterThanOrEqual(0);
-    expect(new Date(body.started_at).toISOString()).toBe(body.started_at);
     expect(JSON.parse(sessionStorage.getItem("tamka.lessonResult.ki.u01.l01") ?? "{}").result.xp).toBe(12);
+  });
+
+  it("surfaces invalid_lesson_session with Try again", async () => {
+    const ok = vi.mocked(fetch).getMockImplementation()!;
+    vi.mocked(fetch).mockImplementation(async (url, init) =>
+      String(url).endsWith("/complete")
+        ? new Response(JSON.stringify({ error: { code: "invalid_lesson_session", message: "This lesson session has expired." } }), { status: 400 })
+        : ok(url, init),
+    );
+    play([chooseTarget]);
+    key("1");
+    key("Enter");
+    await waitFor(() => expect(status()).toBeTruthy());
+    key("Enter");
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("This lesson session has expired."));
+    expect(screen.getByRole("button", { name: "Try again" })).toBeTruthy();
+    expect(router.replace).not.toHaveBeenCalled();
   });
 
   it("has no axe violations while answering and in feedback (structure, names, roles)", async () => {

@@ -44,12 +44,12 @@ export const matchPairs: ItemDTO = {
   prompt: { instruction: "Match the pairs" },
   pairs: {
     left: [
-      { id: "a1", text: "Nĩ wega" },
-      { id: "a2", text: "Wĩ mwega?" },
+      { id: "a1", text: "Nĩ wega", key: "k-thanks" },
+      { id: "a2", text: "Wĩ mwega?", key: "k-well" },
     ],
     right: [
-      { id: "b1", text: "Are you well?" },
-      { id: "b2", text: "thank you" },
+      { id: "b1", text: "Are you well?", key: "k-well" },
+      { id: "b2", text: "thank you", key: "k-thanks" },
     ],
   },
   audio_status: "not_needed",
@@ -61,9 +61,10 @@ export function lesson(items: ItemDTO[], lang = "ki"): LessonPayload {
   return {
     lesson: { id: `${lang}.u01.l01`, unit_id: `${lang}.u01`, lang, position: 1, title: "Saying hello", est_minutes: 5 },
     items,
+    lesson_session_id: `session-token-${lang}`,
   };
 }
 
 export function result(over: Partial<AttemptResult> = {}): AttemptResult {
-  return { verdict: "correct", correct_answer: null, tip: null, diff: [], explanation: null, lexemes: [], xp_delta: 1, ...over };
+  return { verdict: "correct", correct_answer: null, tip: null, hints_used: 0, diff: [], explanation: null, lexemes: [], xp_delta: 1, ...over };
 }

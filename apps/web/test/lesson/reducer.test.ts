@@ -3,6 +3,7 @@ import {
   answerFor,
   currentItem,
   hasListeningAhead,
+  hintsOf,
   initialLessonState,
   lessonReducer,
   progressOf,
@@ -32,7 +33,8 @@ describe("lessonReducer", () => {
     expect(s.phase).toBe("answering");
     expect(currentItem(s)?.id).toBe(chooseMeaning.id);
     expect(s.total).toBe(2);
-    expect(s.startedAt).toBe("2026-11-22T10:00:00.000Z");
+    expect(s.lessonSessionId).toBe("session-token-ki");
+    expect(s.startedAtMs).toBe(T0);
     expect(progressOf(s)).toEqual({ value: 0, max: 2 });
   });
 
@@ -105,28 +107,61 @@ describe("lessonReducer", () => {
     expect(answerFor(s)).toEqual({ text: "Wĩ mwega?" });
   });
 
-  it("pairs tiles one per side, undoes a pair on tap, and needs every pair before Check", () => {
+  it("matches tiles whose keys agree and logs every tap in order, wrong ones included", () => {
     let s = start([matchPairs]);
-    s = run(s, { type: "tapTile", side: "left", id: "a1" }, { type: "tapTile", side: "left", id: "a2" });
-    expect(s.selection).toMatchObject({ left: "a2", right: null, pairs: [] });
-    s = run(s, { type: "tapTile", side: "right", id: "b1" });
-    expect(s.selection).toMatchObject({ left: null, right: null, pairs: [["a2", "b1"]] });
+    // a1 (Nĩ wega) + b1 (Are you well?): different keys → wrong tap, selection resets.
+    s = run(s, { type: "tapTile", side: "left", id: "a1" }, { type: "tapTile", side: "right", id: "b1" });
+    expect(s.selection).toMatchObject({ left: null, right: null, matched: [], wrong: ["a1", "b1"], misses: 1, taps: [["a1", "b1"]] });
+    expect(hintsOf(s)).toBe(1);
     expect(answerFor(s)).toBeNull();
-    s = run(s, { type: "tapTile", side: "right", id: "b1" }); // undo
-    expect(s.selection).toMatchObject({ pairs: [] });
-    s = run(
-      s,
-      { type: "tapTile", side: "left", id: "a2" },
-      { type: "tapTile", side: "right", id: "b1" },
-      { type: "tapTile", side: "right", id: "b2" },
-      { type: "tapTile", side: "left", id: "a1" },
-    );
+
+    // Right side first works too; the next pick clears the wrong marks.
+    s = run(s, { type: "tapTile", side: "right", id: "b2" });
+    expect(s.selection).toMatchObject({ right: "b2", wrong: null });
+    s = run(s, { type: "tapTile", side: "left", id: "a1" });
+    expect(s.selection).toMatchObject({ matched: ["a1", "b2"], wrong: null, misses: 1 });
+
+    // Matched tiles can't be tapped again.
+    const same = lessonReducer(s, { type: "tapTile", side: "left", id: "a1" });
+    expect(same.selection).toEqual(s.selection);
+
+    s = run(s, { type: "tapTile", side: "left", id: "a2" }, { type: "tapTile", side: "right", id: "b1" });
     expect(answerFor(s)).toEqual({
-      pairs: [
-        ["a2", "b1"],
+      taps: [
+        ["a1", "b1"],
         ["a1", "b2"],
+        ["a2", "b1"],
       ],
     });
+    expect(hintsOf(s)).toBe(1);
+  });
+
+  it("toggles a picked tile off and ignores unknown tiles", () => {
+    let s = start([matchPairs]);
+    s = run(s, { type: "tapTile", side: "left", id: "a1" }, { type: "tapTile", side: "left", id: "a1" });
+    expect(s.selection).toMatchObject({ left: null, taps: [] });
+    s = run(s, { type: "tapTile", side: "left", id: "a1" }, { type: "tapTile", side: "left", id: "a2" });
+    expect(s.selection).toMatchObject({ left: "a2", taps: [] });
+    expect(lessonReducer(s, { type: "tapTile", side: "right", id: "nope" }).selection).toEqual(s.selection);
+    expect(lessonReducer(s, { type: "tapTile", side: "right", id: "a1" }).selection).toEqual(s.selection);
+  });
+
+  it("re-queues match_pairs once when the server says incorrect, whatever the client thought", () => {
+    let s = start([matchPairs, chooseTarget]);
+    s = run(
+      s,
+      { type: "tapTile", side: "left", id: "a1" },
+      { type: "tapTile", side: "right", id: "b2" },
+      { type: "tapTile", side: "left", id: "a2" },
+      { type: "tapTile", side: "right", id: "b1" },
+      { type: "check" },
+      { type: "graded", result: result({ verdict: "incorrect" }) },
+    );
+    expect(s.queue).toEqual([matchPairs.id, chooseTarget.id, matchPairs.id]);
+    s = run(s, { type: "continue", now: T0 }, { type: "select", index: 0 }, { type: "check" }, { type: "graded", result: result() }, { type: "continue", now: T0 });
+    // Fresh tiles on the second pass.
+    expect(currentItem(s)?.id).toBe(matchPairs.id);
+    expect(s.selection).toMatchObject({ matched: [], taps: [], misses: 0 });
   });
 
   it("drops listening items without audio, and unsupported types", () => {

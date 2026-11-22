@@ -15,11 +15,17 @@ export type Selection =
   | { kind: "text"; value: string }
   | {
       kind: "pairs";
-      /** The tile picked on each side that isn't paired yet. */
+      /** The tile picked on each side, waiting for one on the other side. */
       left: string | null;
       right: string | null;
-      /** Pairs the learner has made, as [leftId, rightId]. */
-      pairs: Array<[string, string]>;
+      /** Tiles already matched (their keys agreed). */
+      matched: string[];
+      /** Every tap so far, in order, wrong ones included: [leftId, rightId]. Sent as the answer. */
+      taps: Array<[string, string]>;
+      /** The last tap if it was wrong (those tiles shake and show "Not this one"). */
+      wrong: [string, string] | null;
+      /** Wrong taps so far (sent as hints_used; the server recounts). */
+      misses: number;
     };
 
 export type Phase = "loading" | "answering" | "checking" | "feedback" | "complete";
@@ -38,13 +44,15 @@ export interface LessonState {
   total: number;
   selection: Selection | null;
   feedback: AttemptResult | null;
-  /** The answer that produced `feedback` (match_pairs marks its tiles from it). */
+  /** The answer that produced `feedback`. */
   submitted: Answer | null;
   error: string | null;
   quitOpen: boolean;
   listeningSkipped: boolean;
-  /** ISO timestamp of the lesson start (sent to POST /lessons/{id}/complete). */
-  startedAt: string | null;
+  /** From GET /lessons/{id}; sent back to POST /lessons/{id}/complete (server-side clock). */
+  lessonSessionId: string | null;
+  /** Epoch ms the run started, only for the displayed duration (duration_ms). */
+  startedAtMs: number;
   /** Epoch ms when the current item was shown (for latency_ms). */
   itemShownAt: number;
 }
@@ -76,7 +84,8 @@ export const initialLessonState: LessonState = {
   error: null,
   quitOpen: false,
   listeningSkipped: false,
-  startedAt: null,
+  lessonSessionId: null,
+  startedAtMs: 0,
   itemShownAt: 0,
 };
 
@@ -98,7 +107,7 @@ export function selectionFor(item: ItemDTO): Selection {
     case "listen_type":
       return { kind: "text", value: "" };
     case "match_pairs":
-      return { kind: "pairs", left: null, right: null, pairs: [] };
+      return { kind: "pairs", left: null, right: null, matched: [], taps: [], wrong: null, misses: 0 };
     default:
       return { kind: "choice", index: null };
   }
@@ -119,8 +128,8 @@ export function answerFor(state: LessonState): Answer | null {
     const text = sel.value.normalize("NFC").trim();
     return text ? { text } : null;
   }
-  const needed = item.pairs?.left.length ?? 0;
-  return sel.pairs.length === needed && needed > 0 ? { pairs: sel.pairs } : null;
+  const needed = (item.pairs?.left.length ?? 0) + (item.pairs?.right.length ?? 0);
+  return needed > 0 && sel.matched.length === needed ? { taps: sel.taps } : null;
 }
 
 const unique = (ids: string[]): string[] => [...new Set(ids)];
@@ -140,16 +149,27 @@ function nextItem(state: LessonState, queue: string[], now: number): LessonState
   };
 }
 
-function tapTile(sel: Extract<Selection, { kind: "pairs" }>, side: "left" | "right", id: string): Selection {
-  const at = side === "left" ? 0 : 1;
-  // Tapping a paired tile undoes that pair.
-  const paired = sel.pairs.findIndex((p) => p[at] === id);
-  if (paired >= 0) return { ...sel, pairs: sel.pairs.filter((_, i) => i !== paired) };
-
+/**
+ * One tile tap in match_pairs. A left + right pick is one tap: equal keys match both tiles,
+ * different keys are a wrong tap (shake, reset). This is provisional, instant feedback only;
+ * the server replays the tap log and its verdict is the truth (CLAUDE.md rule 8).
+ */
+function tapTile(sel: Extract<Selection, { kind: "pairs" }>, item: ItemDTO, side: "left" | "right", id: string): Selection {
+  const tiles = item.pairs;
+  if (!tiles || sel.matched.includes(id)) return sel;
+  if (!(side === "left" ? tiles.left : tiles.right).some((t) => t.id === id)) return sel;
   const left = side === "left" ? (sel.left === id ? null : id) : sel.left;
   const right = side === "right" ? (sel.right === id ? null : id) : sel.right;
-  if (left !== null && right !== null) return { kind: "pairs", left: null, right: null, pairs: [...sel.pairs, [left, right]] };
-  return { ...sel, left, right };
+  if (left === null || right === null) return { ...sel, left, right, wrong: null };
+
+  const tap: [string, string] = [left, right];
+  const taps = [...sel.taps, tap];
+  const keyOf = (list: typeof tiles.left, tid: string) => list.find((t) => t.id === tid)?.key;
+  const lk = keyOf(tiles.left, left);
+  if (lk !== undefined && lk === keyOf(tiles.right, right)) {
+    return { ...sel, left: null, right: null, taps, matched: [...sel.matched, left, right], wrong: null };
+  }
+  return { ...sel, left: null, right: null, taps, wrong: tap, misses: sel.misses + 1 };
 }
 
 export function lessonReducer(state: LessonState, action: LessonAction): LessonState {
@@ -166,7 +186,8 @@ export function lessonReducer(state: LessonState, action: LessonAction): LessonS
           items,
           total: queue.length,
           listeningSkipped: action.skipListening,
-          startedAt: new Date(action.now).toISOString(),
+          lessonSessionId: action.payload.lesson_session_id,
+          startedAtMs: action.now,
         },
         queue,
         action.now,
@@ -184,9 +205,11 @@ export function lessonReducer(state: LessonState, action: LessonAction): LessonS
       if (state.phase !== "answering" || state.selection?.kind !== "text") return state;
       return { ...state, selection: { kind: "text", value: action.value }, error: null };
 
-    case "tapTile":
-      if (state.phase !== "answering" || state.selection?.kind !== "pairs") return state;
-      return { ...state, selection: tapTile(state.selection, action.side, action.id), error: null };
+    case "tapTile": {
+      const item = currentItem(state);
+      if (state.phase !== "answering" || state.selection?.kind !== "pairs" || !item) return state;
+      return { ...state, selection: tapTile(state.selection, item, action.side, action.id), error: null };
+    }
 
     case "check": {
       if (state.phase !== "answering" || state.quitOpen) return state;
@@ -238,6 +261,9 @@ export function lessonReducer(state: LessonState, action: LessonAction): LessonS
       return { ...state, quitOpen: false };
   }
 }
+
+/** Wrong taps so far on the current match_pairs item (sent as hints_used). */
+export const hintsOf = (state: LessonState): number => (state.selection?.kind === "pairs" ? state.selection.misses : 0);
 
 /** Items done so far, for the progress bar. */
 export const progressOf = (state: LessonState): { value: number; max: number } => ({
