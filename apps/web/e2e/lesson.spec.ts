@@ -164,7 +164,7 @@ test.describe("listen_type extras (M2-05)", () => {
     const input = page.getByLabel("Your answer");
     await expect(input).toBeFocused();
     await page.keyboard.type("W");
-    await page.getByRole("button", { name: "Insert ĩ" }).click();
+    await page.getByRole("button", { name: "Insert ĩ", exact: true }).click();
     await expect(input).toBeFocused();
     await page.keyboard.type(" mwega?");
     await expect(input).toHaveValue("Wĩ mwega?");
