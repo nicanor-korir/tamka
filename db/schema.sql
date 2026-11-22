@@ -201,14 +201,25 @@ CREATE TABLE attempts (
   created_at   timestamptz NOT NULL DEFAULT now(),
   CHECK ((user_id IS NULL) <> (guest_id IS NULL))
 );
+-- Append-only, except one narrow case: the guest -> user merge (M3-06) runs
+-- SET LOCAL tamka.merging = 'on' and may move an attempt from a guest to a user, nothing else.
 CREATE OR REPLACE FUNCTION forbid_mutation() RETURNS trigger AS $$
-BEGIN RAISE EXCEPTION '% is append-only', TG_TABLE_NAME; END; $$ LANGUAGE plpgsql;
+BEGIN
+  IF TG_OP = 'UPDATE' AND TG_TABLE_NAME = 'attempts'
+     AND current_setting('tamka.merging', true) = 'on'
+     AND OLD.guest_id IS NOT NULL AND OLD.user_id IS NULL
+     AND NEW.guest_id IS NULL AND NEW.user_id IS NOT NULL
+     AND (to_jsonb(NEW) - 'user_id' - 'guest_id') = (to_jsonb(OLD) - 'user_id' - 'guest_id')
+  THEN
+    RETURN NEW;
+  END IF;
+  RAISE EXCEPTION '% is append-only', TG_TABLE_NAME;
+END; $$ LANGUAGE plpgsql;
 CREATE TRIGGER attempts_no_update BEFORE UPDATE OR DELETE ON attempts
   FOR EACH ROW EXECUTE FUNCTION forbid_mutation();
 CREATE TRIGGER attempts_no_truncate BEFORE TRUNCATE ON attempts
   FOR EACH STATEMENT EXECUTE FUNCTION forbid_mutation();
--- NOTE: guest→user merge and account deletion run as a privileged migration role that
--- disables this trigger inside a transaction (documented in docs/09).
+-- Account deletion (M8) anonymises attempts; it will need its own narrow exception.
 
 -- FSRS
 CREATE TABLE cards (

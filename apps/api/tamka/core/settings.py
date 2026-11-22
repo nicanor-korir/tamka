@@ -30,6 +30,14 @@ class Settings(BaseSettings):
 
     session_secret: str = Field(default="dev-only-change-me", min_length=16)
 
+    # Email for magic links (M3-06). "console" logs (and optionally writes to an outbox dir for
+    # e2e); "resend" sends through Resend's HTTP API (owner decision 2026-11-22).
+    email_provider: Literal["console", "resend"] = "console"
+    email_from: str = "Tamka <no-reply@localhost>"
+    resend_api_key: str | None = None
+    email_outbox_dir: str | None = None
+    web_base_url: str = "http://localhost:3000"
+
     # FSRS (ADR 0003). Fuzzing spreads due dates; tests turn it off for determinism.
     fsrs_desired_retention: float = Field(default=0.9, gt=0.5, lt=1.0)
     fsrs_fuzzing: bool = True

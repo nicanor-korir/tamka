@@ -10,12 +10,13 @@ Base URL `/v1`, JSON only. Auth is a session cookie `tamka_session` (signed, htt
 
 | HTTP | code examples |
 | --- | --- |
-| 400 | `invalid_answer`, `validation_error`, `invalid_cursor`, `no_attempts`, `invalid_lesson_session`, `language_not_available` |
+| 400 | `invalid_answer`, `validation_error`, `invalid_cursor`, `no_attempts`, `invalid_lesson_session`, `language_not_available`, `invalid_token` |
 | 401 | `auth_required` |
 | 403 | `forbidden_role`, `language_not_assigned`, `csrf_failed` |
 | 404 | `*_not_found` |
 | 409 | `already_decided`, `revision_conflict`, `already_signed_in` |
 | 429 | `rate_limited` |
+| 503 | `email_unavailable` |
 | 500 | `internal_error` (details are logged, never returned) |
 
 `request_id` is a ULID. It's also returned in the `X-Request-ID` response header; a well-formed incoming `X-Request-ID` is reused, anything else is replaced. Unknown routes return `not_found`.
@@ -33,9 +34,9 @@ Base URL `/v1`, JSON only. Auth is a session cookie `tamka_session` (signed, htt
 | --- | --- | --- | --- |
 | POST | `/session/guest` | — | Sets `tamka_session` and `tamka_csrf`. `{guest_id}`. Idempotent for an existing guest; `409 already_signed_in` for a user. No CSRF header needed (it's how a client gets the token) |
 | GET | `/me` | — | `{kind: "guest"\|"user", id, email?, roles[], timezone, settings, enrolments[]}`. `401` without a session |
-| POST | `/auth/magic-link` | `{email}` | `204`. Sends an email. Rate limit: 5 per hour per IP and per email |
-| POST | `/auth/verify` | `{token}` | Sets a user session and merges the guest. `{user}` |
-| POST | `/auth/logout` | — | `204` |
+| POST | `/auth/magic-link` | `{email}` | Session + CSRF. Always `204` (no account enumeration). Emails a one-time link `{WEB_BASE_URL}/auth/callback?token=…` valid 15 min; only its SHA-256 is stored. `429 rate_limited` after 5 per hour per IP or per email (in-process limiter in the MVP). `503 email_unavailable` if the provider fails |
+| POST | `/auth/verify` | `{token}` | No CSRF header (the token is the credential; the link is often opened in another browser). Creates the user if needed, merges the guest that requested the link *and* this browser's guest, sets a user session. `{user:{id,email}}`. `400 invalid_token` if unknown, used or expired |
+| POST | `/auth/logout` | — | CSRF. `204`, clears `tamka_session` and `tamka_csrf` |
 | PATCH | `/me/settings` | partial settings | `{settings}` |
 
 ## Courses and lessons

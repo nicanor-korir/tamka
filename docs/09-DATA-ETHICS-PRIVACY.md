@@ -20,7 +20,7 @@ Tamka works with languages that belong to communities, and it collects data from
 
 | Data | Purpose | Retention | Notes |
 | --- | --- | --- | --- |
-| Email | Sign-in, optional summaries | Until account deletion | Hashed tokens for magic links |
+| Email | Sign-in, optional summaries | Until account deletion | Hashed tokens for magic links. Sent to **Resend** (email processor, owner decision 2026-11-22) only to deliver sign-in links; never logged by the API |
 | Guest id | Progress without an account | 180 days of inactivity | Merged on sign-up |
 | Attempts and review logs | Teaching, scheduling, evals | Account lifetime, then anonymised | No free text except typed answers to items |
 | Reports | Content quality | 2 years | Linked to the item; the reporter is shown to admins only |

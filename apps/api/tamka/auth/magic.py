@@ -1,0 +1,206 @@
+"""Save progress with an email magic link (M3-06) and the guest → user merge.
+
+- POST /v1/auth/magic-link {email}: session + CSRF. Always 204 (no account enumeration).
+  Rate-limited to 5 per hour per IP and per email. The link works once and expires in 15 min;
+  only its SHA-256 is stored.
+- POST /v1/auth/verify {token}: no CSRF (the one-time token is the credential, and the link is
+  often opened in another browser). Creates the user if needed, merges the guest that asked for
+  the link and this browser's guest, and sets a user session.
+- POST /v1/auth/logout: CSRF. Clears the cookies.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import logging
+import re
+import secrets
+import uuid
+from datetime import UTC, datetime, timedelta
+from typing import Annotated
+
+from fastapi import APIRouter, Request, Response
+from pydantic import BaseModel, Field, field_validator
+from sqlalchemy import select, text
+from sqlalchemy.orm import Session
+
+from tamka.auth.email import EmailError, get_email_sender, magic_link_email
+from tamka.auth.session import (
+    CSRF_COOKIE,
+    SESSION_COOKIE,
+    AppSettings,
+    Csrf,
+    CurrentLearner,
+    DbSession,
+    Learner,
+    resolve_learner,
+    set_session_cookies,
+)
+from tamka.core.errors import ApiError
+from tamka.core.ratelimit import RateLimiter
+from tamka.models import Guest, MagicLink, User
+from tamka.text import nfc
+
+log = logging.getLogger("tamka.auth")
+router = APIRouter(prefix="/v1/auth", tags=["auth"])
+
+LINK_TTL = timedelta(minutes=15)
+magic_link_limiter = RateLimiter(limit=5, window_s=3600)
+_EMAIL = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$")
+
+
+def _hash(token: str) -> str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()
+
+
+class MagicLinkIn(BaseModel):
+    email: str = Field(max_length=254)
+
+    @field_validator("email")
+    @classmethod
+    def _normalise(cls, v: str) -> str:
+        v = nfc(v).strip().lower()
+        if not _EMAIL.match(v):
+            raise ValueError("enter an email address like name@example.com")
+        return v
+
+
+class VerifyIn(BaseModel):
+    token: str = Field(min_length=20, max_length=200)
+
+
+class UserOut(BaseModel):
+    id: uuid.UUID
+    email: str
+
+
+class VerifyOut(BaseModel):
+    user: UserOut
+
+
+# ───────────── merge ─────────────
+
+
+def merge_guest(db: Session, guest_id: uuid.UUID, user_id: uuid.UUID) -> bool:
+    """Move a guest's progress to a user, in the caller's transaction. Returns False if the guest
+    is unknown or already merged. Rules (docs/04-DATA-MODEL.md): attempts, cards, enrolments,
+    lesson completions and reports are re-owned; when both have a card for a lexeme the one with
+    the later last_review wins (the loser's review logs move to it); when both are enrolled in a
+    language the user's enrolment wins."""
+    guest = db.get(Guest, guest_id, with_for_update=True)
+    if guest is None or guest.merged_into is not None:
+        return False
+    p = {"g": guest_id, "u": user_id}
+    # The attempts trigger allows exactly this re-owning while the flag is set (migration 0004).
+    db.execute(text("SET LOCAL tamka.merging = 'on'"))
+    db.execute(text("UPDATE attempts SET user_id = :u, guest_id = NULL WHERE guest_id = :g"), p)
+    db.execute(text("SET LOCAL tamka.merging = 'off'"))
+
+    # Cards: resolve duplicates by last_review, then re-own the rest.
+    dupes = db.execute(
+        text(
+            "SELECT g.id AS gid, u.id AS uid, "
+            "COALESCE(g.last_review, '-infinity') > COALESCE(u.last_review, '-infinity') "
+            "AS guest_wins "
+            "FROM cards g JOIN cards u ON u.lexeme_id = g.lexeme_id "
+            "WHERE g.guest_id = :g AND u.user_id = :u"
+        ),
+        p,
+    ).all()
+    for gid, uid, guest_wins in dupes:
+        winner, loser = (gid, uid) if guest_wins else (uid, gid)
+        db.execute(
+            text("UPDATE review_logs SET card_id = :w WHERE card_id = :l"),
+            {"w": winner, "l": loser},
+        )
+        db.execute(text("DELETE FROM cards WHERE id = :l"), {"l": loser})
+    db.execute(text("UPDATE cards SET user_id = :u, guest_id = NULL WHERE guest_id = :g"), p)
+
+    db.execute(
+        text(
+            "DELETE FROM enrolments g USING enrolments u "
+            "WHERE g.guest_id = :g AND u.user_id = :u AND u.lang = g.lang"
+        ),
+        p,
+    )
+    for table in ("enrolments", "lesson_completions", "reports"):
+        db.execute(text(f"UPDATE {table} SET user_id = :u, guest_id = NULL WHERE guest_id = :g"), p)
+    guest.merged_into = user_id
+    return True
+
+
+# ───────────── routes ─────────────
+
+
+def _client_ip(request: Request) -> str:
+    return request.client.host if request.client else "unknown"
+
+
+@router.post("/magic-link", status_code=204)
+def request_magic_link(
+    body: MagicLinkIn,
+    request: Request,
+    learner: CurrentLearner,
+    _csrf: Annotated[None, Csrf],
+    db: DbSession,
+    settings: AppSettings,
+) -> Response:
+    if not magic_link_limiter.allow(f"ip:{_client_ip(request)}", f"email:{body.email}"):
+        raise ApiError(429, "rate_limited", "Too many sign-in links. Try again in an hour.")
+    token = secrets.token_urlsafe(32)
+    db.add(
+        MagicLink(
+            token_hash=_hash(token),
+            email=body.email,
+            guest_id=learner.id if learner.kind == "guest" else None,
+            expires_at=datetime.now(UTC) + LINK_TTL,
+        )
+    )
+    db.commit()
+    link = f"{settings.web_base_url.rstrip('/')}/auth/callback?token={token}"
+    try:
+        get_email_sender(settings).send(magic_link_email(body.email, link))
+    except EmailError as exc:
+        log.error("magic link email failed", extra={"error": str(exc)})
+        raise ApiError(503, "email_unavailable", "We couldn't send the email. Try again.") from exc
+    return Response(status_code=204)
+
+
+@router.post("/verify", response_model=VerifyOut)
+def verify(
+    body: VerifyIn, request: Request, response: Response, db: DbSession, settings: AppSettings
+) -> VerifyOut:
+    link = db.scalar(
+        select(MagicLink).where(MagicLink.token_hash == _hash(body.token)).with_for_update()
+    )
+    now = datetime.now(UTC)
+    if link is None or link.used_at is not None or link.expires_at <= now:
+        raise ApiError(400, "invalid_token", "This link has expired or was already used.")
+    link.used_at = now
+
+    current = resolve_learner(request, db, settings)
+    guests = [
+        g for g in (link.guest_id, current.id if current and current.kind == "guest" else None) if g
+    ]
+    user = db.scalar(select(User).where(User.email == link.email))
+    if user is None:
+        first_guest = db.get(Guest, guests[0]) if guests else None
+        user = User(
+            email=link.email, timezone=first_guest.timezone if first_guest else "Africa/Nairobi"
+        )
+        db.add(user)
+        db.flush()
+    for guest_id in dict.fromkeys(guests):  # dedupe, keep order
+        merge_guest(db, guest_id, user.id)
+    db.commit()
+
+    set_session_cookies(response, Learner(kind="user", id=user.id), settings)
+    return VerifyOut(user=UserOut(id=user.id, email=str(user.email)))
+
+
+@router.post("/logout", status_code=204)
+def logout(_csrf: Annotated[None, Csrf], response: Response) -> Response:
+    out = Response(status_code=204)
+    out.delete_cookie(SESSION_COOKIE)
+    out.delete_cookie(CSRF_COOKIE)
+    return out

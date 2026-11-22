@@ -22,6 +22,8 @@ Default hosting is free or low-tier. Confirm the budget with the owner (PRD open
 
 Store them in GitHub Actions secrets and in the host's secret stores. Never commit them. See `.env.example` for the full list.
 
+- **Email (M3-06):** production uses Resend (`EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM` on a verified sending domain, `WEB_BASE_URL` = the public web URL). Local and CI use `EMAIL_PROVIDER=console`; set `EMAIL_OUTBOX_DIR` to have emails written as JSON (the e2e reads links from there).
+
 ## Domains
 
 - `tamka.<your-domain>` for the web; `api.tamka.<your-domain>` for the API. The cookie domain is set to the parent domain, so the session works across both.

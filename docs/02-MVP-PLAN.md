@@ -103,6 +103,7 @@ Rough effort for one developer working with Claude Code: M0–M2 in about 2 week
   - Status: logic and tests done (`apps/api/tamka/progress/streaks.py`, `tests/test_streaks.py`: 23:50/00:10 Nairobi, Berlin spring-forward and fall-back, goal minutes summed per local day). Guests got a `timezone` column (migration 0003). No-shame copy lands with the M3-04 UI.
 - [ ] **M3-06 Save progress (auth).** Email magic link (signed, 15-minute expiry) that creates the user and merges guest progress (attempts, cards, enrolments, streak). Rate-limited.
   - AC: e2e: guest does a lesson → signs up → the same progress is on a second browser.
+  - Status: API done (`apps/api/tamka/auth/magic.py`, `email.py`; 11 tests incl. the second-browser journey, merge conflicts, rate limit, token reuse/expiry). Email provider: Resend in production (owner decision 2026-11-22), console + JSON outbox in dev/CI. The attempts trigger allows only a pure guest→user re-own while `tamka.merging` is set (migration 0004). UI pending.
 
 **DoD M3:** the full first-lesson journey works in under 60 s; progress persists; an account can be created and merged.
 
