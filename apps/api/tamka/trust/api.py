@@ -31,6 +31,7 @@ from tamka.models import (
 )
 from tamka.storage import ObjectStore, get_object_store
 from tamka.trust import service
+from tamka.trust.provenance import Origin, item_origins, lexeme_origin
 from tamka.trust.service import DecisionError
 
 router = APIRouter(prefix="/v1", tags=["trust"])
@@ -53,6 +54,32 @@ def _preview(item: Item) -> str:
     return item.id
 
 
+LANG_TAGS = {"kln-nandi": "kln"}  # BCP 47-ish tags for the `lang` attribute (docs/08)
+
+
+def queue_title(item: Item, glosses: list[str]) -> tuple[str, str]:
+    """(target-language title, English meaning) for a queue card (owner review 2026-11-22)."""
+    p, a = item.prompt, item.answer
+    kind = item.type.value
+    if kind == "choose_meaning":
+        options = a.get("options", [])
+        meaning = options[a["correct"]] if options else ", ".join(glosses)
+        return str(p.get("text", "")), str(meaning)
+    if kind == "choose_target":
+        options = a.get("options", [])
+        return str(options[a["correct"]]) if options else "", str(p.get("text_en", ""))
+    if kind == "listen_type":
+        accepted = a.get("accepted", [])
+        return str(accepted[0]) if accepted else "", str(p.get("hint_en") or ", ".join(glosses))
+    if kind == "match_pairs":
+        pairs = a.get("pairs", [])
+        return (
+            "Match: " + ", ".join(str(left) for left, _ in pairs[:3]),
+            ", ".join(str(right) for _, right in pairs[:3]),
+        )
+    return _preview(item), ", ".join(glosses)
+
+
 # ───────────── schemas ─────────────
 
 
@@ -68,11 +95,16 @@ class TaskSummary(BaseModel):
     item_type: str | None
     approvals: int
     approvals_needed: int
+    title: str  # target-language text
+    title_lang: str  # for the `lang` attribute
+    subtitle_en: str  # the English meaning
+    origin: Origin
 
 
 class Queue(BaseModel):
     tasks: list[TaskSummary]
     languages: dict[str, list[str]]
+    leads: list[str]  # languages where you're a lead reviewer (your approval counts as two)
 
 
 class LexemeFull(BaseModel):
@@ -81,6 +113,8 @@ class LexemeFull(BaseModel):
     gloss_en: str
     dialect: str | None
     sources: list[str]
+    origin: Origin
+    trust: str
 
 
 class ItemFull(BaseModel):
@@ -91,6 +125,7 @@ class ItemFull(BaseModel):
     answer: dict[str, Any]
     explanation: str | None
     trust: str
+    origin: Origin
     audio_url: str | None = None
     audio_source: str | None = None
 
@@ -187,9 +222,21 @@ def _summary(db: Session, task: ReviewTask) -> TaskSummary:
     item = db.get(Item, task.item_id) if task.item_id else None
     reports = db.scalar(select(func.count()).select_from(Report).where(Report.task_id == task.id))
     got, needed = 0, 2
+    title, subtitle = "", ""
+    origin: Origin = "unknown"
     if item is not None:
         got, _ = service.approvals(db, task, item.revision)
         needed = service.required_approvals(db, item.id)
+        glosses = list(
+            db.scalars(
+                select(Lexeme.gloss_en)
+                .join(ItemLexeme, ItemLexeme.lexeme_id == Lexeme.id)
+                .where(ItemLexeme.item_id == item.id)
+                .order_by(Lexeme.id)
+            )
+        )
+        title, subtitle = queue_title(item, glosses)
+        origin = item_origins(db, [item.id])[item.id]
     return TaskSummary(
         id=task.id,
         kind=task.kind.value,
@@ -202,6 +249,10 @@ def _summary(db: Session, task: ReviewTask) -> TaskSummary:
         item_type=item.type.value if item else None,
         approvals=got,
         approvals_needed=needed,
+        title=title,
+        title_lang=LANG_TAGS.get(task.lang, task.lang),
+        subtitle_en=subtitle,
+        origin=origin,
     )
 
 
@@ -232,6 +283,7 @@ def reviewer_queue(
     return Queue(
         tasks=[_summary(db, t) for t in tasks],
         languages={k: sorted(v) for k, v in reviewer.languages.items()},
+        leads=sorted(reviewer.leads),
     )
 
 
@@ -277,12 +329,19 @@ def reviewer_task(
             answer=item.answer,
             explanation=item.explanation,
             trust=item.trust.value,
+            origin=item_origins(db, [item.id])[item.id],
             audio_url=store.presigned_get_url(audio.storage_key) if audio else None,
             audio_source=audio.source.value if audio else None,
         ),
         lexemes=[
             LexemeFull(
-                id=lx.id, text=lx.text, gloss_en=lx.gloss_en, dialect=lx.dialect, sources=lx.sources
+                id=lx.id,
+                text=lx.text,
+                gloss_en=lx.gloss_en,
+                dialect=lx.dialect,
+                sources=lx.sources,
+                origin=lexeme_origin(lx.sources),
+                trust=lx.trust.value,
             )
             for lx in lexemes
         ],

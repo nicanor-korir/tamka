@@ -306,7 +306,7 @@ export function LessonPlayer({ source }: { source: PlayerSource }) {
       <div className={styles.body}>
         <div className={styles.kickerRow}>
           <p className={styles.kicker}>{kicker}</p>
-          <TrustInfo status={item.trust} report={reportTarget(item, lesson.lang, feedback)} />
+          <TrustInfo status={item.trust} origin={item.origin} report={reportTarget(item, lesson.lang, feedback)} />
         </div>
         <ItemView
           key={itemKey}
@@ -609,7 +609,7 @@ function Feedback({
   const target = reportTarget(item, lessonLang, result);
   const extra = (
     <>
-      <TrustInfo status={item.trust} report={target} />
+      <TrustInfo status={item.trust} origin={item.origin} report={target} />
       <ReportButton target={target} />
     </>
   );

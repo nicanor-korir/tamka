@@ -1,4 +1,5 @@
 /** GET /v1/lexicon (docs/05-API.md → Lexicon) and the /lexicon page's query. */
+import type { Origin } from "@/lib/trust/provenance";
 
 export interface LexiconEntry {
   id: string;
@@ -8,6 +9,8 @@ export interface LexiconEntry {
   dialect: string | null;
   register: string;
   trust: "verified" | "pending_review" | "ai_generated" | "rejected";
+  /** Where the word came from (lib/trust/provenance.ts). Missing = "unknown". */
+  origin?: Origin;
   audio_url?: string;
   audio_source?: "native" | "synthetic";
   tags: string[];

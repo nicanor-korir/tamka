@@ -165,6 +165,7 @@ Rough effort for one developer working with Claude Code: M0–M2 in about 2 week
   - AC: runs locally on the sample sets in under 10 minutes on CPU (NLLB, with batching). Results are reproducible with the seed.
 - [ ] **M6-03 Results in the database and on the web.** A loader imports the results JSON into `eval_runs` and `eval_results`. The web `/quality` page renders the leaderboard per the Quality artboard: chrF++, router pick, run id and date, known limits, methodology.
   - AC: the page shows the real numbers from the latest run. Brackets are only allowed for metrics not yet measured.
+  - Also (owner, 2026-11-22): show the number of lead and regular reviewers per language (from `reviewer_languages.is_lead`; counts only, no names).
 - [ ] **M6-04 CI job.** `workflow_dispatch` plus a nightly evals job on the small sets, which uploads results as an artifact and comments the change versus the last run on a PR when `ml/` changes.
   - AC: a PR that touches `ml/` gets a comment with the deltas.
 

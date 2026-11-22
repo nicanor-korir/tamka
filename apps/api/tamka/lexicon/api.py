@@ -12,6 +12,7 @@ from tamka.core.settings import Settings, get_settings
 from tamka.lexicon.service import LexiconHit, search_lexicon, visible_statuses
 from tamka.models import AudioAsset, AudioSource, TrustStatus
 from tamka.storage import ObjectStore, get_object_store
+from tamka.trust.provenance import lexeme_origin
 
 router = APIRouter(prefix="/v1", tags=["lexicon"])
 
@@ -27,6 +28,7 @@ class LexiconEntry(BaseModel):
     trust: TrustStatus
     audio_url: str | None = Field(default=None, description="Signed URL (1 h), native first")
     audio_source: Literal["native", "synthetic"] | None = None
+    origin: Literal["person", "ai_assisted", "ai_generated", "unknown"]  # tamka.trust.provenance
     tags: list[str]
 
     @model_serializer(mode="wrap")
@@ -77,6 +79,7 @@ def _entry(hit: LexiconHit, audio: AudioAsset | None, store: ObjectStore) -> Lex
         trust=lx.trust,
         audio_url=store.presigned_get_url(audio.storage_key) if audio else hit.audio_url,
         audio_source=audio.source.value if audio else None,
+        origin=lexeme_origin(lx.sources),
         tags=_tags(lx.dialect, lx.register, lx.pos),
     )
 

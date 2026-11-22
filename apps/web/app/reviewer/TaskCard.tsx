@@ -5,6 +5,7 @@ import { useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } fr
 import { TrustInfo } from "@/components/trust/TrustInfo";
 import { langTag, languageName } from "@/lib/lesson/language";
 import { correctionFrom, draftFrom, editsAnswer, type Draft } from "@/lib/trust/correction";
+import { provenanceText, type Origin } from "@/lib/trust/provenance";
 import { REJECT_REASONS, badgeStatus, reasonLabel, type DecisionIn, type RejectReason, type TaskDetail, type TaskKind } from "@/lib/trust/types";
 import { ProposedItem, typeLabel } from "./ProposedItem";
 import styles from "./reviewer.module.css";
@@ -41,6 +42,8 @@ export interface TaskCardProps {
   onDecide: (body: DecisionIn) => void;
   /** Move focus to the card's heading when it appears (after a decision or picking a task). */
   focusOnMount?: boolean;
+  /** The reviewer leads this language: their approval counts as two (the server weights it). */
+  lead?: boolean;
 }
 
 /**
@@ -48,7 +51,7 @@ export interface TaskCardProps {
  * correction (E), rejects with reasons (R) or skips (S). The card is keyed per task revision, so
  * its form starts fresh on every task.
  */
-export function TaskCard({ detail, busy, onDecide, focusOnMount = false }: TaskCardProps) {
+export function TaskCard({ detail, busy, onDecide, focusOnMount = false, lead = false }: TaskCardProps) {
   const id = useId();
   const { task, item } = detail;
   const lang = task.lang;
@@ -60,7 +63,7 @@ export function TaskCard({ detail, busy, onDecide, focusOnMount = false }: TaskC
   const [reasons, setReasons] = useState<RejectReason[]>([]);
   const [hint, setHint] = useState<string | null>(null);
   const [editorOpen, setEditorOpen] = useState(false);
-  const editorRef = useRef<HTMLDetailsElement>(null);
+  const editorRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (focusOnMount) headingRef.current?.focus();
@@ -119,7 +122,7 @@ export function TaskCard({ detail, busy, onDecide, focusOnMount = false }: TaskC
         </h2>
         <div className={styles.badges}>
           <Tag>{KIND_LABEL[task.kind]}</Tag>
-          <TrustInfo status={badgeStatus(item.trust)} noReportNote="You're the reviewer: approve, correct or reject it below." />
+          <TrustInfo status={badgeStatus(item.trust)} origin={item.origin} noReportNote="You're the reviewer: approve, correct or reject it below." />
         </div>
       </div>
 
@@ -127,7 +130,20 @@ export function TaskCard({ detail, busy, onDecide, focusOnMount = false }: TaskC
         {typeLabel(item.type)} · <span className={styles.mono}>{item.id}</span> · revision {item.revision}
       </p>
 
-      <ProposedItem item={item} lang={lang} />
+      <ProposedItem
+        item={item}
+        lang={lang}
+        audio={
+          item.audio_url ? (
+            <div className={styles.audioRow}>
+              <AudioButton url={item.audio_url} text={item.prompt.text ?? item.answer.accepted?.[0] ?? item.id} source={item.audio_source ?? undefined} />
+              {item.audio_source ? <AudioSourceLabel source={item.audio_source} /> : null}
+            </div>
+          ) : (
+            <p className={styles.noAudio}>No audio yet.</p>
+          )
+        }
+      />
 
       {item.explanation ? (
         <p className={styles.explanation}>
@@ -135,23 +151,13 @@ export function TaskCard({ detail, busy, onDecide, focusOnMount = false }: TaskC
         </p>
       ) : null}
 
-      <Section title="Audio">
-        {item.audio_url ? (
-          <div className={styles.audioRow}>
-            <AudioButton url={item.audio_url} text={item.prompt.text ?? item.answer.accepted?.[0] ?? item.id} source={item.audio_source ?? undefined} />
-            {item.audio_source ? <AudioSourceLabel source={item.audio_source} /> : null}
-          </div>
-        ) : (
-          <p className={styles.muted}>No audio yet.</p>
-        )}
-      </Section>
-
       <Section title="Words in this item">
         {detail.lexemes.length > 0 ? (
           <ul className={styles.lexemes}>
             {detail.lexemes.map((lx) => (
               <li key={lx.id}>
                 <b lang={tag}>{lx.text}</b> <span>= {lx.gloss_en}</span>
+                <span className={styles.lexemeOrigin}>{provenanceText(lx.origin, lx.trust)}</span>
                 <span className={styles.tags}>
                   {lx.dialect ? <Tag>{lx.dialect}</Tag> : null}
                   {lx.sources.map((s) => (
@@ -167,7 +173,7 @@ export function TaskCard({ detail, busy, onDecide, focusOnMount = false }: TaskC
       </Section>
 
       <Section title="Where it came from">
-        <Provenance provenance={detail.provenance} />
+        <Provenance origin={item.origin} trust={item.trust} provenance={detail.provenance} />
       </Section>
 
       <Section title="Automatic checks">
@@ -210,7 +216,7 @@ export function TaskCard({ detail, busy, onDecide, focusOnMount = false }: TaskC
           </b>{" "}
           {task.approvals_needed === 1 ? "approval (owner-seeded content needs one)" : "approvals needed to verify"}
         </p>
-        <ProgressBar value={task.approvals} max={Math.max(task.approvals_needed, 1)} label="Approvals" />
+        <ProgressBar value={task.approvals} max={Math.max(task.approvals_needed, 1)} label={`Approvals: ${task.approvals} of ${task.approvals_needed}`} />
       </div>
 
       {/* Enter in a field never decides anything: decisions are the buttons and A/E/R/S only. */}
@@ -228,10 +234,30 @@ export function TaskCard({ detail, busy, onDecide, focusOnMount = false }: TaskC
               ))}
             </select>
           </div>
+          <div className={styles.field}>
+            <span id={`${id}-correction-label`} className={styles.label}>
+              Your correction (optional)
+            </span>
+            <button
+              type="button"
+              className={cx("tk-btn", styles.addCorrection)}
+              aria-expanded={editorOpen}
+              aria-controls={`${id}-editor`}
+              onClick={() => setEditorOpen((o) => !o)}
+            >
+              <span aria-hidden="true">+</span> Add a correction
+            </button>
+          </div>
         </div>
 
-        <details ref={editorRef} className={styles.editor} open={editorOpen} onToggle={(e) => setEditorOpen(e.currentTarget.open)}>
-          <summary className={styles.summary}>Your correction (optional)</summary>
+        <div
+          ref={editorRef}
+          id={`${id}-editor`}
+          role="group"
+          aria-labelledby={`${id}-correction-label`}
+          className={styles.editor}
+          hidden={!editorOpen}
+        >
           <div className={styles.editorBody}>
             {answerKind === "options" ? (
               <fieldset className={styles.fieldset}>
@@ -268,7 +294,7 @@ export function TaskCard({ detail, busy, onDecide, focusOnMount = false }: TaskC
                 </label>
                 <textarea
                   id={`${id}-accepted`}
-                  className={styles.textarea}
+                  className={cx("tk-input", styles.textarea)}
                   lang={tag}
                   rows={3}
                   value={draft.accepted}
@@ -284,7 +310,7 @@ export function TaskCard({ detail, busy, onDecide, focusOnMount = false }: TaskC
               </label>
               <textarea
                 id={`${id}-explanation`}
-                className={styles.textarea}
+                className={cx("tk-input", styles.textarea)}
                 rows={2}
                 value={draft.explanation}
                 placeholder="Type a better explanation"
@@ -293,7 +319,7 @@ export function TaskCard({ detail, busy, onDecide, focusOnMount = false }: TaskC
             </div>
             {changed ? <p className={styles.muted}>Saving makes a new revision. It counts as your approval; another reviewer checks it next.</p> : null}
           </div>
-        </details>
+        </div>
 
         <fieldset className={styles.fieldset}>
           <legend className={styles.label}>If rejecting, why?</legend>
@@ -321,8 +347,15 @@ export function TaskCard({ detail, busy, onDecide, focusOnMount = false }: TaskC
           </p>
         ) : null}
 
+        {lead ? (
+          <p id={`${id}-lead`} className={styles.leadNote}>
+            <Icon name="shield-check" />
+            Lead reviewer: your approval counts as two.
+          </p>
+        ) : null}
+
         <div className={styles.actions}>
-          <Button variant="primary" disabled={busy} aria-keyshortcuts="A" onClick={approve}>
+          <Button variant="primary" disabled={busy} aria-keyshortcuts="A" aria-describedby={lead ? `${id}-lead` : undefined} onClick={approve}>
             <Icon name="check" />
             Approve <kbd aria-hidden="true">A</kbd>
           </Button>
@@ -371,25 +404,30 @@ function AudioButton({ url, text, source }: { url: string; text: string; source?
   );
 }
 
-function Provenance({ provenance }: { provenance: Record<string, unknown> }) {
+/** The one provenance sentence (lib/trust/provenance.ts), then any recorded details. */
+function Provenance({ origin, trust, provenance }: { origin: Origin | undefined; trust: string; provenance: Record<string, unknown> }) {
   const entries = Object.entries(provenance).filter(([k, v]) => k !== "checks" && v != null && typeof v !== "object");
-  if (entries.length === 0) return <p className={styles.muted}>Hand-written course content.</p>;
   return (
-    <dl className={styles.dl}>
-      {entries.map(([k, v]) => (
-        <div key={k}>
-          <dt>{humanize(k)}</dt>
-          <dd>{String(v)}</dd>
-        </div>
-      ))}
-    </dl>
+    <>
+      <p data-provenance>{provenanceText(origin, trust)}</p>
+      {entries.length > 0 ? (
+        <dl className={styles.dl}>
+          {entries.map(([k, v]) => (
+            <div key={k}>
+              <dt>{humanize(k)}</dt>
+              <dd>{String(v)}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
+    </>
   );
 }
 
 /** `checks` values: booleans are Passed/Failed (icon + word), anything else is shown as text. */
 export function Checks({ checks }: { checks: Record<string, unknown> }) {
   const entries = Object.entries(checks);
-  if (entries.length === 0) return <p className={styles.muted}>No automatic checks for hand-written content.</p>;
+  if (entries.length === 0) return <p className={styles.muted}>No automatic checks recorded.</p>;
   return (
     <ul className={styles.checks}>
       {entries.map(([k, v]) => {

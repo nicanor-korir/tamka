@@ -35,6 +35,7 @@ from tamka.progress.streaks import zone
 from tamka.srs.cards import to_fsrs
 from tamka.srs.scheduler import get_scheduler
 from tamka.storage import ObjectStore, get_object_store
+from tamka.trust.provenance import item_origins
 
 router = APIRouter(prefix="/v1", tags=["reviews"])
 Store = Annotated[ObjectStore, Depends(get_object_store)]
@@ -214,9 +215,12 @@ def review_session(
     ids = [i.id for i in items]
     lexemes = service.lexeme_ids_by_item(db, ids)
     audio = service.best_audio_by_item(db, ids)
+    origins = item_origins(db, ids)
     return {
         "items": [
-            service.item_dto(i, lexemes[i.id], audio.get(i.id), store, settings.session_secret)
+            service.item_dto(
+                i, lexemes[i.id], audio.get(i.id), store, settings.session_secret, origins[i.id]
+            )
             for i in items
         ],
         "review_session_id": service.issue_lesson_session(

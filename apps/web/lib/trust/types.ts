@@ -1,6 +1,7 @@
 /** Wire types for the trust loop (docs/05-API.md → Trust loop). */
 import type { BadgeTrustStatus } from "@tamka/ui";
 import type { ExerciseType } from "@/lib/lesson/types";
+import type { Origin } from "./provenance";
 
 export type ReportReason = "wrong_word" | "unnatural" | "wrong_dialect" | "spelling" | "offensive" | "audio" | "other";
 
@@ -71,13 +72,23 @@ export interface TaskSummary {
   reports: number;
   preview: string;
   item_type: ExerciseType | null;
+  /** Server-weighted: a lead reviewer's approval counts as two. */
   approvals: number;
   approvals_needed: number;
+  origin?: Origin;
+  /** Target-language text that names the item (falls back to `preview`). */
+  title?: string;
+  /** BCP 47 tag for `title` (sw, ki, kln). */
+  title_lang?: string;
+  /** The English meaning. */
+  subtitle_en?: string;
 }
 
 export interface Queue {
   tasks: TaskSummary[];
   languages: Record<string, string[]>;
+  /** Languages where the signed-in reviewer is a lead (their approval counts as two). */
+  leads?: string[];
 }
 
 export interface ReviewItem {
@@ -90,12 +101,13 @@ export interface ReviewItem {
   trust: string;
   audio_url?: string | null;
   audio_source?: "native" | "synthetic" | null;
+  origin?: Origin;
 }
 
 export interface TaskDetail {
   task: TaskSummary;
   item: ReviewItem;
-  lexemes: Array<{ id: string; text: string; gloss_en: string; dialect: string | null; sources: string[] }>;
+  lexemes: Array<{ id: string; text: string; gloss_en: string; dialect: string | null; sources: string[]; origin?: Origin; trust?: string }>;
   provenance: Record<string, unknown>;
   checks: Record<string, unknown>;
   history: Array<{ reviewer: "you" | "another reviewer"; decision: string; dialect: string | null; reasons: string[]; item_revision: number | null; created_at: string }>;

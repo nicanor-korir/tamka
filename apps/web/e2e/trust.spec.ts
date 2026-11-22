@@ -177,7 +177,12 @@ test.describe("M5 trust loop: reports, reviewer queue, decisions", () => {
 
     await r1.goto(`/reviewer?lang=sw&task=${task!.id}`);
     const card = taskCard(r1, task!.id);
-    await card.getByText("Your correction (optional)", { exact: true }).click();
+    const addCorrection = card.getByRole("button", { name: "Add a correction", exact: true });
+    await expect(addCorrection).toHaveAttribute("aria-expanded", "false");
+    await addCorrection.focus();
+    await r1.keyboard.press("Enter");
+    await expect(addCorrection).toHaveAttribute("aria-expanded", "true");
+    await expect(card.getByRole("group", { name: "Your correction (optional)", exact: true })).toBeVisible();
     // English only: reviewers' target-language fixes come from native speakers, not tests.
     await card.getByLabel("Explanation for learners", { exact: true }).fill("Reviewed in an automated test.");
     // Keys don't fire while typing in the field.

@@ -148,6 +148,8 @@ Search matches folded text (trigram) and English glosses.
 
 ## Trust loop
 
+**Provenance (`origin`).** Lesson and review items, reviewer tasks (item and lexemes) and lexicon entries carry `origin: person | ai_assisted | ai_generated | unknown`, computed in one place (`tamka.trust.provenance`) from lexeme `sources` and the item's provenance: `person` when every lexeme was written by a person (`owner`, `contributor`); `ai_assisted` when any lexeme comes from the starter kit (`seed-kit`, drafted with AI assistance); `ai_generated` for generation-pipeline output; the worst case wins. The UI words it together with `trust` (e.g. "Starter-kit draft, written with AI assistance. Not yet checked by a speaker."); only `person` content is called hand-written. The reviewer queue also returns per task `title` (target-language text), `title_lang` and `subtitle_en`, and `leads` (languages where you're a lead).
+
 Roles (M5-02): every account is a learner; `reviewer` and `admin` are granted with the admin CLI (`uv run python -m tamka.admin grant <email> reviewer --lang ki --dialect standard`). Reviewer endpoints return `403 forbidden_role` for anyone else and `403 language_not_assigned` outside the reviewer's languages (admins see all). All mutating calls need the CSRF header.
 
 | Method | Path | Role | Notes |
@@ -163,7 +165,7 @@ Roles (M5-02): every account is a learner; `reviewer` and `admin` are granted wi
 
 **Decision rules:**
 
-- **approve:** when approvals for the item's current revision reach the required count (2, or 1 for owner-seeded content: every lexeme of the item lists `owner` among its sources) and there are no rejects, set `trust=verified` (`reviewed_by` = the approving reviewers) and resolve the task.
+- **approve:** when approvals for the item's current revision reach the required count (2, or 1 for owner-seeded content: every lexeme of the item lists `owner` among its sources) and there are no rejects, set `trust=verified` (`reviewed_by` = the approving reviewers) and resolve the task. **Lead reviewers:** a reviewer flagged as lead for the task's language (`reviewer_languages.is_lead`, granted with `tamka.admin grant … --lead`) counts as two approvals, so one lead can verify alone; a lead in another language counts as one. The two-approval rule itself is unchanged.
 - **edit:** create a new item revision with the correction (snapshotted in `item_revisions`), set `trust=pending_review` and open a new `revision` task. The editor's approval counts as one.
 - **reject:** set `trust=rejected` (never served) and resolve the task.
 - **skip:** no state change. The task stays open for others.

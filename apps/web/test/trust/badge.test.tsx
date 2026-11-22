@@ -16,7 +16,7 @@ const STATES = [
 
 describe("TrustInfo: badge + explainer (M5-01)", () => {
   it.each(STATES)("%s: badge and explainer match the snapshot", (status, label) => {
-    const { container } = render(<TrustInfo status={status} report={{ ...target, trust: status }} />);
+    const { container } = render(<TrustInfo status={status} origin="ai_assisted" report={{ ...target, trust: status }} />);
     const badge = screen.getByRole("button", { name: `${label}: what does this mean?` });
     expect(badge.getAttribute("aria-haspopup")).toBe("dialog");
     expect(badge.getAttribute("aria-expanded")).toBe("false");

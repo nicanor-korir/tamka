@@ -29,7 +29,7 @@ eval_runs 1─* eval_results ;  model_routes (lang, task → system_id)
 ## Roles
 
 - `user_roles(user_id, role)`, PK `(user_id, role)`: at most one row per role per user. Every user is a learner; rows are stored for `reviewer` and `admin` (a `learner` row is allowed but not required).
-- `reviewer_languages(user_id, lang, dialect)`, PK `(user_id, lang, dialect)`, `dialect NOT NULL DEFAULT 'standard'`: the languages and dialects a reviewer may review. A reviewer can hold several (e.g. `kln-nandi/nandi` and `sw/standard`). Rows are only meaningful while the user holds the `reviewer` role; the app enforces this when granting and revoking.
+- `reviewer_languages(user_id, lang, dialect, is_lead)`, PK `(user_id, lang, dialect)`, `dialect NOT NULL DEFAULT 'standard'`, `is_lead NOT NULL DEFAULT false`: the languages and dialects a reviewer may review. A lead's approval counts as two for that language (migration 0007). A reviewer can hold several (e.g. `kln-nandi/nandi` and `sw/standard`). Rows are only meaningful while the user holds the `reviewer` role; the app enforces this when granting and revoking.
 - The reviewer queue filters tasks by `lang` in the reviewer's `reviewer_languages`; the dialect is shown and preselected on decisions.
 
 ## IDs

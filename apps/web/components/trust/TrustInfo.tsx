@@ -2,6 +2,7 @@
 
 import { Button, TRUST_EXPLAINER, TrustBadge, type BadgeTrustStatus } from "@tamka/ui";
 import { useId, useRef, useState } from "react";
+import { provenanceText, type Origin } from "@/lib/trust/provenance";
 import type { ReportTarget } from "@/lib/trust/types";
 import { ReportSheet } from "./ReportSheet";
 import { Sheet } from "./Sheet";
@@ -15,13 +16,15 @@ export interface TrustInfoProps {
   report?: ReportTarget;
   /** Shown instead of "Report a problem" when there's nothing to report from here. */
   noReportNote?: string;
+  /** Where the content came from; missing reads "Source not recorded." (lib/trust/provenance.ts). */
+  origin?: Origin | null;
 }
 
 /**
  * A trust badge that explains itself (M5-01): tapping it opens a sheet saying what Native-verified,
  * Pending review or AI-generated means, with "Report a problem" for the item (M5-04).
  */
-export function TrustInfo({ status, label, report, noReportNote }: TrustInfoProps) {
+export function TrustInfo({ status, label, report, noReportNote, origin }: TrustInfoProps) {
   const id = useId();
   const [open, setOpen] = useState<"explainer" | "report" | null>(null);
   const explainer = TRUST_EXPLAINER[status];
@@ -37,6 +40,9 @@ export function TrustInfo({ status, label, report, noReportNote }: TrustInfoProp
             {explainer.title}
           </h2>
           <p className={styles.explainText}>{explainer.text}</p>
+          <p className={styles.explainText} data-provenance>
+            <b>Where it came from:</b> {provenanceText(origin, status)}
+          </p>
           <ul className={styles.legendList} aria-label="What the badges mean">
             {(Object.keys(TRUST_EXPLAINER) as BadgeTrustStatus[])
               .filter((s) => s !== status)

@@ -32,6 +32,7 @@ from tamka.models import (
     Lexeme,
     Report,
     ReviewDecision,
+    ReviewerLanguage,
     ReviewTask,
     TaskKind,
     TrustStatus,
@@ -109,14 +110,35 @@ def resolve_task(db: Session, task: ReviewTask, resolution: Resolution) -> None:
         report.resolved_at, report.resolution = now, resolution
 
 
+LEAD_WEIGHT = 2
+
+
+def lead_reviewers(db: Session, lang: str) -> set[uuid.UUID]:
+    return set(
+        db.scalars(
+            select(ReviewerLanguage.user_id).where(
+                ReviewerLanguage.lang == lang, ReviewerLanguage.is_lead.is_(True)
+            )
+        )
+    )
+
+
 def approvals(db: Session, task: ReviewTask, revision: int) -> tuple[int, int]:
+    """(weighted approvals, rejects) for the item's revision. A lead reviewer's approval for the
+    task's language counts as two (owner decision 2026-11-22)."""
     rows = db.execute(
-        select(ReviewDecision.decision, func.count())
-        .where(ReviewDecision.task_id == task.id, ReviewDecision.item_revision == revision)
-        .group_by(ReviewDecision.decision)
+        select(ReviewDecision.decision, ReviewDecision.reviewer_id).where(
+            ReviewDecision.task_id == task.id, ReviewDecision.item_revision == revision
+        )
     ).all()
-    counts = {d: n for d, n in rows}
-    return counts.get(DecisionKind.approve, 0), counts.get(DecisionKind.reject, 0)
+    leads = lead_reviewers(db, task.lang)
+    approved = sum(
+        LEAD_WEIGHT if reviewer in leads else 1
+        for decision, reviewer in rows
+        if decision is DecisionKind.approve
+    )
+    rejects = sum(1 for decision, _ in rows if decision is DecisionKind.reject)
+    return approved, rejects
 
 
 # ───────────── decisions ─────────────

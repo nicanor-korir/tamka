@@ -25,13 +25,12 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-/** jsdom doesn't toggle <details> on a summary click. */
+const SEED_PENDING = "Starter-kit draft, written with AI assistance. Not yet checked by a speaker.";
+
+const correctionToggle = () => screen.getByRole("button", { name: "Add a correction" });
+
 function openEditor() {
-  const details = screen.getByText("Your correction (optional)").closest("details") as HTMLDetailsElement;
-  act(() => {
-    details.open = true;
-    details.dispatchEvent(new Event("toggle"));
-  });
+  act(() => correctionToggle().click());
 }
 
 const key = (k: string, target: Element | Window = window) => act(() => void fireEvent.keyDown(target, { key: k }));
@@ -44,13 +43,15 @@ describe("TaskCard: the item per type", () => {
     const options = within(screen.getByRole("list", { name: "Options" })).getAllByRole("listitem");
     expect(options.map((o) => o.textContent)).toEqual(["threeCorrect", "two", "five", "four"]);
     expect(options[0]!.querySelector("span")?.getAttribute("lang")).toBeNull();
-    expect(screen.getByText("No automatic checks for hand-written content.")).toBeTruthy();
-    expect(screen.getByText("Hand-written course content.")).toBeTruthy();
-    expect(screen.getByText("No audio yet.")).toBeTruthy();
+    expect(screen.getByText("No automatic checks recorded.")).toBeTruthy();
+    expect(screen.queryByText(/Hand-written/)).toBeNull();
+    // The audio slot lives in the proposed-text pane, next to the target text.
+    const pane = screen.getByText("Proposed Kiswahili").parentElement!;
+    expect(within(pane).getByText("No audio yet.")).toBeTruthy();
     expect(screen.getByText("New content")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Pending review: what does this mean?" })).toBeTruthy();
     expect(screen.getByText("Source: seed-kit")).toBeTruthy();
-    expect(screen.getByRole("progressbar", { name: "Approvals" }).getAttribute("aria-valuenow")).toBe("0");
+    expect(screen.getByRole("progressbar", { name: "Approvals: 0 of 2" }).getAttribute("aria-valuenow")).toBe("0");
     expect(screen.getByText("0 of 2")).toBeTruthy();
   });
 
@@ -62,11 +63,13 @@ describe("TaskCard: the item per type", () => {
     expect(options[1]!.querySelector("span")?.getAttribute("lang")).toBe("sw");
   });
 
-  it("listen_type: hint, accepted answers and audio with its synthetic label", () => {
+  it("listen_type: hint, accepted answers and audio with its synthetic label, in the proposed pane", () => {
     render(<TaskCard detail={detail("listen_type")} busy={false} onDecide={onDecide} />);
     expect(within(screen.getByRole("list", { name: "Accepted answers" })).getByText("Nataka").getAttribute("lang")).toBe("sw");
-    expect(screen.getByRole("button", { name: "Play Nataka (synthetic voice)" })).toBeTruthy();
-    expect(screen.getByText("Synthetic voice")).toBeTruthy();
+    const pane = screen.getByText("Accepted Kiswahili answers").parentElement!;
+    expect(within(pane).getByRole("button", { name: "Play Nataka (synthetic voice)" })).toBeTruthy();
+    expect(within(pane).getByText("Synthetic voice")).toBeTruthy();
+    expect(screen.queryByRole("heading", { name: "Audio" })).toBeNull();
   });
 
   it("match_pairs: a table of pairs", () => {
@@ -104,10 +107,90 @@ describe("TaskCard: the item per type", () => {
     expect(select.value).toBe("standard");
   });
 
-  it("has no axe violations", async () => {
-    const { container } = render(<TaskCard detail={detail("choose_meaning")} busy={false} onDecide={onDecide} />);
-    const results = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
+  it("has no axe violations, with the correction open and as a lead", async () => {
+    const { container } = render(<TaskCard detail={detail("choose_meaning")} busy={false} onDecide={onDecide} lead />);
+    let results = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
     expect(results.violations.map((v) => v.id)).toEqual([]);
+    openEditor();
+    results = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
+    expect(results.violations.map((v) => v.id)).toEqual([]);
+  });
+});
+
+describe("TaskCard: provenance (one mapping, lib/trust/provenance.ts)", () => {
+  const whereItCameFrom = () => screen.getByRole("heading", { name: "Where it came from" }).parentElement!;
+
+  it("a pending seed-kit item says it's an AI-assisted draft nobody has checked", () => {
+    render(<TaskCard detail={detail("choose_meaning")} busy={false} onDecide={onDecide} />);
+    expect(within(whereItCameFrom()).getByText(SEED_PENDING)).toBeTruthy();
+    // The word row says where the word came from, without claiming a check the API didn't report.
+    const words = screen.getByRole("heading", { name: "Words in this item" }).parentElement!;
+    expect(within(words).getByText("Starter-kit draft, written with AI assistance.")).toBeTruthy();
+    // The badge explainer uses the same sentence.
+    act(() => screen.getByRole("button", { name: "Pending review: what does this mean?" }).click());
+    expect(within(screen.getByRole("dialog")).getByText(SEED_PENDING)).toBeTruthy();
+  });
+
+  it("owner-sourced content is the only thing called hand-written", () => {
+    const base = detail("choose_meaning");
+    render(
+      <TaskCard
+        detail={{ ...base, item: { ...base.item, origin: "person" }, lexemes: base.lexemes.map((lx) => ({ ...lx, sources: ["owner"], origin: "person" as const })) }}
+        busy={false}
+        onDecide={onDecide}
+      />,
+    );
+    expect(within(whereItCameFrom()).getByText("Hand-written course content.")).toBeTruthy();
+    expect(screen.queryByText(SEED_PENDING)).toBeNull();
+  });
+
+  it("no origin from the API reads 'Source not recorded.', never hand-written", () => {
+    const base = detail("choose_meaning");
+    const item = { ...base.item };
+    delete item.origin;
+    render(<TaskCard detail={{ ...base, item, lexemes: [] }} busy={false} onDecide={onDecide} />);
+    expect(within(whereItCameFrom()).getByText("Source not recorded.")).toBeTruthy();
+    expect(screen.queryByText(/Hand-written/)).toBeNull();
+  });
+});
+
+describe("TaskCard: your correction and lead reviewers", () => {
+  it("'+ Add a correction' is a disclosure button with aria-expanded and aria-controls", () => {
+    render(<TaskCard detail={detail("listen_type")} busy={false} onDecide={onDecide} />);
+    const toggle = correctionToggle();
+    expect(toggle.tagName).toBe("BUTTON");
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    const panel = document.getElementById(toggle.getAttribute("aria-controls")!)!;
+    expect(panel.hidden).toBe(true);
+    expect(screen.queryByRole("group", { name: "Your correction (optional)" })).toBeNull();
+    expect(document.querySelector("details, summary")).toBeNull();
+
+    // Keyboard: a real <button> activates on Enter/Space (click); focus stays on it.
+    toggle.focus();
+    openEditor();
+    expect(toggle.getAttribute("aria-expanded")).toBe("true");
+    expect(panel.hidden).toBe(false);
+    expect(screen.getByRole("group", { name: "Your correction (optional)" })).toBe(panel);
+    expect(document.activeElement).toBe(toggle);
+    // Each field: a real <label> above a standard tk-input.
+    const accepted = screen.getByLabelText("Accepted answers, one per line");
+    expect(accepted.tagName).toBe("TEXTAREA");
+    expect(accepted.classList.contains("tk-input")).toBe(true);
+    expect(screen.getByLabelText("Explanation for learners").classList.contains("tk-input")).toBe(true);
+
+    act(() => toggle.click());
+    expect(toggle.getAttribute("aria-expanded")).toBe("false");
+    expect(panel.hidden).toBe(true);
+  });
+
+  it("a lead sees that their approval counts as two; others don't", () => {
+    const { rerender } = render(<TaskCard detail={detail("choose_meaning")} busy={false} onDecide={onDecide} />);
+    expect(screen.queryByText("Lead reviewer: your approval counts as two.")).toBeNull();
+    rerender(<TaskCard detail={detail("choose_meaning", { task: { ...detail().task, approvals: 2, approvals_needed: 3 } })} busy={false} onDecide={onDecide} lead />);
+    const note = screen.getByText("Lead reviewer: your approval counts as two.");
+    expect(screen.getByRole("button", { name: "Approve" }).getAttribute("aria-describedby")).toBe(note.id);
+    // The approvals bar uses the server's (lead-weighted) numbers.
+    expect(screen.getByRole("progressbar", { name: "Approvals: 2 of 3" }).getAttribute("aria-valuenow")).toBe("2");
   });
 });
 
@@ -156,7 +239,8 @@ describe("TaskCard: decisions and keys", () => {
     expect(screen.getByRole("button", { name: "Save correction" }).hasAttribute("disabled")).toBe(true);
     key("e");
     expect(onDecide).not.toHaveBeenCalled();
-    expect((screen.getByText("Your correction (optional)").closest("details") as HTMLDetailsElement).open).toBe(true);
+    expect(correctionToggle().getAttribute("aria-expanded")).toBe("true");
+    expect(screen.getByRole("group", { name: "Your correction (optional)" })).toBeTruthy();
     expect(screen.getByRole("alert").textContent).toBe("Change something in “Your correction” first.");
   });
 

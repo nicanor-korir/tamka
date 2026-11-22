@@ -1,4 +1,5 @@
 /** Wire types for the lesson API (docs/05-API.md → Courses and lessons, Attempts). */
+import type { Origin } from "@/lib/trust/provenance";
 
 export type ExerciseType = "choose_meaning" | "choose_target" | "listen_type" | "match_pairs" | "speak_compare";
 
@@ -36,6 +37,8 @@ export interface ItemDTO {
   audio_source?: "native" | "synthetic";
   audio_status: "not_needed" | "missing" | "ready";
   trust: ItemTrust;
+  /** Where the item came from (lib/trust/provenance.ts). Missing = "unknown". */
+  origin?: Origin;
   lexemes: Array<{ id: string }>;
 }
 

@@ -16,6 +16,7 @@ from tamka.models import Attempt, Item, LessonCompletion, User, Verdict
 from tamka.srs.cards import review_lexemes
 from tamka.srs.scheduler import get_scheduler
 from tamka.storage import ObjectStore, get_object_store
+from tamka.trust.provenance import item_origins
 
 router = APIRouter(prefix="/v1", tags=["lessons"])
 Store = Annotated[ObjectStore, Depends(get_object_store)]
@@ -61,6 +62,7 @@ class ItemDTO(BaseModel):
     audio_source: Literal["native", "synthetic"] | None = None
     audio_status: Literal["not_needed", "missing", "ready"]
     trust: Literal["verified", "pending_review", "ai_generated"]
+    origin: Literal["person", "ai_assisted", "ai_generated", "unknown"]  # tamka.trust.provenance
     lexemes: list[LexemeRef]
 
 
@@ -139,6 +141,7 @@ def get_lesson(lesson_id: str, db: DbSession, settings: AppSettings, store: Stor
     ids = [i.id for i in items]
     lexemes = service.lexeme_ids_by_item(db, ids)
     audio = service.best_audio_by_item(db, ids)
+    origins = item_origins(db, ids)
     return {
         "lesson": {
             "id": lesson.id,
@@ -149,7 +152,9 @@ def get_lesson(lesson_id: str, db: DbSession, settings: AppSettings, store: Stor
             "est_minutes": lesson.est_minutes,
         },
         "items": [
-            service.item_dto(i, lexemes[i.id], audio.get(i.id), store, settings.session_secret)
+            service.item_dto(
+                i, lexemes[i.id], audio.get(i.id), store, settings.session_secret, origins[i.id]
+            )
             for i in items
         ],
         "lesson_session_id": service.issue_lesson_session(settings.session_secret, lesson_id),

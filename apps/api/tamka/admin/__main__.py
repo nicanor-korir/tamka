@@ -1,11 +1,13 @@
 """Admin CLI (M5-02): grant and revoke roles and reviewer languages.
 
-    uv run python -m tamka.admin grant <email> reviewer --lang ki --dialect standard
+    uv run python -m tamka.admin grant <email> reviewer --lang ki --dialect standard [--lead]
     uv run python -m tamka.admin grant <email> admin
-    uv run python -m tamka.admin revoke <email> reviewer [--lang ki [--dialect standard]]
+    uv run python -m tamka.admin revoke <email> reviewer [--lang ki [--dialect standard]] [--lead]
     uv run python -m tamka.admin list
 
 The user is created if the email has no account yet; they sign in with a magic link.
+`--lead` makes the reviewer a lead for that language: one approval from a lead counts as two.
+`revoke ... --lead --lang ki` removes only the lead flag.
 """
 
 from __future__ import annotations
@@ -13,7 +15,7 @@ from __future__ import annotations
 import argparse
 import sys
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from tamka.core.db import get_engine
@@ -31,7 +33,9 @@ def _user(db: Session, email: str, *, create: bool) -> User | None:
     return user
 
 
-def grant(db: Session, email: str, role: str, lang: str | None, dialect: str) -> str:
+def grant(
+    db: Session, email: str, role: str, lang: str | None, dialect: str, lead: bool = False
+) -> str:
     user = _user(db, email, create=True)
     assert user is not None
     role_enum = UserRole(role)
@@ -42,15 +46,39 @@ def grant(db: Session, email: str, role: str, lang: str | None, dialect: str) ->
             raise SystemExit("reviewers need --lang (e.g. --lang ki)")
         if db.get(Language, lang) is None:
             raise SystemExit(f"unknown language {lang}")
-        if db.get(ReviewerLanguage, (user.id, lang, dialect)) is None:
-            db.add(ReviewerLanguage(user_id=user.id, lang=lang, dialect=dialect))
-    return f"granted {role} to {user.email}" + (f" for {lang}/{dialect}" if lang else "")
+        row = db.get(ReviewerLanguage, (user.id, lang, dialect))
+        if row is None:
+            row = ReviewerLanguage(user_id=user.id, lang=lang, dialect=dialect, is_lead=lead)
+            db.add(row)
+        elif lead:
+            row.is_lead = True
+    elif lead:
+        raise SystemExit("--lead only applies to reviewers")
+    suffix = f" for {lang}/{dialect}" if lang else ""
+    return f"granted {role}{' (lead)' if lead else ''} to {user.email}{suffix}"
 
 
-def revoke(db: Session, email: str, role: str, lang: str | None, dialect: str | None) -> str:
+def revoke(
+    db: Session,
+    email: str,
+    role: str,
+    lang: str | None,
+    dialect: str | None,
+    lead: bool = False,
+) -> str:
     user = _user(db, email, create=False)
     if user is None:
         raise SystemExit(f"no account for {email}")
+    if lead:
+        if role != "reviewer" or lang is None:
+            raise SystemExit("--lead needs: revoke <email> reviewer --lang <code> --lead")
+        unlead = update(ReviewerLanguage).where(
+            ReviewerLanguage.user_id == user.id, ReviewerLanguage.lang == lang
+        )
+        if dialect is not None:
+            unlead = unlead.where(ReviewerLanguage.dialect == dialect)
+        db.execute(unlead.values(is_lead=False))
+        return f"{user.email} is no longer a lead for {lang}"
     if role == "reviewer" and lang is not None:
         stmt = delete(ReviewerLanguage).where(
             ReviewerLanguage.user_id == user.id, ReviewerLanguage.lang == lang
@@ -78,11 +106,11 @@ def listing(db: Session) -> list[str]:
             select(UserRoleGrant.role).where(UserRoleGrant.user_id == user.id)
         ))  # fmt: skip
         langs = sorted(
-            f"{lang}/{dialect}"
-            for lang, dialect in db.execute(
-                select(ReviewerLanguage.lang, ReviewerLanguage.dialect).where(
-                    ReviewerLanguage.user_id == user.id
-                )
+            f"{lang}/{dialect}" + (" (lead)" if is_lead else "")
+            for lang, dialect, is_lead in db.execute(
+                select(
+                    ReviewerLanguage.lang, ReviewerLanguage.dialect, ReviewerLanguage.is_lead
+                ).where(ReviewerLanguage.user_id == user.id)
             )
         )
         lines.append(
@@ -99,18 +127,20 @@ def main(argv: list[str] | None = None) -> int:
     g.add_argument("role", choices=["reviewer", "admin"])
     g.add_argument("--lang")
     g.add_argument("--dialect", default="standard")
+    g.add_argument("--lead", action="store_true", help="one approval counts as two")
     r = sub.add_parser("revoke")
     r.add_argument("email")
     r.add_argument("role", choices=["reviewer", "admin"])
     r.add_argument("--lang")
     r.add_argument("--dialect")
+    r.add_argument("--lead", action="store_true", help="remove only the lead flag")
     sub.add_parser("list")
     args = parser.parse_args(argv)
     with Session(get_engine()) as db:
         if args.cmd == "grant":
-            print(grant(db, args.email, args.role, args.lang, args.dialect))
+            print(grant(db, args.email, args.role, args.lang, args.dialect, args.lead))
         elif args.cmd == "revoke":
-            print(revoke(db, args.email, args.role, args.lang, args.dialect))
+            print(revoke(db, args.email, args.role, args.lang, args.dialect, args.lead))
         else:
             print("\n".join(listing(db)) or "no roles granted yet")
         db.commit()

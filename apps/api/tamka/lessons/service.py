@@ -180,6 +180,7 @@ def item_dto(
     audio: AudioAsset | None,
     store: ObjectStore,
     secret: str,
+    origin: str = "unknown",
 ) -> dict[str, Any]:
     content = ItemContent(item.id, item.revision, item.type, item.prompt, item.answer)
     dto: dict[str, Any] = {
@@ -188,6 +189,7 @@ def item_dto(
         "type": item.type.value,
         "prompt": dict(item.prompt),
         "trust": item.trust.value,
+        "origin": origin,
         "lexemes": [{"id": lx} for lx in lexeme_ids],
         "audio_status": item.audio_status,
     }

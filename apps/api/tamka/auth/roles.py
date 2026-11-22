@@ -24,6 +24,8 @@ class Reviewer:
     is_admin: bool
     # lang → dialects the reviewer may review
     languages: dict[str, set[str]] = field(default_factory=dict)
+    # languages where this reviewer is a lead (their approval counts as two)
+    leads: set[str] = field(default_factory=set)
 
     def can_review(self, lang: str) -> bool:
         return self.is_admin or lang in self.languages
@@ -56,7 +58,14 @@ def require_reviewer(learner: CurrentLearner, db: DbSession) -> Reviewer:
     is_admin = UserRole.admin in roles
     if not is_admin and UserRole.reviewer not in roles:
         raise ApiError(403, "forbidden_role", "Reviewing needs a reviewer account.")
-    return Reviewer(learner.id, is_admin, reviewer_languages(db, learner.id))
+    leads = set(
+        db.scalars(
+            select(ReviewerLanguage.lang).where(
+                ReviewerLanguage.user_id == learner.id, ReviewerLanguage.is_lead.is_(True)
+            )
+        )
+    )
+    return Reviewer(learner.id, is_admin, reviewer_languages(db, learner.id), leads)
 
 
 CurrentReviewer = Annotated[Reviewer, Depends(require_reviewer)]

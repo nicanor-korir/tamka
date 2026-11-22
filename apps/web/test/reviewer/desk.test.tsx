@@ -1,11 +1,11 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ReviewerDesk, decisionMessage } from "@/app/reviewer/ReviewerDesk";
+import { ReviewerDesk, decisionMessage, queueCardText, sessionProgress } from "@/app/reviewer/ReviewerDesk";
 import type { Queue } from "@/lib/trust/types";
 import { detail, summary } from "./fixtures";
 
 const first = detail("choose_meaning");
-const second = detail("choose_target", { task: summary({ id: "task-2", item_id: "sw.u02.l02.i03", item_type: "choose_target", preview: "tomatoes", reports: 2, priority: 10, kind: "learner_report" }) });
+const second = detail("choose_target", { task: summary({ id: "task-2", item_id: "sw.u02.l02.i03", item_type: "choose_target", preview: "tomatoes", title: "nyanya", subtitle_en: "tomatoes", reports: 2, priority: 10, kind: "learner_report" }) });
 
 const queue = (tasks = [first.task, second.task]): Queue => ({ tasks, languages: { sw: ["standard"], ki: ["standard"] } });
 
@@ -45,10 +45,39 @@ describe("ReviewerDesk", () => {
     const nav = screen.getByRole("navigation", { name: "Queue" });
     const items = within(nav).getAllByRole("button");
     expect(items[0]!.getAttribute("aria-current")).toBe("true");
-    expect(within(items[1]!).getByText("tomatoes").getAttribute("lang")).toBe("sw");
+    // Title: target-language text with its lang; subtitle: English meaning · exercise type.
+    expect(within(items[0]!).getByText("tatu").getAttribute("lang")).toBe("sw");
+    expect(within(items[0]!).getByText("three · Choose the meaning")).toBeTruthy();
+    expect(within(items[1]!).getByText("nyanya").getAttribute("lang")).toBe("sw");
+    expect(within(items[1]!).getByText("tomatoes · Choose the phrase")).toBeTruthy();
+    expect(within(items[1]!).getByText("Learner report")).toBeTruthy();
     expect(within(items[1]!).getByText("2 reports")).toBeTruthy();
     expect(within(items[1]!).getByText("Priority 10")).toBeTruthy();
     expect(screen.getByRole("complementary", { name: "Quick guide" })).toBeTruthy();
+  });
+
+  it("queue card text per exercise type, falling back to the preview", () => {
+    const t = (over: Parameters<typeof summary>[0]) => queueCardText(summary(over));
+    expect(t({ item_type: "listen_type", title: "Nataka", subtitle_en: "I want" })).toEqual({ title: "Nataka", titleLang: "sw", subtitle: "I want · Type what you hear" });
+    expect(t({ item_type: "match_pairs", title: "Match: nyanya, vitunguu", subtitle_en: "tomatoes, onions" }).subtitle).toBe("tomatoes, onions · Match pairs");
+    expect(t({ lang: "ki", title: "Nĩ wega", title_lang: "ki", subtitle_en: "Thank you" }).titleLang).toBe("ki");
+    expect(t({ lang: "kln-nandi", title: "x", title_lang: undefined }).titleLang).toBe("kln");
+    expect(t({ title: undefined, subtitle_en: undefined, preview: "tatu" })).toEqual({ title: "tatu", titleLang: "sw", subtitle: "Choose the meaning" });
+  });
+
+  it("session progress next to the tasks left", () => {
+    expect(sessionProgress(3, 7)).toEqual({ value: 3, max: 10, label: "3 of 10 reviewed this session" });
+    expect(sessionProgress(0, 0)).toEqual({ value: 0, max: 1, label: "0 of 0 reviewed this session" });
+    render(<ReviewerDesk queue={queue()} lang="" task={first} />);
+    expect(within(screen.getByRole("banner")).getByRole("progressbar", { name: "0 of 2 reviewed this session" })).toBeTruthy();
+  });
+
+  it("a lead for the task's language sees the lead note; not for other languages", () => {
+    const { unmount } = render(<ReviewerDesk queue={{ ...queue(), leads: ["sw"] }} lang="" task={first} />);
+    expect(screen.getByText("Lead reviewer: your approval counts as two.")).toBeTruthy();
+    unmount();
+    render(<ReviewerDesk queue={{ ...queue(), leads: ["ki"] }} lang="" task={first} />);
+    expect(screen.queryByText("Lead reviewer: your approval counts as two.")).toBeNull();
   });
 
   it("after a decision: says what happened and opens the next task", async () => {
@@ -58,6 +87,7 @@ describe("ReviewerDesk", () => {
     await waitFor(() => expect(document.querySelector("article")?.getAttribute("data-task-id")).toBe("task-2"));
     expect(calls.find((c) => c.method === "POST")).toEqual({ url: "/api/v1/reviewer/tasks/task-1/decision", method: "POST", body: { decision: "approve", dialect: "standard", reasons: [] } });
     expect(screen.getByText("1 task left")).toBeTruthy();
+    expect(screen.getByRole("progressbar", { name: "1 of 2 reviewed this session" }).getAttribute("aria-valuenow")).toBe("1");
     expect(document.activeElement?.textContent).toBe("Is this natural Kiswahili?");
   });
 

@@ -50,6 +50,9 @@ Tamka works with languages that belong to communities, and it collects data from
 - Reviewers can disagree; disagreement is data. Track agreement (κ) and show it on `/quality`.
 - If funding ever exists, pay reviewers. Until then, be explicit that it's volunteer work, and give visible credit.
 
+- **Lead reviewers.** An admin can make a reviewer a *lead* for one language (`tamka.admin grant <email> reviewer --lang ki --lead`). One approval from a lead counts as two, so trusted native speakers can verify content alone; everyone else still needs a second reviewer. Leads are chosen for fluency in that language and dialect, not seniority, and the flag is per language (a Gĩkũyũ lead is an ordinary reviewer in Kiswahili). Being lead is recorded in the database and shown to the reviewer in the queue. The public model-quality page (`/quality`, M6) will show how many lead and regular reviewers each language has, so learners can see how much human checking stands behind it; names stay private unless a reviewer opts in to credit.
+- **Honest provenance.** Content is labelled by where it came from as well as its review state: starter-kit text drafted with AI assistance says so ("Starter-kit draft, written with AI assistance"), and only text written by a person is called hand-written (owner review 2026-11-22).
+
 ## Content safety
 
 - Sheng and informal registers are labelled. Vulgar terms never appear in lessons.

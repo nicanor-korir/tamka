@@ -157,6 +157,7 @@ def test_entry_shape(client: TestClient) -> None:
         "id": "sw.asante", "lang": "sw", "text": "Asante", "gloss_en": "thank you",
         "dialect": "standard", "register": "neutral", "trust": "verified",
         "tags": ["standard", "neutral", "interjection"],
+        "origin": "unknown",  # the test row has no sources
     }  # fmt: skip
 
 

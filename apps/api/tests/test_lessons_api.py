@@ -38,7 +38,7 @@ pytestmark = pytest.mark.usefixtures("require_db")
 SECRET = "test-secret-at-least-16"
 ITEM_KEYS = {
     "id", "revision", "type", "prompt", "options", "pairs", "audio_url", "audio_source",
-    "audio_status", "trust", "lexemes",
+    "audio_status", "trust", "origin", "lexemes",
 }  # fmt: skip
 
 
@@ -140,7 +140,16 @@ def test_lesson_contract_shape(client: TestClient) -> None:
     assert body["items"], "the lesson has verified items"
     for item in body["items"]:
         assert set(item) <= ITEM_KEYS
-        assert {"id", "revision", "type", "prompt", "trust", "lexemes", "audio_status"} <= set(item)
+        assert {
+            "id",
+            "revision",
+            "type",
+            "prompt",
+            "trust",
+            "origin",
+            "lexemes",
+            "audio_status",
+        } <= set(item)
         assert all(set(lx) == {"id"} for lx in item["lexemes"])
 
 

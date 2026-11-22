@@ -97,6 +97,7 @@ export function LexiconResults({ query, initial, names, paged = false }: Lexicon
                   <>
                     <TrustInfo
                       status={badgeStatus(entry.trust)}
+                      origin={entry.origin}
                       noReportNote="Something wrong with this word? Use “Report a problem” on a lesson that uses it, and a reviewer will check."
                     />
                     {url && entry.audio_source === "synthetic" ? <AudioSourceLabel source="synthetic" /> : null}

@@ -62,6 +62,7 @@ CREATE TABLE reviewer_languages (
   user_id   uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   lang      text NOT NULL REFERENCES languages(code),
   dialect   text NOT NULL DEFAULT 'standard',   -- e.g. 'standard', 'nandi', 'kipsigis'
+  is_lead   boolean NOT NULL DEFAULT false,     -- a lead's approval counts as two for this language
   PRIMARY KEY (user_id, lang, dialect)
 );
 CREATE TABLE units (

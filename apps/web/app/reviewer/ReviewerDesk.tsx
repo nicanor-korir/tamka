@@ -1,12 +1,12 @@
 "use client";
 
-import { Banner, Tag, type BannerTone } from "@tamka/ui";
+import { Banner, ProgressBar, Tag, type BannerTone } from "@tamka/ui";
 import { useState } from "react";
 import { Logo } from "@/components/Logo";
 import { ApiError } from "@/lib/api/client";
 import { langTag, languageName } from "@/lib/lesson/language";
 import { QUEUE_LIMIT, decide, getQueue, getTask } from "@/lib/trust/api";
-import type { DecisionIn, DecisionOut, Queue, TaskDetail } from "@/lib/trust/types";
+import type { DecisionIn, DecisionOut, Queue, TaskDetail, TaskSummary } from "@/lib/trust/types";
 import { typeLabel } from "./ProposedItem";
 import { KIND_LABEL, TaskCard } from "./TaskCard";
 import styles from "./reviewer.module.css";
@@ -39,6 +39,22 @@ export function decisionMessage(decision: DecisionIn["decision"], out: DecisionO
   }
 }
 
+/** A queue card's title (target-language text) and subtitle (English meaning · exercise type). */
+export function queueCardText(t: TaskSummary): { title: string; titleLang: string | undefined; subtitle: string } {
+  const type = typeLabel(t.item_type);
+  return {
+    title: t.title || t.preview,
+    titleLang: t.title_lang || langTag(t.lang),
+    subtitle: t.subtitle_en ? `${t.subtitle_en} · ${type}` : type,
+  };
+}
+
+/** "3 of 10 reviewed this session": decided here / (decided + still in the queue). */
+export function sessionProgress(decided: number, left: number): { value: number; max: number; label: string } {
+  const max = decided + left;
+  return { value: decided, max: Math.max(max, 1), label: `${decided} of ${max} reviewed this session` };
+}
+
 const failure = (e: unknown): string =>
   e instanceof ApiError && e.status < 500 ? e.message : "We couldn't reach Tamka. Check your connection and try again.";
 
@@ -54,6 +70,7 @@ export function ReviewerDesk({ queue: initialQueue, lang: initialLang, task: ini
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
   const [focusTask, setFocusTask] = useState(false);
+  const [decided, setDecided] = useState(0);
   const languages = Object.keys(queue.languages);
 
   const open = async (id: string | null, focus = true) => {
@@ -83,6 +100,7 @@ export function ReviewerDesk({ queue: initialQueue, lang: initialLang, task: ini
     setNotice(null);
     try {
       const out = await decide(detail.task.id, body);
+      setDecided((n) => n + 1);
       setNotice({ tone: "success", text: decisionMessage(body.decision, out) });
       await refresh(lang);
     } catch (e) {
@@ -112,34 +130,39 @@ export function ReviewerDesk({ queue: initialQueue, lang: initialLang, task: ini
 
   const left = queue.tasks.length;
   const leftLabel = `${left}${left >= QUEUE_LIMIT ? "+" : ""} ${left === 1 ? "task" : "tasks"} left`;
+  const progress = sessionProgress(decided, left);
+  const leads = queue.leads ?? [];
 
   return (
     <div className={styles.page}>
       <header className={styles.top}>
-        <Logo size="sm" href="/learn" />
-        <h1 className="visually-hidden">Review queue</h1>
-        <span className={styles.role}>Reviewer</span>
-        {languages.length > 0 ? (
-          <div className={styles.langPick}>
-            <label htmlFor="reviewer-lang" className="visually-hidden">
-              Language
-            </label>
-            <select id="reviewer-lang" className={`tk-input ${styles.select}`} value={lang} disabled={busy} onChange={(e) => void switchLanguage(e.target.value)}>
-              {languages.length > 1 ? <option value="">All my languages</option> : null}
-              {languages.map((code) => (
-                <option key={code} value={code}>
-                  {languageName(code)}
-                </option>
-              ))}
-            </select>
+        <div className={`${styles.container} ${styles.topInner}`}>
+          <Logo size="sm" href="/learn" />
+          <h1 className="visually-hidden">Review queue</h1>
+          <span className={styles.role}>Reviewer</span>
+          {languages.length > 0 ? (
+            <div className={styles.langPick}>
+              <label htmlFor="reviewer-lang" className="visually-hidden">
+                Language
+              </label>
+              <select id="reviewer-lang" className={`tk-input ${styles.select}`} value={lang} disabled={busy} onChange={(e) => void switchLanguage(e.target.value)}>
+                {languages.length > 1 ? <option value="">All my languages</option> : null}
+                {languages.map((code) => (
+                  <option key={code} value={code}>
+                    {languageName(code)}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : null}
+          <div className={styles.left}>
+            <p aria-live="polite">{leftLabel}</p>
+            <ProgressBar className={styles.sessionBar} value={progress.value} max={progress.max} label={progress.label} />
           </div>
-        ) : null}
-        <p className={styles.left} aria-live="polite">
-          {leftLabel}
-        </p>
+        </div>
       </header>
 
-      <div className={styles.columns}>
+      <div className={`${styles.container} ${styles.columns}`}>
         <nav className={styles.queue} aria-labelledby="queue-title">
           <h2 id="queue-title" className={styles.queueTitle}>
             Queue
@@ -150,6 +173,7 @@ export function ReviewerDesk({ queue: initialQueue, lang: initialLang, task: ini
             <ol className={styles.queueList}>
               {queue.tasks.map((t) => {
                 const current = detail?.task.id === t.id;
+                const text = queueCardText(t);
                 return (
                   <li key={t.id}>
                     <button
@@ -161,14 +185,13 @@ export function ReviewerDesk({ queue: initialQueue, lang: initialLang, task: ini
                       data-item-id={t.item_id ?? undefined}
                       onClick={() => void open(t.id)}
                     >
-                      <span className={styles.preview} lang={langTag(t.lang)}>
-                        {t.preview}
+                      <span className={styles.preview} lang={text.titleLang}>
+                        {text.title}
                       </span>
-                      <span className={styles.queueMeta}>
-                        {typeLabel(t.item_type)} · {KIND_LABEL[t.kind]}
-                        {lang === "" ? ` · ${languageName(t.lang)}` : ""}
-                      </span>
+                      <span className={styles.queueMeta}>{text.subtitle}</span>
                       <span className={styles.queueTags}>
+                        {t.kind !== "new_content" ? <Tag>{KIND_LABEL[t.kind]}</Tag> : null}
+                        {lang === "" ? <Tag>{languageName(t.lang)}</Tag> : null}
                         {t.reports > 0 ? <Tag>{t.reports === 1 ? "1 report" : `${t.reports} reports`}</Tag> : null}
                         {t.priority > 0 ? <Tag>Priority {t.priority}</Tag> : null}
                         <Tag>
@@ -191,6 +214,7 @@ export function ReviewerDesk({ queue: initialQueue, lang: initialLang, task: ini
               detail={detail}
               busy={busy}
               focusOnMount={focusTask}
+              lead={leads.includes(detail.task.lang)}
               onDecide={(body) => void onDecide(body)}
             />
           ) : (

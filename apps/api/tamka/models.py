@@ -14,6 +14,7 @@ from sqlalchemy import (
     ARRAY,
     REAL,
     BigInteger,
+    Boolean,
     CheckConstraint,
     Date,
     DateTime,
@@ -161,6 +162,8 @@ class ReviewerLanguage(Base):
     )
     lang: Mapped[str] = mapped_column(ForeignKey("languages.code"), primary_key=True)
     dialect: Mapped[str] = mapped_column(Text, primary_key=True, server_default=sql("'standard'"))
+    # A lead's approval counts as two for this language (owner decision 2026-11-22).
+    is_lead: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=sql("false"))
 
 
 class MagicLink(Base):
