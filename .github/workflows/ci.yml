@@ -21,7 +21,23 @@ jobs:
   web:
     name: Web (lint, types, unit, build, e2e + axe)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
+    # The lesson e2e runs against the real API, Postgres and the loaded content.
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: tamka
+          POSTGRES_PASSWORD: tamka
+          POSTGRES_DB: tamka
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U tamka -d tamka"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://tamka:tamka@localhost:5432/tamka
+      ENV: test
+      SERVE_PENDING_CONTENT: "false"
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -29,6 +45,9 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
       - run: pnpm install --frozen-lockfile
       - name: Lint
         run: pnpm --filter web --filter @tamka/ui lint
@@ -38,9 +57,25 @@ jobs:
         run: pnpm --filter web --filter @tamka/ui test
       - name: Build
         run: pnpm --filter web build
+      - name: Create extensions
+        run: psql "postgresql://tamka:tamka@localhost:5432/tamka" -v ON_ERROR_STOP=1 -f infra/postgres/init.sql
+      - name: API deps, migrations and content
+        working-directory: apps/api
+        run: |
+          uv sync --locked
+          uv run alembic upgrade head
+          uv run python -m tamka.content.load ../../content
+      # No object storage in CI, so the TTS batch never ran and every clip is "missing".
+      # Stand in for it on sw/ki listening items (they have MMS-TTS voices) so the player serves
+      # them; they come without an audio_url, and the e2e never plays audio.
+      - name: Mark sw/ki listening audio as ready
+        run: >-
+          psql "postgresql://tamka:tamka@localhost:5432/tamka" -v ON_ERROR_STOP=1 -c
+          "UPDATE items SET audio_status = 'ready' WHERE type = 'listen_type'
+          AND lesson_id IN (SELECT l.id FROM lessons l JOIN units u ON u.id = l.unit_id WHERE u.lang IN ('sw', 'ki'))"
       - name: Install Playwright browser
         run: pnpm --filter web exec playwright install --with-deps chromium
-      - name: E2E + axe (styleguide)
+      - name: E2E + axe (styleguide, lesson player)
         run: pnpm --filter web e2e
       - uses: actions/upload-artifact@v4
         if: failure()

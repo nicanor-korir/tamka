@@ -35,7 +35,7 @@ Themes: `data-theme="light|dark"` on `<html>`. The default follows `prefers-colo
 | `tk-icon-btn` (+ `is-voice`) | `<IconButton>`, `<SpeakerButton>` | `aria-label` required |
 | `tk-lang` | `<LanguageChip lang pressed>` | Sets `--c` to the `lang-*` token |
 | `tk-option` (+ `is-selected`, `is-correct`, `is-incorrect`) | `<ExerciseOption>` | Keys 1–4; status uses an icon and a word |
-| `tk-feedback` (+ `is-correct`, `is-incorrect`; add `is-almost` using amber) | `<FeedbackSheet>` | `role="status"`; slides up in 160 ms |
+| `tk-feedback` (+ `is-correct`, `is-incorrect`; add `is-almost` using amber) | `<FeedbackSheet>` | `role="status"`; slides up in 160 ms. `headingLevel` (default 4) fits the title into the page outline; the lesson player uses 2 |
 | `tk-progress`, `tk-stat` | `<ProgressBar>`, `<Stat kind="streak\|xp">` | |
 | `tk-node` (+ `is-done`, `is-current`, `is-locked`) | `<PathNode>` | Zig-zag path; only one current |
 | `tk-pron`, `tk-syl` | `<PronunciationMeter>` | v2 (scoring) |

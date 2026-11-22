@@ -48,19 +48,22 @@ export interface FeedbackSheetProps {
   actionLabel: string;
   onAction?: () => void;
   className?: string;
+  /** Heading level of the title. Default h4; use the level that fits the page outline. */
+  headingLevel?: 2 | 3 | 4;
 }
 
 const ACTION_VARIANT = { correct: "correct", incorrect: "incorrect", almost: "almost" } as const;
 
 /** Bottom sheet after Check. `almost` = accepted with a tip (e.g. diacritics differ). */
-export function FeedbackSheet({ result, title, children, actionLabel, onAction, className }: FeedbackSheetProps): ReactElement {
+export function FeedbackSheet({ result, title, children, actionLabel, onAction, className, headingLevel = 4 }: FeedbackSheetProps): ReactElement {
+  const Heading = `h${headingLevel}` as const;
   return (
     <div className={cx("tk-feedback", `is-${result}`, className)} role="status">
       <span className="tk-badge-ico">
         <Icon name={result === "incorrect" ? "x" : "check"} />
       </span>
       <div>
-        <h4>{title}</h4>
+        <Heading className="tk-feedback-title">{title}</Heading>
         {children ? <p>{children}</p> : null}
       </div>
       <Button variant={ACTION_VARIANT[result]} onClick={onAction}>

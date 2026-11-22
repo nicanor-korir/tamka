@@ -171,3 +171,6 @@ a.tk-btn { text-decoration: none; }
 /* Almost (diacritic / typo accepted) */
 .tk-feedback.is-almost { background: var(--amber-soft); color: var(--amber); }
 .tk-btn-almost { background: var(--murram); border-color: var(--murram); color: var(--on-murram); box-shadow: 0 4px 0 var(--murram-deep); }
+
+/* FeedbackSheet title at any heading level (headingLevel prop): same look as the h4. */
+.tk-feedback .tk-feedback-title { margin: 0; font: 700 22px/28px var(--font-display); }

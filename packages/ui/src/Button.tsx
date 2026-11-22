@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactElement } from "react";
+import type { ButtonHTMLAttributes, ReactElement, Ref } from "react";
 import { cx } from "./cx";
 import type { AudioSource } from "./domain";
 import { Icon, type IconName } from "./Icon";
@@ -10,6 +10,7 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: ButtonVariant;
   /** Full width (lesson buttons on mobile). */
   block?: boolean;
+  ref?: Ref<HTMLButtonElement>;
 }
 
 export function Button({ variant = "quiet", block = false, className, type = "button", ...rest }: ButtonProps): ReactElement {
@@ -28,6 +29,7 @@ export interface IconButtonProps extends Omit<ButtonHTMLAttributes<HTMLButtonEle
   icon: IconName;
   /** The large jacaranda record/mic button. */
   voice?: boolean;
+  ref?: Ref<HTMLButtonElement>;
 }
 
 export function IconButton({ label, icon, voice = false, className, type = "button", ...rest }: IconButtonProps): ReactElement {

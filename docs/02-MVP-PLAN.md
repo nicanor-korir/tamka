@@ -79,7 +79,7 @@ Rough effort for one developer working with Claude Code: M0–M2 in about 2 week
   - AC: e2e covers typing "Wĩ" via the helper key. Skipping removes listening items from the queue.
 - [ ] **M2-06 Lesson complete.** XP, accuracy, time, new words with their next review date (from FSRS), and Continue.
   - AC: numbers match the attempts. Next-review dates come from the scheduler.
-  - Status: API done (`POST /v1/lessons/{id}/complete`, 6 tests incl. an independent FSRS replay check; `tamka/srs/scheduler.py` holds the M4-01 rating mapping). UI in progress.
+  - Status: API done (`POST /v1/lessons/{id}/complete`, 6 tests incl. an independent FSRS replay check; `tamka/srs/scheduler.py` holds the M4-01 rating mapping). UI built (`/lesson/[id]/done`); tick M2-04/05/06 after the e2e suite's first green CI run.
 
 **DoD M2:** a guest can play Kiswahili Unit 1, Lesson 1 end to end on a phone and on desktop; attempts are logged; grading tests pass.
 

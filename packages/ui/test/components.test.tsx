@@ -70,6 +70,12 @@ describe("other components", () => {
     const sheet = screen.getByRole("status");
     expect(sheet.className).toBe("tk-feedback is-almost");
     expect(within(sheet).getByRole("button", { name: "Continue" }).className).toContain("tk-btn-almost");
+    expect(within(sheet).getByRole("heading", { level: 4, name: "Almost: mind the tilde" })).toBeTruthy();
+  });
+
+  it("FeedbackSheet takes the heading level that fits the page", () => {
+    render(<FeedbackSheet result="correct" title="Correct" actionLabel="Continue" headingLevel={2} />);
+    expect(screen.getByRole("heading", { level: 2, name: "Correct" }).className).toBe("tk-feedback-title");
   });
 
   it("IconButton requires and applies a label", () => {

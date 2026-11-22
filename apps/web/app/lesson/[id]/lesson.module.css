@@ -1,0 +1,337 @@
+/* Lesson player layout (design/SCREENS.md → Lesson — choose meaning / type what you hear / match pairs).
+   Colours come only from tokens (design/tamka.css). */
+
+.shell {
+  min-height: 100vh;
+  min-height: 100dvh;
+  max-width: 640px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px 20px 12px;
+}
+.quit {
+  width: 44px;
+  height: 44px;
+  flex: none;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink-muted);
+}
+.quit :global(.tk-ico) {
+  width: 24px;
+  height: 24px;
+}
+.header :global(.tk-progress > span) {
+  transition: width 0.2s ease;
+}
+
+.body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding: 12px 20px 0;
+}
+.kickerRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.kicker {
+  font: 700 13px/18px var(--font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.prompt {
+  font: 700 26px/32px var(--font-display);
+  letter-spacing: -0.02em;
+}
+.prompt:focus {
+  outline: none;
+}
+.prompt:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.instruction {
+  color: var(--ink-muted);
+  font: var(--text-body);
+}
+
+/* The target text card with its speaker. */
+.card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  border: 1px solid var(--line);
+}
+.card :global(.tk-icon-btn) {
+  background: var(--jacaranda);
+  border-color: var(--jacaranda);
+  color: var(--surface-raised);
+  box-shadow: 0 0 0 6px var(--jacaranda-soft);
+}
+.target {
+  font: 600 28px/36px var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.caption {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.options {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+/* listen_type */
+.voiceRow {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+  padding: 12px 0;
+}
+.slow {
+  width: 60px;
+  height: 60px;
+  font: 700 15px var(--font-mono);
+}
+.slow:disabled,
+.voiceRow :global(.tk-icon-btn:disabled) {
+  cursor: not-allowed;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.label {
+  font: var(--text-label);
+  color: var(--ink-muted);
+}
+.answer {
+  height: 56px;
+  font: 600 22px var(--font-sans);
+}
+.answer.isAlmost {
+  border-color: var(--amber);
+}
+.keys {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+.key {
+  min-height: 48px;
+  min-width: 48px;
+  padding: 0 var(--space-4);
+  font-size: 20px;
+}
+
+/* match_pairs */
+.tiles {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 16px;
+}
+.column {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.tile {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: 64px;
+  padding: var(--space-3);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  box-shadow: 0 4px 0 var(--line);
+  color: var(--ink);
+  font: 600 18px/24px var(--font-sans);
+  text-align: center;
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.tile:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.tile kbd {
+  position: absolute;
+  top: 6px;
+  left: 6px;
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  font: 500 11px/1 var(--font-mono);
+  color: var(--ink-muted);
+}
+.tile.isSelected {
+  border-color: var(--jacaranda);
+  background: var(--jacaranda-soft);
+  box-shadow: 0 4px 0 var(--jacaranda);
+}
+.tile.isPaired {
+  border-style: dashed;
+  border-color: var(--line-strong);
+  background: var(--surface-sunken);
+  box-shadow: none;
+}
+.tile.isCorrect {
+  border-color: var(--leaf);
+  background: var(--leaf-soft);
+  box-shadow: 0 4px 0 var(--leaf);
+}
+.tile.isIncorrect {
+  border-color: var(--clay);
+  background: var(--clay-soft);
+  box-shadow: 0 4px 0 var(--clay);
+  animation: shake 0.4s ease;
+}
+.pairTag {
+  font: 600 12px/16px var(--font-sans);
+  color: var(--ink-muted);
+}
+.tile.isCorrect .pairTag {
+  color: var(--leaf);
+}
+.tile.isIncorrect .pairTag {
+  color: var(--clay);
+}
+@keyframes shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-6px);
+  }
+  40%,
+  80% {
+    transform: translateX(6px);
+  }
+}
+
+/* Footer: Check + "Can't listen now", or the feedback sheet. */
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 16px 20px 28px;
+}
+.footer :global(.tk-btn-primary),
+.sheet :global(.tk-btn) {
+  min-height: 56px;
+  font-size: 18px;
+}
+/* Icon and text side by side, the action full width below (Type / Lesson artboards). */
+.sheet {
+  margin-top: var(--space-4);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 14px;
+  row-gap: var(--space-4);
+  padding: 24px 20px 28px;
+  animation: slide-up 0.16s ease-out;
+}
+.sheet :global(.tk-btn) {
+  grid-column: 1 / -1;
+  margin-left: 0;
+  width: 100%;
+}
+.wrongLetter {
+  color: var(--amber);
+  font-weight: 700;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}
+@keyframes slide-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* Quit confirmation */
+.backdrop {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: color-mix(in srgb, var(--ink) 45%, transparent);
+  z-index: 10;
+}
+.dialog {
+  width: min(100%, 420px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  color: var(--ink);
+  box-shadow: var(--shadow-sheet);
+}
+.dialog h2 {
+  font: var(--text-title);
+}
+.dialog p {
+  color: var(--ink-muted);
+}
+.dialogActions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+@media (min-width: 768px) {
+  .body {
+    padding-top: var(--space-6);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tile.isIncorrect,
+  .sheet {
+    animation: none;
+  }
+  .header :global(.tk-progress > span) {
+    transition: none;
+  }
+}
