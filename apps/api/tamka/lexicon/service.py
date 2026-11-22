@@ -89,7 +89,7 @@ def _escape_like(s: str) -> str:
 
 
 def audio_url_for(lexeme: Lexeme) -> str | None:
-    """Hook for signed audio URLs (M2-01). Until storage signing exists, no URL is returned."""
+    """No URL at search time; the route attaches signed URLs (tamka.lexicon.api)."""
     return None
 
 

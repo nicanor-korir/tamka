@@ -135,7 +135,7 @@ Table-driven tests live in `apps/api/tests/test_grading.py`. They must include:
 
 ## Lexicon
 
-`GET /lexicon?lang=&q=&verified=true&limit=50&cursor=` → `{items:[{id,lang,text,gloss_en,dialect,register,trust,audio_url?,tags[]}], next_cursor}`
+`GET /lexicon?lang=&q=&verified=true&limit=50&cursor=` → `{items:[{id,lang,text,gloss_en,dialect,register,trust,audio_url?,audio_source?,tags[]}], next_cursor}`. `audio_url` is a signed URL (1 h) to the lexeme's clip, native recordings first; `audio_source` lets the UI label synthetic voices.
 
 Search matches folded text (trigram) and English glosses.
 

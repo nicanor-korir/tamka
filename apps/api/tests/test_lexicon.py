@@ -10,14 +10,15 @@ from collections.abc import Iterator
 import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, delete
 from sqlalchemy.orm import Session, sessionmaker
 
 from alembic import command
 from tamka.core.db import get_session
 from tamka.core.settings import Settings, get_settings
 from tamka.main import create_app
-from tamka.models import Language, Lexeme, TrustStatus
+from tamka.models import AudioAsset, AudioSource, Language, Lexeme, TrustStatus
+from tamka.storage import InMemoryObjectStore, get_object_store
 from tamka.text import fold, nfc
 from tests.dbutil import alembic_config, scratch_database
 
@@ -68,6 +69,9 @@ def session_factory() -> Iterator[sessionmaker[Session]]:
         engine.dispose()
 
 
+STORE = InMemoryObjectStore()
+
+
 def _client(factory: sessionmaker[Session], *, serve_pending: bool = False) -> TestClient:
     app: FastAPI = create_app()
 
@@ -77,6 +81,7 @@ def _client(factory: sessionmaker[Session], *, serve_pending: bool = False) -> T
 
     app.dependency_overrides[get_session] = session
     app.dependency_overrides[get_settings] = lambda: Settings(serve_pending_content=serve_pending)
+    app.dependency_overrides[get_object_store] = lambda: STORE
     return TestClient(app)
 
 
@@ -235,3 +240,31 @@ def test_limit_validation_envelope(client: TestClient, limit: object) -> None:
 def test_like_wildcards_are_literal(client: TestClient) -> None:
     assert _search(client, q="%") == []
     assert _search(client, q="_") == []
+
+
+def test_audio_url_is_signed_native_first(
+    client: TestClient, session_factory: sessionmaker[Session]
+) -> None:
+    with session_factory.begin() as s:
+        s.add_all(
+            [
+                AudioAsset(lexeme_id="sw.asante", source=AudioSource.synthetic,
+                           storage_key="audio/sw/sw.asante/synthetic-a.opus", sha256="a"),
+                AudioAsset(lexeme_id="ki.ni_wega", source=AudioSource.synthetic,
+                           storage_key="audio/ki/ki.ni_wega/synthetic-b.opus", sha256="b"),
+                AudioAsset(lexeme_id="ki.ni_wega", source=AudioSource.native,
+                           storage_key="audio/ki/ki.ni_wega/native-c.opus", sha256="c"),
+            ]
+        )  # fmt: skip
+    try:
+        by_id = {i["id"]: i for i in _search(client, q="thank")}
+        assert by_id["sw.asante"]["audio_source"] == "synthetic"
+        assert by_id["sw.asante"]["audio_url"] == STORE.presigned_get_url(
+            "audio/sw/sw.asante/synthetic-a.opus"
+        )
+        assert by_id["ki.ni_wega"]["audio_source"] == "native"
+        chamgei = _search(client, q="chamgei")[0]
+        assert "audio_url" not in chamgei and "audio_source" not in chamgei
+    finally:
+        with session_factory.begin() as s:
+            s.execute(delete(AudioAsset))
