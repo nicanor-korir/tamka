@@ -11,8 +11,9 @@ Rough effort for one developer working with Claude Code: M0–M2 in about 2 week
 - [x] **M0-01 Monorepo.** pnpm workspaces with `apps/web`, `apps/api` (uv project), `packages/ui`, `content`, `ml`. Root scripts: `dev`, `lint`, `typecheck`, `test`, `content:validate`.
   - AC: `pnpm install` and `uv sync` succeed on a clean clone. `pnpm dev` starts web on :3000 and api on :8000.
   - Notes: `ml/` and `content/` are also workspace packages (for `lint`/`test` scripts). TypeScript is pinned to 5.x because typescript-eslint doesn't support TS 7 yet. ESLint uses `eslint-config-next` flat config (Next 16 dropped `next lint`). `uv sync` is needed in both `apps/api` and `ml`.
-- [ ] **M0-02 Local infrastructure.** `docker-compose.yml` with Postgres 16 plus pgvector, and MinIO (S3-compatible) for audio.
+- [x] **M0-02 Local infrastructure.** `docker-compose.yml` with Postgres 16 plus pgvector, and MinIO (S3-compatible) for audio.
   - AC: `docker compose up -d` gives a healthy db and storage. The api connects using `DATABASE_URL`.
+  - Notes: MinIO images are no longer published, so local storage is SeaweedFS's S3 gateway on :9000 (ADR 0004). Postgres extensions (pgcrypto, citext, unaccent, pg_trgm, vector) are created by `infra/postgres/init.sql`. The api exposes `/health` (liveness) and `/health/ready` (checks `DATABASE_URL`). `.env.example` added. Note: `docker compose up -d --wait` reports failure because `storage-init` is a one-shot; use plain `up -d`.
 - [ ] **M0-03 API skeleton.** FastAPI app with `GET /health`, settings via pydantic-settings, structured JSON logging, the error format from `docs/05-API.md`, and CORS for the web origin.
   - AC: `pytest` covers health and the error format. OpenAPI docs are served at `/docs`.
 - [ ] **M0-04 Web skeleton and tokens.** Next.js App Router with TypeScript strict. `packages/ui` exports `design/tamka.css` (tokens plus `tk-*` components). Fonts load from Google Fonts: Bricolage Grotesque, Source Sans 3, JetBrains Mono. There's a theme toggle (`data-theme`).

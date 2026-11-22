@@ -15,7 +15,7 @@
                             │ SQLAlchemy                  │ S3 API                   │
                     ┌───────▼────────┐            ┌───────▼────────┐◄────────────────┘
                     │ Postgres 16    │            │ Object storage │  audio/*.opus
-                    │ + pgvector     │            │ (R2 / MinIO)   │
+                    │ + pgvector     │            │ (R2 / Seaweed) │
                     └───────▲────────┘            └───────▲────────┘
                             │ load / import               │ upload
                     ┌───────┴─────────────────────────────┴────────────────────────┐
@@ -117,4 +117,5 @@ See `docs/adr/`:
 
 - 0001: stack;
 - 0002: no runtime LLM in learner flows, and grounded offline generation;
-- 0003: FSRS for scheduling.
+- 0003: FSRS for scheduling;
+- 0004: SeaweedFS replaces MinIO for local object storage.

@@ -5,15 +5,18 @@ description = "Tamka API (FastAPI): lessons, attempts, FSRS, reviews, auth"
 requires-python = ">=3.12,<3.13"
 dependencies = [
   "fastapi>=0.115",
+  "psycopg[binary]>=3.2",
+  "pydantic-settings>=2.16.3",
+  "sqlalchemy>=2.0",
   "uvicorn[standard]>=0.32",
 ]
 
 [dependency-groups]
 dev = [
   "pytest>=8.3",
-  "httpx>=0.28",
   "ruff>=0.8",
   "mypy>=1.13",
+  "httpx>=0.28",
 ]
 
 [build-system]
@@ -26,6 +29,8 @@ packages = ["tamka"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 addopts = "-q"
+# Starlette prefers httpx2 for TestClient; httpx still works. Revisit when adopting httpx2.
+filterwarnings = ["ignore:Using `httpx` with `starlette.testclient` is deprecated"]
 
 [tool.ruff]
 line-length = 100

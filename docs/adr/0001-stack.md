@@ -11,7 +11,7 @@ This is a solo portfolio project. It needs a polished web UI, a Python ML ecosys
 - **Web:** Next.js (App Router, TypeScript, strict), deployed to Vercel. It's mobile-first and installable as a PWA.
 - **API:** FastAPI, pydantic v2, SQLAlchemy 2, Alembic, managed with uv. Deployed as a container to Fly.io or Render.
 - **DB:** Postgres 16 with `pgvector`, `unaccent` and `pg_trgm`. Neon or Supabase in production; Docker locally.
-- **Storage:** S3-compatible. Cloudflare R2 in production; MinIO locally.
+- **Storage:** S3-compatible. Cloudflare R2 in production; SeaweedFS locally (MinIO originally; see ADR 0004).
 - **ML:** a separate `ml/` uv project with PyTorch, transformers, sacrebleu and fsrs.
 - **Monorepo:** pnpm workspaces. Python projects sit alongside with their own `pyproject.toml`.
 

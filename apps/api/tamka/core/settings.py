@@ -1,0 +1,46 @@
+"""Runtime configuration, read from the environment (and `.env` in dev). See `.env.example`."""
+
+from functools import lru_cache
+from pathlib import Path
+from typing import Literal
+
+from pydantic import Field
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+_REPO_ROOT = Path(__file__).resolve().parents[4]
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(
+        env_file=(_REPO_ROOT / ".env", ".env"),
+        env_file_encoding="utf-8",
+        extra="ignore",
+    )
+
+    env: Literal["local", "test", "staging", "production"] = "local"
+    log_level: str = "INFO"
+
+    database_url: str = "postgresql+psycopg://tamka:tamka@localhost:5432/tamka"
+
+    # Comma-separated list of allowed web origins for CORS.
+    web_origins: str = "http://localhost:3000"
+
+    # Product rule 1: only verified items are served unless this is on (dev only).
+    serve_pending_content: bool = False
+
+    session_secret: str = Field(default="dev-only-change-me", min_length=16)
+
+    s3_endpoint_url: str | None = "http://localhost:9000"
+    s3_bucket: str = "tamka-local"
+    s3_access_key_id: str = "tamka"
+    s3_secret_access_key: str = "tamka-local-secret"
+    s3_region: str = "auto"
+
+    @property
+    def cors_origins(self) -> list[str]:
+        return [o.strip() for o in self.web_origins.split(",") if o.strip()]
+
+
+@lru_cache
+def get_settings() -> Settings:
+    return Settings()

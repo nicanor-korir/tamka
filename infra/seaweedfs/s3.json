@@ -1,0 +1,9 @@
+{
+  "identities": [
+    {
+      "name": "tamka-local",
+      "credentials": [{ "accessKey": "tamka", "secretKey": "tamka-local-secret" }],
+      "actions": ["Admin", "Read", "List", "Tagging", "Write"]
+    }
+  ]
+}

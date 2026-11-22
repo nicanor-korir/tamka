@@ -4,7 +4,7 @@
 
 | Env | Web | API | DB | Storage | Content served |
 | --- | --- | --- | --- | --- | --- |
-| local | `pnpm dev` (:3000) | uvicorn (:8000) | Docker Postgres + pgvector | MinIO | all (`SERVE_PENDING_CONTENT=true`) |
+| local | `pnpm dev` (:3000) | uvicorn (:8000) | Docker Postgres + pgvector | SeaweedFS (S3 gateway) | all (`SERVE_PENDING_CONTENT=true`) |
 | staging | Vercel preview | Fly.io / Render (small) | Neon branch | R2 bucket `tamka-staging` | all, with badges |
 | production | Vercel | Fly.io / Render | Neon main (daily backups) | R2 `tamka-prod` + CDN | `verified` only |
 
