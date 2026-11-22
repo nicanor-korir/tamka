@@ -10,6 +10,7 @@ from tamka.core import db
 from tamka.core.errors import install_error_handlers
 from tamka.core.logging import configure_logging, request_context_middleware
 from tamka.core.settings import get_settings
+from tamka.lexicon.api import router as lexicon_router
 
 
 def create_app() -> FastAPI:
@@ -46,6 +47,8 @@ def create_app() -> FastAPI:
                 status_code=503, content={"status": "unavailable", "checks": {"db": "error"}}
             )
         return {"status": "ok", "checks": {"db": "ok"}}
+
+    app.include_router(lexicon_router)
 
     return app
 

@@ -48,6 +48,7 @@ Rough effort for one developer working with Claude Code: M0–M2 in about 2 week
   - AC: every verified sw and ki item has audio. The UI labels synthetic audio. Each file is ≤ 40 KB.
 - [ ] **M1-04 Lexicon API.** `GET /v1/lexicon?lang=&q=&verified=` searches lemma and gloss (accent-insensitive, via `unaccent` or a normalised column).
   - AC: searching "wega" finds "Nĩ wega". Searching "thank" finds the sw, ki and Nandi entries.
+  - Status: implemented (`apps/api/tamka/lexicon/`, 26 tests). "wega" → Nĩ wega ✓; "thank" → sw (Asante, Asante sana) and ki (Nĩ wega) ✓. **Blocked on content:** there is no Nandi "thank you" lexeme in `content/lexicon/kln-nandi.jsonl`; a native speaker must add one (not invented here). Tick once it exists.
 
 **DoD M1:** seeds load; every verified item has text, a gloss, audio (or a missing flag for Nandi) and a trust status; lexicon search works.
 

@@ -114,6 +114,13 @@ Table-driven tests live in `apps/api/tests/test_grading.py`. They must include:
 
 Search matches folded text (trigram) and English glosses.
 
+- **Matching.** `q` is NFC-normalised and folded with `tamka.text.fold` (casefold, diacritics stripped, spaces collapsed), so `wega`, `WEGA`, `nĩ wega` and an NFD `nĩ` all match "Nĩ wega". It matches `lexemes.text_folded` or `lower(gloss_en)` as a substring (ILIKE, with `%`/`_` taken literally), or `text_folded` by pg_trgm similarity (catches small typos such as `asanti`).
+- **Ordering.** With `q`: exact match on folded text or gloss first, then prefix matches, then the rest; within a tier by trigram similarity (descending), ties by `id`. Without `q`: by `lang`, `text`, `id`.
+- **Trust.** `verified` defaults to `true` (only `trust=verified`). `verified=false` adds `pending_review` and `ai_generated` entries **only when `SERVE_PENDING_CONTENT=true`** (dev); with the flag off it is ignored and still returns verified only (CLAUDE.md rule 1). `rejected` entries are never returned.
+- **Fields.** `tags` are derived from `dialect`, `register` and `pos`, in that order, de-duplicated (e.g. `["standard","neutral","phrase"]`). `audio_url` is omitted until signed audio URLs land (M2-01). `next_cursor` is `null` on the last page.
+- **Paging.** `limit` is 1–100 (default 50). `cursor` is opaque: without `q` it is a keyset on (`lang`, `text`, `id`), stable under inserts; with `q` it encodes an offset into the ranked list (MVP; results can shift if the lexicon changes between pages). Reuse a cursor only with the same query parameters.
+- **Errors.** Unknown `lang` → 404 `language_not_found`. Malformed cursor → 400 `invalid_cursor`. Out-of-range `limit` → 400 `validation_error`.
+
 ## Trust loop
 
 | Method | Path | Role | Notes |
