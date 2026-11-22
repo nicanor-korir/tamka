@@ -461,7 +461,7 @@ function ListenType({ item, lang, lessonLang, selection, feedback, disabled, pro
       <Prompt promptRef={promptRef}>Type what you hear</Prompt>
       <div className={styles.voiceRow}>
         <IconButton voice icon="speaker" label={item.audio_source === "synthetic" ? "Play the clip (synthetic voice)" : "Play the clip"} disabled={!url} onClick={() => url && play(url)} />
-        <button type="button" className={cx("tk-icon-btn", styles.slow)} aria-label="Play slowly, at 0.7 times speed" disabled={!url} onClick={() => url && play(url, SLOW_RATE)}>
+        <button type="button" className={cx("tk-icon-btn", styles.slow)} aria-label="Play slowly, 0.7× speed" disabled={!url} onClick={() => url && play(url, SLOW_RATE)}>
           0.7×
         </button>
       </div>

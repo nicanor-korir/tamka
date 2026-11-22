@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { CSSProperties, ReactElement } from "react";
 import { cx } from "./cx";
 import { Icon, type IconName } from "./Icon";
 
@@ -22,8 +22,22 @@ export interface TabBarProps {
   label?: string;
 }
 
-/** The link's accessible name when it carries a count (else its text content). */
-const countName = (item: NavItem): string | undefined => (item.count ? `${item.label}, ${item.countLabel ?? item.count}` : undefined);
+/**
+ * The count, named from content (no aria-label, so the visible text stays part of the name,
+ * WCAG 2.5.3): the badge is aria-hidden and a visually hidden ", 3 due" follows, so the link
+ * reads "Review, 3 due".
+ */
+function Count({ item, className, style }: { item: NavItem; className?: string; style?: CSSProperties }): ReactElement | null {
+  if (!item.count) return null;
+  return (
+    <>
+      <span className={className} style={style} aria-hidden="true">
+        {item.count}
+      </span>
+      <span className="tk-sr-only">, {item.countLabel ?? item.count}</span>
+    </>
+  );
+}
 
 /** Mobile primary navigation. Labels are always visible. */
 export function TabBar({ items, talk, label = "Main" }: TabBarProps): ReactElement {
@@ -40,11 +54,10 @@ export function TabBar({ items, talk, label = "Main" }: TabBarProps): ReactEleme
         className={cx("tk-tab", item.active && "is-active")}
         href={item.href}
         aria-current={item.active ? "page" : undefined}
-        aria-label={countName(item)}
       >
         <Icon name={item.icon} />
         {item.label}
-        {item.count ? <span className="tk-count">{item.count}</span> : null}
+        <Count item={item} className="tk-count" />
       </a>
     ),
   );
@@ -95,15 +108,10 @@ export function Sidebar({ items, label = "Main" }: SidebarProps): ReactElement {
             href={item.href}
             className={item.active ? "is-active" : undefined}
             aria-current={item.active ? "page" : undefined}
-            aria-label={countName(item)}
           >
             <Icon name={item.icon} />
             {item.label}
-            {item.count ? (
-              <span className="tk-mono" style={{ marginLeft: "auto", fontSize: 13 }}>
-                {item.count}
-              </span>
-            ) : null}
+            <Count item={item} className="tk-mono" style={{ marginLeft: "auto", fontSize: 13 }} />
           </a>
         ),
       )}

@@ -202,3 +202,5 @@ button.tk-trust:focus-visible { outline: 3px solid var(--focus); outline-offset:
 .tk-banner-action { margin-left: auto; flex: none; }
 /* Below the feedback sheet's action: the item's badge and "Report a problem". */
 .tk-feedback-extra { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); color: var(--ink); }
+/* Text for screen readers only (e.g. the ", 3 due" after a nav count badge). */
+.tk-sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }

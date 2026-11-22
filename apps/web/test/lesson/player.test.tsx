@@ -196,7 +196,7 @@ describe("LessonPlayer: listen_type (M2-05)", () => {
 
   it("replays at 0.7×", () => {
     play([listenType]);
-    fireEvent.click(screen.getByRole("button", { name: "Play slowly, at 0.7 times speed" }));
+    fireEvent.click(screen.getByRole("button", { name: "Play slowly, 0.7× speed" }));
     expect(played).toEqual([{ src: listenType.audio_url, rate: 0.7 }]);
   });
 

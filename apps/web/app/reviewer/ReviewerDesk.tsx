@@ -25,7 +25,8 @@ export function decisionMessage(decision: DecisionIn["decision"], out: DecisionO
   const left = Math.max(out.approvals_needed - out.approvals, 0);
   switch (decision) {
     case "approve":
-      return out.item_trust === "verified"
+      // A reported item is verified already: only a resolved task means "enough approvals".
+      return out.task_status === "resolved" && out.item_trust === "verified"
         ? "Approved. It's verified now, so learners will see it in lessons."
         : `Approved: ${out.approvals} of ${out.approvals_needed} approvals. Another reviewer checks it next.`;
     case "edit":

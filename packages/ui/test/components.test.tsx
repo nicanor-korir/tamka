@@ -163,3 +163,18 @@ describe("other components", () => {
     expect(screen.getByRole("alert")).toBeTruthy();
   });
 });
+
+describe("Navigation counts (WCAG 2.5.3 label in name)", () => {
+  const items = [{ href: "/review", label: "Review", icon: "clock" as const, active: true, count: 3, countLabel: "3 due" }];
+  it.each([
+    ["TabBar", () => render(<TabBar items={items} label="Tabs" />)],
+    ["Sidebar", () => render(<Sidebar items={items} label="App" />)],
+  ] as const)("%s names the link from its content, not an aria-label", (_name, mount) => {
+    mount();
+    const link = screen.getByRole("link", { name: "Review, 3 due" });
+    expect(link.getAttribute("aria-label")).toBeNull();
+    const badge = within(link).getByText("3");
+    expect(badge.getAttribute("aria-hidden")).toBe("true");
+    expect(within(link).getByText(", 3 due").className).toBe("tk-sr-only");
+  });
+});

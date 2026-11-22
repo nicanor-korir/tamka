@@ -135,7 +135,8 @@ test.describe("M5 trust loop: reports, reviewer queue, decisions", () => {
     await ours.click();
     const card = taskCard(r1, taskId);
     await expect(card.getByRole("heading", { level: 2, name: "Is this natural Kiswahili?", exact: true })).toBeFocused();
-    await expect(card.getByText("e2e: please check this one", { exact: false })).toBeVisible();
+    // A retry reports the same item again, so the task can quote this note more than once.
+    await expect(card.getByText("e2e: please check this one", { exact: false }).first()).toBeVisible();
     await r1.keyboard.press("a");
     await expect(notice(r1)).toContainText("Approved");
     // A retry may find an earlier attempt's approval already on this task.

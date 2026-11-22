@@ -119,4 +119,9 @@ describe("ReviewerDesk", () => {
     );
     expect(decisionMessage("reject", out)).toMatch(/^Rejected/);
   });
+
+  it("the first approval of a reported (already verified) item still asks for another reviewer", () => {
+    const out = { task_status: "open", item_trust: "verified", item_revision: 1, approvals: 1, approvals_needed: 2 };
+    expect(decisionMessage("approve", out)).toBe("Approved: 1 of 2 approvals. Another reviewer checks it next.");
+  });
 });
