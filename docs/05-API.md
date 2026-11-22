@@ -81,7 +81,7 @@ What that means per type in the MVP:
   "latency_ms": 2300, "hints_used": 0, "client_ts": "2026-11-22T11:02:00Z" }
 ```
 
-Requires a session (`401 auth_required`) and the CSRF header (`403 csrf_failed`). Optional header `X-App-Version` is logged. The item must be servable (`404 item_not_found` otherwise). An older `item_revision` is graded against that revision's snapshot; an unknown one is `409 revision_conflict`. An answer shape that doesn't fit the item type is `400 invalid_answer`. `xp_delta` is 1 for correct or almost.
+Requires a session (`401 auth_required`) and the CSRF header (`403 csrf_failed`). `card_updates` lists the new FSRS due date for each lexeme the item practises: a card is created on a lexeme's first accepted answer (wrong answers before that create none), and every later attempt reviews it with the M4-01 rating and writes a `review_logs` row. Optional header `X-App-Version` is logged. The item must be servable (`404 item_not_found` otherwise). An older `item_revision` is graded against that revision's snapshot; an unknown one is `409 revision_conflict`. An answer shape that doesn't fit the item type is `400 invalid_answer`. `xp_delta` is 1 for correct or almost.
 
 →
 

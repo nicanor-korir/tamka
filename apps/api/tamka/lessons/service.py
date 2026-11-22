@@ -30,6 +30,7 @@ from tamka.models import (
     Attempt,
     AudioAsset,
     AudioSource,
+    Card,
     ExerciseType,
     Item,
     ItemLexeme,
@@ -358,8 +359,17 @@ def summarize_run(
                 order.append(lexeme_id)
             reviews[lexeme_id].append(Review(att.created_at, rating))
     lexemes = {lx.id: lx for lx in db.scalars(select(Lexeme).where(Lexeme.id.in_(order)))}
+    # The stored FSRS card is the truth (M4-01); a word never answered right has no card yet,
+    # so its date is the scheduler's replay of this run (it'll be due again soon).
+    card_due = dict(
+        db.execute(
+            select(Card.lexeme_id, Card.due).where(
+                getattr(Card, learner_column) == learner_id, Card.lexeme_id.in_(order)
+            )
+        ).all()
+    )
     new_words = [
-        NewWord(lexemes[lid], replay(scheduler, reviews[lid]).due)
+        NewWord(lexemes[lid], card_due.get(lid) or replay(scheduler, reviews[lid]).due)
         for lid in order
         if lid in lexemes
     ]

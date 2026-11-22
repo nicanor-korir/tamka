@@ -13,6 +13,7 @@ from tamka.auth.session import AppSettings, Csrf, CurrentLearner, DbSession
 from tamka.core.errors import ApiError
 from tamka.lessons import service
 from tamka.models import Attempt, Item, LessonCompletion, User, Verdict
+from tamka.srs.cards import review_lexemes
 from tamka.srs.scheduler import get_scheduler
 from tamka.storage import ObjectStore, get_object_store
 
@@ -122,7 +123,7 @@ class AttemptResult(BaseModel):
     lexemes: list[LexemeOut]
     hints_used: int  # the server's count (for match_pairs: wrong taps in the tap log)
     xp_delta: int
-    card_updates: list[CardUpdate]  # filled by FSRS in M4-01
+    card_updates: list[CardUpdate]  # FSRS (M4-01): new due date per lexeme the item practises
 
 
 # ───────────── routes ─────────────
@@ -187,19 +188,31 @@ def post_attempt(
     grade = graded.grade
     hints_used = graded.server_hints if graded.server_hints is not None else body.hints_used
 
-    db.add(
-        Attempt(
-            **{learner.column: learner.id},
-            item_id=item.id,
-            item_revision=content.revision,
-            context=body.context,
-            answer=answer,
-            verdict=Verdict(grade.verdict.value),
-            latency_ms=body.latency_ms,
-            hints_used=hints_used,
-            client_ts=body.client_ts,
-            app_version=app_version,
-        )
+    verdict = Verdict(grade.verdict.value)
+    row = Attempt(
+        **{learner.column: learner.id},
+        item_id=item.id,
+        item_revision=content.revision,
+        context=body.context,
+        answer=answer,
+        verdict=verdict,
+        latency_ms=body.latency_ms,
+        hints_used=hints_used,
+        client_ts=body.client_ts,
+        app_version=app_version,
+    )
+    db.add(row)
+    db.flush()
+    updates = review_lexemes(
+        db,
+        learner,
+        item.id,
+        content.type,
+        verdict,
+        body.latency_ms,
+        hints_used,
+        row.id,
+        get_scheduler(settings),
     )
     db.commit()
 
@@ -215,7 +228,7 @@ def post_attempt(
         ],
         hints_used=hints_used,
         xp_delta=1 if grade.accepted else 0,
-        card_updates=[],
+        card_updates=[CardUpdate(lexeme_id=u.lexeme_id, due=u.due) for u in updates],
     )
 
 

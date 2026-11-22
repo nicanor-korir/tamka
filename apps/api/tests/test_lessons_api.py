@@ -29,7 +29,6 @@ from tamka.models import (
     Item,
     ItemRevision,
     TrustStatus,
-    Verdict,
 )
 from tamka.storage import InMemoryObjectStore, get_object_store
 from tests.dbutil import API_DIR, alembic_config, scratch_database
@@ -531,28 +530,19 @@ def test_complete_perfect_lesson(guest: TestClient, db: Session) -> None:
 
 
 def test_next_review_dates_come_from_fsrs(guest: TestClient, db: Session) -> None:
-    from fsrs import Scheduler
-
-    from tamka.srs.scheduler import Review, rating_for, replay
-
+    """New words report the due date of the learner's stored FSRS card (M4-01), which a later
+    review then uses."""
     run = play(guest, db, "ki.u01.l01")
     body = complete(guest, "ki.u01.l01", run.token).json()
-    word = body["new_words"][0]["lexeme"]["id"]
-    rows = db.execute(
-        text(
-            "SELECT a.created_at, a.verdict, i.type, a.latency_ms, a.hints_used FROM attempts a "
-            "JOIN items i ON i.id = a.item_id JOIN item_lexemes il ON il.item_id = a.item_id "
-            "WHERE il.lexeme_id = :lx AND a.created_at >= :s ORDER BY a.created_at, a.id"
-        ),
-        {"lx": word, "s": run.started},
-    ).all()
-    reviews = [
-        Review(r[0], rating_for(Verdict(r[1]), ExerciseType(r[2]), r[3], r[4])) for r in rows
-    ]
-    expected = replay(Scheduler(desired_retention=0.9, enable_fuzzing=False), reviews).due
-    got = body["new_words"][0]["next_review_at"]
-    assert datetime.fromisoformat(got) == expected
-    assert expected > rows[-1][0]
+    me = guest.get("/v1/me").json()["id"]
+    for word in body["new_words"]:
+        due = db.scalar(
+            text("SELECT due FROM cards WHERE guest_id = :g AND lexeme_id = :lx"),
+            {"g": me, "lx": word["lexeme"]["id"]},
+        )
+        assert due is not None
+        assert datetime.fromisoformat(word["next_review_at"]) == due
+        assert due > datetime.fromisoformat(run.started)
 
 
 def test_mistakes_lower_accuracy_and_drop_the_bonus(guest: TestClient, db: Session) -> None:

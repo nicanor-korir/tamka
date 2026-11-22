@@ -112,7 +112,7 @@ Rough effort for one developer working with Claude Code: M0–M2 in about 2 week
 
 ## M4 — Memory (FSRS)
 
-- [ ] **M4-01 Cards.** On a lexeme's first correct exposure, create a card for (user, lexeme). Each attempt maps to an FSRS rating:
+- [x] **M4-01 Cards.** On a lexeme's first correct exposure, create a card for (user, lexeme). Each attempt maps to an FSRS rating:
   - incorrect → Again;
   - almost or hint used → Hard;
   - correct → Good;
@@ -120,6 +120,7 @@ Rough effort for one developer working with Claude Code: M0–M2 in about 2 week
 
   Use the `fsrs` Python package, with desired retention 0.9 from config.
   - AC: unit tests for each rating mapping. Card state survives a reload.
+  - Notes: `apps/api/tamka/srs/cards.py` (+ `scheduler.py` mapping), wired into `POST /v1/attempts` (`card_updates`). "First correct exposure" = first accepted answer (correct or almost). Review logs store rating, elapsed and scheduled days, and retrievability before the review. Lesson-complete `next_review_at` now reports the stored card's due date. Tests: 13-row rating table, Again<Hard<Good<Easy monotonic dues, creation, logs, JSON round trip.
 - [ ] **M4-02 Review session.** `GET /v1/reviews/session?lang=` returns due cards (lowest retrievability first, max 20) rendered as items. It reuses the lesson player.
   - AC: an e2e review session updates due dates. Review logs are written.
 - [ ] **M4-03 Review hub and counts.** Due-now list with memory strength (Strong ≥ 0.85, Fading 0.6–0.85, Weak < 0.6), counts for tomorrow and this week, and a "why now" explainer. Due counts appear in the nav.
