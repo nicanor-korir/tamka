@@ -91,12 +91,16 @@ Rough effort for one developer working with Claude Code: M0–M2 in about 2 week
   - AC: Lighthouse ≥ 90 for performance and accessibility on mobile. Works without JavaScript except the theme toggle.
 - [ ] **M3-02 Onboarding.** Steps: language, goal and daily minutes, then level. Nandi shows "beta"; Gĩkũyũ and Kiswahili are core. A choice is required before Continue. The result is a guest session plus the course enrolment.
   - AC: e2e goes from landing to the first lesson in ≤ 6 clicks.
+  - Status: API done (`GET /v1/languages`, `POST /v1/enrolments`, `GET /v1/me`; `apps/api/tamka/courses/api.py`). UI pending.
 - [ ] **M3-03 Guest sessions.** A signed httpOnly cookie with the guest id. Progress is stored server-side under that guest id.
   - AC: progress survives a reload and a new tab. Clearing cookies starts fresh.
+  - Status: signed httpOnly cookie in place since M2-01; API tests cover new tab (same cookie → same guest and progress), cleared cookies (fresh guest) and a deleted guest. Browser e2e pending with the M3 UI.
 - [ ] **M3-04 Home and path.** Unit banner, nodes (done / current / locked, with an unlock rule: finish the previous lesson), reviews-due card, streak and XP. Desktop uses the sidebar; mobile uses the tab bar.
   - AC: matches the Home and MobileHome artboards. Locked nodes explain why on tap.
+  - Status: API done (`GET /v1/courses/{lang}/path` with done/current/locked and stats). UI pending.
 - [ ] **M3-05 Streaks and XP.** XP = 10 per lesson + 1 per correct answer + 5 for a perfect lesson. A streak day is any local day the daily goal is met; the user's timezone is used. Missed days never produce shame copy.
   - AC: unit tests cover timezone edges (Africa/Nairobi and Europe/Berlin).
+  - Status: logic and tests done (`apps/api/tamka/progress/streaks.py`, `tests/test_streaks.py`: 23:50/00:10 Nairobi, Berlin spring-forward and fall-back, goal minutes summed per local day). Guests got a `timezone` column (migration 0003). No-shame copy lands with the M3-04 UI.
 - [ ] **M3-06 Save progress (auth).** Email magic link (signed, 15-minute expiry) that creates the user and merges guest progress (attempts, cards, enrolments, streak). Rate-limited.
   - AC: e2e: guest does a lesson → signs up → the same progress is on a second browser.
 

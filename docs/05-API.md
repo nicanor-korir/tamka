@@ -10,7 +10,7 @@ Base URL `/v1`, JSON only. Auth is a session cookie `tamka_session` (signed, htt
 
 | HTTP | code examples |
 | --- | --- |
-| 400 | `invalid_answer`, `validation_error`, `invalid_cursor`, `no_attempts`, `invalid_lesson_session` |
+| 400 | `invalid_answer`, `validation_error`, `invalid_cursor`, `no_attempts`, `invalid_lesson_session`, `language_not_available` |
 | 401 | `auth_required` |
 | 403 | `forbidden_role`, `language_not_assigned`, `csrf_failed` |
 | 404 | `*_not_found` |
@@ -32,7 +32,7 @@ Base URL `/v1`, JSON only. Auth is a session cookie `tamka_session` (signed, htt
 | Method | Path | Body / query | Returns |
 | --- | --- | --- | --- |
 | POST | `/session/guest` | — | Sets `tamka_session` and `tamka_csrf`. `{guest_id}`. Idempotent for an existing guest; `409 already_signed_in` for a user. No CSRF header needed (it's how a client gets the token) |
-| GET | `/me` | — | `{kind: "guest"\|"user", id, email?, roles[], settings, enrolments[]}` |
+| GET | `/me` | — | `{kind: "guest"\|"user", id, email?, roles[], timezone, settings, enrolments[]}`. `401` without a session |
 | POST | `/auth/magic-link` | `{email}` | `204`. Sends an email. Rate limit: 5 per hour per IP and per email |
 | POST | `/auth/verify` | `{token}` | Sets a user session and merges the guest. `{user}` |
 | POST | `/auth/logout` | — | `204` |
@@ -43,8 +43,8 @@ Base URL `/v1`, JSON only. Auth is a session cookie `tamka_session` (signed, htt
 | Method | Path | Returns |
 | --- | --- | --- |
 | GET | `/languages` | `[{code, name, status, color_token}]` |
-| POST | `/enrolments` | body `{lang, goal, daily_min, level}` → `{enrolment}` |
-| GET | `/courses/{lang}/path` | `{units:[{id,title,subtitle,lessons:[{id,title,state:"done"\|"current"\|"locked",est_minutes}]}], stats:{streak_days, xp_week, reviews_due}}` |
+| POST | `/enrolments` | body `{lang, goal: family\|travel\|work\|culture, daily_min: 5\|10\|15\|20, level: new\|some, timezone?}` → `{enrolment}`. Session + CSRF. One enrolment per learner and language (posting again updates it). `timezone` (IANA, e.g. from `Intl.DateTimeFormat().resolvedOptions().timeZone`) is stored on the learner for streak days. `400 language_not_available` for coming-soon languages |
+| GET | `/courses/{lang}/path` | `{units:[{id,title,subtitle,lessons:[{id,title,state:"done"\|"current"\|"locked",est_minutes}]}], stats:{streak_days, xp_week, reviews_due, goal_met_today, daily_min}}`. Works without a session (first lesson current, the rest locked). Exactly one `current` lesson: the first one not done. Lessons with no servable items are hidden. Streak days are local days in the learner's time zone where lesson minutes ≥ `daily_min`; the streak counts back from today, or from yesterday while today's goal isn't met yet |
 | GET | `/units/{id}/guidebook` | `{markdown, phrases:[lexeme]}` |
 | GET | `/lessons/{id}` | `{lesson, items:[ItemDTO], lesson_session_id}`. Verified items only (unless `SERVE_PENDING_CONTENT`). `lesson_session_id` is a signed token holding the server's start time for this run |
 | POST | `/lessons/{id}/complete` | body `{duration_ms, lesson_session_id}` → `{xp, accuracy, duration_ms, new_words:[{lexeme:{id,text,gloss_en}, next_review_at}], streak}`. See below |

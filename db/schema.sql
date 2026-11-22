@@ -29,6 +29,7 @@ CREATE TABLE users (
 CREATE TABLE guests (
   id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   merged_into   uuid REFERENCES users(id),
+  timezone      text NOT NULL DEFAULT 'Africa/Nairobi',   -- IANA zone; streak days are local days
   created_at    timestamptz NOT NULL DEFAULT now()
 );
 -- One row per (user, role). 'learner' is implicit for every user; rows exist for reviewer/admin.

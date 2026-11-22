@@ -135,6 +135,9 @@ class Guest(Base):
     __tablename__ = "guests"
     id: Mapped[uuid.UUID] = _uuid_pk()
     merged_into: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    timezone: Mapped[str] = mapped_column(
+        Text, nullable=False, server_default=sql("'Africa/Nairobi'")
+    )
     created_at: Mapped[datetime] = _created()
 
 

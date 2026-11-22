@@ -11,6 +11,7 @@ from tamka.core import db
 from tamka.core.errors import install_error_handlers
 from tamka.core.logging import configure_logging, request_context_middleware
 from tamka.core.settings import get_settings
+from tamka.courses.api import router as courses_router
 from tamka.lessons.api import router as lessons_router
 from tamka.lexicon.api import router as lexicon_router
 
@@ -51,6 +52,7 @@ def create_app() -> FastAPI:
         return {"status": "ok", "checks": {"db": "ok"}}
 
     app.include_router(session_router)
+    app.include_router(courses_router)
     app.include_router(lessons_router)
     app.include_router(lexicon_router)
 
