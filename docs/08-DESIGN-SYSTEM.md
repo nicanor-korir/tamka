@@ -1,0 +1,77 @@
+# 08 — Design system and UI spec
+
+The visual source of truth is the **Tamka** design system (tokens, brand book, 13 components) and the 23-artboard screens canvas; links are in the README. Everything needed to build is copied into `design/`:
+
+- `design/tokens.json`: the token definitions (light and dark).
+- `design/tamka.css`: compiled CSS variables plus all `tk-*` component classes. Import it once in `apps/web/app/layout.tsx` via `packages/ui`.
+- `design/SCREENS.md`: every screen, what's on it, its states and its route.
+
+## Brand in one paragraph
+
+Warm paper surfaces, with one brand hue, **murram** (red earth), used only for the single primary action per screen and the current lesson. **Jacaranda** (purple) means voice and selection: speaker, mic, the voice orb, selected options, AI badges. Feedback colours are **leaf** (correct), **clay** (incorrect) and **amber** (almost / pending / fading), each with a `-soft` fill. Each language has an identity dot (`lang-*`), used only beside the language's name. Type: **Bricolage Grotesque** for display, **Source Sans 3** for UI (it has full ĩ/ũ coverage), **JetBrains Mono** for numbers. Depth comes from a solid 4px *press edge* under buttons and options that collapses on tap. No gradients, no emoji, no tribal patterns.
+
+## Tokens (summary; full list in `design/tokens.json`)
+
+| Group | Tokens |
+| --- | --- |
+| Surfaces | `surface`, `surface-raised`, `surface-sunken`, `line`, `line-strong` |
+| Text | `ink`, `ink-muted` |
+| Brand | `murram`, `murram-deep`, `murram-soft`, `on-murram` |
+| Voice / selection | `jacaranda`, `jacaranda-soft`, `focus` |
+| Feedback | `leaf`/`-deep`/`-soft`/`on-leaf`, `clay`/`-deep`/`-soft`/`on-clay`, `amber`/`-soft` |
+| Languages | `lang-english`, `lang-swahili`, `lang-sheng`, `lang-kikuyu`, `lang-nandi` |
+| Type | `display-xl 56/60`, `display-l 40/44`, `heading 28/34`, `title 20/26`, `target 24/34` (target-language text), `body-l 18/28`, `body 16/24`, `label 14/20`, `caption 13/18`, `data 14/20 mono` |
+| Space | `space-1` 4 · `space-2` 8 · `space-3` 12 · `space-4` 16 · `space-6` 24 · `space-8` 32 · `space-12` 48 |
+| Radius | `radius-sm` 6 · `radius-md` 12 · `radius-lg` 20 · `radius-pill` 999 |
+| Shadow | `shadow-press`, `shadow-sheet` |
+
+Themes: `data-theme="light|dark"` on `<html>`. The default follows `prefers-color-scheme`, and the settings toggle overrides it.
+
+## Components (class → React component to build in `packages/ui`)
+
+| CSS class | React component | Notes |
+| --- | --- | --- |
+| `tk-btn` (+ `-primary`, `-correct`, `-incorrect`, `-ghost`, `-block`) | `<Button variant>` | One primary per screen. Min height 48 |
+| `tk-icon-btn` (+ `is-voice`) | `<IconButton>`, `<SpeakerButton>` | `aria-label` required |
+| `tk-lang` | `<LanguageChip lang pressed>` | Sets `--c` to the `lang-*` token |
+| `tk-option` (+ `is-selected`, `is-correct`, `is-incorrect`) | `<ExerciseOption>` | Keys 1–4; status uses an icon and a word |
+| `tk-feedback` (+ `is-correct`, `is-incorrect`; add `is-almost` using amber) | `<FeedbackSheet>` | `role="status"`; slides up in 160 ms |
+| `tk-progress`, `tk-stat` | `<ProgressBar>`, `<Stat kind="streak\|xp">` | |
+| `tk-node` (+ `is-done`, `is-current`, `is-locked`) | `<PathNode>` | Zig-zag path; only one current |
+| `tk-pron`, `tk-syl` | `<PronunciationMeter>` | v2 (scoring) |
+| `tk-trust` (+ `verified`, `review`, `ai`) | `<TrustBadge>` | Tap opens the explainer and Report |
+| `tk-word`, `tk-tag` | `<WordCard>`, `<Tag>` | Dialect and date tags |
+| `tk-orb` (+ `is-idle`, rings, eq, dots) | `<VoiceOrb state>` | v2 (Talk); has a reduced-motion fallback |
+| `tk-switch` | `<Switch>` | A real checkbox with `role="switch"` |
+| `tk-tabbar`, `tk-tab` | `<TabBar>` | Mobile; raised Talk tab (hidden until v2) |
+| `tk-banner` (+ `is-info\|warn\|error\|success`) | `<Banner>` | Offline, mic blocked, coming soon |
+| `tk-nav` | `<Sidebar>` | Desktop navigation |
+
+## Motion
+
+| Interaction | Spec |
+| --- | --- |
+| Button or option press | `translateY(4px)`, press edge removed, 80 ms |
+| Feedback sheet | Slide up 100% → 0, 160 ms ease-out |
+| Correct answer | One 300 ms scale bounce on the option |
+| Wrong match pair | Shake ±6 px, 400 ms |
+| Progress bar | Width transition, 200 ms |
+| Lesson complete | Badge pop (scale 0.6 → 1.08 → 1), 450 ms |
+| Voice orb (v2) | Idle breathe 3.2 s; listening ripples 1.8 s ×3; thinking dots; speaking equaliser |
+
+`prefers-reduced-motion: reduce`, or the in-app setting, turns all of these off. Text labels always carry the state.
+
+## Copy voice
+
+Warm, short and direct, in sentence case. Celebrate in the target language, then translate ("Poa sana! Very cool"). Never shame ("You missed a day. Pick up where you left off."). No emoji, no "Oops!".
+
+## Accessibility checklist (every screen)
+
+- [ ] Text contrast ≥ 4.5:1 (tokens are pre-checked; don't put `ink-muted` on tints).
+- [ ] Every control is a real `<button>`, `<a>` or `<input>` with a label. Icon buttons have an `aria-label`.
+- [ ] A focus ring is visible (`--focus`, 3 px, 3 px offset).
+- [ ] Feedback is announced (`role="status"` / `aria-live="polite"`).
+- [ ] Correct and incorrect are never shown by colour alone.
+- [ ] Touch targets ≥ 44 px. Lesson buttons are 56 px on mobile.
+- [ ] Target-language text has `lang` attributes (`lang="sw"`, `lang="ki"`, `lang="kln"`).
+- [ ] The page works at 360 px wide and at 200% zoom.

@@ -1,0 +1,2 @@
+{"id": "sw-kln-nandi.smoke.0001", "src_lang": "sw", "tgt_lang": "kln-nandi", "src": "Habari", "refs": ["Chamgei"], "domain": "greetings", "source": "owner", "license": "CC-BY-SA-4.0", "notes": "smoke fixture; not a benchmark", "dialect": "nandi"}
+{"id": "sw-kln-nandi.smoke.0002", "src_lang": "sw", "tgt_lang": "kln-nandi", "src": "Kwaheri", "refs": ["Saisere"], "domain": "greetings", "source": "owner", "license": "CC-BY-SA-4.0", "notes": "smoke fixture; not a benchmark", "dialect": "nandi"}

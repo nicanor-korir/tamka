@@ -1,0 +1,72 @@
+# 04 — Data model
+
+The reference DDL is in `db/schema.sql`. The Alembic migrations in `apps/api` must implement it; update both together.
+
+## Entity map
+
+```
+languages 1─* units 1─* lessons 1─* items *─* lexemes 1─* audio_assets
+                                        │            │
+                                        │            └─* cards (per learner) 1─* review_logs
+                                        ├─* attempts (append-only event log, per learner)
+                                        ├─* review_tasks 1─* review_decisions (reviewers)
+                                        └─* reports (learners) ─► review_tasks
+
+users 1─* user_roles (learner | reviewer[lang, dialect] | admin)
+guests ─(merge)─► users
+eval_runs 1─* eval_results ;  model_routes (lang, task → system_id)
+```
+
+**Learner identity:** progress tables hold either `user_id` or `guest_id` (a CHECK constraint requires exactly one). On sign-up, a merge transaction moves guest rows to the user:
+
+- attempts, cards, enrolments and lesson_completions are re-owned;
+- duplicate cards are resolved by keeping the one with the later `last_review`;
+- then `guests.merged_into` is set.
+
+## IDs
+
+Content ids are human-readable and stable, so content JSON can reference them:
+
+- `units.id` = `{lang}.u{NN}`, e.g. `ki.u02`
+- `lessons.id` = `{unit}.l{NN}`, e.g. `ki.u02.l03`
+- `items.id` = `{lesson}.i{NN}`
+- `lexemes.id` = `{lang}.{slug}`, where the slug is ASCII snake_case of the text, e.g. `ki.ni_wega`, `kln-nandi.chamgei`
+
+Changing the text of an existing item or lexeme bumps `revision` and resets `trust` to `pending_review`.
+
+## Language codes
+
+| Code | Display name | Status (MVP) | Colour token | Notes |
+| --- | --- | --- | --- | --- |
+| `sw` | Kiswahili | core | `lang-swahili` | Kenyan usage |
+| `ki` | Gĩkũyũ | core | `lang-kikuyu` | ISO 639-1 `ki` / 639-3 `kik` |
+| `kln-nandi` | Nandi | beta | `lang-nandi` | Kalenjin macrolanguage `kln`; Nandi `niq`. Always tag `dialect` |
+| `sheng` | Sheng | coming_soon | `lang-sheng` | No ISO code (proposal rejected in 2017) |
+| `en-KE` | Kenyan English | coming_soon | `lang-english` | |
+
+## The JSON shape of `items.prompt` and `items.answer` per exercise type
+
+| type | prompt | answer |
+| --- | --- | --- |
+| `choose_meaning` | `{ "text": "Nĩ wega", "audio": true }` | `{ "options": ["Good morning","Thank you","How much?","Goodbye"], "correct": 1 }` |
+| `choose_target` | `{ "text_en": "Are you well?" }` | `{ "options": ["Nĩ wega","Wĩ mwega?","Tigwo na wega"], "correct": 1 }` |
+| `listen_type` | `{ "audio": true, "hint_en": "Are you well?" }` | `{ "accepted": ["Wĩ mwega?"], "strict_diacritics": false }` |
+| `match_pairs` | `{ "instruction": "Match the pairs" }` | `{ "pairs": [["ĩmwe","one"],["igĩrĩ","two"],["ithatũ","three"],["inya","four"]] }` |
+| `speak_compare` (M8) | `{ "text": "Habari ya asubuhi", "audio": true }` | `{}` (self-assessed; nothing is graded server-side) |
+
+The content JSON format, which is the authoring source, is defined in `docs/07-CONTENT-GUIDE.md` and `content/schema/course.schema.json`. The loader maps it onto these tables.
+
+## Derived values
+
+- **Memory strength** = FSRS retrievability `R(t)` at the request time:
+  - Strong ≥ 0.85;
+  - Fading 0.60–0.85;
+  - Weak < 0.60.
+- **Streak:** consecutive local days (user timezone) where the sum of lesson and review minutes ≥ `daily_min`.
+- **XP:** see M3-05 in the MVP plan.
+
+## Retention and deletion
+
+- Attempts and review logs are kept for as long as the account exists; on deletion they're anonymised (see `docs/09-DATA-ETHICS-PRIVACY.md`).
+- Magic-link tokens are purged 24 h after they expire.
+- No learner audio is stored in the MVP.

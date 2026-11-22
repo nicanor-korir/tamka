@@ -1,0 +1,57 @@
+# 09 — Data ethics, privacy and community
+
+Tamka works with languages that belong to communities, and it collects data from learners. Getting this right is part of the product and part of the portfolio story.
+
+## Principles
+
+1. **Communities first.** Native speakers review and own the quality of their language. They're credited by name if they opt in, and they can see how their work is used.
+2. **Consent is explicit, specific and revocable.** One consent per purpose. Nothing is pre-ticked.
+3. **Collect less.** The MVP stores no learner audio. Analytics events carry no free text and no PII.
+4. **Honesty about AI.** Synthetic audio and AI-drafted text are always labelled. Known limits are published on `/quality`.
+5. **Licences are respected.** No dataset or model without a licence entry (`docs/06-ML-AND-EVALS.md` §2). Non-commercial assets stay out of commercial use.
+
+## Legal context (not legal advice)
+
+- **Kenya Data Protection Act, 2019:** applies to Kenyan users. Be lawful and transparent, limit data to its purpose, respect data-subject rights (access, correction, deletion), and register with the ODPC if Tamka becomes a business. Voice recordings can be personal data.
+- **GDPR:** applies to users in the EU/EEA; the owner is based in Germany. The same principles apply. The lawful basis for learning data is contract or legitimate interest; for voice donation it's consent.
+- Before public launch, add a privacy notice and terms page that a qualified person has reviewed.
+
+## Data inventory (MVP)
+
+| Data | Purpose | Retention | Notes |
+| --- | --- | --- | --- |
+| Email | Sign-in, optional summaries | Until account deletion | Hashed tokens for magic links |
+| Guest id | Progress without an account | 180 days of inactivity | Merged on sign-up |
+| Attempts and review logs | Teaching, scheduling, evals | Account lifetime, then anonymised | No free text except typed answers to items |
+| Reports | Content quality | 2 years | Linked to the item; the reporter is shown to admins only |
+| Reviewer decisions | Content provenance | Indefinite (audit) | Name shown only with consent |
+| Product analytics | Lesson completion etc. | 13 months | No PII; no IP stored |
+
+## User rights (implement in M8-03 at the latest)
+
+- **Export:** a JSON of profile, enrolments, attempts, cards and reports.
+- **Delete:**
+  - remove the profile and email;
+  - anonymise attempts and logs (set the user id to a random tombstone id), so aggregate evals stay valid;
+  - approved reviewer work stays, but without a name.
+- Implementation note: the append-only trigger on `attempts` is bypassed only by the privileged `tamka_admin` role, inside the delete and merge transaction.
+
+## Voice donation (v2), required design
+
+- A separate flow (see the "Donate your voice" artboard).
+- Required consents: age 18 or over, and use for training Tamka's speech models.
+- Optional consents: inclusion in an open dataset (CC BY 4.0, no name); credit as a contributor.
+- Per-recording playback and delete. Withdrawing deletes the files and excludes them from future training runs. Document that released dataset versions can't be recalled, and say so plainly before consent.
+- Store dialect and age range only, never a precise location.
+
+## Reviewer community
+
+- Reviewers sign a short contributor agreement that covers the content licence (CC BY-SA 4.0 suggested), credit and conduct.
+- Reviewers can disagree; disagreement is data. Track agreement (κ) and show it on `/quality`.
+- If funding ever exists, pay reviewers. Until then, be explicit that it's volunteer work, and give visible credit.
+
+## Content safety
+
+- Sheng and informal registers are labelled. Vulgar terms never appear in lessons.
+- The report categories include **Offensive**. Three or more reports pull the item automatically.
+- Live AI chat (v2) needs: a lexicon-constrained prompt, an output filter, the AI badge, a report button, and no storage of audio.

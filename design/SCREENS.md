@@ -1,0 +1,46 @@
+# Screen inventory
+
+These are the artboards on the "Tamka — Website & App Screens" canvas (owner link in the README). Build each screen to match. The **MVP** column says when it's needed.
+
+## Marketing and onboarding
+
+| Artboard | Route | MVP | Contents and states |
+| --- | --- | --- | --- |
+| **Landing page** (`Main`) | `/` | M3 | Header (logo, nav, Log in, Get started) · hero with headline, sub, CTAs and language chips, plus a lesson card (Nandi "Iamunee?" with options Hello / How are you doing? ✓ / Bye bye, Native-verified badge) · How it works (Listen, Say it with a Cham·gei syllable meter, Keep it) · 5 language cards (Nandi "Chamgei! Iamunee?") · "AI you can check" (3 badges and a 4-step pipeline: Draft → Auto-check → Native review → Your lesson) · reviewer CTA · dark CTA band "Start with 'Chamgei'" · footer "Saisere! See you tomorrow." |
+| **Onboarding** | `/start` | M3 | 3 steps with a progress bar and Back: (1) language cards: sw and ki core, Nandi beta; (2) goal (Family & heritage, Travel, Work, Music & culture) plus a daily minutes pill (5/10/15/20); (3) level (I'm new / I know some), a verified note, "Start first lesson". Continue is disabled until a choice is made |
+
+## Learning
+
+| Artboard | Route | MVP | Contents and states |
+| --- | --- | --- | --- |
+| **Learn — home & path** | `/learn` | M3 | Sidebar (Learn, Review·18, Speak, Talk·New, Lexicon, Progress, Profile) · unit banner in the language colour with a Guidebook link · zig-zag nodes (done / current with a "Lesson 3 · 6 min" bubble / locked) · right rail: language switcher, streak and XP, "18 words are fading" card, Memory strength bars, Talk card (v2), word of the week |
+| **Mobile home** | `/learn` (< 768 px) | M3 | Language chip, streak and XP · offline banner · compact unit banner · nodes · reviews card · tab bar (Learn, Review·count, raised Talk, Lexicon, Profile) |
+| **Review hub** | `/review` | M4 | Amber hero "18 words are fading", mode segmented control (Mixed / Listening / Speaking), Start review · "Why now?" forgetting-curve chart (retrievability vs time, 90% target line, past reviews, due today) · due list with strength bars · Tomorrow and This week tiles |
+| **Unit guidebook** | `/learn/unit/[id]/guide` | M3 | Back link · title, sub, verified badge · special vowels ĩ/ũ cards with audio · phrases table with audio · culture tip and tone tip · Start lesson, Report a problem |
+| **Lesson — choose meaning** | `/lesson/[id]` | M2 | Header (quit X, progress, streak) · kicker "Language · topic" with a Verified badge · prompt · audio button and target text · 2–4 options with `kbd` hints · Check (disabled until selected) and "Can't listen now" · correct or incorrect feedback sheet with Continue or Got it · end state "Wega mũno!" |
+| **Lesson — type what you hear** | `/lesson/[id]` | M2 | Big voice button plus a 0.7× button · labelled input · ĩ ũ Ĩ Ũ key row and "or hold i/u" · **almost** sheet (amber): "Almost — mind the tilde", with the wrong letter underlined |
+| **Lesson — match pairs** | `/lesson/[id]` | M2 | Two columns of tiles (target / English) · selected = jacaranda · a correct pair goes leaf and fades · a wrong pair shakes and resets · Continue is enabled when everything is matched |
+| **Lesson — say it** | `/lesson/[id]` | v2 (M8 self-compare) | Reference card with a native-speaker credit · live waveform · record button · per-word meter (Clear / Close) and tip · privacy line |
+| **Lesson complete** | `/lesson/[id]/done` | M2 | Waveform logo, "Wega mũno!", XP / Accuracy / Time tiles · new words with their next review · streak card · Continue, Review my mistakes |
+| **Talk with Tamka** | `/talk` | v2 | Pick (language with Gĩkũyũ/Nandi "coming soon", topic chips) → talk (bubbles, EN toggle, hints, voice orb states, end) → recap (turns, tips, XP, To practise) |
+| **State — mic permission & errors** | component | v2 (M8) | Pre-permission explainer, blocked steps, "couldn't hear" banner |
+| **State — report a problem** | sheet | M5 | Dimmed lesson · bottom sheet: item and badge, reasons (radio), details, Send report |
+
+## Lexicon, quality and review
+
+| Artboard | Route | MVP | Contents and states |
+| --- | --- | --- | --- |
+| **Lexicon** | `/lexicon` | M5 | Title, Suggest a word · search · language chips and a Verified-only toggle · word card grid (term, audio, gloss, tags, badge, example) · Sheng drift panel (v2) |
+| **Model quality (public)** | `/quality` | M6 | Hero, run tag, layout-preview banner (remove once real) · 4 KPI tiles · translation leaderboard (language, direction, model, chrF++, adequacy, router pick) · speech WER bars (v2) · memory model table (v3) · known limits · how we measure |
+| **Native reviewer queue** | `/reviewer` | M5 | Header (Reviewer, language, left today, XP) · queue list · task card: source, proposed text with audio, auto-checks, back-translation, dialect select, correction input, reject reasons, Approve (A) / Save correction (E) / Reject (R) / Skip (S) · quick guide · impact |
+| **Suggest a word** | `/lexicon/suggest` | v2 | Form: language, word, meaning, example, where and when heard, politeness, optional recording · live preview card · what happens next |
+| **Content studio** | `/studio` (admin) | v2 (CLI in M8) | Batch settings (language, unit, type, count, grounding sources, model or router, thresholds) · batch summary (passed / rejected, Send to review) · drafts table with checks · "Why this draft?" retrieved context and run log |
+| **Donate your voice** | `/donate` | v2 | Intro → consent (2 required checkboxes block Continue, 2 optional) → recording (sentence, progress, stop, skip, next) → thanks |
+
+## Account
+
+| Artboard | Route | MVP | Contents and states |
+| --- | --- | --- | --- |
+| **Save progress (auth)** | `/save` | M3 (email) / v2 (phone) | Streak flame "Keep your streak going" · phone (v2) / Google / email · Maybe later · OTP (v2) · welcome with a reminder time |
+| **Progress** | `/progress` | M8 | Highlight tiles · month calendar (none / practised / goal met / today) · skills bars and a weakest-skill tip · XP week bars · units · words table with strength and next review |
+| **Profile & settings** | `/settings` | M8 | Account · languages · learning (daily goal, strict tildes, translations, informal Sheng) · audio and voice (speed, native only, test mic) · privacy and data (donate, transcripts, download, delete) · notifications · appearance (theme, reduce motion) |

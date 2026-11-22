@@ -1,0 +1,106 @@
+<!doctype html>
+<meta charset="utf-8"><style data-dc-design-system-vars>@layer{:root{--surface:#fbf7f0;--surface-raised:#ffffff;--surface-sunken:#f2ebdf;--line:#e3d9c9;--line-strong:#8e8270;--ink:#1d1a16;--ink-muted:#5e564b;--murram:#b8440f;--murram-deep:#8a300a;--murram-soft:#f8e1d3;--on-murram:#ffffff;--jacaranda:#6b4fbb;--jacaranda-soft:#ece6fa;--leaf:#276b43;--leaf-deep:#1c4f31;--leaf-soft:#ddf1e3;--on-leaf:#ffffff;--clay:#b42318;--clay-deep:#86190f;--clay-soft:#fbe3de;--on-clay:#ffffff;--amber:#8a5a00;--amber-soft:#fbefd3;--focus:#6b4fbb;--lang-english:#3b4a5c;--lang-swahili:#0f6e74;--lang-sheng:#b0246b;--lang-kikuyu:#3f6b1f;--lang-nandi:#1e5fa8;--shadow-press:0 4px 0 #e3d9c9;--shadow-sheet:0 -8px 24px rgba(29, 26, 22, 0.08);--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;--space-12:48px;--radius-sm:6px;--radius-md:12px;--radius-lg:20px;--radius-pill:999px;--font-display:"Bricolage Grotesque", "Source Sans 3", system-ui, sans-serif;--font-sans:"Source Sans 3", system-ui, sans-serif;--font-mono:"JetBrains Mono", ui-monospace, monospace;--text-display-xl:700 56px/60px var(--font-display);--text-display-l:700 40px/44px var(--font-display);--text-heading:700 28px/34px var(--font-display);--text-title:600 20px/26px var(--font-display);--text-target:600 24px/34px var(--font-sans);--text-body-l:400 18px/28px var(--font-sans);--text-body:400 16px/24px var(--font-sans);--text-label:600 14px/20px var(--font-sans);--text-caption:400 13px/18px var(--font-sans);--text-data:500 14px/20px var(--font-mono);}}</style>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tamka — unit guidebook</title>
+<script src="./vendor/react.js"></script>
+<script src="./vendor/react-dom.js"></script>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./assets/a477acccec40c671c9b0624936a4df1f.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=Source+Sans+3:wght@400;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap">
+<style>
+body{margin:0}
+a{color:var(--murram)}a:hover{color:var(--murram-deep)}
+.phr{display:grid;grid-template-columns:48px minmax(160px,1fr) minmax(160px,1.3fr);gap:16px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.phr:last-child{border-bottom:none}
+</style>
+</helmet>
+<div class="tk-root" data-theme="{{theme}}" style="min-height: 100vh; width: 100%; display: flex; flex-wrap: wrap; align-items: flex-start">
+
+  <aside style="flex: 1 1 240px; max-width: 280px; padding: 24px 16px; display: flex; flex-direction: column; gap: 24px; border-right: 1px solid var(--line); min-height: 100vh">
+    <a href="/Main.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); padding: 0 12px" aria-label="Tamka home">
+      <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><rect x="3" y="9" width="4" height="8" rx="2" style="fill: var(--murram)"></rect><rect x="10" y="5" width="4" height="14" rx="2" style="fill: var(--murram)"></rect><rect x="17" y="2" width="4" height="20" rx="2" style="fill: var(--murram)"></rect></svg>
+      <span class="tk-display" style="font-size: 24px; font-weight: 700">tamka</span>
+    </a>
+    <nav class="tk-nav" aria-label="App" style="display: flex; flex-direction: column; gap: 4px">
+      <a href="/Home.dc.html" class="is-active" aria-current="page"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"></path></svg>Learn</a>
+      <a href="/ReviewHub.dc.html"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Review<span class="tk-tag" style="margin-left: auto; background: var(--amber-soft); color: var(--amber)">18</span></a>
+      <a href="/Speak.dc.html"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0"></path><path d="M12 17v5"></path></svg>Speak</a>
+      <a href="/Chat.dc.html"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>Talk</a>
+      <a href="/Lexicon.dc.html"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"></path><path d="M4 19.5V21h16"></path></svg>Lexicon</a>
+      <a href="/Progress.dc.html"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"></path></svg>Progress</a>
+      <a href="/Profile.dc.html"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>Profile</a>
+    </nav>
+  </aside>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 32px 32px 64px; display: flex; flex-direction: column; align-items: center">
+    <article style="width: 100%; max-width: 760px; display: flex; flex-direction: column; gap: 28px">
+      <a href="/Home.dc.html" class="tk-link" style="display: inline-flex; gap: 6px; align-items: center; font-size: 15px"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true" style="width: 18px; height: 18px"><path d="M15 18 9 12l6-6"></path></svg>Back to Unit 2</a>
+      <header style="display: flex; flex-direction: column; gap: 12px">
+        <p style="font-size: 14px; font-weight: 700; color: var(--lang-kikuyu); text-transform: uppercase; letter-spacing: 0.06em">Gĩkũyũ · Unit 2 guidebook</p>
+        <h1 class="tk-display" style="font-size: 44px; line-height: 48px">At the market</h1>
+        <p style="font-size: 19px; line-height: 29px; color: var(--ink-muted)">Greet first, then count and ask the price. Five minutes here makes the lessons easier.</p>
+        <span class="tk-trust verified" style="align-self: flex-start"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path></svg>Written with 2 native speakers</span>
+      </header>
+
+      <section style="display: flex; flex-direction: column; gap: 14px" aria-labelledby="g1">
+        <h2 id="g1" class="tk-display" style="font-size: 26px">The two special vowels</h2>
+        <p style="font-size: 17px; line-height: 27px">Gĩkũyũ has seven vowels. Two are written with a tilde, and the tilde changes the sound, not just the spelling.</p>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px">
+          <div class="tk-card" style="padding: 20px; display: flex; gap: 16px; align-items: center">
+            <span style="font: 600 56px/1 var(--font-sans); color: var(--lang-kikuyu)">ĩ</span>
+            <div style="display: flex; flex-direction: column; gap: 4px; flex: 1"><p style="font-weight: 700">Close to the “e” in “bed”</p><p style="font-size: 15px; color: var(--ink-muted)">as in <b style="color: var(--ink)">Wĩ</b> mwega?</p></div>
+            <button class="tk-icon-btn" type="button" aria-label="Hear ĩ"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"></path><path d="M15.5 8.5a5 5 0 0 1 0 7"></path></svg></button>
+          </div>
+          <div class="tk-card" style="padding: 20px; display: flex; gap: 16px; align-items: center">
+            <span style="font: 600 56px/1 var(--font-sans); color: var(--lang-kikuyu)">ũ</span>
+            <div style="display: flex; flex-direction: column; gap: 4px; flex: 1"><p style="font-weight: 700">Close to the “o” in “more”</p><p style="font-size: 15px; color: var(--ink-muted)">as in itha<b style="color: var(--ink)">tũ</b> (three)</p></div>
+            <button class="tk-icon-btn" type="button" aria-label="Hear ũ"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"></path><path d="M15.5 8.5a5 5 0 0 1 0 7"></path></svg></button>
+          </div>
+        </div>
+        <div style="padding: 14px 16px; border-radius: var(--radius-md); background: var(--surface-sunken); font-size: 15px; line-height: 23px; display: flex; gap: 10px"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true" style="flex: none; color: var(--amber); margin-top: 2px"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V16h8v-1.3A7 7 0 0 0 12 2z"></path></svg><span>On a phone keyboard, hold <span class="tk-kbd">i</span> or <span class="tk-kbd">u</span> to find ĩ and ũ. In Tamka, the letter keys appear above your answer.</span></div>
+      </section>
+
+      <section style="display: flex; flex-direction: column; gap: 8px" aria-labelledby="g2">
+        <h2 id="g2" class="tk-display" style="font-size: 26px">Phrases in this unit</h2>
+        <div class="tk-card" style="padding: 4px 20px">
+          <div class="phr"><button class="tk-icon-btn" type="button" aria-label="Play Wĩ mwega" style="width: 40px; height: 40px; box-shadow: none"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"></path><path d="M15.5 8.5a5 5 0 0 1 0 7"></path></svg></button><span style="font: 600 20px var(--font-sans)">Wĩ mwega?</span><span style="color: var(--ink-muted)">Are you well? (everyday greeting)</span></div>
+          <div class="phr"><button class="tk-icon-btn" type="button" aria-label="Play Nĩ wega" style="width: 40px; height: 40px; box-shadow: none"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"></path><path d="M15.5 8.5a5 5 0 0 1 0 7"></path></svg></button><span style="font: 600 20px var(--font-sans)">Nĩ wega</span><span style="color: var(--ink-muted)">Thank you</span></div>
+          <div class="phr"><button class="tk-icon-btn" type="button" aria-label="Play Tigwo na wega" style="width: 40px; height: 40px; box-shadow: none"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"></path><path d="M15.5 8.5a5 5 0 0 1 0 7"></path></svg></button><span style="font: 600 20px var(--font-sans)">Tigwo na wega</span><span style="color: var(--ink-muted)">Goodbye, said to people who are staying</span></div>
+          <div class="phr"><button class="tk-icon-btn" type="button" aria-label="Play numbers one to four" style="width: 40px; height: 40px; box-shadow: none"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"></path><path d="M15.5 8.5a5 5 0 0 1 0 7"></path></svg></button><span style="font: 600 20px var(--font-sans)">ĩmwe · igĩrĩ · ithatũ · inya</span><span style="color: var(--ink-muted)">One · two · three · four</span></div>
+        </div>
+      </section>
+
+      <section style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px" aria-label="Tips">
+        <div class="tk-card" style="padding: 20px; display: flex; flex-direction: column; gap: 8px; background: var(--murram-soft); border: none">
+          <h3 class="tk-display" style="font-size: 20px">Culture tip</h3>
+          <p style="font-size: 16px; line-height: 24px">Greet the seller before you ask a price. Skipping the greeting can come across as rude, at any stall.</p>
+        </div>
+        <div class="tk-card" style="padding: 20px; display: flex; flex-direction: column; gap: 8px; background: var(--jacaranda-soft); border: none">
+          <h3 class="tk-display" style="font-size: 20px">Listen for tone</h3>
+          <p style="font-size: 16px; line-height: 24px">Gĩkũyũ is tonal, but tone isn't written. Copy the rise and fall of the recordings rather than reading the letters.</p>
+        </div>
+      </section>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 12px; padding-top: 8px">
+        <a class="tk-btn tk-btn-primary" href="/Lesson.dc.html" style="min-height: 56px; font-size: 18px">Start lesson 3</a>
+        <a class="tk-btn" href="/Report.dc.html">Report a problem</a>
+      </div>
+    </article>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false,"section":"Theme"},"$preview":{"width":1440,"height":1300}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.dark ? 'dark' : 'light' };
+  }
+}
+</script>
+</body>
+</html>

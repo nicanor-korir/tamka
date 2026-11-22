@@ -1,0 +1,206 @@
+<!doctype html>
+<meta charset="utf-8"><style data-dc-design-system-vars>@layer{:root{--surface:#fbf7f0;--surface-raised:#ffffff;--surface-sunken:#f2ebdf;--line:#e3d9c9;--line-strong:#8e8270;--ink:#1d1a16;--ink-muted:#5e564b;--murram:#b8440f;--murram-deep:#8a300a;--murram-soft:#f8e1d3;--on-murram:#ffffff;--jacaranda:#6b4fbb;--jacaranda-soft:#ece6fa;--leaf:#276b43;--leaf-deep:#1c4f31;--leaf-soft:#ddf1e3;--on-leaf:#ffffff;--clay:#b42318;--clay-deep:#86190f;--clay-soft:#fbe3de;--on-clay:#ffffff;--amber:#8a5a00;--amber-soft:#fbefd3;--focus:#6b4fbb;--lang-english:#3b4a5c;--lang-swahili:#0f6e74;--lang-sheng:#b0246b;--lang-kikuyu:#3f6b1f;--lang-nandi:#1e5fa8;--shadow-press:0 4px 0 #e3d9c9;--shadow-sheet:0 -8px 24px rgba(29, 26, 22, 0.08);--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;--space-12:48px;--radius-sm:6px;--radius-md:12px;--radius-lg:20px;--radius-pill:999px;--font-display:"Bricolage Grotesque", "Source Sans 3", system-ui, sans-serif;--font-sans:"Source Sans 3", system-ui, sans-serif;--font-mono:"JetBrains Mono", ui-monospace, monospace;--text-display-xl:700 56px/60px var(--font-display);--text-display-l:700 40px/44px var(--font-display);--text-heading:700 28px/34px var(--font-display);--text-title:600 20px/26px var(--font-display);--text-target:600 24px/34px var(--font-sans);--text-body-l:400 18px/28px var(--font-sans);--text-body:400 16px/24px var(--font-sans);--text-label:600 14px/20px var(--font-sans);--text-caption:400 13px/18px var(--font-sans);--text-data:500 14px/20px var(--font-mono);}}</style>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tamka — landing page</title>
+<script src="./vendor/react.js"></script>
+<script src="./vendor/react-dom.js"></script>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./assets/a477acccec40c671c9b0624936a4df1f.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=Source+Sans+3:wght@400;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap">
+<style>
+body{margin:0}
+a{color:var(--murram)}a:hover{color:var(--murram-deep)}
+</style>
+</helmet>
+<div class="tk-root" data-theme="{{theme}}" style="min-height: 100vh; width: 100%">
+
+  <header style="max-width: 1200px; margin: 0 auto; padding: 20px 24px; display: flex; flex-wrap: wrap; align-items: center; gap: 16px">
+    <a href="#top" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink)" aria-label="Tamka home">
+      <svg viewBox="0 0 24 24" width="30" height="30" aria-hidden="true"><rect x="3" y="9" width="4" height="8" rx="2" style="fill: var(--murram)"></rect><rect x="10" y="5" width="4" height="14" rx="2" style="fill: var(--murram)"></rect><rect x="17" y="2" width="4" height="20" rx="2" style="fill: var(--murram)"></rect></svg>
+      <span class="tk-display" style="font-size: 26px; font-weight: 700">tamka</span>
+    </a>
+    <nav aria-label="Main" style="display: flex; flex-wrap: wrap; gap: 4px; margin-left: 24px; flex: 1">
+      <a href="#how" style="padding: 12px 14px; color: var(--ink-muted); font-weight: 600; text-decoration: none">How it works</a>
+      <a href="#languages" style="padding: 12px 14px; color: var(--ink-muted); font-weight: 600; text-decoration: none">Languages</a>
+      <a href="#trust" style="padding: 12px 14px; color: var(--ink-muted); font-weight: 600; text-decoration: none">How the AI is checked</a>
+      <a href="#reviewers" style="padding: 12px 14px; color: var(--ink-muted); font-weight: 600; text-decoration: none">For reviewers</a>
+    </nav>
+    <div style="display: flex; gap: 12px">
+      <a class="tk-btn tk-btn-ghost" href="/Auth.dc.html">Log in</a>
+      <a class="tk-btn" href="Onboarding.dc.html">Get started</a>
+    </div>
+  </header>
+
+  <section id="top" style="max-width: 1200px; margin: 0 auto; padding: 56px 24px 88px; display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 56px; align-items: center">
+    <div style="display: flex; flex-direction: column; gap: 24px">
+      <span class="tk-trust verified" style="align-self: flex-start"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path></svg>Every lesson checked by native speakers</span>
+      <h1 class="tk-display" style="font-size: 60px; line-height: 62px; font-weight: 750">Speak Kenya's languages the way people really talk.</h1>
+      <p style="font-size: 20px; line-height: 30px; color: var(--ink-muted); max-width: 520px">Five-minute, voice-first lessons in Kenyan English, Kiswahili, Sheng, Gĩkũyũ and Nandi. Hear it, say it, and remember it with reviews timed to your memory.</p>
+      <div style="display: flex; flex-wrap: wrap; gap: 12px">
+        <a class="tk-btn tk-btn-primary" href="Onboarding.dc.html" style="min-height: 56px; font-size: 18px; padding: 0 28px">Start learning, it's free</a>
+        <a class="tk-btn" href="#trust" style="min-height: 56px">See how the AI is checked</a>
+      </div>
+      <div style="display: flex; flex-wrap: wrap; gap: 8px; padding-top: 8px" aria-label="Languages">
+        <span class="tk-lang" style="--c: var(--lang-english); cursor: default"><i></i>Kenyan English</span>
+        <span class="tk-lang" style="--c: var(--lang-swahili); cursor: default"><i></i>Kiswahili</span>
+        <span class="tk-lang" style="--c: var(--lang-sheng); cursor: default"><i></i>Sheng</span>
+        <span class="tk-lang" style="--c: var(--lang-kikuyu); cursor: default"><i></i>Gĩkũyũ</span>
+        <span class="tk-lang" style="--c: var(--lang-nandi); cursor: default"><i></i>Nandi</span>
+      </div>
+    </div>
+
+    <div style="position: relative; display: flex; justify-content: center">
+      <div style="position: absolute; inset: 40px 0 0 60px; background: var(--murram-soft); border-radius: 40px" aria-hidden="true"></div>
+      <div class="tk-card" style="position: relative; width: 380px; padding: 24px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 24px 48px rgba(29, 26, 22, 0.12)">
+        <div style="display: flex; align-items: center; gap: 12px">
+          <div class="tk-progress"><span style="width: 45%"></span></div>
+          <span class="tk-stat streak"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 1.5-5 3-6.5 0 2.5 1.2 4 3 4 0-4-1-6.5 0-9.5z"></path></svg>12</span>
+        </div>
+        <p style="font-size: 14px; font-weight: 700; color: var(--ink-muted); text-transform: uppercase; letter-spacing: 0.06em">Nandi · Greetings</p>
+        <h2 class="tk-display" style="font-size: 24px; line-height: 30px">What does this mean?</h2>
+        <div style="display: flex; align-items: center; gap: 12px">
+          <button class="tk-icon-btn" type="button" aria-label="Play Iamunee"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"></path><path d="M15.5 8.5a5 5 0 0 1 0 7"></path><path d="M19 5a10 10 0 0 1 0 14"></path></svg></button>
+          <span style="font: 600 30px/38px var(--font-sans)">Iamunee?</span>
+        </div>
+        <button class="tk-option" type="button"><kbd>1</kbd>Hello</button>
+        <button class="tk-option is-correct" type="button"><kbd>2</kbd>How are you doing?<span class="tk-state"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 6 9 17l-5-5"></path></svg>Correct</span></button>
+        <button class="tk-option" type="button"><kbd>3</kbd>Bye bye</button>
+        <div style="display: flex; align-items: center; justify-content: space-between">
+          <span class="tk-trust verified"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path></svg>Native-verified</span>
+          <span style="font-size: 13px; color: var(--ink-muted)">Checked by 2 Nandi speakers</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="how" style="background: var(--surface-raised); border-top: 1px solid var(--line); border-bottom: 1px solid var(--line)">
+    <div style="max-width: 1200px; margin: 0 auto; padding: 88px 24px; display: flex; flex-direction: column; gap: 48px">
+      <div style="display: flex; flex-direction: column; gap: 12px; max-width: 640px">
+        <h2 class="tk-display" style="font-size: 40px; line-height: 44px; font-weight: 700">Hear it. Say it. Keep it.</h2>
+        <p style="font-size: 18px; line-height: 28px; color: var(--ink-muted)">Each lesson mixes listening, speaking and recall. Three models work quietly behind it.</p>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 24px">
+        <article class="tk-card" style="padding: 28px; display: flex; flex-direction: column; gap: 16px; background: var(--surface)">
+          <span style="width: 56px; height: 56px; border-radius: 16px; background: var(--jacaranda-soft); color: var(--jacaranda); display: grid; place-items: center"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px"><path d="M11 5 6 9H2v6h4l5 4V5z"></path><path d="M15.5 8.5a5 5 0 0 1 0 7"></path><path d="M19 5a10 10 0 0 1 0 14"></path></svg></span>
+          <h3 class="tk-display" style="font-size: 24px">1 · Listen</h3>
+          <p style="color: var(--ink-muted); font-size: 16px; line-height: 24px">Real recordings from native speakers. Where none exist yet, a voice tuned on Kenyan speech fills in, and is labelled as synthetic.</p>
+        </article>
+        <article class="tk-card" style="padding: 28px; display: flex; flex-direction: column; gap: 16px; background: var(--surface)">
+          <span style="width: 56px; height: 56px; border-radius: 16px; background: var(--jacaranda-soft); color: var(--jacaranda); display: grid; place-items: center"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0"></path><path d="M12 17v5"></path></svg></span>
+          <h3 class="tk-display" style="font-size: 24px">2 · Say it</h3>
+          <p style="color: var(--ink-muted); font-size: 16px; line-height: 24px">Speak into your phone and get feedback on each syllable, so you know exactly which sound to fix.</p>
+          <div class="tk-pron" aria-label="Example pronunciation feedback for Chamgei">
+            <span class="tk-syl good"><b style="font-size: 20px; line-height: 26px">Cham</b><i></i><small>Clear</small></span>
+            <span class="tk-syl close"><b style="font-size: 20px; line-height: 26px">gei</b><i></i><small>Close</small></span>
+          </div>
+        </article>
+        <article class="tk-card" style="padding: 28px; display: flex; flex-direction: column; gap: 16px; background: var(--surface)">
+          <span style="width: 56px; height: 56px; border-radius: 16px; background: var(--leaf-soft); color: var(--leaf); display: grid; place-items: center"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true" style="width: 28px; height: 28px"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg></span>
+          <h3 class="tk-display" style="font-size: 24px">3 · Keep it</h3>
+          <p style="color: var(--ink-muted); font-size: 16px; line-height: 24px">A memory model learns how fast you forget each word and brings it back just before you would. Less review, more remembering.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section id="languages" style="max-width: 1200px; margin: 0 auto; padding: 88px 24px; display: flex; flex-direction: column; gap: 40px">
+    <h2 class="tk-display" style="font-size: 40px; line-height: 44px; font-weight: 700">Five languages to start</h2>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 16px">
+      <a href="Onboarding.dc.html" class="tk-card" style="padding: 24px; display: flex; flex-direction: column; gap: 12px; text-decoration: none; color: var(--ink); box-shadow: var(--shadow-press)">
+        <span class="tk-lang" style="--c: var(--lang-english); align-self: flex-start; cursor: inherit"><i></i>Kenyan English</span>
+        <span style="font: 600 24px/32px var(--font-sans)">“Sawa, let's go.”</span>
+        <span style="color: var(--ink-muted); font-size: 15px; line-height: 22px">Local idioms, accent and register for work and daily life.</span>
+        <span class="tk-tag" style="align-self: flex-start">Core course</span>
+      </a>
+      <a href="Onboarding.dc.html" class="tk-card" style="padding: 24px; display: flex; flex-direction: column; gap: 12px; text-decoration: none; color: var(--ink); box-shadow: var(--shadow-press)">
+        <span class="tk-lang" style="--c: var(--lang-swahili); align-self: flex-start; cursor: inherit"><i></i>Kiswahili</span>
+        <span style="font: 600 24px/32px var(--font-sans)">“Habari yako?”</span>
+        <span style="color: var(--ink-muted); font-size: 15px; line-height: 22px">Kenyan Kiswahili from greetings to noun classes.</span>
+        <span class="tk-tag" style="align-self: flex-start">Core course</span>
+      </a>
+      <a href="Onboarding.dc.html" class="tk-card" style="padding: 24px; display: flex; flex-direction: column; gap: 12px; text-decoration: none; color: var(--ink); box-shadow: var(--shadow-press)">
+        <span class="tk-lang" style="--c: var(--lang-sheng); align-self: flex-start; cursor: inherit"><i></i>Sheng</span>
+        <span style="font: 600 24px/32px var(--font-sans)">“Niaje? — Poa.”</span>
+        <span style="color: var(--ink-muted); font-size: 15px; line-height: 22px">Nairobi street talk, dated so you never sound out of date.</span>
+        <span class="tk-tag" style="align-self: flex-start">Living course · updated monthly</span>
+      </a>
+      <a href="Onboarding.dc.html" class="tk-card" style="padding: 24px; display: flex; flex-direction: column; gap: 12px; text-decoration: none; color: var(--ink); box-shadow: var(--shadow-press)">
+        <span class="tk-lang" style="--c: var(--lang-kikuyu); align-self: flex-start; cursor: inherit"><i></i>Gĩkũyũ</span>
+        <span style="font: 600 24px/32px var(--font-sans)">“Wĩ mwega?”</span>
+        <span style="color: var(--ink-muted); font-size: 15px; line-height: 22px">Tones and tildes taught by ear, not just by spelling.</span>
+        <span class="tk-tag" style="align-self: flex-start">Core course</span>
+      </a>
+      <a href="Onboarding.dc.html" class="tk-card" style="padding: 24px; display: flex; flex-direction: column; gap: 12px; text-decoration: none; color: var(--ink); box-shadow: var(--shadow-press)">
+        <span class="tk-lang" style="--c: var(--lang-nandi); align-self: flex-start; cursor: inherit"><i></i>Nandi</span>
+        <span style="font: 600 24px/32px var(--font-sans)">“Chamgei! Iamunee?”</span>
+        <span style="color: var(--ink-muted); font-size: 15px; line-height: 22px">Kalenjin, Nandi dialect, with Kipsigis differences marked.</span>
+        <span class="tk-tag" style="align-self: flex-start">Beta · dialect-tagged</span>
+      </a>
+    </div>
+  </section>
+
+  <section id="trust" style="background: var(--surface-sunken)">
+    <div style="max-width: 1200px; margin: 0 auto; padding: 88px 24px; display: grid; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); gap: 56px; align-items: center">
+      <div style="display: flex; flex-direction: column; gap: 20px">
+        <h2 class="tk-display" style="font-size: 40px; line-height: 44px; font-weight: 700">AI you can check.</h2>
+        <p style="font-size: 18px; line-height: 28px; color: var(--ink-muted)">AI is still unreliable in Gĩkũyũ, Nandi and Sheng. So nothing it writes reaches a core lesson until a native speaker has approved it, and every sentence tells you where it came from.</p>
+        <div style="display: flex; flex-direction: column; gap: 12px">
+          <div style="display: flex; gap: 12px; align-items: center"><span class="tk-trust verified" style="min-width: 160px"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path></svg>Native-verified</span><span style="font-size: 15px">Approved by a native speaker</span></div>
+          <div style="display: flex; gap: 12px; align-items: center"><span class="tk-trust review" style="min-width: 160px"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Pending review</span><span style="font-size: 15px">Passed automatic checks, waiting for a speaker</span></div>
+          <div style="display: flex; gap: 12px; align-items: center"><span class="tk-trust ai" style="min-width: 160px"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"></path></svg>AI-generated</span><span style="font-size: 15px">Extra practice only, never in core lessons</span></div>
+        </div>
+        <a class="tk-link" href="/Quality.dc.html">Open the public model-quality page →</a>
+      </div>
+      <ol aria-label="How a sentence reaches your lesson" style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 12px">
+        <li class="tk-card" style="padding: 18px 20px; display: flex; gap: 16px; align-items: center"><span class="tk-mono" style="width: 36px; height: 36px; border-radius: 50%; background: var(--jacaranda-soft); color: var(--jacaranda); display: grid; place-items: center; font-weight: 700">1</span><div><p style="font-weight: 700">Draft</p><p style="color: var(--ink-muted); font-size: 15px">A model drafts the exercise from a verified dictionary, not from memory.</p></div></li>
+        <li class="tk-card" style="padding: 18px 20px; display: flex; gap: 16px; align-items: center"><span class="tk-mono" style="width: 36px; height: 36px; border-radius: 50%; background: var(--jacaranda-soft); color: var(--jacaranda); display: grid; place-items: center; font-weight: 700">2</span><div><p style="font-weight: 700">Auto-check</p><p style="color: var(--ink-muted); font-size: 15px">Back-translation, dictionary lookup and a confidence score filter out invented words.</p></div></li>
+        <li class="tk-card" style="padding: 18px 20px; display: flex; gap: 16px; align-items: center"><span class="tk-mono" style="width: 36px; height: 36px; border-radius: 50%; background: var(--amber-soft); color: var(--amber); display: grid; place-items: center; font-weight: 700">3</span><div><p style="font-weight: 700">Native review</p><p style="color: var(--ink-muted); font-size: 15px">A speaker approves, fixes or rejects it, tagged by dialect.</p></div></li>
+        <li class="tk-card" style="padding: 18px 20px; display: flex; gap: 16px; align-items: center"><span class="tk-mono" style="width: 36px; height: 36px; border-radius: 50%; background: var(--leaf-soft); color: var(--leaf); display: grid; place-items: center; font-weight: 700">4</span><div><p style="font-weight: 700">Your lesson</p><p style="color: var(--ink-muted); font-size: 15px">Only now does it appear in your lesson, with its badge.</p></div></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="reviewers" style="max-width: 1200px; margin: 0 auto; padding: 88px 24px">
+    <div class="tk-card" style="padding: 40px; display: flex; flex-wrap: wrap; gap: 32px; align-items: center; justify-content: space-between">
+      <div style="display: flex; flex-direction: column; gap: 10px; max-width: 640px">
+        <h2 class="tk-display" style="font-size: 32px; line-height: 38px; font-weight: 700">Speak Gĩkũyũ, Nandi or Sheng? Help check the course.</h2>
+        <p style="color: var(--ink-muted); font-size: 17px; line-height: 26px">Review a few sentences a day from your phone. Your name goes on every item you approve.</p>
+      </div>
+      <a class="tk-btn" href="/Review.dc.html">Become a reviewer</a>
+    </div>
+  </section>
+
+  <section style="background: var(--ink); color: var(--surface)">
+    <div style="max-width: 1200px; margin: 0 auto; padding: 72px 24px; display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between">
+      <h2 class="tk-display" style="font-size: 40px; line-height: 44px; font-weight: 700; max-width: 640px">Five minutes a day. Start with “Chamgei”.</h2>
+      <a class="tk-btn tk-btn-primary" href="Onboarding.dc.html" style="min-height: 56px; font-size: 18px">Start learning</a>
+    </div>
+  </section>
+
+  <footer style="max-width: 1200px; margin: 0 auto; padding: 32px 24px 48px; display: flex; flex-wrap: wrap; gap: 24px; justify-content: space-between; color: var(--ink-muted); font-size: 14px">
+    <span><b style="color: var(--ink)">Saisere!</b> See you tomorrow. · © Tamka, a portfolio project in low-resource language AI</span>
+    <nav aria-label="Footer" style="display: flex; flex-wrap: wrap; gap: 20px">
+      <a href="/Quality.dc.html" style="color: var(--ink-muted)">Model quality</a>
+      <a href="#data" style="color: var(--ink-muted)">Data &amp; consent</a>
+      <a href="#privacy" style="color: var(--ink-muted)">Privacy</a>
+      <a href="#github" style="color: var(--ink-muted)">GitHub</a>
+    </nav>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false,"section":"Theme"},"$preview":{"width":1440,"height":3200}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.dark ? 'dark' : 'light' };
+  }
+}
+</script>
+</body>
+</html>

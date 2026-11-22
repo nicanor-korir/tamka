@@ -1,0 +1,266 @@
+-- Tamka reference schema (Postgres 16). Real migrations: apps/api/alembic.
+-- Conventions: uuid PKs, timestamptz, text in NFC, snake_case.
+
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+CREATE EXTENSION IF NOT EXISTS citext;
+CREATE EXTENSION IF NOT EXISTS unaccent;
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+CREATE EXTENSION IF NOT EXISTS vector;
+
+-- ───────────── Enums ─────────────
+CREATE TYPE trust_status   AS ENUM ('verified', 'pending_review', 'rejected', 'ai_generated');
+CREATE TYPE exercise_type  AS ENUM ('choose_meaning', 'choose_target', 'listen_type', 'match_pairs', 'speak_compare');
+CREATE TYPE verdict        AS ENUM ('correct', 'almost', 'incorrect', 'skipped');
+CREATE TYPE audio_source   AS ENUM ('native', 'synthetic');
+CREATE TYPE user_role      AS ENUM ('learner', 'reviewer', 'admin');
+CREATE TYPE decision_kind  AS ENUM ('approve', 'edit', 'reject', 'skip');
+CREATE TYPE task_kind      AS ENUM ('new_content', 'learner_report', 'revision');
+
+-- ───────────── Identity ─────────────
+CREATE TABLE users (
+  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  email         citext UNIQUE,
+  display_name  text,
+  timezone      text NOT NULL DEFAULT 'Africa/Nairobi',
+  ui_locale     text NOT NULL DEFAULT 'en',
+  settings      jsonb NOT NULL DEFAULT '{}'::jsonb,   -- daily_goal_min, strict_tildes, playback_speed, theme, reduce_motion
+  created_at    timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE guests (
+  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  merged_into   uuid REFERENCES users(id),
+  created_at    timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE user_roles (
+  user_id   uuid REFERENCES users(id) ON DELETE CASCADE,
+  role      user_role NOT NULL,
+  lang      text,            -- for reviewers: language code
+  dialect   text,            -- e.g. 'nandi', 'kipsigis', 'standard'
+  PRIMARY KEY (user_id, role, lang)
+);
+CREATE TABLE magic_links (
+  token_hash  text PRIMARY KEY,
+  email       citext NOT NULL,
+  guest_id    uuid REFERENCES guests(id),
+  expires_at  timestamptz NOT NULL,
+  used_at     timestamptz
+);
+
+-- A learner is either a user or a guest. Progress tables reference "learner_id" with a kind.
+-- Simplest approach: store both nullable columns + CHECK exactly one.
+
+-- ───────────── Course content ─────────────
+CREATE TABLE languages (
+  code        text PRIMARY KEY,        -- 'sw', 'ki', 'kln-nandi', 'sheng', 'en-KE'
+  name        text NOT NULL,           -- native display name: 'Kiswahili', 'Gĩkũyũ', 'Nandi'
+  status      text NOT NULL DEFAULT 'core',   -- core | beta | coming_soon
+  color_token text NOT NULL            -- 'lang-swahili' etc.
+);
+CREATE TABLE units (
+  id          text PRIMARY KEY,        -- 'sw.u01'
+  lang        text NOT NULL REFERENCES languages(code),
+  position    int  NOT NULL,
+  title       text NOT NULL,
+  subtitle    text,
+  guidebook_md text,
+  UNIQUE (lang, position)
+);
+CREATE TABLE lessons (
+  id          text PRIMARY KEY,        -- 'sw.u01.l01'
+  unit_id     text NOT NULL REFERENCES units(id),
+  position    int  NOT NULL,
+  title       text NOT NULL,
+  est_minutes int  NOT NULL DEFAULT 5,
+  UNIQUE (unit_id, position)
+);
+CREATE TABLE lexemes (
+  id            text PRIMARY KEY,      -- 'ki.ni_wega'
+  lang          text NOT NULL REFERENCES languages(code),
+  text          text NOT NULL,         -- NFC, e.g. 'Nĩ wega'
+  text_folded   text NOT NULL,         -- lower + unaccent, for search/grading
+  gloss_en      text NOT NULL,
+  gloss_sw      text,
+  pos           text,                  -- phrase | noun | verb | number | ...
+  dialect       text,                  -- required for kln-* ; 'standard' otherwise
+  register      text NOT NULL DEFAULT 'neutral',   -- neutral | informal | vulgar
+  notes         text,
+  first_seen    date,                  -- Sheng: when attested
+  last_seen     date,
+  trust         trust_status NOT NULL DEFAULT 'pending_review',
+  embedding     vector(384),           -- multilingual-e5-small (M8)
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  updated_at    timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX lexemes_trgm ON lexemes USING gin (text_folded gin_trgm_ops);
+CREATE INDEX lexemes_gloss_trgm ON lexemes USING gin (lower(gloss_en) gin_trgm_ops);
+
+CREATE TABLE items (
+  id            text PRIMARY KEY,      -- 'ki.u01.l01.i03'
+  lesson_id     text NOT NULL REFERENCES lessons(id),
+  position      int  NOT NULL,
+  type          exercise_type NOT NULL,
+  prompt        jsonb NOT NULL,        -- type-specific (see docs/07)
+  answer        jsonb NOT NULL,        -- {accepted: [...], options?: [...], pairs?: [...]}
+  explanation   text,
+  revision      int  NOT NULL DEFAULT 1,
+  trust         trust_status NOT NULL DEFAULT 'pending_review',
+  provenance    jsonb NOT NULL DEFAULT '{}'::jsonb,   -- {source: 'author'|'gen', system_id, prompt_hash, retrieved_ids, scores}
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  updated_at    timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (lesson_id, position)
+);
+CREATE TABLE item_lexemes (
+  item_id    text REFERENCES items(id) ON DELETE CASCADE,
+  lexeme_id  text REFERENCES lexemes(id),
+  PRIMARY KEY (item_id, lexeme_id)
+);
+CREATE TABLE audio_assets (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  lexeme_id   text REFERENCES lexemes(id),
+  item_id     text REFERENCES items(id),
+  source      audio_source NOT NULL,
+  storage_key text NOT NULL,
+  duration_ms int,
+  speaker     text,                    -- native speaker credit (with consent) or model id
+  sha256      text NOT NULL,
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  CHECK (lexeme_id IS NOT NULL OR item_id IS NOT NULL)
+);
+
+-- ───────────── Learner progress ─────────────
+CREATE TABLE enrolments (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id     uuid REFERENCES users(id),
+  guest_id    uuid REFERENCES guests(id),
+  lang        text NOT NULL REFERENCES languages(code),
+  goal        text,                    -- family | travel | work | culture
+  daily_min   int  NOT NULL DEFAULT 10,
+  level       text NOT NULL DEFAULT 'new',
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  CHECK ((user_id IS NULL) <> (guest_id IS NULL))
+);
+CREATE TABLE lesson_completions (
+  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id      uuid REFERENCES users(id),
+  guest_id     uuid REFERENCES guests(id),
+  lesson_id    text NOT NULL REFERENCES lessons(id),
+  xp           int  NOT NULL,
+  accuracy     real NOT NULL,
+  duration_ms  int  NOT NULL,
+  completed_at timestamptz NOT NULL DEFAULT now(),
+  CHECK ((user_id IS NULL) <> (guest_id IS NULL))
+);
+-- Append-only event log
+CREATE TABLE attempts (
+  id           bigserial PRIMARY KEY,
+  user_id      uuid REFERENCES users(id),
+  guest_id     uuid REFERENCES guests(id),
+  item_id      text NOT NULL REFERENCES items(id),
+  item_revision int NOT NULL,
+  context      text NOT NULL,          -- lesson | review
+  answer       jsonb NOT NULL,
+  verdict      verdict NOT NULL,
+  latency_ms   int,
+  hints_used   int NOT NULL DEFAULT 0,
+  client_ts    timestamptz,
+  app_version  text,
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  CHECK ((user_id IS NULL) <> (guest_id IS NULL))
+);
+CREATE OR REPLACE FUNCTION forbid_mutation() RETURNS trigger AS $$
+BEGIN RAISE EXCEPTION 'attempts is append-only'; END; $$ LANGUAGE plpgsql;
+CREATE TRIGGER attempts_no_update BEFORE UPDATE OR DELETE ON attempts
+  FOR EACH ROW EXECUTE FUNCTION forbid_mutation();
+-- NOTE: guest→user merge and account deletion run as a privileged migration role that
+-- disables this trigger inside a transaction (documented in docs/09).
+
+-- FSRS
+CREATE TABLE cards (
+  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id      uuid REFERENCES users(id),
+  guest_id     uuid REFERENCES guests(id),
+  lexeme_id    text NOT NULL REFERENCES lexemes(id),
+  state        jsonb NOT NULL,         -- serialized fsrs.Card
+  due          timestamptz NOT NULL,
+  stability    real,
+  difficulty   real,
+  last_review  timestamptz,
+  CHECK ((user_id IS NULL) <> (guest_id IS NULL))
+);
+CREATE UNIQUE INDEX cards_user_lexeme  ON cards (user_id, lexeme_id)  WHERE user_id IS NOT NULL;
+CREATE UNIQUE INDEX cards_guest_lexeme ON cards (guest_id, lexeme_id) WHERE guest_id IS NOT NULL;
+CREATE INDEX cards_due ON cards (due);
+CREATE TABLE review_logs (
+  id          bigserial PRIMARY KEY,
+  card_id     uuid NOT NULL REFERENCES cards(id) ON DELETE CASCADE,
+  attempt_id  bigint REFERENCES attempts(id),
+  rating      smallint NOT NULL,       -- 1 Again 2 Hard 3 Good 4 Easy
+  elapsed_days real,
+  scheduled_days real,
+  retrievability_before real,
+  reviewed_at timestamptz NOT NULL DEFAULT now()
+);
+
+-- ───────────── Trust loop ─────────────
+CREATE TABLE review_tasks (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  kind        task_kind NOT NULL,
+  item_id     text REFERENCES items(id),
+  lexeme_id   text REFERENCES lexemes(id),
+  lang        text NOT NULL REFERENCES languages(code),
+  priority    int  NOT NULL DEFAULT 0,          -- reports: 10
+  status      text NOT NULL DEFAULT 'open',     -- open | resolved
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  resolved_at timestamptz
+);
+CREATE TABLE review_decisions (
+  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  task_id      uuid NOT NULL REFERENCES review_tasks(id),
+  reviewer_id  uuid NOT NULL REFERENCES users(id),
+  decision     decision_kind NOT NULL,
+  dialect      text,
+  correction   jsonb,                  -- proposed new prompt/answer when decision='edit'
+  reasons      text[] NOT NULL DEFAULT '{}',   -- wrong_word | unnatural | wrong_dialect | spelling | offensive | audio
+  item_revision int,
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (task_id, reviewer_id)
+);
+CREATE TABLE reports (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  item_id     text NOT NULL REFERENCES items(id),
+  user_id     uuid REFERENCES users(id),
+  guest_id    uuid REFERENCES guests(id),
+  reason      text NOT NULL,
+  details     text,
+  task_id     uuid REFERENCES review_tasks(id),
+  created_at  timestamptz NOT NULL DEFAULT now()
+);
+
+-- ───────────── Evals ─────────────
+CREATE TABLE eval_runs (
+  id          text PRIMARY KEY,        -- e.g. '2026-11-30T02:00Z-ab12cd'
+  config      jsonb NOT NULL,
+  git_sha     text NOT NULL,
+  sets_manifest_sha text NOT NULL,
+  created_at  timestamptz NOT NULL DEFAULT now()
+);
+CREATE TABLE eval_results (
+  run_id      text REFERENCES eval_runs(id) ON DELETE CASCADE,
+  system_id   text NOT NULL,           -- 'nllb-600m-zs', 'llm-fewshot-rag', 'dict-baseline'
+  lang_pair   text NOT NULL,           -- 'en-ki', 'sw-kln'
+  task        text NOT NULL,           -- 'translate' | 'gloss'
+  metric      text NOT NULL,           -- 'chrf++' | 'exact' | 'human_adequacy'
+  value       real NOT NULL,
+  n           int  NOT NULL,
+  ci_low      real,
+  ci_high     real,
+  PRIMARY KEY (run_id, system_id, lang_pair, task, metric)
+);
+CREATE TABLE model_routes (
+  lang        text NOT NULL,
+  task        text NOT NULL,
+  system_id   text NOT NULL,
+  run_id      text REFERENCES eval_runs(id),
+  updated_at  timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (lang, task)
+);

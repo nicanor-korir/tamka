@@ -1,0 +1,114 @@
+<!doctype html>
+<meta charset="utf-8"><style data-dc-design-system-vars>@layer{:root{--surface:#fbf7f0;--surface-raised:#ffffff;--surface-sunken:#f2ebdf;--line:#e3d9c9;--line-strong:#8e8270;--ink:#1d1a16;--ink-muted:#5e564b;--murram:#b8440f;--murram-deep:#8a300a;--murram-soft:#f8e1d3;--on-murram:#ffffff;--jacaranda:#6b4fbb;--jacaranda-soft:#ece6fa;--leaf:#276b43;--leaf-deep:#1c4f31;--leaf-soft:#ddf1e3;--on-leaf:#ffffff;--clay:#b42318;--clay-deep:#86190f;--clay-soft:#fbe3de;--on-clay:#ffffff;--amber:#8a5a00;--amber-soft:#fbefd3;--focus:#6b4fbb;--lang-english:#3b4a5c;--lang-swahili:#0f6e74;--lang-sheng:#b0246b;--lang-kikuyu:#3f6b1f;--lang-nandi:#1e5fa8;--shadow-press:0 4px 0 #e3d9c9;--shadow-sheet:0 -8px 24px rgba(29, 26, 22, 0.08);--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;--space-12:48px;--radius-sm:6px;--radius-md:12px;--radius-lg:20px;--radius-pill:999px;--font-display:"Bricolage Grotesque", "Source Sans 3", system-ui, sans-serif;--font-sans:"Source Sans 3", system-ui, sans-serif;--font-mono:"JetBrains Mono", ui-monospace, monospace;--text-display-xl:700 56px/60px var(--font-display);--text-display-l:700 40px/44px var(--font-display);--text-heading:700 28px/34px var(--font-display);--text-title:600 20px/26px var(--font-display);--text-target:600 24px/34px var(--font-sans);--text-body-l:400 18px/28px var(--font-sans);--text-body:400 16px/24px var(--font-sans);--text-label:600 14px/20px var(--font-sans);--text-caption:400 13px/18px var(--font-sans);--text-data:500 14px/20px var(--font-mono);}}</style>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tamka — review hub</title>
+<script src="./vendor/react.js"></script>
+<script src="./vendor/react-dom.js"></script>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./assets/a477acccec40c671c9b0624936a4df1f.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=Source+Sans+3:wght@400;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap">
+<style>
+body{margin:0}
+a{color:var(--murram)}a:hover{color:var(--murram-deep)}
+.seg{min-height:40px;padding:0 16px;border:none;background:transparent;border-radius:var(--radius-pill);font:700 14px var(--font-sans);color:var(--ink-muted);cursor:pointer}
+.seg.on{background:var(--surface-raised);color:var(--ink);box-shadow:0 1px 0 var(--line)}
+.wrow{display:grid;grid-template-columns:minmax(120px,1.2fr) minmax(100px,1fr) 140px 80px;gap:16px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.wrow:last-child{border-bottom:none}
+</style>
+</helmet>
+<div class="tk-root" data-theme="{{theme}}" style="min-height: 100vh; width: 100%; display: flex; flex-wrap: wrap; align-items: flex-start">
+
+  <aside style="flex: 1 1 240px; max-width: 280px; padding: 24px 16px; display: flex; flex-direction: column; gap: 24px; border-right: 1px solid var(--line); min-height: 100vh">
+    <a href="/Main.dc.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); padding: 0 12px" aria-label="Tamka home">
+      <svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><rect x="3" y="9" width="4" height="8" rx="2" style="fill: var(--murram)"></rect><rect x="10" y="5" width="4" height="14" rx="2" style="fill: var(--murram)"></rect><rect x="17" y="2" width="4" height="20" rx="2" style="fill: var(--murram)"></rect></svg>
+      <span class="tk-display" style="font-size: 24px; font-weight: 700">tamka</span>
+    </a>
+    <nav class="tk-nav" aria-label="App" style="display: flex; flex-direction: column; gap: 4px">
+      <a href="/Home.dc.html"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"></path></svg>Learn</a>
+      <a href="#review" class="is-active" aria-current="page"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M12 7v5l3 2"></path></svg>Review<span class="tk-tag" style="margin-left: auto; background: var(--amber-soft); color: var(--amber)">18</span></a>
+      <a href="/Speak.dc.html"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"></rect><path d="M5 10a7 7 0 0 0 14 0"></path><path d="M12 17v5"></path></svg>Speak</a>
+      <a href="/Chat.dc.html"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg>Talk</a>
+      <a href="/Lexicon.dc.html"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"></path><path d="M4 19.5V21h16"></path></svg>Lexicon</a>
+      <a href="/Progress.dc.html"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"></path></svg>Progress</a>
+      <a href="/Profile.dc.html"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"></circle><path d="M4 21a8 8 0 0 1 16 0"></path></svg>Profile</a>
+    </nav>
+  </aside>
+
+  <main style="flex: 999 1 560px; min-width: 0; padding: 32px 32px 64px; display: flex; flex-direction: column; gap: 24px; max-width: 1160px">
+    <section style="border-radius: var(--radius-lg); background: var(--amber-soft); padding: 28px; display: flex; flex-wrap: wrap; gap: 24px; align-items: center; justify-content: space-between" aria-labelledby="due-h">
+      <div style="display: flex; flex-direction: column; gap: 8px; max-width: 560px">
+        <p style="font-size: 14px; font-weight: 700; color: var(--amber); text-transform: uppercase; letter-spacing: 0.06em">Review · Gĩkũyũ</p>
+        <h1 id="due-h" class="tk-display" style="font-size: 36px; line-height: 42px">18 words are fading</h1>
+        <p style="font-size: 17px; line-height: 26px">A 4-minute review now keeps them from slipping away.</p>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 12px; align-items: stretch; min-width: 280px">
+        <div role="group" aria-label="Review type" style="display: flex; gap: 4px; padding: 4px; background: var(--surface); border-radius: var(--radius-pill)">
+          <button class="seg on" type="button" aria-pressed="true">Mixed</button>
+          <button class="seg" type="button" aria-pressed="false">Listening</button>
+          <button class="seg" type="button" aria-pressed="false">Speaking</button>
+        </div>
+        <a class="tk-btn tk-btn-primary" href="/Lesson.dc.html" style="min-height: 56px; font-size: 18px">Start review · 4 min</a>
+      </div>
+    </section>
+
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 24px; align-items: start">
+      <section class="tk-card" style="padding: 24px; display: flex; flex-direction: column; gap: 16px" aria-labelledby="curve-h">
+        <h2 id="curve-h" class="tk-display" style="font-size: 22px">Why now? Your memory of “Wĩ mwega?”</h2>
+        <svg viewBox="0 0 560 230" role="img" aria-label="Chart: recall of Wĩ mwega drops after each practice, then each review makes it last longer. It has just reached the 90 percent target, so it is due today." style="width: 100%; height: auto">
+          <line x1="40" y1="20" x2="540" y2="20" style="stroke: var(--line); stroke-width: 1"></line>
+          <line x1="40" y1="200" x2="540" y2="200" style="stroke: var(--line-strong); stroke-width: 1.5"></line>
+          <line x1="40" y1="70" x2="540" y2="70" style="stroke: var(--amber); stroke-width: 1.5; stroke-dasharray: 6 6"></line>
+          <path d="M40 20 Q 70 55 100 70 L100 20 Q 160 52 210 70 L210 20 Q 310 50 400 70 L400 20" style="fill: none; stroke: var(--jacaranda); stroke-width: 3; stroke-linejoin: round"></path>
+          <path d="M400 20 Q 470 40 540 58" style="fill: none; stroke: var(--jacaranda); stroke-width: 3; stroke-dasharray: 4 6; opacity: .6"></path>
+          <circle cx="100" cy="70" r="6" style="fill: var(--leaf)"></circle>
+          <circle cx="210" cy="70" r="6" style="fill: var(--leaf)"></circle>
+          <circle cx="400" cy="70" r="8" style="fill: var(--murram); stroke: var(--surface-raised); stroke-width: 3"></circle>
+          <text x="40" y="222" style="font: 600 13px var(--font-sans); fill: var(--ink-muted)">Learned</text>
+          <text x="400" y="222" text-anchor="middle" style="font: 700 13px var(--font-sans); fill: var(--murram)">Today</text>
+          <text x="540" y="222" text-anchor="end" style="font: 600 13px var(--font-sans); fill: var(--ink-muted)">+12 days</text>
+          <text x="48" y="64" style="font: 700 12px var(--font-sans); fill: var(--amber)">90% target</text>
+        </svg>
+        <div style="display: flex; gap: 20px; flex-wrap: wrap; font-size: 14px; color: var(--ink-muted)">
+          <span style="display: inline-flex; gap: 8px; align-items: center"><span style="width: 18px; height: 3px; background: var(--jacaranda); border-radius: 2px"></span>Chance you'd recall it</span>
+          <span style="display: inline-flex; gap: 8px; align-items: center"><span style="width: 10px; height: 10px; border-radius: 50%; background: var(--leaf)"></span>Past reviews</span>
+          <span style="display: inline-flex; gap: 8px; align-items: center"><span style="width: 10px; height: 10px; border-radius: 50%; background: var(--murram)"></span>Due today</span>
+        </div>
+        <p style="font-size: 15px; line-height: 23px">Each review makes the word last longer, so gaps grow from days to weeks. Tamka's memory model learns how quickly <i>you</i> forget, per word. <a class="tk-link" href="/Quality.dc.html">How accurate is it?</a></p>
+      </section>
+
+      <section class="tk-card" style="padding: 24px; display: flex; flex-direction: column; gap: 8px" aria-labelledby="list-h">
+        <div style="display: flex; justify-content: space-between; align-items: baseline"><h2 id="list-h" class="tk-display" style="font-size: 22px">Due now</h2><span style="font-size: 14px; color: var(--ink-muted)">Weakest first</span></div>
+        <div class="wrow"><span style="font-weight: 600; font-size: 17px">igĩrĩ</span><span style="color: var(--ink-muted)">two</span><div class="tk-bar"><span style="width: 34%; background: var(--clay)"></span></div><span style="font-size: 13px; font-weight: 700; color: var(--clay)">Weak</span></div>
+        <div class="wrow"><span style="font-weight: 600; font-size: 17px">Wĩ mwega?</span><span style="color: var(--ink-muted)">are you well?</span><div class="tk-bar"><span style="width: 52%; background: var(--amber)"></span></div><span style="font-size: 13px; font-weight: 700; color: var(--amber)">Fading</span></div>
+        <div class="wrow"><span style="font-weight: 600; font-size: 17px">Tigwo na wega</span><span style="color: var(--ink-muted)">goodbye (stay well)</span><div class="tk-bar"><span style="width: 58%; background: var(--amber)"></span></div><span style="font-size: 13px; font-weight: 700; color: var(--amber)">Fading</span></div>
+        <div class="wrow"><span style="font-weight: 600; font-size: 17px">ĩmwe</span><span style="color: var(--ink-muted)">one</span><div class="tk-bar"><span style="width: 61%; background: var(--amber)"></span></div><span style="font-size: 13px; font-weight: 700; color: var(--amber)">Fading</span></div>
+        <p style="font-size: 14px; color: var(--ink-muted); padding-top: 8px">+ 14 more</p>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; padding-top: 8px">
+          <div style="padding: 14px; border-radius: var(--radius-md); background: var(--surface-sunken)"><p style="font-weight: 700">Tomorrow</p><p style="font-size: 14px; color: var(--ink-muted)">6 words</p></div>
+          <div style="padding: 14px; border-radius: var(--radius-md); background: var(--surface-sunken)"><p style="font-weight: 700">This week</p><p style="font-size: 14px; color: var(--ink-muted)">21 words</p></div>
+        </div>
+      </section>
+    </div>
+
+    <section class="tk-card" style="padding: 20px 24px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between; background: var(--surface-sunken); border: none" aria-label="From conversations">
+      <div style="display: flex; flex-direction: column; gap: 4px"><p style="font-weight: 700">2 phrases from your Kiswahili conversation</p><p style="font-size: 15px; color: var(--ink-muted)">“vitunguu viwili” and “Jumla ni…” are waiting in your Kiswahili review.</p></div>
+      <a class="tk-link" href="/Chat.dc.html">Talk with Tamka again →</a>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false,"section":"Theme"},"$preview":{"width":1440,"height":1100}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.dark ? 'dark' : 'light' };
+  }
+}
+</script>
+</body>
+</html>

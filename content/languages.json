@@ -1,0 +1,7 @@
+[
+  { "code": "sw", "name": "Kiswahili", "status": "core", "color_token": "lang-swahili", "tts": "facebook/mms-tts-swh", "nllb": "swh_Latn" },
+  { "code": "ki", "name": "Gĩkũyũ", "status": "core", "color_token": "lang-kikuyu", "tts": "facebook/mms-tts-kik", "nllb": "kik_Latn" },
+  { "code": "kln-nandi", "name": "Nandi", "status": "beta", "color_token": "lang-nandi", "tts": null, "nllb": null, "notes": "Kalenjin (kln), Nandi variety (ISO 639-3 niq). Native audio only in MVP." },
+  { "code": "sheng", "name": "Sheng", "status": "coming_soon", "color_token": "lang-sheng", "tts": null, "nllb": null },
+  { "code": "en-KE", "name": "Kenyan English", "status": "coming_soon", "color_token": "lang-english", "tts": null, "nllb": "eng_Latn" }
+]

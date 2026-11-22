@@ -1,0 +1,170 @@
+# 02 — MVP plan: milestones, tasks, acceptance criteria
+
+Work top to bottom. Tick `[x]` when a task's acceptance criteria (AC) pass in CI. Each milestone ends with a **Definition of Done (DoD)** that must pass before the next one starts.
+
+Rough effort for one developer working with Claude Code: M0–M2 in about 2 weeks, M3–M5 in about 2 weeks, M6–M7 in about 1 week.
+
+---
+
+## M0 — Foundations
+
+- [ ] **M0-01 Monorepo.** pnpm workspaces with `apps/web`, `apps/api` (uv project), `packages/ui`, `content`, `ml`. Root scripts: `dev`, `lint`, `typecheck`, `test`, `content:validate`.
+  - AC: `pnpm install` and `uv sync` succeed on a clean clone. `pnpm dev` starts web on :3000 and api on :8000.
+- [ ] **M0-02 Local infrastructure.** `docker-compose.yml` with Postgres 16 plus pgvector, and MinIO (S3-compatible) for audio.
+  - AC: `docker compose up -d` gives a healthy db and storage. The api connects using `DATABASE_URL`.
+- [ ] **M0-03 API skeleton.** FastAPI app with `GET /health`, settings via pydantic-settings, structured JSON logging, the error format from `docs/05-API.md`, and CORS for the web origin.
+  - AC: `pytest` covers health and the error format. OpenAPI docs are served at `/docs`.
+- [ ] **M0-04 Web skeleton and tokens.** Next.js App Router with TypeScript strict. `packages/ui` exports `design/tamka.css` (tokens plus `tk-*` components). Fonts load from Google Fonts: Bricolage Grotesque, Source Sans 3, JetBrains Mono. There's a theme toggle (`data-theme`).
+  - AC: a `/styleguide` dev page renders every component from `docs/08-DESIGN-SYSTEM.md` in light and dark. Axe finds 0 violations.
+- [ ] **M0-05 Content validator.** A JSON Schema check (`content/schema/*.json`) plus checks that:
+  - all strings are NFC;
+  - ids are unique;
+  - every item has at least one lexeme;
+  - every lexeme has a gloss.
+  - A working starter is in `scripts/validate_content.py`. Wire it into `pnpm content:validate` and CI, and add fixture tests.
+  - AC: `pnpm content:validate` passes on the seeds and fails with a clear message on a broken fixture.
+- [ ] **M0-06 CI.** GitHub Actions runs lint, typecheck, unit tests (web and api), content validation, and a Postgres service for api tests.
+  - AC: a PR shows all checks green. Main is protected.
+
+**DoD M0:** clean clone → one command → web and api running against the local db; CI green.
+
+---
+
+## M1 — Data and content
+
+- [ ] **M1-01 Schema and migrations.** Alembic migrations that implement `db/schema.sql` (users, guests, languages, units, lessons, items, lexemes, audio, attempts, cards, review_logs, review_tasks, review_decisions, reports, eval_runs, eval_results).
+  - AC: `alembic upgrade head` and `downgrade base` both run clean. SQLAlchemy models match.
+- [ ] **M1-02 Content loader.** `python -m tamka.content.load <dir>` upserts languages, units, lessons, lexemes and items from JSON. It's idempotent, NFC-normalises, and keeps `trust_status` and the review history.
+  - AC: running it twice makes no changes. An item's text change resets it to `pending_review` unless the change comes with a reviewer signature.
+- [ ] **M1-03 Audio pipeline.** `ml/tts/batch.py` generates WAV→Opus (24 kbps mono) for items without native audio, using `facebook/mms-tts-swh` and `facebook/mms-tts-kik`, and uploads to S3 with `source='synthetic'`. Native recordings are uploaded with `source='native'` and take priority. Nandi: no TTS; native recordings only, otherwise `audio_status='missing'`.
+  - AC: every verified sw and ki item has audio. The UI labels synthetic audio. Each file is ≤ 40 KB.
+- [ ] **M1-04 Lexicon API.** `GET /v1/lexicon?lang=&q=&verified=` searches lemma and gloss (accent-insensitive, via `unaccent` or a normalised column).
+  - AC: searching "wega" finds "Nĩ wega". Searching "thank" finds the sw, ki and Nandi entries.
+
+**DoD M1:** seeds load; every verified item has text, a gloss, audio (or a missing flag for Nandi) and a trust status; lexicon search works.
+
+---
+
+## M2 — Lesson core
+
+- [ ] **M2-01 Lesson API.** `GET /v1/lessons/{id}` returns the items to show (verified only, unless `SERVE_PENDING_CONTENT`), in order, with signed audio URLs. `POST /v1/attempts` grades and logs.
+  - AC: contract tests match `docs/05-API.md`. Pending items never appear when the flag is off.
+- [ ] **M2-02 Grading service.** Implements the rules in `docs/05-API.md` → Grading: NFC; case, punctuation and whitespace folding; a diacritic mismatch gives `almost` (accepted with a tip) unless strict mode is on; accepted alternatives per item.
+  - Port `scripts/reference_grading.py`; its 10 table cases pass today.
+  - AC: table-driven tests including "Wi mwega?" vs "Wĩ mwega?" → `almost`, "nĩ wega" vs "Nĩ wega" → `correct`, and strict mode → `incorrect`.
+- [ ] **M2-03 Attempt log.** Every attempt row records user or guest, item, answer, verdict, latency_ms, hints used, client timestamp and app version. Append-only.
+  - AC: rows are written. An UPDATE or DELETE is rejected by a DB trigger or by permissions.
+- [ ] **M2-04 Lesson player UI.** One client component that renders the four exercise types. It has:
+  - a progress bar;
+  - select ≠ submit (Check button);
+  - keyboard keys 1–4 to choose and Enter to check;
+  - a feedback sheet (correct / almost / incorrect, using `role="status"`);
+  - wrong items re-queued at the end of the lesson;
+  - quit confirmation.
+  - AC: Playwright e2e completes a lesson by keyboard only. Visual match with the Lesson, Type and Match artboards in `design/SCREENS.md`.
+- [ ] **M2-05 listen_type extras.** An ĩ/ũ/Ĩ/Ũ key row that inserts at the cursor, a 0.7× replay, and "Can't listen now", which skips listening items for 15 minutes.
+  - AC: e2e covers typing "Wĩ" via the helper key. Skipping removes listening items from the queue.
+- [ ] **M2-06 Lesson complete.** XP, accuracy, time, new words with their next review date (from FSRS), and Continue.
+  - AC: numbers match the attempts. Next-review dates come from the scheduler.
+
+**DoD M2:** a guest can play Kiswahili Unit 1, Lesson 1 end to end on a phone and on desktop; attempts are logged; grading tests pass.
+
+---
+
+## M3 — Learner journey
+
+- [ ] **M3-01 Landing page.** Per the Main artboard: Nandi hero card (Iamunee?), how it works, language cards, AI-you-can-check, reviewer CTA, footer (Saisere!).
+  - AC: Lighthouse ≥ 90 for performance and accessibility on mobile. Works without JavaScript except the theme toggle.
+- [ ] **M3-02 Onboarding.** Steps: language, goal and daily minutes, then level. Nandi shows "beta"; Gĩkũyũ and Kiswahili are core. A choice is required before Continue. The result is a guest session plus the course enrolment.
+  - AC: e2e goes from landing to the first lesson in ≤ 6 clicks.
+- [ ] **M3-03 Guest sessions.** A signed httpOnly cookie with the guest id. Progress is stored server-side under that guest id.
+  - AC: progress survives a reload and a new tab. Clearing cookies starts fresh.
+- [ ] **M3-04 Home and path.** Unit banner, nodes (done / current / locked, with an unlock rule: finish the previous lesson), reviews-due card, streak and XP. Desktop uses the sidebar; mobile uses the tab bar.
+  - AC: matches the Home and MobileHome artboards. Locked nodes explain why on tap.
+- [ ] **M3-05 Streaks and XP.** XP = 10 per lesson + 1 per correct answer + 5 for a perfect lesson. A streak day is any local day the daily goal is met; the user's timezone is used. Missed days never produce shame copy.
+  - AC: unit tests cover timezone edges (Africa/Nairobi and Europe/Berlin).
+- [ ] **M3-06 Save progress (auth).** Email magic link (signed, 15-minute expiry) that creates the user and merges guest progress (attempts, cards, enrolments, streak). Rate-limited.
+  - AC: e2e: guest does a lesson → signs up → the same progress is on a second browser.
+
+**DoD M3:** the full first-lesson journey works in under 60 s; progress persists; an account can be created and merged.
+
+---
+
+## M4 — Memory (FSRS)
+
+- [ ] **M4-01 Cards.** On a lexeme's first correct exposure, create a card for (user, lexeme). Each attempt maps to an FSRS rating:
+  - incorrect → Again;
+  - almost or hint used → Hard;
+  - correct → Good;
+  - correct with low latency → Easy (under 2 s for choose, under 5 s for type).
+
+  Use the `fsrs` Python package, with desired retention 0.9 from config.
+  - AC: unit tests for each rating mapping. Card state survives a reload.
+- [ ] **M4-02 Review session.** `GET /v1/reviews/session?lang=` returns due cards (lowest retrievability first, max 20) rendered as items. It reuses the lesson player.
+  - AC: an e2e review session updates due dates. Review logs are written.
+- [ ] **M4-03 Review hub and counts.** Due-now list with memory strength (Strong ≥ 0.85, Fading 0.6–0.85, Weak < 0.6), counts for tomorrow and this week, and a "why now" explainer. Due counts appear in the nav.
+  - AC: matches the ReviewHub artboard. Counts equal the API.
+
+**DoD M4:** finishing lessons creates cards; reviews come due and can be completed; memory strength is shown.
+
+---
+
+## M5 — Trust loop
+
+- [ ] **M5-01 Trust badges everywhere.** Lesson header, lexicon cards and the feedback sheet show Native-verified, Pending review or AI-generated. Tapping one opens an explainer and "Report a problem".
+  - AC: every rendered item has a badge. Snapshot tests cover all three states.
+- [ ] **M5-02 Roles.** `learner | reviewer | admin`. Reviewers carry languages and dialects. Admins can grant roles from a CLI.
+  - AC: reviewer endpoints return 403 for learners. Reviewers see only their languages.
+- [ ] **M5-03 Review queue.** Per the Review artboard: the source, the proposed text, auto-check results (if any), a dialect select, an optional correction, reject reasons, and keys A / E / R / S. Two approvals are needed to verify, except for owner-seeded content, which needs one.
+  - AC: after two approvals the item becomes verified and appears in lessons. A correction creates a new revision. A reject removes the item from lessons.
+- [ ] **M5-04 Report a problem.** A sheet (per the Report artboard) creates a review task linked to the item. The learner gets an in-app note when it's resolved.
+  - AC: a report shows up at the top of the reviewer queue. Three or more open reports on a verified item auto-flag it.
+- [ ] **M5-05 Lexicon page.** Search, language chips, a "Verified only" toggle, word cards with audio, tags (dialect, region) and badges.
+  - AC: matches the Lexicon artboard (the Sheng drift panel is omitted in the MVP).
+
+**DoD M5:** a reviewer can turn pending content into verified content, and learners can report problems that land in the queue.
+
+---
+
+## M6 — Evals and the model-quality page
+
+- [ ] **M6-01 Eval set format.** `evals/sets/{lang_pair}/{task}.jsonl` with fields in `evals/README.md`. Sets are frozen: a SHA256 manifest is committed, and the loader refuses mismatches.
+  - AC: the manifest check runs in CI.
+- [ ] **M6-02 Harness.** `ml/tamka_ml/evals/run.py` runs the configured systems over the sets and computes chrF++ (sacrebleu) and an exact-match rate. It writes `evals/results/{run_id}.json` and a markdown summary.
+  - Systems: NLLB-200-distilled-600M zero-shot, an LLM few-shot with lexicon RAG (Anthropic API, model from env), and a dictionary-lookup baseline.
+  - AC: runs locally on the sample sets in under 10 minutes on CPU (NLLB, with batching). Results are reproducible with the seed.
+- [ ] **M6-03 Results in the database and on the web.** A loader imports the results JSON into `eval_runs` and `eval_results`. The web `/quality` page renders the leaderboard per the Quality artboard: chrF++, router pick, run id and date, known limits, methodology.
+  - AC: the page shows the real numbers from the latest run. Brackets are only allowed for metrics not yet measured.
+- [ ] **M6-04 CI job.** `workflow_dispatch` plus a nightly evals job on the small sets, which uploads results as an artifact and comments the change versus the last run on a PR when `ml/` changes.
+  - AC: a PR that touches `ml/` gets a comment with the deltas.
+
+**DoD M6:** a recruiter can open `/quality` and see real, reproducible numbers with a methodology.
+
+---
+
+## M7 — Hardening and launch
+
+- [ ] **M7-01 Accessibility audit.** Axe in e2e on every page. Manual screen-reader pass (VoiceOver, TalkBack) of the lesson flow. Focus order. Reduced motion.
+  - AC: 0 critical or serious violations. A checklist is recorded in `docs/10-TESTING-QA.md`.
+- [ ] **M7-02 Performance.** Lesson route JS ≤ 150 KB gzipped. Audio preloaded per item. Images optimised. Service worker caches the current lesson for offline use.
+  - AC: Lighthouse mobile ≥ 90. Offline e2e can finish a cached lesson.
+- [ ] **M7-03 Observability.** Error tracking (Sentry or similar, free tier), request metrics, and privacy-safe product analytics events (`lesson_started`, `lesson_completed`, `answer_checked`, `review_completed`, `report_sent`).
+  - AC: events have no PII. A dashboard query for lesson completion rate exists.
+- [ ] **M7-04 Deploy.** Staging and production per `docs/11-DEPLOYMENT.md`. Migrations run in the deploy job. Seeded content loads.
+  - AC: the production URL serves the landing page, and a guest can finish a lesson.
+- [ ] **M7-05 Portfolio polish.** README with an architecture diagram, a 90-second demo GIF or video, a link to `/quality`, and model cards for anything fine-tuned.
+  - AC: the README renders well on GitHub, and the links work.
+
+**DoD MVP:** everything above is ticked. The four PRD journeys work in production. CI is green. `/quality` shows a real run.
+
+---
+
+## M8 — MVP+ (only after the MVP DoD)
+
+- [ ] **M8-01 Generation CLI:** RAG → draft (LLM or NLLB) → auto-checks (lexicon coverage, back-translation chrF++, confidence) → `pending_review` items with stored provenance (model, prompt hash, retrieved ids, scores).
+- [ ] **M8-02 Progress page** (per the Progress artboard).
+- [ ] **M8-03 Settings** (daily goal, strict tildes, playback speed, theme, reduce motion, export and delete data).
+- [ ] **M8-04 Speak (self-compare):** record in the browser, play back next to the native audio. Audio is never uploaded.
+- [ ] **M8-05 Phone number + SMS code sign-in** behind a provider interface (Africa's Talking or Twilio).
+
+## After that (v2): see `docs/01-PRD.md` §4 and `docs/06-ML-AND-EVALS.md` §6.

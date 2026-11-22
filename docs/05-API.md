@@ -1,0 +1,135 @@
+# 05 — API
+
+Base URL `/v1`, JSON only. Auth is a session cookie `tamka_session` (signed, httpOnly, SameSite=Lax) holding a guest or user id. Mutating requests need the `X-CSRF-Token` header, which echoes the `tamka_csrf` cookie. FastAPI generates OpenAPI at `/openapi.json`; the web client types are generated from it (`pnpm api:types`).
+
+## Error format
+
+```json
+{ "error": { "code": "item_not_found", "message": "Item ki.u01.l01.i09 does not exist", "request_id": "01J..." } }
+```
+
+| HTTP | code examples |
+| --- | --- |
+| 400 | `invalid_answer`, `validation_error` |
+| 401 | `auth_required` |
+| 403 | `forbidden_role`, `language_not_assigned` |
+| 404 | `*_not_found` |
+| 409 | `already_decided`, `revision_conflict` |
+| 429 | `rate_limited` |
+
+## Session and auth
+
+| Method | Path | Body / query | Returns |
+| --- | --- | --- | --- |
+| POST | `/session/guest` | — | Sets the cookie. `{guest_id}` |
+| GET | `/me` | — | `{kind: "guest"\|"user", id, email?, roles[], settings, enrolments[]}` |
+| POST | `/auth/magic-link` | `{email}` | `204`. Sends an email. Rate limit: 5 per hour per IP and per email |
+| POST | `/auth/verify` | `{token}` | Sets a user session and merges the guest. `{user}` |
+| POST | `/auth/logout` | — | `204` |
+| PATCH | `/me/settings` | partial settings | `{settings}` |
+
+## Courses and lessons
+
+| Method | Path | Returns |
+| --- | --- | --- |
+| GET | `/languages` | `[{code, name, status, color_token}]` |
+| POST | `/enrolments` | body `{lang, goal, daily_min, level}` → `{enrolment}` |
+| GET | `/courses/{lang}/path` | `{units:[{id,title,subtitle,lessons:[{id,title,state:"done"\|"current"\|"locked",est_minutes}]}], stats:{streak_days, xp_week, reviews_due}}` |
+| GET | `/units/{id}/guidebook` | `{markdown, phrases:[lexeme]}` |
+| GET | `/lessons/{id}` | `{lesson, items:[ItemDTO]}`. Verified items only (unless `SERVE_PENDING_CONTENT`) |
+| POST | `/lessons/{id}/complete` | body `{duration_ms}` → `{xp, accuracy, new_words:[{lexeme, next_review_at}], streak}` |
+
+**ItemDTO**: `{id, revision, type, prompt, options?, pairs?, audio_url?, audio_source?: "native"|"synthetic", trust, lexemes:[{id,text,gloss_en}]}`. The correct answer is **not** sent to the client before the attempt. Match pairs are sent shuffled, with opaque ids.
+
+## Attempts (grading)
+
+`POST /attempts`
+
+```json
+{ "item_id": "ki.u01.l01.i03", "item_revision": 1, "context": "lesson",
+  "answer": { "choice": 1 } | { "text": "Wi mwega?" } | { "pairs": [["a1","b3"], ...] },
+  "latency_ms": 2300, "hints_used": 0, "client_ts": "2026-11-22T11:02:00Z" }
+```
+
+→
+
+```json
+{ "verdict": "almost", "correct_answer": "Wĩ mwega?", "tip": "Mind the tilde: Wĩ",
+  "diff": [{ "pos": 1, "expected": "ĩ", "got": "i" }],
+  "xp_delta": 1, "card_updates": [{ "lexeme_id": "ki.wi_mwega", "due": "2026-11-23T..." }] }
+```
+
+### Grading rules (`tamka.grading`)
+
+1. `normalize(s)`:
+   - Unicode NFC;
+   - trim;
+   - collapse internal whitespace to a single space;
+   - casefold;
+   - remove the punctuation `?!.,;:¿¡"'“”‘’` and trailing punctuation;
+   - map typographic apostrophes to `'`.
+2. `fold(s)` = NFD, then strip combining marks (U+0300–U+036F), then NFC. This maps ĩ→i and ũ→u.
+3. For each accepted answer `a`:
+   - `normalize(answer) == normalize(a)` → **correct**;
+   - otherwise, `fold(normalize(answer)) == fold(normalize(a))` → **almost**, or **incorrect** if `strict_diacritics` (user setting or item flag);
+   - otherwise, Damerau-Levenshtein distance ≤ 1 for answers ≥ 6 characters (a typo) → **almost**, with the tip "Check your spelling".
+4. Otherwise **incorrect**.
+5. `choose_*`: index compare. `match_pairs`: all pairs correct → correct. One wrong pair is retried on the client, and each wrong tap counts as a hint.
+6. **Almost counts as accepted**: the item doesn't re-queue, but FSRS rates it Hard.
+
+Table-driven tests live in `apps/api/tests/test_grading.py`. They must include:
+
+| answer | accepted | strict | verdict |
+| --- | --- | --- | --- |
+| `Wĩ mwega?` | `Wĩ mwega?` | no | correct |
+| `wĩ mwega` | `Wĩ mwega?` | no | correct |
+| `Wi mwega?` | `Wĩ mwega?` | no | almost |
+| `Wi mwega?` | `Wĩ mwega?` | yes | incorrect |
+| `Wĩ mwega?` (NFD input) | `Wĩ mwega?` | yes | correct |
+| `Nĩ wega` | `Nĩ wega` | no | correct |
+| `Habari yaako` | `Habari yako` | no | almost (typo) |
+| `Asante` | `Habari yako` | no | incorrect |
+
+## Reviews (FSRS)
+
+| Method | Path | Returns |
+| --- | --- | --- |
+| GET | `/reviews/summary?lang=` | `{due_now, due_tomorrow, due_week, words:[{lexeme, retrievability, strength:"strong"\|"fading"\|"weak", due}]}` |
+| GET | `/reviews/session?lang=&mode=mixed\|listening` | `{items:[ItemDTO]}` (max 20; lowest retrievability first) |
+| GET | `/lexemes/{id}/memory` | `{curve:[{t, r}], reviews:[{at, rating}], due}` (for the "why now" chart) |
+
+## Lexicon
+
+`GET /lexicon?lang=&q=&verified=true&limit=50&cursor=` → `{items:[{id,lang,text,gloss_en,dialect,register,trust,audio_url?,tags[]}], next_cursor}`
+
+Search matches folded text (trigram) and English glosses.
+
+## Trust loop
+
+| Method | Path | Role | Notes |
+| --- | --- | --- | --- |
+| POST | `/reports` | any | `{item_id, reason, details?}` → creates or attaches to a `learner_report` task (priority 10). Rate limit: 20 per day |
+| GET | `/reviewer/queue?lang=&limit=` | reviewer | Open tasks for the reviewer's languages, priority desc then created_at asc. Excludes tasks they've already decided |
+| GET | `/reviewer/tasks/{id}` | reviewer | `{task, item (full, including answer), provenance, checks, history}` |
+| POST | `/reviewer/tasks/{id}/decision` | reviewer | `{decision, dialect, correction?, reasons[]}`. Applies the rules below |
+
+**Decision rules:**
+
+- **approve:** when approvals ≥ the required count (2, or 1 for owner-seeded content) and there are no rejects, set `trust=verified` and resolve the task.
+- **edit:** create a new item revision with the correction, set `trust=pending_review` and open a new `revision` task. The editor's approval counts as one.
+- **reject:** set `trust=rejected` and resolve the task. Learners with open reports get notified.
+- **skip:** no state change. The task stays open for others.
+- Three or more open reports on a verified item set it to `pending_review` automatically (pulled from lessons).
+
+## Evals (read-only, public)
+
+| Method | Path | Returns |
+| --- | --- | --- |
+| GET | `/evals/latest` | `{run:{id, created_at, git_sha}, results:[...], routes:[...]}` |
+| GET | `/evals/runs/{id}` | The full run, including its config |
+
+## Rate limits and security
+
+- Per-IP and per-session limits via middleware: auth 5/h, reports 20/day, attempts 600/h.
+- All reviewer endpoints are audited in the `review_decisions` table.
+- Audio URLs are signed for 1 h. No public bucket listing.

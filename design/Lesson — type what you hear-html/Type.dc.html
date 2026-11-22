@@ -1,0 +1,68 @@
+<!doctype html>
+<meta charset="utf-8"><style data-dc-design-system-vars>@layer{:root{--surface:#fbf7f0;--surface-raised:#ffffff;--surface-sunken:#f2ebdf;--line:#e3d9c9;--line-strong:#8e8270;--ink:#1d1a16;--ink-muted:#5e564b;--murram:#b8440f;--murram-deep:#8a300a;--murram-soft:#f8e1d3;--on-murram:#ffffff;--jacaranda:#6b4fbb;--jacaranda-soft:#ece6fa;--leaf:#276b43;--leaf-deep:#1c4f31;--leaf-soft:#ddf1e3;--on-leaf:#ffffff;--clay:#b42318;--clay-deep:#86190f;--clay-soft:#fbe3de;--on-clay:#ffffff;--amber:#8a5a00;--amber-soft:#fbefd3;--focus:#6b4fbb;--lang-english:#3b4a5c;--lang-swahili:#0f6e74;--lang-sheng:#b0246b;--lang-kikuyu:#3f6b1f;--lang-nandi:#1e5fa8;--shadow-press:0 4px 0 #e3d9c9;--shadow-sheet:0 -8px 24px rgba(29, 26, 22, 0.08);--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;--space-12:48px;--radius-sm:6px;--radius-md:12px;--radius-lg:20px;--radius-pill:999px;--font-display:"Bricolage Grotesque", "Source Sans 3", system-ui, sans-serif;--font-sans:"Source Sans 3", system-ui, sans-serif;--font-mono:"JetBrains Mono", ui-monospace, monospace;--text-display-xl:700 56px/60px var(--font-display);--text-display-l:700 40px/44px var(--font-display);--text-heading:700 28px/34px var(--font-display);--text-title:600 20px/26px var(--font-display);--text-target:600 24px/34px var(--font-sans);--text-body-l:400 18px/28px var(--font-sans);--text-body:400 16px/24px var(--font-sans);--text-label:600 14px/20px var(--font-sans);--text-caption:400 13px/18px var(--font-sans);--text-data:500 14px/20px var(--font-mono);}}</style>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tamka — lesson, type what you hear</title>
+<script src="./vendor/react.js"></script>
+<script src="./vendor/react-dom.js"></script>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./assets/a477acccec40c671c9b0624936a4df1f.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=Source+Sans+3:wght@400;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap">
+<style>
+body{margin:0}
+a{color:var(--murram)}a:hover{color:var(--murram-deep)}
+</style>
+</helmet>
+<div class="tk-root" data-theme="{{theme}}" style="width: 390px; height: 844px; position: relative; overflow: hidden; display: flex; flex-direction: column">
+  <header style="padding: 20px 20px 12px; display: flex; align-items: center; gap: 14px">
+    <a href="/Home.dc.html" aria-label="Quit lesson" style="width: 44px; height: 44px; display: grid; place-items: center; color: var(--ink-muted)"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true" style="width: 24px; height: 24px"><path d="M18 6 6 18M6 6l12 12"></path></svg></a>
+    <div class="tk-progress"><span style="width: 55%"></span></div>
+    <span class="tk-stat streak"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 1.5-5 3-6.5 0 2.5 1.2 4 3 4 0-4-1-6.5 0-9.5z"></path></svg>12</span>
+  </header>
+
+  <main style="flex: 1; padding: 12px 20px 0; display: flex; flex-direction: column; gap: 20px">
+    <p style="font-size: 13px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink-muted)">Gĩkũyũ · listening</p>
+    <h1 class="tk-display" style="font-size: 26px; line-height: 32px">Type what you hear</h1>
+    <div style="display: flex; justify-content: center; align-items: center; gap: 20px; padding: 12px 0">
+      <button class="tk-icon-btn is-voice" type="button" aria-label="Play at normal speed"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M11 5 6 9H2v6h4l5 4V5z"></path><path d="M15.5 8.5a5 5 0 0 1 0 7"></path><path d="M19 5a10 10 0 0 1 0 14"></path></svg></button>
+      <button class="tk-icon-btn" type="button" aria-label="Play slowly" style="width: 60px; height: 60px; font: 700 15px var(--font-mono)">0.7×</button>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <label for="ans" style="font-weight: 600; font-size: 14px; color: var(--ink-muted)">Your answer</label>
+      <input id="ans" class="tk-input" value="Wi mwega?" style="height: 56px; font: 600 22px var(--font-sans); border-color: var(--amber)">
+    </div>
+    <div role="group" aria-label="Special letters" style="display: flex; gap: 10px; align-items: center">
+      <button class="tk-btn" type="button" style="min-height: 44px; padding: 0 16px; font-size: 20px">ĩ</button>
+      <button class="tk-btn" type="button" style="min-height: 44px; padding: 0 16px; font-size: 20px">ũ</button>
+      <button class="tk-btn" type="button" style="min-height: 44px; padding: 0 16px; font-size: 20px">Ĩ</button>
+      <button class="tk-btn" type="button" style="min-height: 44px; padding: 0 16px; font-size: 20px">Ũ</button>
+      <span style="font-size: 13px; color: var(--ink-muted); line-height: 18px">or hold <span class="tk-kbd">i</span> / <span class="tk-kbd">u</span></span>
+    </div>
+  </main>
+
+  <div role="status" style="background: var(--amber-soft); border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: var(--shadow-sheet); padding: 24px 20px 28px; display: flex; flex-direction: column; gap: 16px">
+    <div style="display: flex; gap: 14px; align-items: center">
+      <span style="width: 48px; height: 48px; border-radius: 50%; background: var(--surface-raised); color: var(--amber); display: grid; place-items: center; flex: none"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true" style="width: 26px; height: 26px; stroke-width: 2.25"><path d="M20 6 9 17l-5-5"></path></svg></span>
+      <div>
+        <h4 class="tk-display" style="font-size: 22px; line-height: 28px; color: var(--amber)">Almost — mind the tilde</h4>
+        <p style="font-size: 16px; line-height: 24px">W<b style="color: var(--amber); text-decoration: underline">ĩ</b> mwega? The tilde changes the vowel sound.</p>
+      </div>
+    </div>
+    <button class="tk-btn tk-btn-primary tk-btn-block" type="button" style="min-height: 56px; font-size: 18px">Continue</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false,"section":"Theme"},"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    return { theme: this.props.dark ? 'dark' : 'light' };
+  }
+}
+</script>
+</body>
+</html>

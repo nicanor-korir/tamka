@@ -1,0 +1,368 @@
+{
+  "id": "sw.u02",
+  "lang": "sw",
+  "position": 2,
+  "title": "At the market",
+  "subtitle": "Numbers, prices and buying",
+  "guidebook_md": "## At the market\n\nAlways greet the seller first. Then ask *Bei gani?* (How much?).\n\nNumbers 1–5: **moja, mbili, tatu, nne, tano**.\n\n**Watch out:** numbers agree with the noun class. With *vi-* nouns like *vitunguu* (onions), 'two' becomes *viwili*: *vitunguu viwili*. You'll practise this in Unit 3.",
+  "lessons": [
+    {
+      "id": "sw.u02.l01",
+      "position": 1,
+      "title": "Numbers 1–5",
+      "est_minutes": 5,
+      "items": [
+        {
+          "id": "sw.u02.l01.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "sw.tatu"
+          ],
+          "prompt": {
+            "text": "tatu",
+            "audio": true
+          },
+          "answer": {
+            "options": [
+              "three",
+              "two",
+              "five",
+              "four"
+            ],
+            "correct": 0
+          },
+          "trust": "pending_review"
+        },
+        {
+          "id": "sw.u02.l01.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "sw.mbili"
+          ],
+          "prompt": {
+            "text": "mbili",
+            "audio": true
+          },
+          "answer": {
+            "options": [
+              "two",
+              "one",
+              "four",
+              "three"
+            ],
+            "correct": 0
+          },
+          "trust": "pending_review"
+        },
+        {
+          "id": "sw.u02.l01.i03",
+          "type": "choose_target",
+          "lexemes": [
+            "sw.tano"
+          ],
+          "prompt": {
+            "text_en": "five"
+          },
+          "answer": {
+            "options": [
+              "nne",
+              "tano",
+              "moja"
+            ],
+            "correct": 1
+          },
+          "trust": "pending_review"
+        },
+        {
+          "id": "sw.u02.l01.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "sw.moja"
+          ],
+          "prompt": {
+            "text_en": "one"
+          },
+          "answer": {
+            "options": [
+              "moja",
+              "tatu",
+              "mbili"
+            ],
+            "correct": 0
+          },
+          "trust": "pending_review"
+        },
+        {
+          "id": "sw.u02.l01.i05",
+          "type": "choose_meaning",
+          "lexemes": [
+            "sw.nne"
+          ],
+          "prompt": {
+            "text": "nne",
+            "audio": true
+          },
+          "answer": {
+            "options": [
+              "four",
+              "five",
+              "one",
+              "two"
+            ],
+            "correct": 0
+          },
+          "trust": "pending_review"
+        },
+        {
+          "id": "sw.u02.l01.i06",
+          "type": "listen_type",
+          "lexemes": [
+            "sw.tatu"
+          ],
+          "prompt": {
+            "audio": true,
+            "hint_en": "three"
+          },
+          "answer": {
+            "accepted": [
+              "tatu"
+            ],
+            "strict_diacritics": false
+          },
+          "trust": "pending_review"
+        },
+        {
+          "id": "sw.u02.l01.i07",
+          "type": "listen_type",
+          "lexemes": [
+            "sw.tano"
+          ],
+          "prompt": {
+            "audio": true,
+            "hint_en": "five"
+          },
+          "answer": {
+            "accepted": [
+              "tano"
+            ],
+            "strict_diacritics": false
+          },
+          "trust": "pending_review"
+        },
+        {
+          "id": "sw.u02.l01.i08",
+          "type": "match_pairs",
+          "lexemes": [
+            "sw.moja",
+            "sw.mbili",
+            "sw.tatu",
+            "sw.nne"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "moja",
+                "one"
+              ],
+              [
+                "mbili",
+                "two"
+              ],
+              [
+                "tatu",
+                "three"
+              ],
+              [
+                "nne",
+                "four"
+              ]
+            ]
+          },
+          "trust": "pending_review"
+        }
+      ]
+    },
+    {
+      "id": "sw.u02.l02",
+      "position": 2,
+      "title": "How much is it?",
+      "est_minutes": 5,
+      "items": [
+        {
+          "id": "sw.u02.l02.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "sw.bei_gani"
+          ],
+          "prompt": {
+            "text": "Bei gani?",
+            "audio": true
+          },
+          "answer": {
+            "options": [
+              "How much is it?",
+              "What is your name?",
+              "How are you?",
+              "Thank you"
+            ],
+            "correct": 0
+          },
+          "trust": "pending_review"
+        },
+        {
+          "id": "sw.u02.l02.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "sw.nataka"
+          ],
+          "prompt": {
+            "text": "Nataka",
+            "audio": true
+          },
+          "answer": {
+            "options": [
+              "I want",
+              "I have",
+              "Goodbye",
+              "At the market"
+            ],
+            "correct": 0
+          },
+          "trust": "pending_review"
+        },
+        {
+          "id": "sw.u02.l02.i03",
+          "type": "choose_target",
+          "lexemes": [
+            "sw.nyanya"
+          ],
+          "prompt": {
+            "text_en": "tomatoes"
+          },
+          "answer": {
+            "options": [
+              "vitunguu",
+              "nyanya",
+              "shilingi"
+            ],
+            "correct": 1
+          },
+          "trust": "pending_review"
+        },
+        {
+          "id": "sw.u02.l02.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "sw.vitunguu"
+          ],
+          "prompt": {
+            "text_en": "onions"
+          },
+          "answer": {
+            "options": [
+              "vitunguu",
+              "sokoni",
+              "nyanya"
+            ],
+            "correct": 0
+          },
+          "trust": "pending_review"
+        },
+        {
+          "id": "sw.u02.l02.i05",
+          "type": "choose_meaning",
+          "lexemes": [
+            "sw.shilingi"
+          ],
+          "prompt": {
+            "text": "shilingi",
+            "audio": true
+          },
+          "answer": {
+            "options": [
+              "shillings",
+              "onions",
+              "market",
+              "tomatoes"
+            ],
+            "correct": 0
+          },
+          "trust": "pending_review"
+        },
+        {
+          "id": "sw.u02.l02.i06",
+          "type": "listen_type",
+          "lexemes": [
+            "sw.bei_gani"
+          ],
+          "prompt": {
+            "audio": true,
+            "hint_en": "How much is it?"
+          },
+          "answer": {
+            "accepted": [
+              "Bei gani?"
+            ],
+            "strict_diacritics": false
+          },
+          "trust": "pending_review"
+        },
+        {
+          "id": "sw.u02.l02.i07",
+          "type": "listen_type",
+          "lexemes": [
+            "sw.nataka"
+          ],
+          "prompt": {
+            "audio": true,
+            "hint_en": "I want"
+          },
+          "answer": {
+            "accepted": [
+              "Nataka"
+            ],
+            "strict_diacritics": false
+          },
+          "trust": "pending_review"
+        },
+        {
+          "id": "sw.u02.l02.i08",
+          "type": "match_pairs",
+          "lexemes": [
+            "sw.nyanya",
+            "sw.vitunguu",
+            "sw.shilingi",
+            "sw.sokoni"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "nyanya",
+                "tomatoes"
+              ],
+              [
+                "vitunguu",
+                "onions"
+              ],
+              [
+                "shilingi",
+                "shillings"
+              ],
+              [
+                "sokoni",
+                "at the market"
+              ]
+            ]
+          },
+          "trust": "pending_review"
+        }
+      ]
+    }
+  ]
+}

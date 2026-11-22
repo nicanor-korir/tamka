@@ -1,0 +1,157 @@
+<!doctype html>
+<meta charset="utf-8"><style data-dc-design-system-vars>@layer{:root{--surface:#fbf7f0;--surface-raised:#ffffff;--surface-sunken:#f2ebdf;--line:#e3d9c9;--line-strong:#8e8270;--ink:#1d1a16;--ink-muted:#5e564b;--murram:#b8440f;--murram-deep:#8a300a;--murram-soft:#f8e1d3;--on-murram:#ffffff;--jacaranda:#6b4fbb;--jacaranda-soft:#ece6fa;--leaf:#276b43;--leaf-deep:#1c4f31;--leaf-soft:#ddf1e3;--on-leaf:#ffffff;--clay:#b42318;--clay-deep:#86190f;--clay-soft:#fbe3de;--on-clay:#ffffff;--amber:#8a5a00;--amber-soft:#fbefd3;--focus:#6b4fbb;--lang-english:#3b4a5c;--lang-swahili:#0f6e74;--lang-sheng:#b0246b;--lang-kikuyu:#3f6b1f;--lang-nandi:#1e5fa8;--shadow-press:0 4px 0 #e3d9c9;--shadow-sheet:0 -8px 24px rgba(29, 26, 22, 0.08);--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;--space-12:48px;--radius-sm:6px;--radius-md:12px;--radius-lg:20px;--radius-pill:999px;--font-display:"Bricolage Grotesque", "Source Sans 3", system-ui, sans-serif;--font-sans:"Source Sans 3", system-ui, sans-serif;--font-mono:"JetBrains Mono", ui-monospace, monospace;--text-display-xl:700 56px/60px var(--font-display);--text-display-l:700 40px/44px var(--font-display);--text-heading:700 28px/34px var(--font-display);--text-title:600 20px/26px var(--font-display);--text-target:600 24px/34px var(--font-sans);--text-body-l:400 18px/28px var(--font-sans);--text-body:400 16px/24px var(--font-sans);--text-label:600 14px/20px var(--font-sans);--text-caption:400 13px/18px var(--font-sans);--text-data:500 14px/20px var(--font-mono);}}</style>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tamka — onboarding</title>
+<script src="./vendor/react.js"></script>
+<script src="./vendor/react-dom.js"></script>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="./assets/a477acccec40c671c9b0624936a4df1f.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&amp;family=Source+Sans+3:wght@400;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap">
+<style>
+body{margin:0}
+a{color:var(--murram)}a:hover{color:var(--murram-deep)}
+.pick{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding:20px;border-radius:var(--radius-lg);border:2px solid var(--line);background:var(--surface-raised);box-shadow:0 4px 0 var(--line);cursor:pointer;text-align:left;font-family:var(--font-sans);color:var(--ink);width:100%}
+.pick:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+.pick.on{border-color:var(--jacaranda);background:var(--jacaranda-soft);box-shadow:0 4px 0 var(--jacaranda)}
+.pill{min-height:48px;padding:0 20px;border-radius:var(--radius-pill);border:2px solid var(--line-strong);background:var(--surface-raised);font:700 16px var(--font-sans);color:var(--ink);cursor:pointer}
+.pill.on{border-color:var(--jacaranda);background:var(--jacaranda-soft)}
+.pill:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+</style>
+</helmet>
+<div class="tk-root" data-theme="{{theme}}" style="min-height: 100vh; width: 100%; display: flex; flex-direction: column">
+
+  <header style="width: 100%; max-width: 960px; margin: 0 auto; padding: 20px 24px; display: flex; align-items: center; gap: 20px">
+    <button class="tk-icon-btn" type="button" aria-label="Back" onClick="{{back}}" style="box-shadow: none; color: var(--ink-muted)"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18 9 12l6-6"></path></svg></button>
+    <div class="tk-progress" role="progressbar" aria-label="Setup progress" aria-valuemin="0" aria-valuemax="3" aria-valuenow="{{stepNum}}"><span style="width: {{pct}}"></span></div>
+    <span style="font-weight: 700; color: var(--ink-muted); font-size: 14px; white-space: nowrap">Step {{stepNum}} of 3</span>
+  </header>
+
+  <main style="flex: 1; width: 100%; max-width: 960px; margin: 0 auto; padding: 32px 24px 48px; display: flex; flex-direction: column; gap: 32px">
+
+    <sc-if value="{{s1}}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <h1 class="tk-display" style="font-size: 40px; line-height: 44px">Which language do you want to speak?</h1>
+        <p style="color: var(--ink-muted); font-size: 18px">You can add more later. Each one has its own path.</p>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px">
+        <sc-for list="{{langs}}" as="l" hint-placeholder-count="5">
+          <button type="button" class="pick {{l.cls}}" aria-pressed="{{l.pressed}}" onClick="{{l.pick}}">
+            <span class="tk-lang" style="--c: {{l.color}}; cursor: inherit; pointer-events: none"><i></i>{{l.name}}</span>
+            <span style="font: 600 24px/32px var(--font-sans)">{{l.hello}}</span>
+            <span style="color: var(--ink-muted); font-size: 15px">{{l.note}}</span>
+          </button>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{s2}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <h1 class="tk-display" style="font-size: 40px; line-height: 44px">Why are you learning {{langName}}?</h1>
+        <p style="color: var(--ink-muted); font-size: 18px">This shapes your first units: family words, travel phrases or work talk.</p>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 16px">
+        <sc-for list="{{goals}}" as="g" hint-placeholder-count="4">
+          <button type="button" class="pick {{g.cls}}" aria-pressed="{{g.pressed}}" onClick="{{g.pick}}">
+            <span style="font: 700 20px/26px var(--font-display)">{{g.title}}</span>
+            <span style="color: var(--ink-muted); font-size: 15px">{{g.note}}</span>
+          </button>
+        </sc-for>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 12px">
+        <h2 class="tk-display" style="font-size: 22px">Daily goal</h2>
+        <div style="display: flex; flex-wrap: wrap; gap: 12px" role="group" aria-label="Minutes per day">
+          <sc-for list="{{mins}}" as="m" hint-placeholder-count="4">
+            <button type="button" class="pill {{m.cls}}" aria-pressed="{{m.pressed}}" onClick="{{m.pick}}">{{m.label}}</button>
+          </sc-for>
+        </div>
+      </div>
+    </sc-if>
+
+    <sc-if value="{{s3}}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <h1 class="tk-display" style="font-size: 40px; line-height: 44px">How much {{langName}} do you know?</h1>
+        <p style="color: var(--ink-muted); font-size: 18px">If you know some, a 2-minute check skips what you already have.</p>
+      </div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 16px">
+        <sc-for list="{{levels}}" as="v" hint-placeholder-count="2">
+          <button type="button" class="pick {{v.cls}}" aria-pressed="{{v.pressed}}" onClick="{{v.pick}}">
+            <span style="font: 700 22px/28px var(--font-display)">{{v.title}}</span>
+            <span style="color: var(--ink-muted); font-size: 15px">{{v.note}}</span>
+          </button>
+        </sc-for>
+      </div>
+      <div class="tk-card" style="padding: 20px; display: flex; gap: 16px; align-items: center; background: var(--surface-sunken); border: none">
+        <span class="tk-trust verified"><svg class="tk-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path><path d="m9 12 2 2 4-4"></path></svg>Native-verified</span>
+        <p style="font-size: 15px">Your first lessons use only sentences approved by native speakers. No account needed to try one.</p>
+      </div>
+    </sc-if>
+  </main>
+
+  <footer style="border-top: 1px solid var(--line); background: var(--surface-raised)">
+    <div style="max-width: 960px; margin: 0 auto; padding: 20px 24px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; justify-content: space-between">
+      <span style="color: var(--ink-muted); font-size: 15px">{{summary}}</span>
+      <sc-if value="{{notLast}}" hint-placeholder-val="{{ true }}">
+        <button class="tk-btn tk-btn-primary" type="button" disabled="{{blocked}}" onClick="{{next}}" style="min-width: 200px">Continue</button>
+      </sc-if>
+      <sc-if value="{{s3}}" hint-placeholder-val="{{ false }}">
+        <a class="tk-btn tk-btn-primary" href="/Lesson.dc.html" style="min-width: 200px">Start first lesson</a>
+      </sc-if>
+    </div>
+  </footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"dark":{"editor":"boolean","default":false,"section":"Theme"},"$preview":{"width":1440,"height":1000}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { step: 1, lang: null, goal: null, mins: 10, level: 'new' };
+  }
+  renderVals() {
+    var s = this.state, self = this;
+    var L = [
+      { id: 'en', name: 'Kenyan English', color: 'var(--lang-english)', hello: '“Sawa, let’s go.”', note: 'Idioms, accent and register' },
+      { id: 'sw', name: 'Kiswahili', color: 'var(--lang-swahili)', hello: '“Habari yako?”', note: 'Core course' },
+      { id: 'sh', name: 'Sheng', color: 'var(--lang-sheng)', hello: '“Niaje? — Poa.”', note: 'Living course · updated monthly' },
+      { id: 'ki', name: 'Gĩkũyũ', color: 'var(--lang-kikuyu)', hello: '“Wĩ mwega?”', note: 'Core course' },
+      { id: 'na', name: 'Nandi', color: 'var(--lang-nandi)', hello: '“Chamgei!”', note: 'Kalenjin · beta, dialect-tagged' }
+    ];
+    var G = [
+      { id: 'family', title: 'Family & heritage', note: 'Talk with parents and grandparents' },
+      { id: 'travel', title: 'Travel', note: 'Get around, bargain, make friends' },
+      { id: 'work', title: 'Work', note: 'Colleagues, clients, meetings' },
+      { id: 'culture', title: 'Music & culture', note: 'Understand songs, shows and jokes' }
+    ];
+    var M = [5, 10, 15, 20];
+    var V = [
+      { id: 'new', title: 'I’m new', note: 'Start from the first greeting.' },
+      { id: 'some', title: 'I know some', note: 'Take a 2-minute check to find your level.' }
+    ];
+    var cur = L.filter(function (l) { return l.id === s.lang; })[0];
+    var name = cur ? cur.name : 'it';
+    return {
+      theme: this.props.dark ? 'dark' : 'light',
+      stepNum: s.step,
+      pct: Math.round(s.step / 3 * 100) + '%',
+      s1: s.step === 1, s2: s.step === 2, s3: s.step === 3,
+      notLast: s.step < 3,
+      langName: name,
+      blocked: (s.step === 1 && !s.lang) || (s.step === 2 && !s.goal),
+      summary: s.step === 1 ? (cur ? 'Learning ' + name : 'Pick one to continue') : (s.step === 2 ? s.mins + ' minutes a day' : 'About 1 minute to your first word'),
+      langs: L.map(function (l) { var on = s.lang === l.id; return Object.assign({}, l, { cls: on ? 'on' : '', pressed: on ? 'true' : 'false', pick: function () { self.setState({ lang: l.id }); } }); }),
+      goals: G.map(function (g) { var on = s.goal === g.id; return Object.assign({}, g, { cls: on ? 'on' : '', pressed: on ? 'true' : 'false', pick: function () { self.setState({ goal: g.id }); } }); }),
+      mins: M.map(function (m) { var on = s.mins === m; return { label: m + ' min', cls: on ? 'on' : '', pressed: on ? 'true' : 'false', pick: function () { self.setState({ mins: m }); } }; }),
+      levels: V.map(function (v) { var on = s.level === v.id; return Object.assign({}, v, { cls: on ? 'on' : '', pressed: on ? 'true' : 'false', pick: function () { self.setState({ level: v.id }); } }); }),
+      next: function () { self.setState({ step: Math.min(3, s.step + 1) }); },
+      back: function () { self.setState({ step: Math.max(1, s.step - 1) }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

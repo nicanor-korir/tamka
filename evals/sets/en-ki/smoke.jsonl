@@ -1,0 +1,5 @@
+{"id": "en-ki.smoke.0001", "src_lang": "en", "tgt_lang": "ki", "src": "Thank you", "refs": ["Nĩ wega"], "domain": "greetings", "source": "tamka-seed (pending review)", "license": "CC-BY-SA-4.0", "notes": "smoke fixture; not a benchmark"}
+{"id": "en-ki.smoke.0002", "src_lang": "en", "tgt_lang": "ki", "src": "Are you well?", "refs": ["Wĩ mwega?"], "domain": "greetings", "source": "tamka-seed (pending review)", "license": "CC-BY-SA-4.0", "notes": "smoke fixture; not a benchmark"}
+{"id": "en-ki.smoke.0003", "src_lang": "en", "tgt_lang": "ki", "src": "three", "refs": ["ithatũ"], "domain": "greetings", "source": "tamka-seed (pending review)", "license": "CC-BY-SA-4.0", "notes": "smoke fixture; not a benchmark"}
+{"id": "en-ki.smoke.0004", "src_lang": "en", "tgt_lang": "ki", "src": "two", "refs": ["igĩrĩ"], "domain": "greetings", "source": "tamka-seed (pending review)", "license": "CC-BY-SA-4.0", "notes": "smoke fixture; not a benchmark"}
+{"id": "en-ki.smoke.0005", "src_lang": "en", "tgt_lang": "ki", "src": "five", "refs": ["ithano"], "domain": "greetings", "source": "tamka-seed (pending review)", "license": "CC-BY-SA-4.0", "notes": "smoke fixture; not a benchmark"}

@@ -1,0 +1,120 @@
+# 03 — Architecture
+
+## 1. Overview
+
+```
+                    ┌──────────────────────────── apps/web (Next.js) ─────────────────────────────┐
+ Learner / reviewer │ Landing · Onboarding · Home · Lesson player · Review · Lexicon · /quality   │
+   (browser, PWA)   │ Server Components fetch from the API; the player is a client component      │
+                    └───────────────┬──────────────────────────────────────────────┬──────────────┘
+                                    │ REST (JSON), cookie session                  │ audio (signed URLs)
+                    ┌───────────────▼────────────── apps/api (FastAPI) ────────────┐ │
+                    │ auth · courses · lessons · grading · attempts · fsrs · review│ │
+                    │ queue · reports · lexicon · evals (read)                     │ │
+                    └───────┬─────────────────────────────┬────────────────────────┘ │
+                            │ SQLAlchemy                  │ S3 API                   │
+                    ┌───────▼────────┐            ┌───────▼────────┐◄────────────────┘
+                    │ Postgres 16    │            │ Object storage │  audio/*.opus
+                    │ + pgvector     │            │ (R2 / MinIO)   │
+                    └───────▲────────┘            └───────▲────────┘
+                            │ load / import               │ upload
+                    ┌───────┴─────────────────────────────┴────────────────────────┐
+                    │ ml/ (offline, batch)                                          │
+                    │ content loader · TTS batch (MMS) · eval harness · generation  │
+                    │ CLI (RAG + LLM/NLLB + auto-checks) · fine-tuning (later)      │
+                    └───────────────────────────────────────────────────────────────┘
+```
+
+**Key principle:** learner requests never call a generative model in the MVP. All AI runs offline, and its outputs go through review before being served. This keeps the product safe, cheap and fast, and makes the ML work show up as measurable artifacts: eval runs, provenance, review rates.
+
+## 2. Components
+
+### apps/web (Next.js App Router, TypeScript)
+
+- **Routes:**
+  - `/`, `/start` (onboarding), `/learn` (home), `/lesson/[id]`, `/review`, `/review/session`, `/lexicon`, `/quality`;
+  - `/reviewer` (queue), `/auth/callback`;
+  - `/settings` (M8), `/progress` (M8).
+- **Data:** server components fetch from the API with the session cookie forwarded. The lesson player and review session are client components using a small reducer state machine (below).
+- **Styling:** `packages/ui` provides `tamka.css` (tokens plus `tk-*` classes). No CSS-in-JS. Tailwind is optional, for layout only, and must map to the tokens.
+- **PWA:** a service worker caches the app shell plus the current and next lesson payloads and audio. Offline attempts are queued in IndexedDB and synced when back online.
+
+**Lesson player state machine:**
+
+```
+loading → answering ──select──► answering(selected) ──check──► feedback(correct|almost|incorrect)
+   ▲                                                               │
+   └───────────── next item (wrong items re-queued at end) ◄───────┘
+                                    └── queue empty ──► complete
+```
+
+### apps/api (FastAPI, Python 3.12)
+
+- **Modules** (`tamka/`): `auth`, `courses`, `lessons`, `grading`, `attempts`, `srs` (FSRS), `review` (queue, decisions), `reports`, `lexicon`, `evals`, `content` (loader), `storage` (S3), `core` (settings, db, errors, logging).
+- **Sessions:** a signed cookie (`itsdangerous`) holds the `guest_id` or `user_id`. A magic-link token is stored hashed with an expiry.
+- **FSRS:** the `fsrs` package (py-fsrs). Parameters are global in the MVP; per-user optimisation comes later, once there are enough review logs.
+- **Background jobs:** none are needed in the MVP. Email is sent inline through the provider API. Add a queue (RQ or Arq) only when needed.
+
+### Postgres + pgvector
+
+- This is the system of record for content, learners and reviews.
+- pgvector stores lexeme embeddings for RAG in the generation CLI (M8). Embedding model: `intfloat/multilingual-e5-small` (MIT). Verify its licence before use; see the licence register.
+- Extensions: `pgvector`, `unaccent`, `pg_trgm`.
+
+### Object storage
+
+- **Paths:** `audio/{lang}/{lexeme_or_item_id}/{source}-{hash}.opus`.
+- **Access:** private bucket with signed URLs (1 h). The CDN caches by hash.
+
+### ml/ (Python, uv project)
+
+- `tamka_ml/evals`: harness, metrics, system adapters (NLLB, LLM, dictionary baseline), results writer.
+- `tamka_ml/gen` (M8): retrieval, prompting, drafting, auto-checks, export to the review queue.
+- `tamka_ml/tts`: MMS-TTS batch synthesis.
+- `configs/*.yaml`: everything that defines a run (systems, sets, seeds), which keeps runs reproducible.
+
+## 3. Key flows
+
+### Answer an item
+
+1. The client sends `POST /v1/attempts {item_id, answer, latency_ms, hints_used, client_ts}`.
+2. The API loads the item and its accepted answers, grades it (`grading.grade()`) and inserts the attempt.
+3. The API updates the FSRS card for each lexeme the item practises (rating mapping in M4-01).
+4. The API returns `{verdict, correct_answer, tip, xp_delta, card_updates[]}`.
+
+### Content lifecycle
+
+```
+author JSON / generation CLI ──► loader ──► items(trust_status=pending_review)
+        ──► review_tasks ──► reviewer decisions (approve ×2 | edit → new revision | reject)
+        ──► trust_status=verified ──► served in lessons
+learner report ──► review_task(priority=high) ──► same loop
+```
+
+### Evals
+
+```
+evals/sets (frozen, hashed) + configs/eval.v1.yaml ──► run.py ──► results/{run_id}.json
+        ──► import into eval_runs/eval_results ──► /quality page + router table
+```
+
+The **router** is a table `model_routes(lang, task, system_id, run_id)` that admins update from the latest run. The generation CLI reads it to choose a model.
+
+## 4. Non-functional requirements
+
+| Area | Requirement |
+| --- | --- |
+| Performance | Lesson route JS ≤ 150 KB gzipped; API p95 < 200 ms; audio ≤ 40 KB per item |
+| Availability | Best effort (portfolio). Health checks. The DB is backed up daily |
+| Security | httpOnly SameSite=Lax cookies; CSRF token on mutating requests; rate limits on auth and reports; signed audio URLs; OWASP top-10 checklist |
+| Privacy | No learner audio stored in the MVP; analytics without PII; export and delete endpoints (M8) |
+| i18n | UI strings in `apps/web/messages/{en,sw}.json`; content language is separate from UI language |
+| Observability | JSON logs with a request id; error tracking; product events (see M7-03) |
+
+## 5. Decisions
+
+See `docs/adr/`:
+
+- 0001: stack;
+- 0002: no runtime LLM in learner flows, and grounded offline generation;
+- 0003: FSRS for scheduling.
