@@ -20,7 +20,7 @@
           ],
           "prompt": {
             "text": "Chamgei",
-            "audio": false
+            "audio": true
           },
           "answer": {
             "options": [
@@ -44,7 +44,7 @@
           ],
           "prompt": {
             "text": "Iamunee?",
-            "audio": false
+            "audio": true
           },
           "answer": {
             "options": [
@@ -67,7 +67,7 @@
           ],
           "prompt": {
             "text": "Saisere",
-            "audio": false
+            "audio": true
           },
           "answer": {
             "options": [
