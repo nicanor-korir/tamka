@@ -14,16 +14,18 @@ from __future__ import annotations
 import hashlib
 import hmac
 import random
+import secrets
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from fsrs import Scheduler
+from itsdangerous import BadSignature, URLSafeTimedSerializer
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from tamka.core.settings import Settings
-from tamka.grading import Grade, grade_choice, grade_pairs, grade_text
+from tamka.grading import Grade, grade_choice, grade_taps, grade_text
 from tamka.models import (
     Attempt,
     AudioAsset,
@@ -71,6 +73,13 @@ def tile_id(secret: str, item_id: str, revision: int, side: str, index: int) -> 
     return _digest(secret, "tile", item_id, revision, side, index).hex()[:10]
 
 
+def pair_key(secret: str, item_id: str, revision: int, index: int) -> str:
+    """Opaque key shared by the two tiles of a pair, for instant client-side feedback.
+    It reveals which tiles belong together (by design, owner decision 2026-11-22); the server
+    still re-grades the tap log and never trusts the client's verdict (CLAUDE.md rule 8)."""
+    return _digest(secret, "pair", item_id, revision, index).hex()[:8]
+
+
 @dataclass(frozen=True)
 class ItemContent:
     """The gradeable content of one revision of an item (current or a snapshot)."""
@@ -91,11 +100,19 @@ def present_choices(content: ItemContent, secret: str) -> list[str]:
 def present_pairs(content: ItemContent, secret: str) -> dict[str, list[dict[str, str]]]:
     pairs: list[list[str]] = content.answer["pairs"]
     left = [
-        {"id": tile_id(secret, content.id, content.revision, "a", i), "text": p[0]}
+        {
+            "id": tile_id(secret, content.id, content.revision, "a", i),
+            "text": p[0],
+            "key": pair_key(secret, content.id, content.revision, i),
+        }
         for i, p in enumerate(pairs)
     ]
     right = [
-        {"id": tile_id(secret, content.id, content.revision, "b", i), "text": p[1]}
+        {
+            "id": tile_id(secret, content.id, content.revision, "b", i),
+            "text": p[1],
+            "key": pair_key(secret, content.id, content.revision, i),
+        }
         for i, p in enumerate(pairs)
     ]
     for side, tiles in (("a", left), ("b", right)):
@@ -199,9 +216,19 @@ def content_at_revision(db: Session, item: Item, revision: int) -> ItemContent |
     return ItemContent(item.id, snap.revision, snap.type, snap.prompt, snap.answer)
 
 
+MAX_TAPS = 40
+
+
+@dataclass(frozen=True)
+class AttemptGrade:
+    grade: Grade
+    server_hints: int | None = None  # set when the server counts hints itself (match_pairs)
+
+
 def grade_attempt(
     content: ItemContent, answer: dict[str, Any], secret: str, *, strict_setting: bool
-) -> Grade:
+) -> AttemptGrade:
+    """Grade the raw answer against the server's own answer (CLAUDE.md rule 8)."""
     a = content.answer
     if content.type in CHOICE_TYPES:
         if "choice" not in answer:
@@ -211,27 +238,29 @@ def grade_attempt(
         if not 0 <= shown < len(options):
             raise AnswerMismatch("choice is out of range")
         perm = permutation(secret, content.id, content.revision, len(options))
-        return grade_choice(perm[shown], int(a["correct"]), options)
+        return AttemptGrade(grade_choice(perm[shown], int(a["correct"]), options))
     if content.type is ExerciseType.listen_type:
         if "text" not in answer:
             raise AnswerMismatch("this item needs {text}")
         strict = strict_setting or bool(a.get("strict_diacritics", False))
-        return grade_text(str(answer["text"]), list(a["accepted"]), strict=strict)
+        return AttemptGrade(grade_text(str(answer["text"]), list(a["accepted"]), strict=strict))
     if content.type is ExerciseType.match_pairs:
-        if "pairs" not in answer:
-            raise AnswerMismatch("this item needs {pairs}")
+        if "taps" not in answer:
+            raise AnswerMismatch("this item needs {taps}: the full ordered tap log")
         pairs: list[list[str]] = a["pairs"]
-        left = {
-            tile_id(secret, content.id, content.revision, "a", i): p[0] for i, p in enumerate(pairs)
-        }
+        left = {tile_id(secret, content.id, content.revision, "a", i): i for i in range(len(pairs))}
         right = {
-            tile_id(secret, content.id, content.revision, "b", i): p[1] for i, p in enumerate(pairs)
+            tile_id(secret, content.id, content.revision, "b", i): i for i in range(len(pairs))
         }
+        taps = answer["taps"]
+        if len(taps) > MAX_TAPS:
+            raise AnswerMismatch(f"at most {MAX_TAPS} taps")
         try:
-            given = [(left[x], right[y]) for x, y in answer["pairs"]]
+            indices = [(left[x], right[y]) for x, y in taps]
         except (KeyError, ValueError, TypeError) as exc:
             raise AnswerMismatch("unknown tile id") from exc
-        return grade_pairs(given, [(p[0], p[1]) for p in pairs])
+        result = grade_taps(indices, [(p[0], p[1]) for p in pairs])
+        return AttemptGrade(result.grade, server_hints=result.wrong_taps)
     raise AnswerMismatch(f"{content.type.value} items aren't graded by the server")
 
 
@@ -335,3 +364,37 @@ def summarize_run(
         if lid in lexemes
     ]
     return Completion(xp=xp, accuracy=round(accuracy, 4), new_words=new_words)
+
+
+# ───────────── lesson sessions (server clock, not the browser's) ─────────────
+
+LESSON_SESSION_SLACK = timedelta(seconds=30)
+LESSON_SESSION_MAX_AGE_S = 24 * 3600
+_LESSON_SALT = "tamka.lesson-session.v1"
+
+
+class InvalidLessonSession(ValueError):
+    pass
+
+
+def issue_lesson_session(secret: str, lesson_id: str, started_at: datetime | None = None) -> str:
+    """A signed, stateless token: which lesson, and when the server started it."""
+    at = (started_at or datetime.now(UTC)).astimezone(UTC)
+    payload = {"l": lesson_id, "t": at.isoformat(), "n": secrets.token_hex(4)}
+    return URLSafeTimedSerializer(secret, salt=_LESSON_SALT).dumps(payload)
+
+
+def read_lesson_session(secret: str, token: str, lesson_id: str) -> datetime:
+    """The server-side start time of the lesson run (apply LESSON_SESSION_SLACK when querying)."""
+    try:
+        data = URLSafeTimedSerializer(secret, salt=_LESSON_SALT).loads(
+            token, max_age=LESSON_SESSION_MAX_AGE_S
+        )
+        if data["l"] != lesson_id:
+            raise InvalidLessonSession("this lesson session belongs to another lesson")
+        started = datetime.fromisoformat(data["t"])
+    except (BadSignature, KeyError, TypeError, ValueError) as exc:
+        if isinstance(exc, InvalidLessonSession):
+            raise
+        raise InvalidLessonSession("invalid or expired lesson session") from exc
+    return started

@@ -162,6 +162,7 @@ Rough effort for one developer working with Claude Code: M0–M2 in about 2 week
   - AC: 0 critical or serious violations. A checklist is recorded in `docs/10-TESTING-QA.md`.
 - [ ] **M7-02 Performance.** Lesson route JS ≤ 150 KB gzipped. Audio preloaded per item. Images optimised. Service worker caches the current lesson for offline use.
   - AC: Lighthouse mobile ≥ 90. Offline e2e can finish a cached lesson.
+  - Note (owner, 2026-11-22): for offline, port grading to TypeScript with a shared test table (one JSON table run by both pytest and Vitest), grade provisionally on the client, and re-grade every queued attempt on the server when it syncs (CLAUDE.md rule 8).
 - [ ] **M7-03 Observability.** Error tracking (Sentry or similar, free tier), request metrics, and privacy-safe product analytics events (`lesson_started`, `lesson_completed`, `answer_checked`, `review_completed`, `report_sent`).
   - AC: events have no PII. A dashboard query for lesson completion rate exists.
 - [ ] **M7-04 Deploy.** Staging and production per `docs/11-DEPLOYMENT.md`. Migrations run in the deploy job. Seeded content loads.

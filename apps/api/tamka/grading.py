@@ -138,9 +138,26 @@ def grade_choice(choice: int, correct: int, options: list[str]) -> Grade:
     return Grade(verdict, correct_answer=nfc(options[correct]))
 
 
-def grade_pairs(answer: list[tuple[str, str]], pairs: list[tuple[str, str]]) -> Grade:
-    """All pairs must match exactly once. Pairs are (target text, English) after id mapping."""
-    want = {(nfc(a), nfc(b)) for a, b in pairs}
-    got = [(nfc(a), nfc(b)) for a, b in answer]
-    verdict = Verdict.correct if len(got) == len(want) and set(got) == want else Verdict.incorrect
-    return Grade(verdict, correct_answer="; ".join(f"{a} = {b}" for a, b in pairs))
+@dataclass(frozen=True)
+class TapGrade:
+    grade: Grade
+    wrong_taps: int
+
+
+def grade_taps(taps: list[tuple[int, int]], pairs: list[tuple[str, str]]) -> TapGrade:
+    """Replay a match_pairs tap log. Each tap is (left pair index, right pair index), in order.
+
+    A tap matches when both tiles belong to the same pair and neither is matched yet; any other
+    tap is wrong (counted as a hint). All pairs matched → correct, else incorrect. The client's
+    own opinion of the outcome is never consulted (CLAUDE.md rule 8).
+    """
+    matched: set[int] = set()
+    wrong = 0
+    for left, right in taps:
+        if left == right and left not in matched:
+            matched.add(left)
+        else:
+            wrong += 1
+    verdict = Verdict.correct if len(matched) == len(pairs) else Verdict.incorrect
+    answer = "; ".join(f"{nfc(a)} = {nfc(b)}" for a, b in pairs)
+    return TapGrade(Grade(verdict, correct_answer=answer), wrong_taps=wrong)

@@ -2,12 +2,12 @@
 
 from __future__ import annotations
 
-from datetime import UTC, datetime, timedelta
+from datetime import datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Header
-from pydantic import BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy import select
+from pydantic import BaseModel, ConfigDict, Field
+from sqlalchemy import func, select
 
 from tamka.auth.session import AppSettings, Csrf, CurrentLearner, DbSession
 from tamka.core.errors import ApiError
@@ -39,6 +39,7 @@ class LexemeRef(BaseModel):
 class Tile(BaseModel):
     id: str
     text: str
+    key: str  # equal on the two tiles of a pair (instant feedback; server re-grades)
 
 
 class PairTiles(BaseModel):
@@ -65,6 +66,7 @@ class ItemDTO(BaseModel):
 class LessonPayload(BaseModel):
     lesson: LessonInfo
     items: list[ItemDTO]
+    lesson_session_id: str  # send back to /complete; carries the server's start time
 
 
 class ChoiceAnswer(BaseModel):
@@ -77,16 +79,18 @@ class TextAnswer(BaseModel):
     text: str = Field(max_length=200)
 
 
-class PairsAnswer(BaseModel):
+class TapsAnswer(BaseModel):
+    """match_pairs: every tap in order, wrong ones included. Re-graded by the server."""
+
     model_config = ConfigDict(extra="forbid")
-    pairs: list[tuple[str, str]] = Field(max_length=8)
+    taps: list[tuple[str, str]] = Field(max_length=40)
 
 
 class AttemptIn(BaseModel):
     item_id: str = Field(max_length=64)
     item_revision: int = Field(ge=1)
     context: Literal["lesson", "review"]
-    answer: ChoiceAnswer | TextAnswer | PairsAnswer
+    answer: ChoiceAnswer | TextAnswer | TapsAnswer
     latency_ms: int | None = Field(default=None, ge=0, le=3_600_000)
     hints_used: int = Field(default=0, ge=0, le=50)
     client_ts: datetime | None = None
@@ -116,6 +120,7 @@ class AttemptResult(BaseModel):
     diff: list[DiffOut]
     explanation: str | None
     lexemes: list[LexemeOut]
+    hints_used: int  # the server's count (for match_pairs: wrong taps in the tap log)
     xp_delta: int
     card_updates: list[CardUpdate]  # filled by FSRS in M4-01
 
@@ -146,6 +151,7 @@ def get_lesson(lesson_id: str, db: DbSession, settings: AppSettings, store: Stor
             service.item_dto(i, lexemes[i.id], audio.get(i.id), store, settings.session_secret)
             for i in items
         ],
+        "lesson_session_id": service.issue_lesson_session(settings.session_secret, lesson_id),
     }
 
 
@@ -173,11 +179,13 @@ def post_attempt(
         strict = bool(user and user.settings.get("strict_tildes", False))
     answer = body.answer.model_dump()
     try:
-        grade = service.grade_attempt(
+        graded = service.grade_attempt(
             content, answer, settings.session_secret, strict_setting=strict
         )
     except service.AnswerMismatch as exc:
         raise ApiError(400, "invalid_answer", str(exc)) from exc
+    grade = graded.grade
+    hints_used = graded.server_hints if graded.server_hints is not None else body.hints_used
 
     db.add(
         Attempt(
@@ -188,7 +196,7 @@ def post_attempt(
             answer=answer,
             verdict=Verdict(grade.verdict.value),
             latency_ms=body.latency_ms,
-            hints_used=body.hints_used,
+            hints_used=hints_used,
             client_ts=body.client_ts,
             app_version=app_version,
         )
@@ -205,6 +213,7 @@ def post_attempt(
             LexemeOut(id=lx.id, text=lx.text, gloss_en=lx.gloss_en)
             for lx in service.lexemes_for(db, item.id)
         ],
+        hints_used=hints_used,
         xp_delta=1 if grade.accepted else 0,
         card_updates=[],
     )
@@ -212,17 +221,7 @@ def post_attempt(
 
 class CompleteIn(BaseModel):
     duration_ms: int = Field(ge=0, le=6 * 3600 * 1000)
-    started_at: datetime
-
-    @field_validator("started_at")
-    @classmethod
-    def _recent_and_aware(cls, value: datetime) -> datetime:
-        if value.tzinfo is None:
-            raise ValueError("started_at needs a timezone (ISO 8601 with Z or an offset)")
-        now = datetime.now(UTC)
-        if not now - timedelta(hours=24) <= value <= now + timedelta(minutes=5):
-            raise ValueError("started_at must be within the last 24 hours")
-        return value
+    lesson_session_id: str = Field(min_length=10, max_length=400)
 
 
 class NewWordOut(BaseModel):
@@ -249,18 +248,37 @@ def complete_lesson(
 ) -> LessonComplete:
     if service.lesson_with_lang(db, lesson_id) is None:
         raise ApiError(404, "lesson_not_found", f"Lesson {lesson_id} does not exist")
+    try:
+        started = service.read_lesson_session(
+            settings.session_secret, body.lesson_session_id, lesson_id
+        )
+    except service.InvalidLessonSession as exc:
+        raise ApiError(400, "invalid_lesson_session", str(exc)) from exc
+    # The run's window opens 30 s before the server's start time (API vs DB clock skew), but
+    # never before this learner's previous completion of the lesson, so a quick replay doesn't
+    # absorb the last run's answers.
+    owner = getattr(LessonCompletion, learner.column)
+    previous = db.scalar(
+        select(func.max(LessonCompletion.completed_at)).where(
+            owner == learner.id,
+            LessonCompletion.lesson_id == lesson_id,
+            LessonCompletion.completed_at < started,
+        )
+    )
+    since = started - service.LESSON_SESSION_SLACK
+    if previous is not None and previous > since:
+        since = previous
     summary = service.summarize_run(
-        db, learner.column, learner.id, lesson_id, body.started_at, get_scheduler(settings)
+        db, learner.column, learner.id, lesson_id, since, get_scheduler(settings)
     )
     if summary is None:
-        raise ApiError(400, "no_attempts", "No answers for this lesson since started_at.")
+        raise ApiError(400, "no_attempts", "No answers for this lesson in this session.")
 
-    owner = getattr(LessonCompletion, learner.column)
     already = db.scalar(
         select(LessonCompletion.id).where(
             owner == learner.id,
             LessonCompletion.lesson_id == lesson_id,
-            LessonCompletion.completed_at >= body.started_at,
+            LessonCompletion.completed_at >= started,
         )
     )
     if already is None:  # a retried request mustn't record the lesson twice

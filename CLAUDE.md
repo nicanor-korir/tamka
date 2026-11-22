@@ -17,6 +17,7 @@ A voice-first, Duolingo-style web app for learning Kenyan languages: **Kiswahili
 5. **Privacy by default.** Never store learner audio unless they explicitly opted in to voice donation (that's post-MVP). Telemetry carries no raw PII.
 6. **Licences matter.** Every dataset and model has a row in `docs/06-ML-AND-EVALS.md` → Licence register. Don't add one without a licence entry. CC BY-NC models must not be used in anything commercial.
 7. **Accessibility.** Text contrast ≥ 4.5:1, focus rings on every control, real `<button>`/`<a>`/`<label>`, `aria-live` for feedback, `prefers-reduced-motion` respected, touch targets ≥ 44px.
+8. **Server-side grading is the source of truth.** The server never trusts the client's verdict. The client may grade provisionally for instant/offline feedback; every attempt sends the raw answer (for match_pairs, the full ordered tap log), and the server re-grades it against its own answer and logs only its own verdict.
 
 ## Repository layout (target)
 

@@ -12,7 +12,7 @@ from tamka.grading import (
     Verdict,
     damerau_levenshtein,
     grade_choice,
-    grade_pairs,
+    grade_taps,
     grade_text,
     normalize,
 )
@@ -109,14 +109,14 @@ def test_grade_choice() -> None:
     assert (wrong.verdict, wrong.correct_answer) == (Verdict.incorrect, "How are you?")
 
 
-def test_grade_pairs() -> None:
-    pairs = [("Chamgei", "hello"), ("Saisere", "bye bye")]
-    assert grade_pairs([("Saisere", "bye bye"), ("Chamgei", "hello")], pairs).verdict is (
-        Verdict.correct
-    )
-    assert grade_pairs([("Chamgei", "bye bye"), ("Saisere", "hello")], pairs).verdict is (
-        Verdict.incorrect
-    )
-    assert grade_pairs([("Chamgei", "hello")], pairs).verdict is Verdict.incorrect
-    dupes = [("Chamgei", "hello"), ("Chamgei", "hello")]
-    assert grade_pairs(dupes, pairs).verdict is Verdict.incorrect
+def test_grade_taps() -> None:
+    pairs = [("Chamgei", "hello"), ("Saisere", "bye bye"), ("Kongoi", "thank you")]
+    clean = grade_taps([(0, 0), (2, 2), (1, 1)], pairs)
+    assert (clean.grade.verdict, clean.wrong_taps) == (Verdict.correct, 0)
+    with_mistakes = grade_taps([(0, 1), (0, 0), (1, 2), (1, 1), (2, 2)], pairs)
+    assert (with_mistakes.grade.verdict, with_mistakes.wrong_taps) == (Verdict.correct, 2)
+    unfinished = grade_taps([(0, 0), (1, 1)], pairs)
+    assert unfinished.grade.verdict is Verdict.incorrect
+    replayed = grade_taps([(0, 0), (0, 0), (0, 0)], pairs)  # one pair tapped three times
+    assert (replayed.grade.verdict, replayed.wrong_taps) == (Verdict.incorrect, 2)
+    assert clean.grade.correct_answer == "Chamgei = hello; Saisere = bye bye; Kongoi = thank you"

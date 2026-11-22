@@ -10,7 +10,7 @@ Base URL `/v1`, JSON only. Auth is a session cookie `tamka_session` (signed, htt
 
 | HTTP | code examples |
 | --- | --- |
-| 400 | `invalid_answer`, `validation_error`, `invalid_cursor`, `no_attempts` |
+| 400 | `invalid_answer`, `validation_error`, `invalid_cursor`, `no_attempts`, `invalid_lesson_session` |
 | 401 | `auth_required` |
 | 403 | `forbidden_role`, `language_not_assigned`, `csrf_failed` |
 | 404 | `*_not_found` |
@@ -46,10 +46,10 @@ Base URL `/v1`, JSON only. Auth is a session cookie `tamka_session` (signed, htt
 | POST | `/enrolments` | body `{lang, goal, daily_min, level}` → `{enrolment}` |
 | GET | `/courses/{lang}/path` | `{units:[{id,title,subtitle,lessons:[{id,title,state:"done"\|"current"\|"locked",est_minutes}]}], stats:{streak_days, xp_week, reviews_due}}` |
 | GET | `/units/{id}/guidebook` | `{markdown, phrases:[lexeme]}` |
-| GET | `/lessons/{id}` | `{lesson, items:[ItemDTO]}`. Verified items only (unless `SERVE_PENDING_CONTENT`) |
-| POST | `/lessons/{id}/complete` | body `{duration_ms, started_at}` → `{xp, accuracy, duration_ms, new_words:[{lexeme:{id,text,gloss_en}, next_review_at}], streak}`. See below |
+| GET | `/lessons/{id}` | `{lesson, items:[ItemDTO], lesson_session_id}`. Verified items only (unless `SERVE_PENDING_CONTENT`). `lesson_session_id` is a signed token holding the server's start time for this run |
+| POST | `/lessons/{id}/complete` | body `{duration_ms, lesson_session_id}` → `{xp, accuracy, duration_ms, new_words:[{lexeme:{id,text,gloss_en}, next_review_at}], streak}`. See below |
 
-**Lesson complete** (session + CSRF). The server summarises this learner's `lesson` attempts on the lesson's items since `started_at` (ISO 8601 with a time zone, within the last 24 h):
+**Lesson complete** (session + CSRF). The browser clock plays no part: the run's window starts at the server time inside `lesson_session_id` (from `GET /lessons/{id}`, valid 24 h, bound to that lesson) minus 30 s of slack for API/DB clock skew, but never earlier than this learner's previous completion of the same lesson. `400 invalid_lesson_session` for a bad, expired or other-lesson token. The server summarises this learner's `lesson` attempts in that window:
 
 - `xp` = 10 + 1 per accepted answer (correct or almost, including re-queued retries) + 5 if every item was right first time (M3-05);
 - `accuracy` = share of items whose *first* attempt was accepted (0–1);
@@ -58,12 +58,15 @@ Base URL `/v1`, JSON only. Auth is a session cookie `tamka_session` (signed, htt
 
 A `lesson_completions` row is written once per run (a retried request returns the same numbers). `400 no_attempts` if there's nothing to summarise.
 
-**ItemDTO**: `{id, revision, type, prompt, options?, pairs?: {left:[{id,text}], right:[{id,text}]}, audio_url?, audio_source?: "native"|"synthetic", audio_status: "not_needed"|"missing"|"ready", trust, lexemes:[{id}]}`.
+**ItemDTO**: `{id, revision, type, prompt, options?, pairs?: {left:[{id,text,key}], right:[{id,text,key}]}, audio_url?, audio_source?: "native"|"synthetic", audio_status: "not_needed"|"missing"|"ready", trust, lexemes:[{id}]}`.
 
-The correct answer is **not** sent to the client before the attempt:
+**Grading trust rule (CLAUDE.md rule 8).** The server never trusts the client's verdict. The client may grade provisionally for instant/offline feedback; every attempt sends the raw answer (for match_pairs, the full ordered tap log), and the server re-grades it against its own answer and logs only its own verdict.
 
-- `options` (choose_*) are shuffled with a permutation keyed by HMAC(secret, item id, revision): stable for a revision (cacheable offline), but the authored order isn't visible. `{choice}` is the index *as shown*.
-- `pairs` tiles have opaque ids and each side is shuffled independently.
+What that means per type in the MVP:
+
+- `options` (choose_*) are shuffled with a permutation keyed by HMAC(secret, item id, revision): stable for a revision (cacheable offline), but the authored order isn't visible. `{choice}` is the index *as shown*. Graded on the server only.
+- `listen_type`: the accepted answers are not sent. Graded on the server only.
+- `match_pairs`: tiles have opaque ids, each side shuffled independently, and each tile carries an opaque pair `key` (equal on the two tiles of a pair) so the client can give per-tap feedback instantly. The client sends the full ordered tap log; the server re-grades it and counts wrong taps as hints.
 - `lexemes` carries ids only, because a lexeme's text or gloss would reveal the answer (e.g. the gloss is the correct choose_meaning option). The attempt response returns the full lexemes.
 - `audio_url` is a signed URL (1 h), native recordings first. When `audio_status` is `missing` (Nandi until recordings exist), the client shows "Audio coming soon" and skips listening items.
 
@@ -73,7 +76,7 @@ The correct answer is **not** sent to the client before the attempt:
 
 ```json
 { "item_id": "ki.u01.l01.i03", "item_revision": 1, "context": "lesson",
-  "answer": { "choice": 1 } | { "text": "Wi mwega?" } | { "pairs": [["a1","b3"], ...] },
+  "answer": { "choice": 1 } | { "text": "Wi mwega?" } | { "taps": [["a1","b3"], ["a1","b2"], ...] },
   "latency_ms": 2300, "hints_used": 0, "client_ts": "2026-11-22T11:02:00Z" }
 ```
 
@@ -83,7 +86,7 @@ Requires a session (`401 auth_required`) and the CSRF header (`403 csrf_failed`)
 
 ```json
 { "verdict": "almost", "correct_answer": "Wĩ mwega?", "tip": "Mind the tilde: Wĩ mwega?",
-  "explanation": null, "lexemes": [{ "id": "ki.wi_mwega", "text": "Wĩ mwega?", "gloss_en": "Are you well? (everyday greeting)" }],
+  "hints_used": 0, "explanation": null, "lexemes": [{ "id": "ki.wi_mwega", "text": "Wĩ mwega?", "gloss_en": "Are you well? (everyday greeting)" }],
   "diff": [{ "pos": 1, "expected": "ĩ", "got": "i" }],
   "xp_delta": 1, "card_updates": [{ "lexeme_id": "ki.wi_mwega", "due": "2026-11-23T..." }] }
 ```
@@ -104,7 +107,7 @@ Requires a session (`401 auth_required`) and the CSRF header (`403 csrf_failed`)
    - otherwise, `fold(normalize(answer)) == fold(normalize(a))` → **almost** with the tip "Mind the tilde: {answer}" (or "Mind the accents: …" for other marks) and a `diff` of the differing characters, or **incorrect** if `strict_diacritics` (user setting or item flag);
    - otherwise, Damerau-Levenshtein distance ≤ 1 for answers ≥ 6 characters (a typo) → **almost**, with the tip "Check your spelling".
 4. Otherwise **incorrect**.
-5. `choose_*`: index compare. `match_pairs`: all pairs correct → correct. One wrong pair is retried on the client, and each wrong tap counts as a hint.
+5. `choose_*`: index compare. `match_pairs`: the server replays the tap log `{taps:[[leftId,rightId],...]}` (every tap in order, wrong ones included) against its own pairs: a tap pairing two tiles of the same pair matches them; any other tap (or one reusing an already-matched tile) is wrong and counts as a hint. All pairs matched → correct (Hard for FSRS if there were hints); otherwise incorrect. The server's `hints_used` replaces the client's and is returned in the response.
 6. **Almost counts as accepted**: the item doesn't re-queue, but FSRS rates it Hard.
 
 Table-driven tests live in `apps/api/tests/test_grading.py`. They must include:
