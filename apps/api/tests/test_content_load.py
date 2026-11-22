@@ -97,10 +97,10 @@ def test_loads_real_content(db: Session, content: Path) -> None:
     report = load(db, content)
     assert count(db, Language) == 5
     assert count(db, Unit) == 4
-    assert count(db, Lexeme) == 37
-    assert count(db, Item) == 58
-    assert count(db, ItemRevision) == 58
-    assert report.counts["items"].inserted == 58
+    assert count(db, Lexeme) == 39
+    assert count(db, Item) == 63
+    assert count(db, ItemRevision) == 63
+    assert report.counts["items"].inserted == 63
     lx = db.get(Lexeme, "ki.ni_wega")
     assert lx is not None
     assert lx.text == "Nĩ wega"
@@ -114,7 +114,7 @@ def test_second_run_changes_nothing(db: Session, content: Path) -> None:
     assert report.changed == 0, report.summary()
     assert report.revisions_bumped == []
     assert db.execute(text("SELECT id, updated_at FROM items ORDER BY id")).all() == before
-    assert count(db, ItemRevision) == 58
+    assert count(db, ItemRevision) == 63
 
 
 def test_item_lexemes_and_positions(db: Session, content: Path) -> None:

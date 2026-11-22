@@ -36,6 +36,7 @@ LEXEMES = [
      "phrase", P),
     ("ki.uhoro_waku", "ki", "Ũhoro waku?", "How are you? (lit. your news?)", "phrase", R),
     ("kln-nandi.chamgei", "kln-nandi", "Chamgei", "hello", "interjection", V),
+    ("kln-nandi.kongoi", "kln-nandi", "Kongoi", "thank you", "interjection", V),
 ]  # fmt: skip
 
 
@@ -117,12 +118,11 @@ def test_query_with_diacritic_prefix(client: TestClient) -> None:
     assert "Nĩ wega" in _texts(_search(client, q="nĩ"))
 
 
-def test_thank_finds_sw_and_ki(client: TestClient) -> None:
-    # The Nandi half of the AC needs a native-reviewed Nandi "thank you" lexeme; none exists yet.
+def test_thank_finds_sw_ki_and_nandi(client: TestClient) -> None:
     items = _search(client, q="thank")
     langs = {i["lang"] for i in items}
-    assert {"sw", "ki"} <= langs
-    assert {"Asante", "Asante sana", "Nĩ wega"} <= set(_texts(items))
+    assert {"sw", "ki", "kln-nandi"} <= langs
+    assert {"Asante", "Asante sana", "Nĩ wega", "Kongoi"} <= set(_texts(items))
 
 
 def test_exact_gloss_ranks_before_partial(client: TestClient) -> None:
@@ -199,8 +199,8 @@ def _walk(client: TestClient, **params: object) -> list[str]:
 def test_browse_order_and_keyset_pagination(client: TestClient) -> None:
     full = [i["id"] for i in _search(client, limit=100)]
     assert full == [
-        "ki.ni_wega", "ki.wi_mwega", "kln-nandi.chamgei", "sw.asante", "sw.asante_sana",
-        "sw.habari",
+        "ki.ni_wega", "ki.wi_mwega", "kln-nandi.chamgei", "kln-nandi.kongoi", "sw.asante",
+        "sw.asante_sana", "sw.habari",
     ]  # fmt: skip
     assert _walk(client, limit=2) == full
 
