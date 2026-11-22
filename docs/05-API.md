@@ -76,12 +76,13 @@ Base URL `/v1`, JSON only. Auth is a session cookie `tamka_session` (signed, htt
    - trim;
    - collapse internal whitespace to a single space;
    - casefold;
-   - remove the punctuation `?!.,;:¿¡"'“”‘’` and trailing punctuation;
-   - map typographic apostrophes to `'`.
+   - map typographic apostrophes (`’ ‘ ʼ` and backtick) to `'`;
+   - remove the punctuation `?!.,;:¿¡"“”«»`;
+   - keep apostrophes inside words (they're spelling in Kiswahili), but strip them at the start and end, where they act as quotation marks.
 2. `fold(s)` = NFD, then strip combining marks (U+0300–U+036F), then NFC. This maps ĩ→i and ũ→u.
 3. For each accepted answer `a`:
    - `normalize(answer) == normalize(a)` → **correct**;
-   - otherwise, `fold(normalize(answer)) == fold(normalize(a))` → **almost**, or **incorrect** if `strict_diacritics` (user setting or item flag);
+   - otherwise, `fold(normalize(answer)) == fold(normalize(a))` → **almost** with the tip "Mind the tilde: {answer}" (or "Mind the accents: …" for other marks) and a `diff` of the differing characters, or **incorrect** if `strict_diacritics` (user setting or item flag);
    - otherwise, Damerau-Levenshtein distance ≤ 1 for answers ≥ 6 characters (a typo) → **almost**, with the tip "Check your spelling".
 4. Otherwise **incorrect**.
 5. `choose_*`: index compare. `match_pairs`: all pairs correct → correct. One wrong pair is retried on the client, and each wrong tap counts as a hint.
