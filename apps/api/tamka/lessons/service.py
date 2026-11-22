@@ -408,3 +408,14 @@ def read_lesson_session(secret: str, token: str, lesson_id: str) -> datetime:
             raise
         raise InvalidLessonSession("invalid or expired lesson session") from exc
     return started
+
+
+def lesson_session_key(secret: str, token: str) -> str:
+    """The key a session token was issued for (a lesson id, or "review:<lang>")."""
+    try:
+        data = URLSafeTimedSerializer(secret, salt=_LESSON_SALT).loads(
+            token, max_age=LESSON_SESSION_MAX_AGE_S
+        )
+        return str(data["l"])
+    except (BadSignature, KeyError, TypeError, ValueError) as exc:
+        raise InvalidLessonSession("invalid or expired session") from exc

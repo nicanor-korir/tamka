@@ -184,6 +184,18 @@ CREATE TABLE lesson_completions (
   completed_at timestamptz NOT NULL DEFAULT now(),
   CHECK ((user_id IS NULL) <> (guest_id IS NULL))
 );
+-- Finished review sessions (M4-02); their minutes count toward streaks like lessons.
+CREATE TABLE review_sessions (
+  id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id      uuid REFERENCES users(id),
+  guest_id     uuid REFERENCES guests(id),
+  lang         text NOT NULL REFERENCES languages(code),
+  reviewed     int  NOT NULL,
+  accuracy     real NOT NULL,
+  duration_ms  int  NOT NULL,
+  completed_at timestamptz NOT NULL DEFAULT now(),
+  CHECK ((user_id IS NULL) <> (guest_id IS NULL))
+);
 -- Append-only event log
 CREATE TABLE attempts (
   id           bigserial PRIMARY KEY,

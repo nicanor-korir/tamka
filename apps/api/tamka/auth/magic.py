@@ -123,7 +123,7 @@ def merge_guest(db: Session, guest_id: uuid.UUID, user_id: uuid.UUID) -> bool:
         ),
         p,
     )
-    for table in ("enrolments", "lesson_completions", "reports"):
+    for table in ("enrolments", "lesson_completions", "review_sessions", "reports"):
         db.execute(text(f"UPDATE {table} SET user_id = :u, guest_id = NULL WHERE guest_id = :g"), p)
     guest.merged_into = user_id
     return True

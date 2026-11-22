@@ -379,6 +379,23 @@ class LessonCompletion(Base):
     )
 
 
+class ReviewSession(Base):
+    """A finished review session (M4-02). Its minutes count toward streaks like lessons."""
+
+    __tablename__ = "review_sessions"
+    __table_args__ = (CheckConstraint(ONE_LEARNER, name="review_sessions_learner_check"),)
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    guest_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("guests.id"))
+    lang: Mapped[str] = mapped_column(ForeignKey("languages.code"), nullable=False)
+    reviewed: Mapped[int] = mapped_column(Integer, nullable=False)
+    accuracy: Mapped[float] = mapped_column(REAL, nullable=False)
+    duration_ms: Mapped[int] = mapped_column(Integer, nullable=False)
+    completed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=NOW
+    )
+
+
 class Attempt(Base):
     """Append-only event log (a trigger rejects UPDATE and DELETE)."""
 

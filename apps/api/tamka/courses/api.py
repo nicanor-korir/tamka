@@ -32,6 +32,8 @@ from tamka.models import (
     Language,
     Lesson,
     LessonCompletion,
+    Lexeme,
+    ReviewSession,
     Unit,
     User,
     UserRoleGrant,
@@ -151,7 +153,7 @@ def _identity(db: Session, learner: Learner) -> User | Guest | None:
     return db.get(Guest, learner.id)
 
 
-def _timezone(db: Session, learner: Learner) -> str:
+def learner_timezone(db: Session, learner: Learner) -> str:
     row = _identity(db, learner)
     return row.timezone if row is not None else "Africa/Nairobi"
 
@@ -162,15 +164,29 @@ def _set_timezone(db: Session, learner: Learner, tz: str) -> None:
         row.timezone = tz
 
 
-def learner_stats(db: Session, learner: Learner, daily_min: int, now: datetime) -> PathStats:
-    rows = db.execute(
-        select(LessonCompletion.completed_at, LessonCompletion.duration_ms, LessonCompletion.xp)
-        .where(_owner(LessonCompletion, learner))
-        .order_by(LessonCompletion.completed_at)
+def learner_stats(
+    db: Session, learner: Learner, daily_min: int, now: datetime, lang: str
+) -> PathStats:
+    """Streak and XP across all practice (lessons and reviews, docs/04); reviews due in `lang`."""
+    lessons = db.execute(
+        select(
+            LessonCompletion.completed_at, LessonCompletion.duration_ms, LessonCompletion.xp
+        ).where(_owner(LessonCompletion, learner))
     ).all()
-    s = stats([Practice(r[0], r[1], r[2]) for r in rows], _timezone(db, learner), daily_min, now)
+    reviews = db.execute(
+        select(ReviewSession.completed_at, ReviewSession.duration_ms).where(
+            _owner(ReviewSession, learner)
+        )
+    ).all()
+    practice = [Practice(r[0], r[1], r[2]) for r in lessons] + [
+        Practice(r[0], r[1], 0) for r in reviews
+    ]
+    s = stats(practice, learner_timezone(db, learner), daily_min, now)
     due = db.scalar(
-        select(func.count()).select_from(Card).where(_owner(Card, learner), Card.due <= now)
+        select(func.count())
+        .select_from(Card)
+        .join(Lexeme, Lexeme.id == Card.lexeme_id)
+        .where(_owner(Card, learner), Card.due <= now, Lexeme.lang == lang)
     )
     return PathStats(
         streak_days=s.streak_days,
@@ -273,7 +289,7 @@ def course_path(
 
     now = datetime.now(UTC)
     path_stats = (
-        learner_stats(db, learner, daily_min, now)
+        learner_stats(db, learner, daily_min, now, lang)
         if learner is not None
         else PathStats(
             streak_days=0, xp_week=0, reviews_due=0, goal_met_today=False, daily_min=daily_min
@@ -306,7 +322,7 @@ def me(learner: CurrentLearner, db: DbSession) -> Me:
         id=learner.id,
         email=email,
         roles=roles,
-        timezone=_timezone(db, learner),
+        timezone=learner_timezone(db, learner),
         settings=settings,
         enrolments=[_enrolment_out(e) for e in enrolments],
     )

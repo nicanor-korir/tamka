@@ -15,6 +15,7 @@ from tamka.core.settings import get_settings
 from tamka.courses.api import router as courses_router
 from tamka.lessons.api import router as lessons_router
 from tamka.lexicon.api import router as lexicon_router
+from tamka.reviews.api import router as reviews_router
 
 
 def create_app() -> FastAPI:
@@ -57,6 +58,7 @@ def create_app() -> FastAPI:
     app.include_router(courses_router)
     app.include_router(lessons_router)
     app.include_router(lexicon_router)
+    app.include_router(reviews_router)
 
     return app
 

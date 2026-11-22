@@ -128,9 +128,10 @@ Table-driven tests live in `apps/api/tests/test_grading.py`. They must include:
 
 | Method | Path | Returns |
 | --- | --- | --- |
-| GET | `/reviews/summary?lang=` | `{due_now, due_tomorrow, due_week, words:[{lexeme, retrievability, strength:"strong"\|"fading"\|"weak", due}]}` |
-| GET | `/reviews/session?lang=&mode=mixed\|listening` | `{items:[ItemDTO]}` (max 20; lowest retrievability first) |
-| GET | `/lexemes/{id}/memory` | `{curve:[{t, r}], reviews:[{at, rating}], due}` (for the "why now" chart) |
+| GET | `/reviews/summary?lang=` | Session. `{due_now, due_tomorrow, due_week, words:[{lexeme:{id,text,gloss_en}, retrievability, strength:"strong"\|"fading"\|"weak", due}]}`. `due_tomorrow` = due after now and by the end of tomorrow, `due_week` = by the end of the 7th day (learner's local days). Words weakest first |
+| GET | `/reviews/session?lang=&mode=mixed\|listening` | Session. `{items:[ItemDTO], review_session_id}`: due cards in `lang`, lowest retrievability first, max 20, one item per lexeme (an item practising only that lexeme; choose_* and listen_type, rotating to the type seen least recently; listen_type only with audio). Answer with `POST /attempts` and `context: "review"` |
+| POST | `/reviews/complete` | Session + CSRF. `{duration_ms, review_session_id}` → `{reviewed, accuracy, duration_ms, due_now}`. Records a review session once; its minutes count toward the streak. `400 invalid_review_session`, `400 no_attempts` |
+| GET | `/lexemes/{id}/memory` | Session. `{lexeme, curve:[{t, r}] (25 points from the last review to past the due date), reviews:[{at, rating}], due, retrievability, target}` (the "why now" chart; `target` = desired retention). `404 card_not_found` |
 
 ## Lexicon
 
