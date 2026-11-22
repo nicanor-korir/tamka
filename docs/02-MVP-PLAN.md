@@ -31,6 +31,7 @@ Rough effort for one developer working with Claude Code: M0–M2 in about 2 week
   - Notes: `scripts/validate_content.py` is a self-contained uv script (PEP 723 header, `jsonschema>=4.23`) with `validate(root) -> Report`. Added checks: NFC on keys too, unique unit/lesson/item/lexeme ids, empty `gloss_en`, `verified` lexemes as well as items need `reviewed_by`, unit `lang` matches its folder, invalid JSON reported as file:line:col. Fixture tests in `scripts/tests` (`pnpm content:test`). Known gaps (not fixed): `format: date` isn't enforced, `speak_compare` has no prompt/answer rules, and prompt/answer are open objects.
 - [ ] **M0-06 CI.** GitHub Actions runs lint, typecheck, unit tests (web and api), content validation, and a Postgres service for api tests.
   - AC: a PR shows all checks green. Main is protected.
+  - Status: `.github/workflows/ci.yml` written (jobs: web, api with a pgvector service, ml, content) and actionlint-clean. Tick after the first green run on GitHub and once `main` protection requires these checks (owner pushes; protection is a repo setting).
 
 **DoD M0:** clean clone → one command → web and api running against the local db; CI green.
 

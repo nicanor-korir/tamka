@@ -1,0 +1,116 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  CI: "true"
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  web:
+    name: Web (lint, types, unit, build, e2e + axe)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Lint
+        run: pnpm --filter web --filter @tamka/ui lint
+      - name: Typecheck
+        run: pnpm --filter web --filter @tamka/ui typecheck
+      - name: Unit tests
+        run: pnpm --filter web --filter @tamka/ui test
+      - name: Build
+        run: pnpm --filter web build
+      - name: Install Playwright browser
+        run: pnpm --filter web exec playwright install --with-deps chromium
+      - name: E2E + axe (styleguide)
+        run: pnpm --filter web e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: playwright-report
+          path: apps/web/playwright-report
+          retention-days: 7
+
+  api:
+    name: API (ruff, mypy, pytest + Postgres)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: tamka
+          POSTGRES_PASSWORD: tamka
+          POSTGRES_DB: tamka
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U tamka -d tamka"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://tamka:tamka@localhost:5432/tamka
+      ENV: test
+    defaults:
+      run:
+        working-directory: apps/api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - name: Create extensions
+        run: psql "postgresql://tamka:tamka@localhost:5432/tamka" -v ON_ERROR_STOP=1 -f ../../infra/postgres/init.sql
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      - run: uv run pytest
+
+  ml:
+    name: ML (ruff, mypy, pytest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: ml
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      - run: uv run pytest
+
+  content:
+    name: Content (validate + validator tests)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - name: Validate content
+        run: uv run scripts/validate_content.py content
+      - name: Validator tests
+        run: uv run --no-project --with pytest --with 'jsonschema>=4.23' pytest scripts/tests -q
+      - name: Lint validator
+        run: uv run --no-project --with ruff ruff check scripts
