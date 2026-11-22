@@ -1,6 +1,7 @@
 export { cx } from "./cx";
 export { Icon, type IconName, type IconProps } from "./Icon";
-export { LANGUAGE_COLOR_TOKEN, LANGUAGE_TAG, type LanguageCode, type TrustStatus } from "./domain";
+export { LANGUAGE_COLOR_TOKEN, LANGUAGE_TAG, type AudioSource, type LanguageCode, type TrustStatus } from "./domain";
+export { AudioSourceLabel, type AudioSourceLabelProps } from "./AudioSourceLabel";
 export { Button, IconButton, SpeakerButton, type ButtonProps, type ButtonVariant, type IconButtonProps, type SpeakerButtonProps } from "./Button";
 export { LanguageChip, type LanguageChipProps } from "./LanguageChip";
 export { ExerciseOption, FeedbackSheet, type ExerciseOptionProps, type FeedbackResult, type FeedbackSheetProps, type OptionStatus } from "./Exercise";

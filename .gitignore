@@ -22,3 +22,5 @@ coverage/
 !.env.example
 # os
 .DS_Store
+# generated audio, model cache (M1-03)
+ml/.cache/

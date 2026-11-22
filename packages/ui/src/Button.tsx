@@ -1,5 +1,6 @@
 import type { ButtonHTMLAttributes, ReactElement } from "react";
 import { cx } from "./cx";
+import type { AudioSource } from "./domain";
 import { Icon, type IconName } from "./Icon";
 
 export type ButtonVariant = "primary" | "quiet" | "correct" | "incorrect" | "almost" | "ghost";
@@ -40,8 +41,11 @@ export function IconButton({ label, icon, voice = false, className, type = "butt
 export interface SpeakerButtonProps extends Omit<IconButtonProps, "label" | "icon" | "voice"> {
   /** The text the audio speaks; the accessible name becomes "Play <text>". */
   text: string;
+  /** Synthetic audio says so in the accessible name too. Pair with `AudioSourceLabel`. */
+  source?: AudioSource;
 }
 
-export function SpeakerButton({ text, ...rest }: SpeakerButtonProps): ReactElement {
-  return <IconButton label={`Play ${text}`} icon="speaker" {...rest} />;
+export function SpeakerButton({ text, source, ...rest }: SpeakerButtonProps): ReactElement {
+  const label = source === "synthetic" ? `Play ${text} (synthetic voice)` : `Play ${text}`;
+  return <IconButton label={label} icon="speaker" {...rest} />;
 }

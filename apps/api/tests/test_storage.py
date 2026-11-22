@@ -1,0 +1,50 @@
+"""tamka.storage: key layout, the in-memory fake, and signed URLs (no network needed)."""
+
+from urllib.parse import parse_qs, urlparse
+
+import pytest
+
+from tamka.core.settings import Settings
+from tamka.storage import InMemoryObjectStore, ObjectStore, S3ObjectStore, audio_key
+
+SHA = "ab12cd34ef56" + "0" * 52
+
+
+def test_audio_key_layout() -> None:
+    assert audio_key("ki", "ki.u01.l01.i01", "synthetic", SHA) == (
+        "audio/ki/ki.u01.l01.i01/synthetic-ab12cd34ef56.opus"
+    )
+    assert audio_key("kln-nandi", "kln-nandi.chamgei", "native", SHA).startswith(
+        "audio/kln-nandi/kln-nandi.chamgei/native-"
+    )
+
+
+@pytest.mark.parametrize(
+    ("lang", "target", "sha"),
+    [("ki", "../etc", SHA), ("ki", "a/b", SHA), ("", "x", SHA), ("ki", "x", "nothex")],
+)
+def test_audio_key_rejects_unsafe_parts(lang: str, target: str, sha: str) -> None:
+    with pytest.raises(ValueError):
+        audio_key(lang, target, "native", sha)
+
+
+def test_in_memory_store_round_trip() -> None:
+    store: ObjectStore = InMemoryObjectStore()
+    assert store.head_metadata("k") is None
+    store.put("k", b"x", content_type="audio/ogg", metadata={"model": "m"})
+    assert store.head_metadata("k") == {"model": "m"}
+
+
+def test_presigned_url_is_signed_for_an_hour() -> None:
+    settings = Settings(
+        s3_endpoint_url="http://localhost:9000",
+        s3_bucket="tamka-local",
+        s3_access_key_id="tamka",
+        s3_secret_access_key="tamka-local-secret",
+    )
+    url = S3ObjectStore.from_settings(settings).presigned_get_url("audio/ki/x/native-a.opus")
+    parsed = urlparse(url)
+    assert parsed.path == "/tamka-local/audio/ki/x/native-a.opus"  # path-style for SeaweedFS
+    query = parse_qs(parsed.query)
+    assert query["X-Amz-Expires"] == ["3600"]
+    assert "X-Amz-Signature" in query

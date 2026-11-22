@@ -16,7 +16,7 @@ Default hosting is free or low-tier. Confirm the budget with the owner (PRD open
 - `deploy.yml`:
   - on merge to `main`: build the API image → push → run `alembic upgrade head` as a release step → deploy the API → Vercel deploys the web automatically → load content (`tamka.content.load --only-verified` in production) → smoke test the production URL.
 - `evals.yml` (nightly + manual): run evals on the small sets → upload the results artifact → import into the DB (staging) → comment the deltas on open PRs that touch `ml/`.
-- `tts.yml` (manual): batch-synthesise missing audio → upload to R2.
+- `tts.yml` (manual, pick `staging` or `production`): `uv run python -m tamka_ml.tts.batch run` in `ml/` with the `tts` extra → synthesise missing sw/ki audio → upload to R2 → register `audio_assets` and `items.audio_status`. Idempotent. See `docs/07-CONTENT-GUIDE.md` → Audio.
 
 ## Secrets
 

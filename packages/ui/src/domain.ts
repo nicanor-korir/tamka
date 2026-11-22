@@ -4,6 +4,9 @@ export type LanguageCode = "sw" | "ki" | "kln-nandi" | "sheng" | "en-KE";
 
 export type TrustStatus = "verified" | "pending_review" | "rejected" | "ai_generated";
 
+/** Where a clip's audio came from (`audio_assets.source`, `audio_source` in docs/05 ItemDTO). */
+export type AudioSource = "native" | "synthetic";
+
 /** The identity-colour token for each language (`lang-*` in design/tamka.css). */
 export const LANGUAGE_COLOR_TOKEN: Record<LanguageCode, string> = {
   sw: "--lang-swahili",

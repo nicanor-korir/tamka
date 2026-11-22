@@ -67,6 +67,34 @@ Required: `id`, `lang`, `text`, `gloss_en`, `trust`, `sources`. Use `dialect` fo
 - **Reviewer decisions win.** If the content is unchanged, the loader keeps the trust status stored in the database (reviewers decide in the app). A signed `verified` or a `rejected` in JSON is applied; an unsigned status in JSON never downgrades a reviewer's decision.
 - Nothing is deleted: entries removed from JSON are listed as *stale* in the report.
 
+## Audio (M1-03)
+
+**What gets audio.** An item needs audio when `prompt.audio` is true or its type is `listen_type`. It speaks the prompt `text` (e.g. `choose_meaning`) or, for `listen_type`, the first `accepted` answer. Every lexeme also gets one clip (for the lexicon page). `items.audio_status` is `not_needed`, `missing` or `ready`; the pipeline maintains it after the loader runs.
+
+**Native first.** A native recording always wins: a target with one is never synthesised, and uploading one removes that target's synthetic rows. Synthetic audio (MMS-TTS, `facebook/mms-tts-swh` and `facebook/mms-tts-kik`, CC BY-NC 4.0) exists only for Kiswahili and Gĩkũyũ and is always labelled "Synthetic voice" in the UI (`AudioSourceLabel` in `packages/ui`). **Nandi is never synthesised:** without a native recording its items stay `missing` and the app shows "Audio coming soon".
+
+**Files.** Ogg Opus, 24 kbps, mono, ≤ 40 KB (about 13 s; a bigger clip fails the run before anything is uploaded), stored privately at `audio/{lang}/{item_or_lexeme_id}/{native|synthetic}-{sha256[:12]}.opus` and served through 1-hour signed URLs. Synthetic rows have `speaker = mms-tts-{swh|kik}@{model revision}`; native rows have the speaker's credit.
+
+**Text rules for TTS.** Write numerals as words (the batch refuses digits), and use only letters the model knows (Gĩkũyũ ĩ and ũ are fine). Anything else is reported as an error instead of being silently dropped.
+
+**Synthetic audio** (from `ml/`, after loading content; needs `docker compose up -d db storage`):
+
+```sh
+uv run python -m tamka_ml.tts.batch plan        # DB + bucket → .cache/tts/jobs.jsonl
+# synthesis needs PyTorch: on Linux run `uv run --extra tts python -m tamka_ml.tts.synth ...`;
+# on macOS x86_64 (no PyTorch wheels) run it in a container:
+docker run --rm -v "$PWD/..:/repo" -w /repo/ml -e UV_PROJECT_ENVIRONMENT=/opt/venv \
+  -e UV_CACHE_DIR=/repo/ml/.cache/uv -e UV_LINK_MODE=copy -e HF_HOME=/repo/ml/.cache/hf \
+  python:3.12-slim sh -c "pip install -q uv && uv sync --locked --no-dev --extra tts && \
+  uv run --no-sync python -m tamka_ml.tts.synth --jobs .cache/tts/jobs.jsonl --out .cache/tts/wav"
+uv run python -m tamka_ml.tts.batch apply       # encode (ffmpeg) → upload → audio_assets → audio_status
+uv run python -m tamka_ml.tts.batch status      # recompute audio_status and print counts
+```
+
+On Linux, `uv run --extra tts python -m tamka_ml.tts.batch run` does all three steps (that's what `.github/workflows/tts.yml` runs). Re-runs only redo targets whose text or model revision changed. `ml/.cache/` (jobs, WAVs, model cache) is gitignored; never commit audio.
+
+**Native recordings.** Name each file after its item or lexeme id (`kln-nandi.chamgei.wav`, `ki.u01.l01.i05.m4a`; any format ffmpeg reads), put them in one folder per speaker, and run `uv run python -m tamka_ml.tts.native <folder> --speaker "<credit>"`. A lexeme recording also covers each linked item whose audio says exactly that lexeme's text. Only upload recordings from people who agreed to it (`docs/09-DATA-ETHICS-PRIVACY.md`); learner audio never goes through this tool.
+
 ## Review workflow
 
 1. Author or generate the content, then open a PR with JSON at `trust: pending_review`.

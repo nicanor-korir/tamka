@@ -5,6 +5,7 @@ description = "Tamka API (FastAPI): lessons, attempts, FSRS, reviews, auth"
 requires-python = ">=3.12,<3.13"
 dependencies = [
   "alembic>=1.14",
+  "boto3>=1.44.9",
   "fastapi>=0.115",
   "pgvector>=0.3",
   "psycopg[binary]>=3.2",
@@ -19,6 +20,7 @@ dev = [
   "ruff>=0.8",
   "mypy>=1.13",
   "httpx>=0.28",
+  "boto3-stubs[s3]>=1.44.9",
 ]
 
 [build-system]

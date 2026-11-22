@@ -84,9 +84,23 @@ jobs:
       - run: uv run pytest
 
   ml:
-    name: ML (ruff, mypy, pytest)
+    name: ML (ruff, mypy, pytest + Postgres)
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: tamka
+          POSTGRES_PASSWORD: tamka
+          POSTGRES_DB: tamka
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U tamka -d tamka"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://tamka:tamka@localhost:5432/tamka
+      ENV: test
     defaults:
       run:
         working-directory: ml
@@ -95,6 +109,10 @@ jobs:
       - uses: astral-sh/setup-uv@v6
         with:
           enable-cache: true
+      - name: Create extensions
+        run: psql "postgresql://tamka:tamka@localhost:5432/tamka" -v ON_ERROR_STOP=1 -f ../infra/postgres/init.sql
+      - name: Install ffmpeg (Opus encoding tests)
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run ruff format --check .

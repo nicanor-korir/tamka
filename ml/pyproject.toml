@@ -3,12 +3,27 @@ name = "tamka-ml"
 version = "0.1.0"
 description = "Tamka offline ML: eval harness, TTS batch, grounded generation"
 requires-python = ">=3.12,<3.13"
-# Heavy deps (torch, transformers, sacrebleu) are added by the tasks that need them (M1-03, M6-02),
-# each with a licence-register entry in docs/06-ML-AND-EVALS.md.
-dependencies = []
+# Heavy deps (torch, transformers, sacrebleu) live in optional extras so `uv sync` and CI stay light.
+# Models and datasets they load each have a licence-register row in docs/06-ML-AND-EVALS.md.
+dependencies = [
+    "tamka-api",
+]
+
+[project.optional-dependencies]
+# M1-03 synthesis (MMS-TTS, VITS). Linux only in practice: PyTorch ships no macOS x86_64 wheels
+# after 2.2, so synthesis runs in a container (docs/06-ML-AND-EVALS.md → TTS batch).
+tts = [
+    "torch>=2.5",
+    "transformers>=4.46",
+]
 
 [dependency-groups]
-dev = ["pytest>=8.3", "ruff>=0.8", "mypy>=1.13"]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "boto3-stubs[s3]>=1.44.9",
+]
 
 [build-system]
 requires = ["hatchling"]
@@ -28,7 +43,24 @@ target-version = "py312"
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
 
+[tool.ruff.lint.isort]
+known-first-party = ["tamka", "tamka_ml"]
+
 [tool.mypy]
 python_version = "3.12"
 strict = true
 packages = ["tamka_ml", "tests"]
+
+[[tool.mypy.overrides]]
+module = ["torch", "torch.*", "transformers", "transformers.*"]
+ignore_missing_imports = true
+
+[tool.uv.sources]
+tamka-api = { path = "../apps/api", editable = true }
+torch = { index = "pytorch-cpu" }
+
+# CPU-only PyTorch wheels (no multi-GB CUDA libraries in the synthesis container).
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
