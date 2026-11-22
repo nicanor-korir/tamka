@@ -17,10 +17,9 @@ Rough effort for one developer working with Claude Code: M0–M2 in about 2 week
 - [x] **M0-03 API skeleton.** FastAPI app with `GET /health`, settings via pydantic-settings, structured JSON logging, the error format from `docs/05-API.md`, and CORS for the web origin.
   - AC: `pytest` covers health and the error format. OpenAPI docs are served at `/docs`.
   - Notes: `create_app()` factory in `tamka/main.py`; `tamka/core/{settings,db,errors,logging,request_id}.py`. Request ids are ULIDs (`X-Request-ID`). Access logs are JSON with method, path (no query string), status, duration; uvicorn's access log (which includes client IPs) is disabled. Validation errors return 400 `validation_error` per the spec, not FastAPI's default 422. Documented 500 `internal_error` and `/health/ready` in `docs/05-API.md`.
-- [ ] **M0-04 Web skeleton and tokens.** Next.js App Router with TypeScript strict. `packages/ui` exports `design/tamka.css` (tokens plus `tk-*` components). Fonts load from Google Fonts: Bricolage Grotesque, Source Sans 3, JetBrains Mono. There's a theme toggle (`data-theme`).
+- [x] **M0-04 Web skeleton and tokens.** Next.js App Router with TypeScript strict. `packages/ui` exports `design/tamka.css` (tokens plus `tk-*` components). Fonts load from Google Fonts: Bricolage Grotesque, Source Sans 3, JetBrains Mono. There's a theme toggle (`data-theme`).
   - AC: a `/styleguide` dev page renders every component from `docs/08-DESIGN-SYSTEM.md` in light and dark. Axe finds 0 violations.
-  - Status: built; tick after the first CI run of `pnpm --filter web e2e` (Playwright + axe in light and dark), which couldn't run in the dev sandbox. Unit tests (incl. jsdom axe without contrast) pass.
-  - Notes: `packages/ui` (`@tamka/ui`) ships `tamka.css` = `design/tamka.css` minus the ignored late `@import` plus the `--text-*` type tokens from `Tamka-design-system-idea/tokens.css`; a drift test keeps it in sync with `design/tamka.css`. Fonts via `next/font/google` (latin-ext for ĩ/ũ). Typed server-safe React components for every docs/08 class. `/styleguide` 404s in production. Playwright pinned to 1.65.0. Without JS the theme is always light (tamka.css has no `prefers-color-scheme` block).
+  - Notes: Playwright + axe e2e passes in CI (light and dark). `packages/ui` (`@tamka/ui`) ships `tamka.css` = `design/tamka.css` minus the ignored late `@import` plus the `--text-*` type tokens from `Tamka-design-system-idea/tokens.css`; a drift test keeps it in sync with `design/tamka.css`. Fonts via `next/font/google` (latin-ext for ĩ/ũ). Typed server-safe React components for every docs/08 class. `/styleguide` 404s in production. Playwright pinned to 1.65.0. Without JS the theme is always light (tamka.css has no `prefers-color-scheme` block).
 - [x] **M0-05 Content validator.** A JSON Schema check (`content/schema/*.json`) plus checks that:
   - all strings are NFC;
   - ids are unique;
@@ -29,9 +28,9 @@ Rough effort for one developer working with Claude Code: M0–M2 in about 2 week
   - A working starter is in `scripts/validate_content.py`. Wire it into `pnpm content:validate` and CI, and add fixture tests.
   - AC: `pnpm content:validate` passes on the seeds and fails with a clear message on a broken fixture.
   - Notes: `scripts/validate_content.py` is a self-contained uv script (PEP 723 header, `jsonschema>=4.23`) with `validate(root) -> Report`. Added checks: NFC on keys too, unique unit/lesson/item/lexeme ids, empty `gloss_en`, `verified` lexemes as well as items need `reviewed_by`, unit `lang` matches its folder, invalid JSON reported as file:line:col. Fixture tests in `scripts/tests` (`pnpm content:test`). Known gaps (not fixed): `format: date` isn't enforced, `speak_compare` has no prompt/answer rules, and prompt/answer are open objects.
-- [ ] **M0-06 CI.** GitHub Actions runs lint, typecheck, unit tests (web and api), content validation, and a Postgres service for api tests.
+- [x] **M0-06 CI.** GitHub Actions runs lint, typecheck, unit tests (web and api), content validation, and a Postgres service for api tests.
   - AC: a PR shows all checks green. Main is protected.
-  - Status: `.github/workflows/ci.yml` written (jobs: web, api with a pgvector service, ml, content) and actionlint-clean. Tick after the first green run on GitHub and once `main` protection requires these checks (owner pushes; protection is a repo setting).
+  - Notes: `.github/workflows/ci.yml` (jobs: web, api with a pgvector service, ml, content). Green on GitHub; `main` is protected (confirmed by the owner 2026-11-22).
 
 **DoD M0:** clean clone → one command → web and api running against the local db; CI green.
 
