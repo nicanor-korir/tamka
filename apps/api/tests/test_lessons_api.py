@@ -289,6 +289,11 @@ def test_choice_correct_and_logged(guest: TestClient, db: Session) -> None:
         item.id, "correct", 1800, "web-0.1.0",
     )  # fmt: skip
     assert row.guest_id is not None and row.user_id is None
+    # M2-03: every field of the event log is recorded
+    assert row.answer == {"choice": shown_index(dto, item)}
+    assert (row.context, row.item_revision, row.hints_used) == ("lesson", dto["revision"], 0)
+    assert row.client_ts is not None and row.client_ts.isoformat() == "2026-11-22T11:02:00+00:00"
+    assert row.created_at is not None
 
 
 def test_choice_incorrect(guest: TestClient, db: Session) -> None:

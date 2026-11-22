@@ -64,8 +64,9 @@ Rough effort for one developer working with Claude Code: M0–M2 in about 2 week
   - Port `scripts/reference_grading.py`; its 10 table cases pass today.
   - AC: table-driven tests including "Wi mwega?" vs "Wĩ mwega?" → `almost`, "nĩ wega" vs "Nĩ wega" → `correct`, and strict mode → `incorrect`.
   - Notes: done before M2-01, which needs it. `apps/api/tamka/grading.py`, 29 table tests in `tests/test_grading.py` (all docs/05 rows, the reference script's extras, NFD, mixed-case ĩ, smart quotes, typo length rule, alternatives). Resolved two doc conflicts: apostrophes inside words are kept (Kiswahili spelling), and the tips are "Mind the tilde: …" / "Check your spelling: …".
-- [ ] **M2-03 Attempt log.** Every attempt row records user or guest, item, answer, verdict, latency_ms, hints used, client timestamp and app version. Append-only.
+- [x] **M2-03 Attempt log.** Every attempt row records user or guest, item, answer, verdict, latency_ms, hints used, client timestamp and app version. Append-only.
   - AC: rows are written. An UPDATE or DELETE is rejected by a DB trigger or by permissions.
+  - Notes: row trigger `attempts_no_update` (UPDATE/DELETE, migration 0001) plus statement trigger `attempts_no_truncate` (migration 0002; row triggers don't fire on TRUNCATE ... CASCADE). Tests check every recorded field and all three rejections; a drift test now also compares triggers between `db/schema.sql` and the migrations. Heads-up for M3-06: the guest→user merge must re-own attempts, which the trigger blocks; do it in a dedicated SECURITY DEFINER function rather than weakening the trigger.
 - [ ] **M2-04 Lesson player UI.** One client component that renders the four exercise types. It has:
   - a progress bar;
   - select ≠ submit (Check button);

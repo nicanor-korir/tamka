@@ -204,6 +204,8 @@ CREATE OR REPLACE FUNCTION forbid_mutation() RETURNS trigger AS $$
 BEGIN RAISE EXCEPTION '% is append-only', TG_TABLE_NAME; END; $$ LANGUAGE plpgsql;
 CREATE TRIGGER attempts_no_update BEFORE UPDATE OR DELETE ON attempts
   FOR EACH ROW EXECUTE FUNCTION forbid_mutation();
+CREATE TRIGGER attempts_no_truncate BEFORE TRUNCATE ON attempts
+  FOR EACH STATEMENT EXECUTE FUNCTION forbid_mutation();
 -- NOTE: guest→user merge and account deletion run as a privileged migration role that
 -- disables this trigger inside a transaction (documented in docs/09).
 

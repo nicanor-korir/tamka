@@ -66,7 +66,11 @@ def test_attempts_are_append_only(migrated: tuple[str, Engine]) -> None:
             ),
             {"g": guest},
         )
-    for stmt in ("UPDATE attempts SET verdict = 'incorrect'", "DELETE FROM attempts"):
+    for stmt in (
+        "UPDATE attempts SET verdict = 'incorrect'",
+        "DELETE FROM attempts",
+        "TRUNCATE attempts CASCADE",
+    ):
         with pytest.raises(DBAPIError, match="append-only"), engine.begin() as conn:
             conn.execute(text(stmt))
 
@@ -98,6 +102,17 @@ def test_downgrade_to_base_and_back() -> None:
         command.upgrade(cfg, "head")
 
 
+def _triggers(engine: Engine) -> set[tuple[str, str]]:
+    with engine.connect() as conn:
+        rows = conn.execute(
+            text(
+                "SELECT c.relname, t.tgname FROM pg_trigger t "
+                "JOIN pg_class c ON c.oid = t.tgrelid WHERE NOT t.tgisinternal"
+            )
+        )
+        return {(r[0], r[1]) for r in rows}
+
+
 def _columns(engine: Engine) -> dict[str, dict[str, bool]]:
     insp = inspect(engine)
     return {
@@ -116,5 +131,7 @@ def test_reference_schema_sql_matches_migrations(migrated: tuple[str, Engine]) -
         with engine.begin() as conn:
             conn.connection.driver_connection.execute(ddl)  # type: ignore[union-attr]
         reference = _columns(engine)
+        reference_triggers = _triggers(engine)
         engine.dispose()
     assert reference == _columns(migrated_engine)
+    assert reference_triggers == _triggers(migrated_engine)
