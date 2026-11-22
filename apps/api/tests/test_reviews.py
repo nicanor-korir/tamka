@@ -245,12 +245,21 @@ def test_age_cards_cli_refuses_production(monkeypatch: pytest.MonkeyPatch) -> No
     from tamka.core.settings import get_settings
     from tamka.dev import age_cards as cli
 
-    monkeypatch.setenv("ENV", "production")
+    prod = {
+        "ENV": "production",
+        "EMAIL_PROVIDER": "resend",
+        "RESEND_API_KEY": "re_test",
+        "SESSION_SECRET": "s" * 32,
+        "SERVE_PENDING_CONTENT": "false",  # a local .env may turn it on
+    }
+    for key, value in prod.items():
+        monkeypatch.setenv(key, value)
     get_settings.cache_clear()
     try:
         assert cli.main([str(uuid.uuid4()), "1"]) == 2
     finally:
-        monkeypatch.delenv("ENV")
+        for key in prod:
+            monkeypatch.delenv(key)
         get_settings.cache_clear()
 
 

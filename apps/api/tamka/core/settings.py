@@ -4,10 +4,11 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 _REPO_ROOT = Path(__file__).resolve().parents[4]
+DEV_SESSION_SECRET = "dev-only-change-me"
 
 
 class Settings(BaseSettings):
@@ -28,7 +29,7 @@ class Settings(BaseSettings):
     # Product rule 1: only verified items are served unless this is on (dev only).
     serve_pending_content: bool = False
 
-    session_secret: str = Field(default="dev-only-change-me", min_length=16)
+    session_secret: str = Field(default="dev-only-change-me", min_length=16)  # DEV_SESSION_SECRET
 
     # Email for magic links (M3-06). "console" logs (and optionally writes to an outbox dir for
     # e2e); "resend" sends through Resend's HTTP API (owner decision 2026-11-22).
@@ -51,6 +52,20 @@ class Settings(BaseSettings):
     s3_access_key_id: str = "tamka"
     s3_secret_access_key: str = "tamka-local-secret"
     s3_region: str = "auto"
+
+    @model_validator(mode="after")
+    def _safe_outside_dev(self) -> "Settings":
+        """Fail at startup instead of leaking tokens or accepting forged cookies in prod."""
+        if self.env in ("staging", "production"):
+            if self.email_provider == "console":
+                raise ValueError(
+                    "EMAIL_PROVIDER=console logs live sign-in links; use resend outside local/test"
+                )
+            if self.session_secret == DEV_SESSION_SECRET:
+                raise ValueError("SESSION_SECRET must be set to a random value outside local/test")
+            if self.serve_pending_content and self.env == "production":
+                raise ValueError("SERVE_PENDING_CONTENT must be false in production (rule 1)")
+        return self
 
     @property
     def cors_origins(self) -> list[str]:
