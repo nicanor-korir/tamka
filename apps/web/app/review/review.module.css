@@ -1,0 +1,444 @@
+/* Review hub (design/SCREENS.md → Review hub; ReviewHub artboard). Tokens only. */
+
+.layout {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "main";
+  align-items: start;
+  /* Room for the fixed tab bar. */
+  padding-bottom: 112px;
+}
+.sidebar {
+  grid-area: nav;
+  display: none;
+}
+.main {
+  grid-area: main;
+  min-width: 0;
+  max-width: 1160px;
+  padding: 16px 16px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* Amber hero. Body text is --ink on the tint (docs/08: no ink-muted on tints). */
+.hero {
+  border-radius: var(--radius-lg);
+  background: var(--amber-soft);
+  color: var(--ink);
+  padding: 24px 20px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 24px;
+  align-items: center;
+  justify-content: space-between;
+}
+.hero[data-state="clear"],
+.hero[data-state="empty"] {
+  background: var(--surface-sunken);
+}
+.heroText {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 560px;
+}
+.eyebrow {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--amber);
+}
+.hero[data-state="clear"] .eyebrow,
+.hero[data-state="empty"] .eyebrow {
+  color: var(--ink);
+}
+.heroTitle {
+  font: 700 30px/36px var(--font-display);
+  letter-spacing: -0.02em;
+}
+.heroSub {
+  font-size: 17px;
+  line-height: 26px;
+}
+
+.start {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-items: stretch;
+  flex: 1 1 260px;
+  max-width: 400px;
+}
+.segments {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: var(--surface);
+  border-radius: var(--radius-pill);
+}
+.segment {
+  flex: 1;
+  min-height: 44px;
+  padding: 0 16px;
+  border: none;
+  background: transparent;
+  border-radius: var(--radius-pill);
+  font: 700 15px var(--font-sans);
+  color: var(--ink-muted);
+  cursor: pointer;
+}
+.segment[aria-pressed="true"] {
+  background: var(--surface-raised);
+  color: var(--ink);
+  box-shadow: 0 1px 0 var(--line);
+}
+.segment:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.startBtn {
+  min-height: 56px;
+  font-size: 18px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  align-items: start;
+}
+.panel {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+.panelHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.panelTitle {
+  font: 700 22px/28px var(--font-display);
+}
+.muted {
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+.explain {
+  font-size: 15px;
+  line-height: 23px;
+}
+
+/* Word picker for the chart. */
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+}
+.picker label {
+  font: var(--text-label);
+}
+.picker select {
+  min-height: 44px;
+  flex: 1 1 200px;
+  max-width: 100%;
+}
+
+/* The chart. */
+.figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.chart {
+  width: 100%;
+  height: auto;
+  overflow: visible;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .chart {
+    animation: chart-in 0.3s ease-out;
+  }
+}
+@keyframes chart-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.gridLine {
+  stroke: var(--line);
+  stroke-width: 1;
+}
+.axis {
+  stroke: var(--line-strong);
+  stroke-width: 1.5;
+}
+.target {
+  stroke: var(--amber);
+  stroke-width: 1.5;
+  stroke-dasharray: 6 6;
+}
+.targetLabel {
+  font: 700 12px var(--font-sans);
+  fill: var(--amber);
+}
+.nowLine {
+  stroke: var(--line-strong);
+  stroke-width: 1;
+  stroke-dasharray: 2 4;
+}
+.curve,
+.forecast {
+  fill: none;
+  stroke: var(--jacaranda);
+  stroke-width: 3;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.forecast {
+  stroke-dasharray: 4 6;
+  opacity: 0.7;
+}
+.reviewDot {
+  fill: var(--leaf);
+  stroke: var(--surface-raised);
+  stroke-width: 2;
+}
+.dueDot {
+  fill: var(--murram);
+  stroke: var(--surface-raised);
+  stroke-width: 3;
+}
+.tick,
+.yLabel {
+  font: 600 13px var(--font-sans);
+  fill: var(--ink-muted);
+}
+.tickNow {
+  font: 700 13px var(--font-sans);
+  fill: var(--murram);
+}
+.legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+.legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.keyLine {
+  width: 18px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--jacaranda);
+}
+.keyDot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.keyDot[data-tone="leaf"] {
+  background: var(--leaf);
+}
+.keyDot[data-tone="murram"] {
+  background: var(--murram);
+}
+.caption {
+  font-size: 15px;
+  line-height: 23px;
+}
+.data summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  font: var(--text-label);
+  color: var(--murram);
+}
+.data summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.data table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+}
+.data th,
+.data td {
+  text-align: left;
+  padding: 4px 8px;
+  border-bottom: 1px solid var(--line);
+}
+.data p {
+  margin-top: 8px;
+  font-size: 14px;
+}
+
+/* Due list with strength bars. Colour is never the only signal: every bar has its label. */
+.words {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.word {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-areas:
+    "term label"
+    "gloss gloss"
+    "bar bar";
+  gap: 6px 12px;
+  align-items: center;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+}
+.word:last-child {
+  border-bottom: none;
+}
+.term {
+  grid-area: term;
+  font-weight: 600;
+  font-size: 17px;
+  overflow-wrap: anywhere;
+}
+.gloss {
+  grid-area: gloss;
+  color: var(--ink-muted);
+}
+.word :global(.tk-bar) {
+  grid-area: bar;
+}
+.strength {
+  grid-area: label;
+  justify-self: end;
+  font-size: 13px;
+  font-weight: 700;
+}
+.fill[data-tone="leaf"] {
+  background: var(--leaf);
+}
+.fill[data-tone="amber"] {
+  background: var(--amber);
+}
+.fill[data-tone="clay"] {
+  background: var(--clay);
+}
+.strength[data-tone="leaf"] {
+  color: var(--leaf);
+}
+.strength[data-tone="amber"] {
+  color: var(--amber);
+}
+.strength[data-tone="clay"] {
+  color: var(--clay);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.tile {
+  padding: 14px;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+.tile dt {
+  font-weight: 700;
+}
+.tile dd {
+  margin: 0;
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+}
+
+.error {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 48px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+@media (min-width: 768px) {
+  .layout {
+    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-areas: "nav main";
+    padding-bottom: 0;
+  }
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    align-self: stretch;
+    min-height: 100vh;
+    padding: 24px 16px;
+    border-right: 1px solid var(--line);
+  }
+  .sidebar > :global(a) {
+    margin: 0 12px;
+  }
+  .main {
+    padding: 32px 32px 64px;
+  }
+  .hero {
+    padding: 28px;
+  }
+  .heroTitle {
+    font: 700 36px/42px var(--font-display);
+  }
+  .panel {
+    padding: 24px;
+  }
+  .word {
+    grid-template-columns: minmax(100px, 1.2fr) minmax(80px, 1fr) 120px 64px;
+    grid-template-areas: "term gloss bar label";
+    gap: 16px;
+  }
+  .strength {
+    justify-self: start;
+  }
+  .tabbar {
+    display: none;
+  }
+}
+
+@media (min-width: 1100px) {
+  .layout {
+    grid-template-columns: 260px minmax(0, 1fr);
+  }
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

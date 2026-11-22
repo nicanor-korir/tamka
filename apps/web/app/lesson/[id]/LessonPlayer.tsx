@@ -16,7 +16,8 @@ import {
 } from "@tamka/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useReducer, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode, type RefObject } from "react";
+import { ReviewDone } from "@/app/review/session/ReviewDone";
 import { ApiError, completeLesson, postAttempt } from "@/lib/lesson/api";
 import { langTag, languageName, praiseFor, usesTildeVowels } from "@/lib/lesson/language";
 import {
@@ -31,9 +32,12 @@ import {
   type Selection,
 } from "@/lib/lesson/reducer";
 import { saveResult } from "@/lib/lesson/result";
+import { exitHref, runPayload, type PlayerSource } from "@/lib/lesson/source";
 import { isListeningSkipped, skipListening } from "@/lib/lesson/skipListening";
 import { SPECIAL_LETTERS, insertAtCaret, markDiff, nfc, nfcCaret } from "@/lib/lesson/text";
-import type { AttemptResult, ItemDTO, LessonPayload } from "@/lib/lesson/types";
+import type { AttemptResult, ItemDTO } from "@/lib/lesson/types";
+import { completeReview } from "@/lib/review/api";
+import type { ReviewCompleteResult } from "@/lib/review/types";
 import styles from "./lesson.module.css";
 
 const SLOW_RATE = 0.7;
@@ -62,11 +66,24 @@ function useAudio(): (url: string, rate?: number) => void {
   }, []);
 }
 
-/** The M2-04 lesson player: choose_meaning, choose_target, listen_type and match_pairs. */
-export function LessonPlayer({ payload }: { payload: LessonPayload }) {
+/** Words that differ between a lesson run and a review run. */
+const COPY = {
+  lesson: { noun: "lesson", quit: "Quit lesson", progress: "Lesson progress", finished: "Lesson finished" },
+  review: { noun: "review", quit: "Quit review", progress: "Review progress", finished: "Review finished" },
+} as const;
+
+/**
+ * The M2-04 lesson player: choose_meaning, choose_target, listen_type and match_pairs. It also
+ * plays review sessions (M4-02): same items, re-queue rule and keys; attempts carry
+ * `context: "review"` and the end posts /reviews/complete and shows the review-done state.
+ */
+export function LessonPlayer({ source }: { source: PlayerSource }) {
   const router = useRouter();
   const [state, dispatch] = useReducer(lessonReducer, initialLessonState);
+  const payload = useMemo(() => runPayload(source), [source]);
   const { lesson } = payload;
+  const copy = COPY[source.kind];
+  const exit = exitHref(source);
   const item = currentItem(state);
   const answer = answerFor(state);
   const progress = progressOf(state);
@@ -100,7 +117,7 @@ export function LessonPlayer({ payload }: { payload: LessonPayload }) {
         // Wrong match_pairs taps; the server recounts from the tap log (CLAUDE.md rule 8).
         hints_used: hintsOf(state),
         client_ts: new Date().toISOString(),
-      });
+      }, source.kind);
       dispatch({ type: "graded", result });
     } catch (e) {
       dispatch({ type: "checkFailed", message: message(e) });
@@ -183,6 +200,8 @@ export function LessonPlayer({ payload }: { payload: LessonPayload }) {
   }, [typed]);
 
   // Lesson complete: the numbers come from the API, then /lesson/[id]/done shows them.
+  // Review complete: the numbers come from /reviews/complete and show in place.
+  const [reviewResult, setReviewResult] = useState<ReviewCompleteResult | null>(null);
   const [completeError, setCompleteError] = useState<string | null>(null);
   const [completeTry, setCompleteTry] = useState(0);
   const completing = useRef(false);
@@ -192,16 +211,19 @@ export function LessonPlayer({ payload }: { payload: LessonPayload }) {
     if (state.phase !== "complete" || nothingPlayed || !sessionId || completing.current) return;
     completing.current = true;
     // The server bounds the run with its own clock (lesson_session_id); duration_ms is display only.
-    completeLesson(lesson.id, { duration_ms: Math.max(0, Date.now() - state.startedAtMs), lesson_session_id: sessionId })
-      .then((result) => {
-        saveResult({ lessonId: lesson.id, lang: lesson.lang, title: lesson.title, result });
-        router.replace(`/lesson/${encodeURIComponent(lesson.id)}/done`);
-      })
-      .catch((e: unknown) => {
-        completing.current = false;
-        setCompleteError(message(e));
-      });
-  }, [state.phase, state.lessonSessionId, state.startedAtMs, nothingPlayed, lesson, router, completeTry]);
+    const duration_ms = Math.max(0, Date.now() - state.startedAtMs);
+    const done =
+      source.kind === "review"
+        ? completeReview({ duration_ms, review_session_id: sessionId }).then(setReviewResult)
+        : completeLesson(lesson.id, { duration_ms, lesson_session_id: sessionId }).then((result) => {
+            saveResult({ lessonId: lesson.id, lang: lesson.lang, title: lesson.title, result });
+            router.replace(`/lesson/${encodeURIComponent(lesson.id)}/done`);
+          });
+    done.catch((e: unknown) => {
+      completing.current = false;
+      setCompleteError(message(e));
+    });
+  }, [state.phase, state.lessonSessionId, state.startedAtMs, nothingPlayed, lesson, router, completeTry, source.kind]);
 
   const closeQuit = () => {
     dispatch({ type: "closeQuit" });
@@ -210,8 +232,8 @@ export function LessonPlayer({ payload }: { payload: LessonPayload }) {
 
   const header = (
     <header className={styles.header}>
-      <IconButton ref={quitRef} className={styles.quit} icon="x" label="Quit lesson" onClick={() => dispatch({ type: "openQuit" })} />
-      <ProgressBar value={progress.value} max={Math.max(progress.max, 1)} />
+      <IconButton ref={quitRef} className={styles.quit} icon="x" label={copy.quit} onClick={() => dispatch({ type: "openQuit" })} />
+      <ProgressBar value={progress.value} max={Math.max(progress.max, 1)} label={copy.progress} />
     </header>
   );
 
@@ -221,12 +243,14 @@ export function LessonPlayer({ payload }: { payload: LessonPayload }) {
         {header}
         <div className={styles.body}>
           <p role="status" className={styles.instruction}>
-            Loading the lesson…
+            Loading the {copy.noun}…
           </p>
         </div>
       </main>
     );
   }
+
+  if (reviewResult && source.kind === "review") return <ReviewDone result={reviewResult} lang={source.lang} />;
 
   if (state.phase === "complete" || !item) {
     return (
@@ -235,19 +259,23 @@ export function LessonPlayer({ payload }: { payload: LessonPayload }) {
         <div className={styles.body}>
           {nothingPlayed ? (
             <>
-              <h1 className={styles.prompt}>Nothing to practise right now</h1>
+              <h1 className={styles.prompt}>{source.kind === "review" ? "Nothing to review right now" : "Nothing to practise right now"}</h1>
               <p className={styles.instruction}>
-                {state.listeningSkipped
-                  ? "This lesson only has listening exercises, and you're skipping those for now."
-                  : "This lesson has no exercises you can do yet."}
+                {source.kind === "review"
+                  ? state.listeningSkipped
+                    ? "Every review here needs listening, and you're skipping those for now."
+                    : "Your words are holding up. They'll come back here just before they fade."
+                  : state.listeningSkipped
+                    ? "This lesson only has listening exercises, and you're skipping those for now."
+                    : "This lesson has no exercises you can do yet."}
               </p>
-              <Link className="tk-btn tk-btn-primary tk-btn-block" href="/learn">
-                Back to your path
+              <Link className="tk-btn tk-btn-primary tk-btn-block" href={exit}>
+                {source.kind === "review" ? "Back to reviews" : "Back to your path"}
               </Link>
             </>
           ) : completeError ? (
             <>
-              <h1 className={styles.prompt}>Lesson finished</h1>
+              <h1 className={styles.prompt}>{copy.finished}</h1>
               <Banner tone="error">We couldn&apos;t save your results. {completeError}</Banner>
               <Button variant="primary" block onClick={() => { setCompleteError(null); setCompleteTry((n) => n + 1); }}>
                 Try again
@@ -255,21 +283,21 @@ export function LessonPlayer({ payload }: { payload: LessonPayload }) {
             </>
           ) : (
             <>
-              <h1 className={styles.prompt}>Lesson finished</h1>
+              <h1 className={styles.prompt}>{copy.finished}</h1>
               <p role="status" className={styles.instruction}>
                 Saving your results…
               </p>
             </>
           )}
         </div>
-        {state.quitOpen ? <QuitDialog onStay={closeQuit} onQuit={() => router.push("/learn")} /> : null}
+        {state.quitOpen ? <QuitDialog noun={copy.noun} onStay={closeQuit} onQuit={() => router.push(exit)} /> : null}
       </main>
     );
   }
 
   const feedback = state.phase === "feedback" ? state.feedback : null;
   const requeued = feedback?.verdict === "incorrect" && state.queue.slice(1).includes(item.id);
-  const kicker = `${languageName(lesson.lang)} · ${item.type === "listen_type" ? "Listening" : lesson.title}`;
+  const kicker = `${languageName(lesson.lang)} · ${item.type === "listen_type" ? "Listening" : source.kind === "review" ? "Review" : lesson.title}`;
 
   return (
     <main className={styles.shell} data-item-id={item.id} data-item-type={item.type}>
@@ -303,7 +331,7 @@ export function LessonPlayer({ payload }: { payload: LessonPayload }) {
 
       {feedback ? (
         <div ref={sheetRef}>
-          <Feedback result={feedback} item={item} lang={lang} lessonLang={lesson.lang} requeued={requeued} onContinue={next} />
+          <Feedback result={feedback} item={item} lang={lang} lessonLang={lesson.lang} requeued={requeued} noun={copy.noun} onContinue={next} />
         </div>
       ) : (
         <footer className={styles.footer}>
@@ -318,7 +346,7 @@ export function LessonPlayer({ payload }: { payload: LessonPayload }) {
         </footer>
       )}
 
-      {state.quitOpen ? <QuitDialog onStay={closeQuit} onQuit={() => router.push("/learn")} /> : null}
+      {state.quitOpen ? <QuitDialog noun={copy.noun} onStay={closeQuit} onQuit={() => router.push(exit)} /> : null}
     </main>
   );
 }
@@ -562,6 +590,7 @@ function Feedback({
   lang,
   lessonLang,
   requeued,
+  noun,
   onContinue,
 }: {
   result: AttemptResult;
@@ -569,6 +598,7 @@ function Feedback({
   lang: string | undefined;
   lessonLang: string;
   requeued: boolean;
+  noun: string;
   onContinue: () => void;
 }) {
   // choose_meaning answers are English; the other types answer in the target language.
@@ -584,7 +614,7 @@ function Feedback({
             <b lang={answerLang}>{correct}</b>.
           </>
         ) : null}
-        {requeued ? " It'll come back later in this lesson." : null}
+        {requeued ? ` It'll come back later in this ${noun}.` : null}
       </FeedbackSheet>
     );
   }
@@ -635,7 +665,7 @@ function Feedback({
   );
 }
 
-function QuitDialog({ onStay, onQuit }: { onStay: () => void; onQuit: () => void }) {
+function QuitDialog({ noun, onStay, onQuit }: { noun: string; onStay: () => void; onQuit: () => void }) {
   const stayRef = useRef<HTMLButtonElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -671,14 +701,18 @@ function QuitDialog({ onStay, onQuit }: { onStay: () => void; onQuit: () => void
           }
         }}
       >
-        <h2 id="quit-title">Quit this lesson?</h2>
-        <p id="quit-desc">Answers you&apos;ve checked are saved. You&apos;ll start this lesson from the beginning next time.</p>
+        <h2 id="quit-title">Quit this {noun}?</h2>
+        <p id="quit-desc">
+          {noun === "review"
+            ? "Answers you've checked are saved. Words you didn't get to stay due."
+            : "Answers you've checked are saved. You'll start this lesson from the beginning next time."}
+        </p>
         <div className={styles.dialogActions}>
           <Button ref={stayRef} variant="primary" block onClick={onStay}>
             Keep learning
           </Button>
           <Button block onClick={onQuit}>
-            Quit lesson
+            Quit {noun}
           </Button>
         </div>
       </div>

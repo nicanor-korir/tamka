@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import axe from "axe-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LessonPlayer } from "@/app/lesson/[id]/LessonPlayer";
+import { lessonSource } from "@/lib/lesson/source";
 import { SKIP_LISTENING_KEY } from "@/lib/lesson/skipListening";
 import type { AttemptResult, ItemDTO } from "@/lib/lesson/types";
 import { chooseMeaning, chooseTarget, lesson, listenType, matchPairs, result } from "./fixtures";
@@ -64,7 +65,7 @@ const check = () => screen.getByRole("button", { name: "Check" });
 const status = () => screen.getByRole("status");
 
 function play(items: ItemDTO[], lang = "ki") {
-  return render(<LessonPlayer payload={lesson(items, lang)} />);
+  return render(<LessonPlayer source={lessonSource(lesson(items, lang))} />);
 }
 
 describe("LessonPlayer: choose items and keyboard", () => {

@@ -1,0 +1,58 @@
+import { Banner } from "@tamka/ui";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { apiGet, hasSessionCookie } from "@/lib/api-server";
+import { pickLanguage } from "@/lib/learn/path";
+import type { Me } from "@/lib/learn/types";
+import { defaultWord } from "@/lib/review/summary";
+import type { LexemeMemory, ReviewSummary } from "@/lib/review/types";
+import { ReviewHub } from "./ReviewHub";
+import styles from "./review.module.css";
+
+export const metadata: Metadata = { title: "Review · Tamka" };
+
+/**
+ * /review (M4-03). Same language rule as /learn: `?lang=` if enrolled, else the newest enrolment;
+ * no session or no enrolment → onboarding.
+ */
+export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ lang?: string | string[] }> }) {
+  const { lang: requested } = await searchParams;
+  if (!(await hasSessionCookie())) redirect("/start");
+
+  const me = await apiGet<Me>("/v1/me", { session: true });
+  if (!me.ok && me.status === 401) redirect("/start");
+  if (!me.ok) return <LoadError />;
+
+  const lang = pickLanguage(me.data.enrolments, typeof requested === "string" ? requested : null);
+  if (!lang) redirect("/start");
+
+  const summary = await apiGet<ReviewSummary>(`/v1/reviews/summary?lang=${encodeURIComponent(lang)}`, { session: true });
+  if (!summary.ok) return <LoadError />;
+
+  const now = new Date();
+  const word = defaultWord(summary.data, now);
+  const memory = word ? await apiGet<LexemeMemory>(`/v1/lexemes/${encodeURIComponent(word.lexeme.id)}/memory`, { session: true }) : null;
+
+  return (
+    <ReviewHub
+      lang={lang}
+      summary={summary.data}
+      memory={memory?.ok ? memory.data : null}
+      now={now.toISOString()}
+      timeZone={me.data.timezone || undefined}
+    />
+  );
+}
+
+function LoadError() {
+  return (
+    <main className={styles.error}>
+      <h1 className={styles.heroTitle}>We couldn&apos;t load your reviews</h1>
+      <Banner tone="error">The review service isn&apos;t answering right now. Your progress is safe.</Banner>
+      <Link className="tk-btn tk-btn-primary" href="/review">
+        Try again
+      </Link>
+    </main>
+  );
+}

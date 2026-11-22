@@ -6,6 +6,7 @@ import { LIVE_ROUTES, appNav } from "@/lib/learn/nav";
 import { flattenPath, lockedReason, streakMessage } from "@/lib/learn/path";
 import type { CoursePath, Me } from "@/lib/learn/types";
 import { languageName } from "@/lib/lesson/language";
+import { reviewHref } from "@/lib/review/api";
 import { LockedNode } from "./LockedNode";
 import styles from "./learn.module.css";
 
@@ -22,7 +23,7 @@ export interface LearnViewProps {
 export function LearnView({ me, lang, path }: LearnViewProps) {
   const name = languageName(lang);
   const { stats } = path;
-  const nav = appNav("learn", stats.reviews_due);
+  const nav = appNav("learn", stats.reviews_due, lang);
   const nodes = flattenPath(path);
   const goal = streakMessage(stats);
   const anyDone = nodes.some((n) => n.lesson.state === "done");
@@ -112,7 +113,7 @@ export function LearnView({ me, lang, path }: LearnViewProps) {
             LIVE_ROUTES.review ? (
               <>
                 <p className={styles.cardText}>Review them now and they&apos;ll stick for weeks.</p>
-                <Link className="tk-btn tk-btn-block" href="/review">
+                <Link className="tk-btn tk-btn-block" href={reviewHref(lang)}>
                   Review now
                 </Link>
               </>

@@ -1,0 +1,74 @@
+/* Review done (M4-02), after the shared player. Mirrors Lesson complete. Tokens only. */
+
+.page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  max-width: 640px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  padding: var(--space-8) 20px 28px;
+  gap: var(--space-6);
+}
+.content {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  text-align: center;
+}
+.title {
+  font: var(--text-display-l);
+  letter-spacing: -0.02em;
+}
+.title:focus {
+  outline: none;
+}
+.title:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.sub {
+  font: var(--text-body-l);
+  color: var(--ink-muted);
+}
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  margin: 0;
+}
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: 20px var(--space-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.tile dt {
+  font: 700 13px/18px var(--font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.tile dd {
+  margin: 0;
+  font: 700 28px/34px var(--font-display);
+  color: var(--ink);
+}
+.tile dd.accuracy {
+  color: var(--leaf);
+}
+.note {
+  padding: var(--space-4);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  color: var(--ink);
+}
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}

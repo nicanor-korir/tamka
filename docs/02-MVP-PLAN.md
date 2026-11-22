@@ -123,10 +123,10 @@ Rough effort for one developer working with Claude Code: M0–M2 in about 2 week
   - Notes: `apps/api/tamka/srs/cards.py` (+ `scheduler.py` mapping), wired into `POST /v1/attempts` (`card_updates`). "First correct exposure" = first accepted answer (correct or almost). Review logs store rating, elapsed and scheduled days, and retrievability before the review. Lesson-complete `next_review_at` now reports the stored card's due date. Tests: 13-row rating table, Again<Hard<Good<Easy monotonic dues, creation, logs, JSON round trip.
 - [ ] **M4-02 Review session.** `GET /v1/reviews/session?lang=` returns due cards (lowest retrievability first, max 20) rendered as items. It reuses the lesson player.
   - AC: an e2e review session updates due dates. Review logs are written.
-  - Status: API done (`apps/api/tamka/reviews/api.py`: `GET /v1/reviews/session`, `POST /v1/reviews/complete`; review minutes count toward streaks via a new `review_sessions` table, migration 0005, as docs/04 says). API tests show due dates move and logs are written. UI (reusing the lesson player) and e2e pending.
+  - Status: API done (`apps/api/tamka/reviews/api.py`: `GET /v1/reviews/session`, `POST /v1/reviews/complete`; review minutes count toward streaks via a new `review_sessions` table, migration 0005, as docs/04 says). API tests show due dates move and logs are written. UI: `/review/session` runs the same `LessonPlayer` with a review source (context "review", `/reviews/complete`); e2e `apps/web/e2e/review.spec.ts` ages cards with the dev-only `tamka.dev.age_cards` CLI. Tick after its first green CI run.
 - [ ] **M4-03 Review hub and counts.** Due-now list with memory strength (Strong ≥ 0.85, Fading 0.6–0.85, Weak < 0.6), counts for tomorrow and this week, and a "why now" explainer. Due counts appear in the nav.
   - AC: matches the ReviewHub artboard. Counts equal the API.
-  - Status: API done (`GET /v1/reviews/summary`, `GET /v1/lexemes/{id}/memory`; path `reviews_due` now per language). UI pending.
+  - Status: API done (`GET /v1/reviews/summary`, `GET /v1/lexemes/{id}/memory`; path `reviews_due` now per language). UI: `/review` hub (amber hero, Mixed/Listening, strength bars with text labels, Tomorrow/This week tiles, "Why now?" SVG chart with a text summary and data table), live Review nav badge. e2e compares every count with the API. Tick after its first green CI run.
 
 **DoD M4:** finishing lessons creates cards; reviews come due and can be completed; memory strength is shown.
 

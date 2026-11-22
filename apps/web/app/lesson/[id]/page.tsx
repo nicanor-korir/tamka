@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { apiGet } from "@/lib/api-server";
+import { lessonSource } from "@/lib/lesson/source";
 import type { LessonPayload } from "@/lib/lesson/types";
 import { LessonPlayer } from "./LessonPlayer";
 import styles from "./lesson.module.css";
@@ -28,5 +29,5 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
     );
   }
   // Keyed by lesson so navigating between lessons starts a fresh run.
-  return <LessonPlayer key={res.data.lesson.id} payload={res.data} />;
+  return <LessonPlayer key={res.data.lesson.id} source={lessonSource(res.data)} />;
 }

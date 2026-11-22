@@ -9,6 +9,8 @@ export interface NavItem {
   active?: boolean;
   /** Badge count, e.g. reviews due. */
   count?: number;
+  /** What the count means, for screen readers ("3 due"). The link is then named "Review, 3 due". */
+  countLabel?: string;
   /** The route isn't built yet: shown as plain text with a "Soon" tag, not a link. */
   soon?: boolean;
 }
@@ -19,6 +21,9 @@ export interface TabBarProps {
   talk?: { href: string; active?: boolean };
   label?: string;
 }
+
+/** The link's accessible name when it carries a count (else its text content). */
+const countName = (item: NavItem): string | undefined => (item.count ? `${item.label}, ${item.countLabel ?? item.count}` : undefined);
 
 /** Mobile primary navigation. Labels are always visible. */
 export function TabBar({ items, talk, label = "Main" }: TabBarProps): ReactElement {
@@ -35,6 +40,7 @@ export function TabBar({ items, talk, label = "Main" }: TabBarProps): ReactEleme
         className={cx("tk-tab", item.active && "is-active")}
         href={item.href}
         aria-current={item.active ? "page" : undefined}
+        aria-label={countName(item)}
       >
         <Icon name={item.icon} />
         {item.label}
@@ -84,7 +90,13 @@ export function Sidebar({ items, label = "Main" }: SidebarProps): ReactElement {
             <span className="tk-tag">Soon</span>
           </span>
         ) : (
-          <a key={item.href} href={item.href} className={item.active ? "is-active" : undefined} aria-current={item.active ? "page" : undefined}>
+          <a
+            key={item.href}
+            href={item.href}
+            className={item.active ? "is-active" : undefined}
+            aria-current={item.active ? "page" : undefined}
+            aria-label={countName(item)}
+          >
             <Icon name={item.icon} />
             {item.label}
             {item.count ? (
