@@ -2,16 +2,18 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Header
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+from sqlalchemy import select
 
 from tamka.auth.session import AppSettings, Csrf, CurrentLearner, DbSession
 from tamka.core.errors import ApiError
 from tamka.lessons import service
-from tamka.models import Attempt, Item, User, Verdict
+from tamka.models import Attempt, Item, LessonCompletion, User, Verdict
+from tamka.srs.scheduler import get_scheduler
 from tamka.storage import ObjectStore, get_object_store
 
 router = APIRouter(prefix="/v1", tags=["lessons"])
@@ -205,4 +207,84 @@ def post_attempt(
         ],
         xp_delta=1 if grade.accepted else 0,
         card_updates=[],
+    )
+
+
+class CompleteIn(BaseModel):
+    duration_ms: int = Field(ge=0, le=6 * 3600 * 1000)
+    started_at: datetime
+
+    @field_validator("started_at")
+    @classmethod
+    def _recent_and_aware(cls, value: datetime) -> datetime:
+        if value.tzinfo is None:
+            raise ValueError("started_at needs a timezone (ISO 8601 with Z or an offset)")
+        now = datetime.now(UTC)
+        if not now - timedelta(hours=24) <= value <= now + timedelta(minutes=5):
+            raise ValueError("started_at must be within the last 24 hours")
+        return value
+
+
+class NewWordOut(BaseModel):
+    lexeme: LexemeOut
+    next_review_at: datetime
+
+
+class LessonComplete(BaseModel):
+    xp: int
+    accuracy: float = Field(ge=0, le=1)
+    duration_ms: int
+    new_words: list[NewWordOut]
+    streak: int | None  # M3-05
+
+
+@router.post("/lessons/{lesson_id}/complete", response_model=LessonComplete)
+def complete_lesson(
+    lesson_id: str,
+    body: CompleteIn,
+    learner: CurrentLearner,
+    _csrf: Annotated[None, Csrf],
+    db: DbSession,
+    settings: AppSettings,
+) -> LessonComplete:
+    if service.lesson_with_lang(db, lesson_id) is None:
+        raise ApiError(404, "lesson_not_found", f"Lesson {lesson_id} does not exist")
+    summary = service.summarize_run(
+        db, learner.column, learner.id, lesson_id, body.started_at, get_scheduler(settings)
+    )
+    if summary is None:
+        raise ApiError(400, "no_attempts", "No answers for this lesson since started_at.")
+
+    owner = getattr(LessonCompletion, learner.column)
+    already = db.scalar(
+        select(LessonCompletion.id).where(
+            owner == learner.id,
+            LessonCompletion.lesson_id == lesson_id,
+            LessonCompletion.completed_at >= body.started_at,
+        )
+    )
+    if already is None:  # a retried request mustn't record the lesson twice
+        db.add(
+            LessonCompletion(
+                **{learner.column: learner.id},
+                lesson_id=lesson_id,
+                xp=summary.xp,
+                accuracy=summary.accuracy,
+                duration_ms=body.duration_ms,
+            )
+        )
+        db.commit()
+
+    return LessonComplete(
+        xp=summary.xp,
+        accuracy=summary.accuracy,
+        duration_ms=body.duration_ms,
+        new_words=[
+            NewWordOut(
+                lexeme=LexemeOut(id=w.lexeme.id, text=w.lexeme.text, gloss_en=w.lexeme.gloss_en),
+                next_review_at=w.next_review_at,
+            )
+            for w in summary.new_words
+        ],
+        streak=None,
     )

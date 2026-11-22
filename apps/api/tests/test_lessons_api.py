@@ -5,6 +5,7 @@ Runs against a migrated scratch database loaded with the real content/ via the l
 
 import json
 from collections.abc import Iterator
+from datetime import datetime
 from typing import Any
 
 import pytest
@@ -26,6 +27,7 @@ from tamka.models import (
     Item,
     ItemRevision,
     TrustStatus,
+    Verdict,
 )
 from tamka.storage import InMemoryObjectStore, get_object_store
 from tests.dbutil import API_DIR, alembic_config, scratch_database
@@ -63,7 +65,7 @@ def make_client(engine: Engine, store: InMemoryObjectStore, *, pending: bool) ->
         with Session(engine, expire_on_commit=False) as db:
             yield db
 
-    settings = Settings(session_secret=SECRET, serve_pending_content=pending)
+    settings = Settings(session_secret=SECRET, serve_pending_content=pending, fsrs_fuzzing=False)
     app.dependency_overrides[get_session] = session
     app.dependency_overrides[get_settings] = lambda: settings
     app.dependency_overrides[get_object_store] = lambda: store
@@ -408,3 +410,132 @@ def test_attempts_count_matches_requests(guest: TestClient, db: Session) -> None
     for _ in range(3):
         attempt(guest, dto, {"choice": 0})
     assert db.scalar(select(func.count()).select_from(Attempt)) == (before or 0) + 3
+
+
+# ───────────── POST /v1/lessons/{id}/complete (M2-06) ─────────────
+
+
+def right_answer(dto: dict[str, Any], item: Item) -> dict[str, Any]:
+    if item.type in (ExerciseType.choose_meaning, ExerciseType.choose_target):
+        return {"choice": shown_index(dto, item)}
+    if item.type is ExerciseType.listen_type:
+        return {"text": item.answer["accepted"][0]}
+    left = {t["text"]: t["id"] for t in dto["pairs"]["left"]}
+    right = {t["text"]: t["id"] for t in dto["pairs"]["right"]}
+    return {"pairs": [[left[a], right[b]] for a, b in item.answer["pairs"]]}
+
+
+def wrong_answer(dto: dict[str, Any], item: Item) -> dict[str, Any]:
+    if "choice" in (ans := right_answer(dto, item)):
+        return {"choice": (ans["choice"] + 1) % len(dto["options"])}
+    if "text" in ans:
+        return {"text": "x"}
+    p = ans["pairs"]
+    return {"pairs": [[p[0][0], p[1][1]], [p[1][0], p[0][1]], *p[2:]]}
+
+
+def play(
+    client: TestClient, db: Session, lesson_id: str, *, wrong_first: int = 0, latency: int = 3000
+) -> tuple[list[dict[str, Any]], str]:
+    """Answer every item right (the first `wrong_first` items wrong, then right). Returns the
+    item DTOs and the started_at timestamp."""
+    started_at = db.scalar(text("SELECT clock_timestamp()")).isoformat()
+    db.commit()
+    dtos = client.get(f"/v1/lessons/{lesson_id}").json()["items"]
+    for n, dto in enumerate(dtos):
+        item = db.get(Item, dto["id"])
+        assert item is not None
+        if n < wrong_first:
+            attempt(client, dto, wrong_answer(dto, item), latency_ms=latency)
+        res = attempt(client, dto, right_answer(dto, item), latency_ms=latency)
+        assert res.json()["verdict"] == "correct", (dto["id"], res.json())
+    return dtos, started_at
+
+
+def complete(client: TestClient, lesson_id: str, started_at: str) -> Any:
+    return client.post(
+        f"/v1/lessons/{lesson_id}/complete",
+        json={"duration_ms": 95_000, "started_at": started_at},
+    )
+
+
+def test_complete_perfect_lesson(guest: TestClient, db: Session) -> None:
+    dtos, started = play(guest, db, "sw.u01.l01")
+    res = complete(guest, "sw.u01.l01", started)
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert set(body) == {"xp", "accuracy", "duration_ms", "new_words", "streak"}
+    assert body["xp"] == 10 + len(dtos) + 5
+    assert (body["accuracy"], body["duration_ms"], body["streak"]) == (1.0, 95_000, None)
+    lexeme_ids = []
+    for dto in dtos:
+        for lx in dto["lexemes"]:
+            if lx["id"] not in lexeme_ids:
+                lexeme_ids.append(lx["id"])
+    assert [w["lexeme"]["id"] for w in body["new_words"]] == lexeme_ids
+    assert all(set(w["lexeme"]) == {"id", "text", "gloss_en"} for w in body["new_words"])
+
+
+def test_next_review_dates_come_from_fsrs(guest: TestClient, db: Session) -> None:
+    from fsrs import Scheduler
+
+    from tamka.srs.scheduler import Review, rating_for, replay
+
+    _, started = play(guest, db, "ki.u01.l01")
+    body = complete(guest, "ki.u01.l01", started).json()
+    word = body["new_words"][0]["lexeme"]["id"]
+    rows = db.execute(
+        text(
+            "SELECT a.created_at, a.verdict, i.type, a.latency_ms, a.hints_used FROM attempts a "
+            "JOIN items i ON i.id = a.item_id JOIN item_lexemes il ON il.item_id = a.item_id "
+            "WHERE il.lexeme_id = :lx AND a.created_at >= :s ORDER BY a.created_at, a.id"
+        ),
+        {"lx": word, "s": started},
+    ).all()
+    reviews = [
+        Review(r[0], rating_for(Verdict(r[1]), ExerciseType(r[2]), r[3], r[4])) for r in rows
+    ]
+    expected = replay(Scheduler(desired_retention=0.9, enable_fuzzing=False), reviews).due
+    got = body["new_words"][0]["next_review_at"]
+    assert datetime.fromisoformat(got) == expected
+    assert expected > rows[-1][0]
+
+
+def test_mistakes_lower_accuracy_and_drop_the_bonus(guest: TestClient, db: Session) -> None:
+    dtos, started = play(guest, db, "sw.u01.l01", wrong_first=2)
+    body = complete(guest, "sw.u01.l01", started).json()
+    n = len(dtos)
+    assert body["accuracy"] == round((n - 2) / n, 4)
+    assert body["xp"] == 10 + n  # one accepted answer per item, no perfect bonus
+
+
+def test_complete_is_recorded_once(guest: TestClient, db: Session) -> None:
+    _, started = play(guest, db, "kln-nandi.u01.l02")
+    first = complete(guest, "kln-nandi.u01.l02", started).json()
+    again = complete(guest, "kln-nandi.u01.l02", started).json()
+    assert first == again
+    count = db.scalar(
+        text("SELECT count(*) FROM lesson_completions WHERE lesson_id = 'kln-nandi.u01.l02' "
+             "AND completed_at >= :s"),
+        {"s": started},
+    )  # fmt: skip
+    assert count == 1
+
+
+def test_words_met_before_are_not_new(guest: TestClient, db: Session) -> None:
+    _, first_run = play(guest, db, "kln-nandi.u01.l01")
+    assert complete(guest, "kln-nandi.u01.l01", first_run).json()["new_words"]
+    _, second_run = play(guest, db, "kln-nandi.u01.l01")
+    assert complete(guest, "kln-nandi.u01.l01", second_run).json()["new_words"] == []
+
+
+def test_complete_errors(guest: TestClient, db: Session) -> None:
+    now = db.scalar(text("SELECT clock_timestamp()")).isoformat()
+    res = complete(guest, "sw.u01.l01", now)
+    assert (res.status_code, res.json()["error"]["code"]) == (400, "no_attempts")
+    assert complete(guest, "sw.u99.l01", now).json()["error"]["code"] == "lesson_not_found"
+    naive = guest.post(
+        "/v1/lessons/sw.u01.l01/complete",
+        json={"duration_ms": 1, "started_at": "2026-11-22T11:00:00"},
+    )
+    assert (naive.status_code, naive.json()["error"]["code"]) == (400, "validation_error")

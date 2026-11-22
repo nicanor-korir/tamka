@@ -10,7 +10,7 @@ Base URL `/v1`, JSON only. Auth is a session cookie `tamka_session` (signed, htt
 
 | HTTP | code examples |
 | --- | --- |
-| 400 | `invalid_answer`, `validation_error` |
+| 400 | `invalid_answer`, `validation_error`, `invalid_cursor`, `no_attempts` |
 | 401 | `auth_required` |
 | 403 | `forbidden_role`, `language_not_assigned`, `csrf_failed` |
 | 404 | `*_not_found` |
@@ -47,7 +47,16 @@ Base URL `/v1`, JSON only. Auth is a session cookie `tamka_session` (signed, htt
 | GET | `/courses/{lang}/path` | `{units:[{id,title,subtitle,lessons:[{id,title,state:"done"\|"current"\|"locked",est_minutes}]}], stats:{streak_days, xp_week, reviews_due}}` |
 | GET | `/units/{id}/guidebook` | `{markdown, phrases:[lexeme]}` |
 | GET | `/lessons/{id}` | `{lesson, items:[ItemDTO]}`. Verified items only (unless `SERVE_PENDING_CONTENT`) |
-| POST | `/lessons/{id}/complete` | body `{duration_ms}` → `{xp, accuracy, new_words:[{lexeme, next_review_at}], streak}` |
+| POST | `/lessons/{id}/complete` | body `{duration_ms, started_at}` → `{xp, accuracy, duration_ms, new_words:[{lexeme:{id,text,gloss_en}, next_review_at}], streak}`. See below |
+
+**Lesson complete** (session + CSRF). The server summarises this learner's `lesson` attempts on the lesson's items since `started_at` (ISO 8601 with a time zone, within the last 24 h):
+
+- `xp` = 10 + 1 per accepted answer (correct or almost, including re-queued retries) + 5 if every item was right first time (M3-05);
+- `accuracy` = share of items whose *first* attempt was accepted (0–1);
+- `new_words` = lexemes first met in this run, in order of appearance; `next_review_at` replays this run's attempts through FSRS (rating mapping from M4-01, desired retention 0.9), so the date comes from the scheduler;
+- `streak` is `null` until M3-05.
+
+A `lesson_completions` row is written once per run (a retried request returns the same numbers). `400 no_attempts` if there's nothing to summarise.
 
 **ItemDTO**: `{id, revision, type, prompt, options?, pairs?: {left:[{id,text}], right:[{id,text}]}, audio_url?, audio_source?: "native"|"synthetic", audio_status: "not_needed"|"missing"|"ready", trust, lexemes:[{id}]}`.
 

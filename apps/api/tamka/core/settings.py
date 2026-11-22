@@ -30,6 +30,10 @@ class Settings(BaseSettings):
 
     session_secret: str = Field(default="dev-only-change-me", min_length=16)
 
+    # FSRS (ADR 0003). Fuzzing spreads due dates; tests turn it off for determinism.
+    fsrs_desired_retention: float = Field(default=0.9, gt=0.5, lt=1.0)
+    fsrs_fuzzing: bool = True
+
     s3_endpoint_url: str | None = "http://localhost:9000"
     s3_bucket: str = "tamka-local"
     s3_access_key_id: str = "tamka"

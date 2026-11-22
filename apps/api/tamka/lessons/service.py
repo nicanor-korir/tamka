@@ -15,14 +15,17 @@ import hashlib
 import hmac
 import random
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 
+from fsrs import Scheduler
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from tamka.core.settings import Settings
 from tamka.grading import Grade, grade_choice, grade_pairs, grade_text
 from tamka.models import (
+    Attempt,
     AudioAsset,
     AudioSource,
     ExerciseType,
@@ -33,10 +36,13 @@ from tamka.models import (
     Lexeme,
     TrustStatus,
     Unit,
+    Verdict,
 )
+from tamka.srs.scheduler import Review, rating_for, replay
 from tamka.storage import ObjectStore
 
 CHOICE_TYPES = (ExerciseType.choose_meaning, ExerciseType.choose_target)
+ACCEPTED = (Verdict.correct, Verdict.almost)
 
 
 def servable_trust(settings: Settings) -> tuple[TrustStatus, ...]:
@@ -238,3 +244,94 @@ def lexemes_for(db: Session, item_id: str) -> list[Lexeme]:
             .order_by(Lexeme.id)
         )
     )
+
+
+# ───────────── lesson completion (M2-06) ─────────────
+
+LESSON_XP = 10
+PERFECT_BONUS_XP = 5
+
+
+@dataclass(frozen=True)
+class NewWord:
+    lexeme: Lexeme
+    next_review_at: datetime
+
+
+@dataclass(frozen=True)
+class Completion:
+    xp: int
+    accuracy: float
+    new_words: list[NewWord]
+
+
+def summarize_run(
+    db: Session,
+    learner_column: str,
+    learner_id: object,
+    lesson_id: str,
+    started_at: datetime,
+    scheduler: Scheduler,
+) -> Completion | None:
+    """XP, accuracy and new words for the learner's attempts on this lesson since `started_at`.
+
+    XP (M3-05): 10 per lesson + 1 per accepted answer + 5 if every item was right first time.
+    Accuracy: share of items whose first attempt was accepted (re-queued retries don't count).
+    New words: lexemes first met in this run; next review = FSRS replay of this run's attempts.
+    """
+    learner = getattr(Attempt, learner_column)
+    rows = db.execute(
+        select(Attempt, Item.type)
+        .join(Item, Item.id == Attempt.item_id)
+        .where(
+            learner == learner_id,
+            Item.lesson_id == lesson_id,
+            Attempt.context == "lesson",
+            Attempt.created_at >= started_at,
+        )
+        .order_by(Attempt.created_at, Attempt.id)
+    ).all()
+    if not rows:
+        return None
+
+    first: dict[str, Attempt] = {}
+    accepted_count = 0
+    for att, _ in rows:
+        first.setdefault(att.item_id, att)
+        accepted_count += att.verdict in ACCEPTED
+    first_ok = sum(a.verdict in ACCEPTED for a in first.values())
+    accuracy = first_ok / len(first)
+    xp = LESSON_XP + accepted_count + (PERFECT_BONUS_XP if first_ok == len(first) else 0)
+
+    links = db.execute(
+        select(ItemLexeme.item_id, ItemLexeme.lexeme_id).where(ItemLexeme.item_id.in_(list(first)))
+    ).all()
+    lexemes_by_item: dict[str, list[str]] = {}
+    for item_id, lexeme_id in links:
+        lexemes_by_item.setdefault(item_id, []).append(lexeme_id)
+    met_before = set(
+        db.scalars(
+            select(ItemLexeme.lexeme_id)
+            .join(Attempt, Attempt.item_id == ItemLexeme.item_id)
+            .where(learner == learner_id, Attempt.created_at < started_at)
+            .distinct()
+        )
+    )
+    reviews: dict[str, list[Review]] = {}
+    order: list[str] = []
+    for att, item_type in rows:
+        rating = rating_for(att.verdict, item_type, att.latency_ms, att.hints_used)
+        for lexeme_id in lexemes_by_item.get(att.item_id, []):
+            if lexeme_id in met_before:
+                continue
+            if lexeme_id not in reviews:
+                reviews[lexeme_id] = []
+                order.append(lexeme_id)
+            reviews[lexeme_id].append(Review(att.created_at, rating))
+    lexemes = {lx.id: lx for lx in db.scalars(select(Lexeme).where(Lexeme.id.in_(order)))}
+    new_words = [
+        NewWord(lexemes[lid], replay(scheduler, reviews[lid]).due)
+        for lid in order
+        if lid in lexemes
+    ]
+    return Completion(xp=xp, accuracy=round(accuracy, 4), new_words=new_words)
