@@ -268,10 +268,14 @@ CREATE TABLE review_tasks (
   lexeme_id   text REFERENCES lexemes(id),
   lang        text NOT NULL REFERENCES languages(code),
   priority    int  NOT NULL DEFAULT 0,          -- reports: 10
-  status      text NOT NULL DEFAULT 'open',     -- open | resolved
+  status      text NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'resolved')),
   created_at  timestamptz NOT NULL DEFAULT now(),
   resolved_at timestamptz
 );
+-- One open task per item: learner reports attach to it (and raise its priority).
+CREATE UNIQUE INDEX review_tasks_one_open_per_item ON review_tasks (item_id)
+  WHERE status = 'open' AND item_id IS NOT NULL;
+CREATE INDEX review_tasks_queue ON review_tasks (lang, status, priority);
 CREATE TABLE review_decisions (
   id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   task_id      uuid NOT NULL REFERENCES review_tasks(id),
@@ -292,7 +296,10 @@ CREATE TABLE reports (
   reason      text NOT NULL,
   details     text,
   task_id     uuid REFERENCES review_tasks(id),
-  created_at  timestamptz NOT NULL DEFAULT now()
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  resolved_at timestamptz,            -- set when the linked task is resolved
+  resolution  text CHECK (resolution IS NULL OR resolution IN ('kept', 'corrected', 'removed')),
+  seen_at     timestamptz             -- the learner saw the in-app note (M5-04)
 );
 
 -- ───────────── Evals ─────────────

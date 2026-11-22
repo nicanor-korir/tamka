@@ -470,6 +470,16 @@ class ReviewLog(Base):
 
 class ReviewTask(Base):
     __tablename__ = "review_tasks"
+    __table_args__ = (
+        CheckConstraint("status IN ('open', 'resolved')", name="review_tasks_status_check"),
+        Index(
+            "review_tasks_one_open_per_item",
+            "item_id",
+            unique=True,
+            postgresql_where=sql("status = 'open' AND item_id IS NOT NULL"),
+        ),
+        Index("review_tasks_queue", "lang", "status", "priority"),
+    )
     id: Mapped[uuid.UUID] = _uuid_pk()
     kind: Mapped[TaskKind] = mapped_column(task_enum, nullable=False)
     item_id: Mapped[str | None] = mapped_column(ForeignKey("items.id"))
@@ -499,6 +509,12 @@ class ReviewDecision(Base):
 
 class Report(Base):
     __tablename__ = "reports"
+    __table_args__ = (
+        CheckConstraint(
+            "resolution IS NULL OR resolution IN ('kept', 'corrected', 'removed')",
+            name="reports_resolution_check",
+        ),
+    )
     id: Mapped[uuid.UUID] = _uuid_pk()
     item_id: Mapped[str] = mapped_column(ForeignKey("items.id"), nullable=False)
     user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
@@ -507,6 +523,9 @@ class Report(Base):
     details: Mapped[str | None] = mapped_column(Text)
     task_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("review_tasks.id"))
     created_at: Mapped[datetime] = _created()
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    resolution: Mapped[str | None] = mapped_column(Text)  # kept | corrected | removed
+    seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 # ───────────── Evals ─────────────

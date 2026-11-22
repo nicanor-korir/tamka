@@ -83,6 +83,9 @@ class LoadReport:
     revisions_bumped: list[str] = field(default_factory=list)
     reset_to_pending: list[str] = field(default_factory=list)
     stale: list[str] = field(default_factory=list)
+    behind: list[str] = field(default_factory=list)  # JSON older than a reviewer correction
+    tasks_opened: list[str] = field(default_factory=list)
+    tasks_resolved: list[str] = field(default_factory=list)
 
     @property
     def changed(self) -> int:
@@ -101,6 +104,15 @@ class LoadReport:
             lines.append(f"reset to pending_review: {', '.join(self.reset_to_pending)}")
         if self.stale:
             lines.append(f"stale (in DB, not in content/): {', '.join(self.stale)}")
+        if self.behind:
+            lines.append(
+                "kept the database version (a reviewer corrected it; export to update JSON): "
+                + ", ".join(self.behind)
+            )
+        if self.tasks_opened:
+            lines.append(f"review tasks opened: {len(self.tasks_opened)}")
+        if self.tasks_resolved:
+            lines.append(f"review tasks resolved: {', '.join(self.tasks_resolved)}")
         return "\n".join(lines)
 
 
@@ -340,6 +352,12 @@ def _load_item(
     row = session.get(Item, iid)
     digest = content_hash(entry, ITEM_CONTENT_FIELDS)
     changed = row is not None and row.content_hash != digest
+    if row is not None and changed and _matches_older_revision(session, iid, row.revision, digest):
+        # A reviewer corrected the item in the app; this JSON is the pre-correction text.
+        # Keep the database version instead of reverting the correction (export the DB).
+        report.behind.append(iid)
+        counts.unchanged += 1
+        return
     revision = 1 if row is None else row.revision + (1 if changed else 0)
     trust = resolve_trust(
         entry,
@@ -403,6 +421,39 @@ def _load_item(
             )
         )
     _sync_item_lexemes(session, iid, lexeme_ids)
+    _sync_review_task(session, iid, report)
+
+
+def _matches_older_revision(session: Session, item_id: str, current: int, digest: str) -> bool:
+    return (
+        session.scalar(
+            select(ItemRevision.revision).where(
+                ItemRevision.item_id == item_id,
+                ItemRevision.revision < current,
+                ItemRevision.content_hash == digest,
+            )
+        )
+        is not None
+    )
+
+
+def _sync_review_task(session: Session, item_id: str, report: LoadReport) -> None:
+    """Unreviewed items get an open review task (M5-03); verified or rejected ones close it."""
+    from tamka.models import TaskKind
+    from tamka.trust.service import ensure_task, open_task, resolve_task
+
+    item = session.get(Item, item_id)
+    if item is None:
+        return
+    task = open_task(session, item_id)
+    if item.trust in (TrustStatus.pending_review, TrustStatus.ai_generated):
+        if task is None:
+            kind = TaskKind.revision if item.revision > 1 else TaskKind.new_content
+            ensure_task(session, item, kind)
+            report.tasks_opened.append(item_id)
+    elif task is not None:
+        resolve_task(session, task, "removed" if item.trust is TrustStatus.rejected else "kept")
+        report.tasks_resolved.append(item_id)
 
 
 def _sync_item_lexemes(session: Session, item_id: str, lexeme_ids: list[str]) -> None:

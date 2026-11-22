@@ -148,20 +148,28 @@ Search matches folded text (trigram) and English glosses.
 
 ## Trust loop
 
+Roles (M5-02): every account is a learner; `reviewer` and `admin` are granted with the admin CLI (`uv run python -m tamka.admin grant <email> reviewer --lang ki --dialect standard`). Reviewer endpoints return `403 forbidden_role` for anyone else and `403 language_not_assigned` outside the reviewer's languages (admins see all). All mutating calls need the CSRF header.
+
 | Method | Path | Role | Notes |
 | --- | --- | --- | --- |
-| POST | `/reports` | any | `{item_id, reason, details?}` → creates or attaches to a `learner_report` task (priority 10). Rate limit: 20 per day |
-| GET | `/reviewer/queue?lang=&limit=` | reviewer | Open tasks for the reviewer's languages, priority desc then created_at asc. Excludes tasks they've already decided |
-| GET | `/reviewer/tasks/{id}` | reviewer | `{task, item (full, including answer), provenance, checks, history}` |
-| POST | `/reviewer/tasks/{id}/decision` | reviewer | `{decision, dialect, correction?, reasons[]}`. Applies the rules below |
+| POST | `/reports` | any learner | `{item_id, reason: wrong_word\|unnatural\|wrong_dialect\|spelling\|offensive\|audio\|other, details? (≤ 500)}` → `201 {report_id, task_id}`. Attaches to the item's open task, or opens a `learner_report` task; either way the task gets priority 10. Rate limit: 20 per learner per day (`429`). `404 item_not_found` for unknown or rejected items |
+| GET | `/notifications` | any learner | `{notifications:[{id, item_id, reason, resolution: kept\|corrected\|removed, resolved_at, message}]}`: the learner's resolved reports not yet seen (M5-04 in-app note) |
+| POST | `/notifications/seen` | any learner | `{ids:[report id]}` → `204` |
+| GET | `/reviewer/queue?lang=&limit=` | reviewer | `{tasks:[{id, kind, item_id, lang, priority, created_at, reports, preview, item_type, approvals, approvals_needed}], languages:{lang:[dialects]}}`. Open tasks in the reviewer's languages, priority desc then oldest first. Excludes tasks they've already decided (including skipped) |
+| GET | `/reviewer/tasks/{id}` | reviewer | `{task, item (full, including answer), lexemes (with sources), provenance, checks, history:[{reviewer: you\|another reviewer, decision, dialect, reasons, item_revision, created_at}], reports, dialects}` |
+| POST | `/reviewer/tasks/{id}/decision` | reviewer | `{decision: approve\|edit\|reject\|skip, dialect?, correction?: {prompt?, answer?, explanation?}, reasons[]}` → `{task_status, item_trust, item_revision, approvals, approvals_needed, new_task_id?}`. `409 already_decided` (twice, or a resolved task); `400 invalid_correction`; a reject needs ≥ 1 reason; the dialect must be one of the reviewer's for that language |
+
+**Tasks.** There's at most one open task per item. The content loader opens a `new_content` (or `revision`) task for every pending item and resolves it when JSON verifies (signed) or rejects the item.
 
 **Decision rules:**
 
-- **approve:** when approvals ≥ the required count (2, or 1 for owner-seeded content) and there are no rejects, set `trust=verified` and resolve the task.
-- **edit:** create a new item revision with the correction, set `trust=pending_review` and open a new `revision` task. The editor's approval counts as one.
-- **reject:** set `trust=rejected` and resolve the task. Learners with open reports get notified.
+- **approve:** when approvals for the item's current revision reach the required count (2, or 1 for owner-seeded content: every lexeme of the item lists `owner` among its sources) and there are no rejects, set `trust=verified` (`reviewed_by` = the approving reviewers) and resolve the task.
+- **edit:** create a new item revision with the correction (snapshotted in `item_revisions`), set `trust=pending_review` and open a new `revision` task. The editor's approval counts as one.
+- **reject:** set `trust=rejected` (never served) and resolve the task.
 - **skip:** no state change. The task stays open for others.
-- Three or more open reports on a verified item set it to `pending_review` automatically (pulled from lessons).
+- Resolving a task resolves its reports (`kept` / `corrected` / `removed`), which shows the reporters an in-app note.
+- Three or more open reports from **different learners** on a verified item set it to `pending_review` automatically (pulled from lessons). Counting distinct reporters stops one person from pulling an item alone.
+- **Corrections and JSON.** After a reviewer edit the database is ahead of `content/`. The loader detects JSON that equals an *older* revision of the item and keeps the database version (reported as "export needed") instead of reverting the correction. An export command that writes reviewer corrections and trust back to JSON is a follow-up (docs/07 → Review workflow).
 
 ## Evals (read-only, public)
 
