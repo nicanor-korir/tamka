@@ -1,0 +1,527 @@
+"""SQLAlchemy 2.x models. They mirror `db/schema.sql`; `tests/test_migrations.py` asserts that the
+Alembic-migrated database and these models have no differences.
+"""
+
+from __future__ import annotations
+
+import enum
+import uuid
+from datetime import date, datetime
+from typing import Any
+
+from pgvector.sqlalchemy import Vector
+from sqlalchemy import (
+    ARRAY,
+    REAL,
+    BigInteger,
+    CheckConstraint,
+    Date,
+    DateTime,
+    Enum,
+    ForeignKey,
+    Index,
+    Integer,
+    SmallInteger,
+    Text,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy import text as sql
+from sqlalchemy.dialects.postgresql import CITEXT, JSONB, UUID
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+NOW = func.now()
+EMPTY_JSON = sql("'{}'::jsonb")
+EMPTY_TEXT_ARRAY = sql("'{}'::text[]")
+GEN_UUID = sql("gen_random_uuid()")
+ONE_LEARNER = "(user_id IS NULL) <> (guest_id IS NULL)"
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+# ───────────── Enums (domain words) ─────────────
+
+
+class TrustStatus(enum.StrEnum):
+    verified = "verified"
+    pending_review = "pending_review"
+    rejected = "rejected"
+    ai_generated = "ai_generated"
+
+
+class ExerciseType(enum.StrEnum):
+    choose_meaning = "choose_meaning"
+    choose_target = "choose_target"
+    listen_type = "listen_type"
+    match_pairs = "match_pairs"
+    speak_compare = "speak_compare"
+
+
+class Verdict(enum.StrEnum):
+    correct = "correct"
+    almost = "almost"
+    incorrect = "incorrect"
+    skipped = "skipped"
+
+
+class AudioSource(enum.StrEnum):
+    native = "native"
+    synthetic = "synthetic"
+
+
+class UserRole(enum.StrEnum):
+    learner = "learner"
+    reviewer = "reviewer"
+    admin = "admin"
+
+
+class DecisionKind(enum.StrEnum):
+    approve = "approve"
+    edit = "edit"
+    reject = "reject"
+    skip = "skip"
+
+
+class TaskKind(enum.StrEnum):
+    new_content = "new_content"
+    learner_report = "learner_report"
+    revision = "revision"
+
+
+def _pg_enum(cls: type[enum.StrEnum], name: str) -> Enum:
+    return Enum(cls, name=name, values_callable=lambda e: [m.value for m in e])
+
+
+trust_enum = _pg_enum(TrustStatus, "trust_status")
+exercise_enum = _pg_enum(ExerciseType, "exercise_type")
+verdict_enum = _pg_enum(Verdict, "verdict")
+audio_source_enum = _pg_enum(AudioSource, "audio_source")
+role_enum = _pg_enum(UserRole, "user_role")
+decision_enum = _pg_enum(DecisionKind, "decision_kind")
+task_enum = _pg_enum(TaskKind, "task_kind")
+
+AUDIO_STATUSES = ("not_needed", "missing", "ready")
+
+
+def _uuid_pk() -> Mapped[uuid.UUID]:
+    return mapped_column(UUID(as_uuid=True), primary_key=True, server_default=GEN_UUID)
+
+
+def _created() -> Mapped[datetime]:
+    return mapped_column(DateTime(timezone=True), nullable=False, server_default=NOW)
+
+
+# ───────────── Identity ─────────────
+
+
+class User(Base):
+    __tablename__ = "users"
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    email: Mapped[str | None] = mapped_column(CITEXT, unique=True)
+    display_name: Mapped[str | None] = mapped_column(Text)
+    timezone: Mapped[str] = mapped_column(
+        Text, nullable=False, server_default=sql("'Africa/Nairobi'")
+    )
+    ui_locale: Mapped[str] = mapped_column(Text, nullable=False, server_default=sql("'en'"))
+    settings: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=EMPTY_JSON
+    )
+    created_at: Mapped[datetime] = _created()
+
+
+class Guest(Base):
+    __tablename__ = "guests"
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    merged_into: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    created_at: Mapped[datetime] = _created()
+
+
+class UserRoleGrant(Base):
+    """One row per (user, role). Learner is implicit for every user."""
+
+    __tablename__ = "user_roles"
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    role: Mapped[UserRole] = mapped_column(role_enum, primary_key=True)
+    granted_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=NOW
+    )
+
+
+class ReviewerLanguage(Base):
+    __tablename__ = "reviewer_languages"
+    user_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    lang: Mapped[str] = mapped_column(ForeignKey("languages.code"), primary_key=True)
+    dialect: Mapped[str] = mapped_column(Text, primary_key=True, server_default=sql("'standard'"))
+
+
+class MagicLink(Base):
+    __tablename__ = "magic_links"
+    token_hash: Mapped[str] = mapped_column(Text, primary_key=True)
+    email: Mapped[str] = mapped_column(CITEXT, nullable=False)
+    guest_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("guests.id"))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+# ───────────── Course content ─────────────
+
+
+class Language(Base):
+    __tablename__ = "languages"
+    code: Mapped[str] = mapped_column(Text, primary_key=True)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=sql("'core'"))
+    color_token: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class Unit(Base):
+    __tablename__ = "units"
+    __table_args__ = (UniqueConstraint("lang", "position"),)
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    lang: Mapped[str] = mapped_column(ForeignKey("languages.code"), nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    subtitle: Mapped[str | None] = mapped_column(Text)
+    guidebook_md: Mapped[str | None] = mapped_column(Text)
+
+
+class Lesson(Base):
+    __tablename__ = "lessons"
+    __table_args__ = (UniqueConstraint("unit_id", "position"),)
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    unit_id: Mapped[str] = mapped_column(ForeignKey("units.id"), nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    est_minutes: Mapped[int] = mapped_column(Integer, nullable=False, server_default=sql("5"))
+
+
+class Lexeme(Base):
+    __tablename__ = "lexemes"
+    __table_args__ = (
+        Index(
+            "lexemes_trgm",
+            "text_folded",
+            postgresql_using="gin",
+            postgresql_ops={"text_folded": "gin_trgm_ops"},
+        ),
+    )
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    lang: Mapped[str] = mapped_column(ForeignKey("languages.code"), nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    text_folded: Mapped[str] = mapped_column(Text, nullable=False)
+    gloss_en: Mapped[str] = mapped_column(Text, nullable=False)
+    gloss_sw: Mapped[str | None] = mapped_column(Text)
+    pos: Mapped[str | None] = mapped_column(Text)
+    dialect: Mapped[str | None] = mapped_column(Text)
+    register: Mapped[str] = mapped_column(Text, nullable=False, server_default=sql("'neutral'"))
+    notes: Mapped[str | None] = mapped_column(Text)
+    first_seen: Mapped[date | None] = mapped_column(Date)
+    last_seen: Mapped[date | None] = mapped_column(Date)
+    trust: Mapped[TrustStatus] = mapped_column(
+        trust_enum, nullable=False, server_default=sql("'pending_review'")
+    )
+    revision: Mapped[int] = mapped_column(Integer, nullable=False, server_default=sql("1"))
+    content_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    sources: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), nullable=False, server_default=EMPTY_TEXT_ARRAY
+    )
+    reviewed_by: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), nullable=False, server_default=EMPTY_TEXT_ARRAY
+    )
+    embedding: Mapped[Any] = mapped_column(Vector(384), nullable=True)
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=NOW
+    )
+
+
+# Functional trigram index on the English gloss (label lets postgresql_ops name the opclass).
+Index(
+    "lexemes_gloss_trgm",
+    func.lower(Lexeme.gloss_en).label("gloss_lower"),
+    postgresql_using="gin",
+    postgresql_ops={"gloss_lower": "gin_trgm_ops"},
+)
+
+
+class Item(Base):
+    __tablename__ = "items"
+    __table_args__ = (
+        UniqueConstraint("lesson_id", "position"),
+        CheckConstraint(
+            "audio_status IN ('not_needed', 'missing', 'ready')", name="items_audio_status_check"
+        ),
+    )
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    lesson_id: Mapped[str] = mapped_column(ForeignKey("lessons.id"), nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    type: Mapped[ExerciseType] = mapped_column(exercise_enum, nullable=False)
+    prompt: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    answer: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    explanation: Mapped[str | None] = mapped_column(Text)
+    notes: Mapped[str | None] = mapped_column(Text)
+    revision: Mapped[int] = mapped_column(Integer, nullable=False, server_default=sql("1"))
+    content_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    trust: Mapped[TrustStatus] = mapped_column(
+        trust_enum, nullable=False, server_default=sql("'pending_review'")
+    )
+    reviewed_by: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), nullable=False, server_default=EMPTY_TEXT_ARRAY
+    )
+    audio_status: Mapped[str] = mapped_column(
+        Text, nullable=False, server_default=sql("'not_needed'")
+    )
+    provenance: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=EMPTY_JSON
+    )
+    created_at: Mapped[datetime] = _created()
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=NOW
+    )
+
+
+class ItemRevision(Base):
+    """Immutable snapshot of every revision an item has had (content history)."""
+
+    __tablename__ = "item_revisions"
+    item_id: Mapped[str] = mapped_column(
+        ForeignKey("items.id", ondelete="CASCADE"), primary_key=True
+    )
+    revision: Mapped[int] = mapped_column(Integer, primary_key=True)
+    type: Mapped[ExerciseType] = mapped_column(exercise_enum, nullable=False)
+    prompt: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    answer: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    explanation: Mapped[str | None] = mapped_column(Text)
+    lexeme_ids: Mapped[list[str]] = mapped_column(ARRAY(Text), nullable=False)
+    content_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = _created()
+
+
+class ItemLexeme(Base):
+    __tablename__ = "item_lexemes"
+    item_id: Mapped[str] = mapped_column(
+        ForeignKey("items.id", ondelete="CASCADE"), primary_key=True
+    )
+    lexeme_id: Mapped[str] = mapped_column(ForeignKey("lexemes.id"), primary_key=True)
+
+
+class AudioAsset(Base):
+    __tablename__ = "audio_assets"
+    __table_args__ = (
+        CheckConstraint(
+            "lexeme_id IS NOT NULL OR item_id IS NOT NULL", name="audio_assets_target_check"
+        ),
+    )
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    lexeme_id: Mapped[str | None] = mapped_column(ForeignKey("lexemes.id"))
+    item_id: Mapped[str | None] = mapped_column(ForeignKey("items.id"))
+    source: Mapped[AudioSource] = mapped_column(audio_source_enum, nullable=False)
+    storage_key: Mapped[str] = mapped_column(Text, nullable=False)
+    duration_ms: Mapped[int | None] = mapped_column(Integer)
+    speaker: Mapped[str | None] = mapped_column(Text)
+    sha256: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = _created()
+
+
+# ───────────── Learner progress ─────────────
+
+
+class Enrolment(Base):
+    __tablename__ = "enrolments"
+    __table_args__ = (
+        CheckConstraint(ONE_LEARNER, name="enrolments_learner_check"),
+        Index(
+            "enrolments_user_lang",
+            "user_id",
+            "lang",
+            unique=True,
+            postgresql_where=sql("user_id IS NOT NULL"),
+        ),
+        Index(
+            "enrolments_guest_lang",
+            "guest_id",
+            "lang",
+            unique=True,
+            postgresql_where=sql("guest_id IS NOT NULL"),
+        ),
+    )
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    guest_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("guests.id"))
+    lang: Mapped[str] = mapped_column(ForeignKey("languages.code"), nullable=False)
+    goal: Mapped[str | None] = mapped_column(Text)
+    daily_min: Mapped[int] = mapped_column(Integer, nullable=False, server_default=sql("10"))
+    level: Mapped[str] = mapped_column(Text, nullable=False, server_default=sql("'new'"))
+    created_at: Mapped[datetime] = _created()
+
+
+class LessonCompletion(Base):
+    __tablename__ = "lesson_completions"
+    __table_args__ = (CheckConstraint(ONE_LEARNER, name="lesson_completions_learner_check"),)
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    guest_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("guests.id"))
+    lesson_id: Mapped[str] = mapped_column(ForeignKey("lessons.id"), nullable=False)
+    xp: Mapped[int] = mapped_column(Integer, nullable=False)
+    accuracy: Mapped[float] = mapped_column(REAL, nullable=False)
+    duration_ms: Mapped[int] = mapped_column(Integer, nullable=False)
+    completed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=NOW
+    )
+
+
+class Attempt(Base):
+    """Append-only event log (a trigger rejects UPDATE and DELETE)."""
+
+    __tablename__ = "attempts"
+    __table_args__ = (CheckConstraint(ONE_LEARNER, name="attempts_learner_check"),)
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    guest_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("guests.id"))
+    item_id: Mapped[str] = mapped_column(ForeignKey("items.id"), nullable=False)
+    item_revision: Mapped[int] = mapped_column(Integer, nullable=False)
+    context: Mapped[str] = mapped_column(Text, nullable=False)
+    answer: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    verdict: Mapped[Verdict] = mapped_column(verdict_enum, nullable=False)
+    latency_ms: Mapped[int | None] = mapped_column(Integer)
+    hints_used: Mapped[int] = mapped_column(Integer, nullable=False, server_default=sql("0"))
+    client_ts: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    app_version: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = _created()
+
+
+class Card(Base):
+    """FSRS memory state for (learner, lexeme)."""
+
+    __tablename__ = "cards"
+    __table_args__ = (
+        CheckConstraint(ONE_LEARNER, name="cards_learner_check"),
+        Index(
+            "cards_user_lexeme",
+            "user_id",
+            "lexeme_id",
+            unique=True,
+            postgresql_where=sql("user_id IS NOT NULL"),
+        ),
+        Index(
+            "cards_guest_lexeme",
+            "guest_id",
+            "lexeme_id",
+            unique=True,
+            postgresql_where=sql("guest_id IS NOT NULL"),
+        ),
+        Index("cards_due", "due"),
+    )
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    guest_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("guests.id"))
+    lexeme_id: Mapped[str] = mapped_column(ForeignKey("lexemes.id"), nullable=False)
+    state: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    due: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    stability: Mapped[float | None] = mapped_column(REAL)
+    difficulty: Mapped[float | None] = mapped_column(REAL)
+    last_review: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ReviewLog(Base):
+    __tablename__ = "review_logs"
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    card_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("cards.id", ondelete="CASCADE"), nullable=False
+    )
+    attempt_id: Mapped[int | None] = mapped_column(ForeignKey("attempts.id"))
+    rating: Mapped[int] = mapped_column(SmallInteger, nullable=False)
+    elapsed_days: Mapped[float | None] = mapped_column(REAL)
+    scheduled_days: Mapped[float | None] = mapped_column(REAL)
+    retrievability_before: Mapped[float | None] = mapped_column(REAL)
+    reviewed_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=NOW
+    )
+
+
+# ───────────── Trust loop ─────────────
+
+
+class ReviewTask(Base):
+    __tablename__ = "review_tasks"
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    kind: Mapped[TaskKind] = mapped_column(task_enum, nullable=False)
+    item_id: Mapped[str | None] = mapped_column(ForeignKey("items.id"))
+    lexeme_id: Mapped[str | None] = mapped_column(ForeignKey("lexemes.id"))
+    lang: Mapped[str] = mapped_column(ForeignKey("languages.code"), nullable=False)
+    priority: Mapped[int] = mapped_column(Integer, nullable=False, server_default=sql("0"))
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=sql("'open'"))
+    created_at: Mapped[datetime] = _created()
+    resolved_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ReviewDecision(Base):
+    __tablename__ = "review_decisions"
+    __table_args__ = (UniqueConstraint("task_id", "reviewer_id"),)
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    task_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("review_tasks.id"), nullable=False)
+    reviewer_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), nullable=False)
+    decision: Mapped[DecisionKind] = mapped_column(decision_enum, nullable=False)
+    dialect: Mapped[str | None] = mapped_column(Text)
+    correction: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    reasons: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), nullable=False, server_default=EMPTY_TEXT_ARRAY
+    )
+    item_revision: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[datetime] = _created()
+
+
+class Report(Base):
+    __tablename__ = "reports"
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    item_id: Mapped[str] = mapped_column(ForeignKey("items.id"), nullable=False)
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    guest_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("guests.id"))
+    reason: Mapped[str] = mapped_column(Text, nullable=False)
+    details: Mapped[str | None] = mapped_column(Text)
+    task_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("review_tasks.id"))
+    created_at: Mapped[datetime] = _created()
+
+
+# ───────────── Evals ─────────────
+
+
+class EvalRun(Base):
+    __tablename__ = "eval_runs"
+    id: Mapped[str] = mapped_column(Text, primary_key=True)
+    config: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    git_sha: Mapped[str] = mapped_column(Text, nullable=False)
+    sets_manifest_sha: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = _created()
+
+
+class EvalResult(Base):
+    __tablename__ = "eval_results"
+    run_id: Mapped[str] = mapped_column(
+        ForeignKey("eval_runs.id", ondelete="CASCADE"), primary_key=True
+    )
+    system_id: Mapped[str] = mapped_column(Text, primary_key=True)
+    lang_pair: Mapped[str] = mapped_column(Text, primary_key=True)
+    task: Mapped[str] = mapped_column(Text, primary_key=True)
+    metric: Mapped[str] = mapped_column(Text, primary_key=True)
+    value: Mapped[float] = mapped_column(REAL, nullable=False)
+    n: Mapped[int] = mapped_column(Integer, nullable=False)
+    ci_low: Mapped[float | None] = mapped_column(REAL)
+    ci_high: Mapped[float | None] = mapped_column(REAL)
+
+
+class ModelRoute(Base):
+    __tablename__ = "model_routes"
+    lang: Mapped[str] = mapped_column(Text, primary_key=True)
+    task: Mapped[str] = mapped_column(Text, primary_key=True)
+    system_id: Mapped[str] = mapped_column(Text, nullable=False)
+    run_id: Mapped[str | None] = mapped_column(ForeignKey("eval_runs.id"))
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=NOW
+    )

@@ -94,6 +94,10 @@ CREATE TABLE lexemes (
   first_seen    date,                  -- Sheng: when attested
   last_seen     date,
   trust         trust_status NOT NULL DEFAULT 'pending_review',
+  revision      int  NOT NULL DEFAULT 1,      -- bumped when text/gloss content changes
+  content_hash  text NOT NULL,                -- sha256 of the authored fields (loader change detection)
+  sources       text[] NOT NULL DEFAULT '{}', -- provenance, e.g. {'owner'}, {'seed-kit'}
+  reviewed_by   text[] NOT NULL DEFAULT '{}', -- reviewer ids that signed the current revision
   embedding     vector(384),           -- multilingual-e5-small (M8)
   created_at    timestamptz NOT NULL DEFAULT now(),
   updated_at    timestamptz NOT NULL DEFAULT now()
@@ -109,12 +113,30 @@ CREATE TABLE items (
   prompt        jsonb NOT NULL,        -- type-specific (see docs/07)
   answer        jsonb NOT NULL,        -- {accepted: [...], options?: [...], pairs?: [...]}
   explanation   text,
+  notes         text,                  -- author/reviewer notes; never shown to learners
   revision      int  NOT NULL DEFAULT 1,
+  content_hash  text NOT NULL,         -- sha256 of type, prompt, answer, explanation, lexemes
   trust         trust_status NOT NULL DEFAULT 'pending_review',
+  reviewed_by   text[] NOT NULL DEFAULT '{}',   -- reviewer ids that signed the current revision
+  audio_status  text NOT NULL DEFAULT 'not_needed'
+                CHECK (audio_status IN ('not_needed', 'missing', 'ready')),  -- set by the audio pipeline (M1-03)
   provenance    jsonb NOT NULL DEFAULT '{}'::jsonb,   -- {source: 'author'|'gen', system_id, prompt_hash, retrieved_ids, scores}
   created_at    timestamptz NOT NULL DEFAULT now(),
   updated_at    timestamptz NOT NULL DEFAULT now(),
   UNIQUE (lesson_id, position)
+);
+-- Immutable snapshot of each revision (history; attempts.item_revision points here).
+CREATE TABLE item_revisions (
+  item_id       text REFERENCES items(id) ON DELETE CASCADE,
+  revision      int  NOT NULL,
+  type          exercise_type NOT NULL,
+  prompt        jsonb NOT NULL,
+  answer        jsonb NOT NULL,
+  explanation   text,
+  lexeme_ids    text[] NOT NULL,
+  content_hash  text NOT NULL,
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (item_id, revision)
 );
 CREATE TABLE item_lexemes (
   item_id    text REFERENCES items(id) ON DELETE CASCADE,
@@ -179,7 +201,7 @@ CREATE TABLE attempts (
   CHECK ((user_id IS NULL) <> (guest_id IS NULL))
 );
 CREATE OR REPLACE FUNCTION forbid_mutation() RETURNS trigger AS $$
-BEGIN RAISE EXCEPTION 'attempts is append-only'; END; $$ LANGUAGE plpgsql;
+BEGIN RAISE EXCEPTION '% is append-only', TG_TABLE_NAME; END; $$ LANGUAGE plpgsql;
 CREATE TRIGGER attempts_no_update BEFORE UPDATE OR DELETE ON attempts
   FOR EACH ROW EXECUTE FUNCTION forbid_mutation();
 -- NOTE: guest→user merge and account deletion run as a privileged migration role that

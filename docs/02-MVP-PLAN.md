@@ -38,8 +38,9 @@ Rough effort for one developer working with Claude Code: M0–M2 in about 2 week
 
 ## M1 — Data and content
 
-- [ ] **M1-01 Schema and migrations.** Alembic migrations that implement `db/schema.sql` (users, guests, languages, units, lessons, items, lexemes, audio, attempts, cards, review_logs, review_tasks, review_decisions, reports, eval_runs, eval_results).
+- [x] **M1-01 Schema and migrations.** Alembic migrations that implement `db/schema.sql` (users, guests, languages, units, lessons, items, lexemes, audio, attempts, cards, review_logs, review_tasks, review_decisions, reports, eval_runs, eval_results).
   - AC: `alembic upgrade head` and `downgrade base` both run clean. SQLAlchemy models match.
+  - Notes: models in `apps/api/tamka/models.py`, migration `alembic/versions/20261122_0001_initial_schema.py` (extensions, enums, append-only trigger on `attempts`). Tests: models vs migrated DB (`compare_metadata`, incl. server defaults), `db/schema.sql` vs migrations (same tables/columns/nullability), up→down→up round trip, trigger, role uniqueness. Schema additions for M1-02/M1-03: `lexemes.revision/content_hash/sources/reviewed_by`, `items.notes/content_hash/reviewed_by/audio_status`, `item_revisions`, `user_roles.granted_at`.
 - [ ] **M1-02 Content loader.** `python -m tamka.content.load <dir>` upserts languages, units, lessons, lexemes and items from JSON. It's idempotent, NFC-normalises, and keeps `trust_status` and the review history.
   - AC: running it twice makes no changes. An item's text change resets it to `pending_review` unless the change comes with a reviewer signature.
 - [ ] **M1-03 Audio pipeline.** `ml/tts/batch.py` generates WAV→Opus (24 kbps mono) for items without native audio, using `facebook/mms-tts-swh` and `facebook/mms-tts-kik`, and uploads to S3 with `source='synthetic'`. Native recordings are uploaded with `source='native'` and take priority. Nandi: no TTS; native recordings only, otherwise `audio_status='missing'`.

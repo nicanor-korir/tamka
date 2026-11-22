@@ -1,0 +1,120 @@
+"""M1-01: migrations upgrade and downgrade cleanly, and match the SQLAlchemy models."""
+
+from collections.abc import Iterator
+
+import pytest
+from alembic.autogenerate import compare_metadata
+from alembic.migration import MigrationContext
+from sqlalchemy import Engine, create_engine, inspect, text
+from sqlalchemy.exc import DBAPIError
+
+from alembic import command
+from tamka.models import Base
+from tests.dbutil import API_DIR, alembic_config, scratch_database
+
+pytestmark = pytest.mark.usefixtures("require_db")
+
+
+@pytest.fixture(scope="module")
+def migrated() -> Iterator[tuple[str, Engine]]:
+    with scratch_database("tamka_test_migrations") as url:
+        command.upgrade(alembic_config(url), "head")
+        engine = create_engine(url)
+        yield url, engine
+        engine.dispose()
+
+
+def test_models_match_migrated_schema(migrated: tuple[str, Engine]) -> None:
+    _, engine = migrated
+    with engine.connect() as conn:
+        diffs = compare_metadata(
+            MigrationContext.configure(conn, opts={"compare_server_default": True}), Base.metadata
+        )
+    assert diffs == []
+
+
+def test_every_table_in_reference_schema_exists(migrated: tuple[str, Engine]) -> None:
+    _, engine = migrated
+    tables = set(inspect(engine).get_table_names())
+    expected = {
+        "users", "guests", "user_roles", "reviewer_languages", "magic_links", "languages",
+        "units", "lessons", "items", "item_revisions", "item_lexemes", "lexemes",
+        "audio_assets", "enrolments", "lesson_completions", "attempts", "cards", "review_logs",
+        "review_tasks", "review_decisions", "reports", "eval_runs", "eval_results",
+        "model_routes",
+    }  # fmt: skip
+    assert expected <= tables
+
+
+def test_attempts_are_append_only(migrated: tuple[str, Engine]) -> None:
+    _, engine = migrated
+    with engine.begin() as conn:
+        conn.execute(text("INSERT INTO languages VALUES ('sw','Kiswahili','core','lang-swahili')"))
+        conn.execute(text("INSERT INTO units VALUES ('sw.u01','sw',1,'Greetings',NULL,NULL)"))
+        conn.execute(text("INSERT INTO lessons VALUES ('sw.u01.l01','sw.u01',1,'Hello',4)"))
+        conn.execute(
+            text(
+                "INSERT INTO items (id, lesson_id, position, type, prompt, answer, content_hash) "
+                "VALUES ('sw.u01.l01.i01','sw.u01.l01',1,'choose_meaning','{}','{}','h')"
+            )
+        )
+        guest = conn.execute(text("INSERT INTO guests DEFAULT VALUES RETURNING id")).scalar_one()
+        conn.execute(
+            text(
+                "INSERT INTO attempts (guest_id, item_id, item_revision, context, answer, verdict)"
+                " VALUES (:g, 'sw.u01.l01.i01', 1, 'lesson', '{}', 'correct')"
+            ),
+            {"g": guest},
+        )
+    for stmt in ("UPDATE attempts SET verdict = 'incorrect'", "DELETE FROM attempts"):
+        with pytest.raises(DBAPIError, match="append-only"), engine.begin() as conn:
+            conn.execute(text(stmt))
+
+
+def test_one_role_row_per_user_and_role(migrated: tuple[str, Engine]) -> None:
+    _, engine = migrated
+    with engine.begin() as conn:
+        uid = conn.execute(text("INSERT INTO users DEFAULT VALUES RETURNING id")).scalar_one()
+        conn.execute(
+            text("INSERT INTO user_roles (user_id, role) VALUES (:u, 'admin')"), {"u": uid}
+        )
+    with pytest.raises(DBAPIError, match="duplicate key"), engine.begin() as conn:
+        conn.execute(
+            text("INSERT INTO user_roles (user_id, role) VALUES (:u, 'admin')"), {"u": uid}
+        )
+
+
+def test_downgrade_to_base_and_back() -> None:
+    with scratch_database("tamka_test_roundtrip") as url:
+        cfg = alembic_config(url)
+        command.upgrade(cfg, "head")
+        command.downgrade(cfg, "base")
+        engine = create_engine(url)
+        with engine.connect() as conn:
+            assert set(inspect(conn).get_table_names()) == {"alembic_version"}
+            types = conn.execute(text("SELECT typname FROM pg_type WHERE typtype = 'e'")).all()
+            assert types == []
+        engine.dispose()
+        command.upgrade(cfg, "head")
+
+
+def _columns(engine: Engine) -> dict[str, dict[str, bool]]:
+    insp = inspect(engine)
+    return {
+        t: {c["name"]: bool(c["nullable"]) for c in insp.get_columns(t)}
+        for t in insp.get_table_names()
+        if t != "alembic_version"
+    }
+
+
+def test_reference_schema_sql_matches_migrations(migrated: tuple[str, Engine]) -> None:
+    """db/schema.sql (the documented reference) and the migrations must describe the same tables."""
+    _, migrated_engine = migrated
+    ddl = (API_DIR.parent.parent / "db" / "schema.sql").read_text(encoding="utf-8")
+    with scratch_database("tamka_test_reference_sql") as url:
+        engine = create_engine(url)
+        with engine.begin() as conn:
+            conn.connection.driver_connection.execute(ddl)  # type: ignore[union-attr]
+        reference = _columns(engine)
+        engine.dispose()
+    assert reference == _columns(migrated_engine)

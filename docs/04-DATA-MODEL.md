@@ -6,6 +6,7 @@ The reference DDL is in `db/schema.sql`. The Alembic migrations in `apps/api` mu
 
 ```
 languages 1─* units 1─* lessons 1─* items *─* lexemes 1─* audio_assets
+                                        ├─* item_revisions (immutable content history)
                                         │            │
                                         │            └─* cards (per learner) 1─* review_logs
                                         ├─* attempts (append-only event log, per learner)
@@ -40,7 +41,9 @@ Content ids are human-readable and stable, so content JSON can reference them:
 - `items.id` = `{lesson}.i{NN}`
 - `lexemes.id` = `{lang}.{slug}`, where the slug is ASCII snake_case of the text, e.g. `ki.ni_wega`, `kln-nandi.chamgei`
 
-Changing the text of an existing item or lexeme bumps `revision` and resets `trust` to `pending_review`.
+Changing the text of an existing item or lexeme bumps `revision` and resets `trust` to `pending_review` (unless the change is signed by a reviewer; see `docs/07-CONTENT-GUIDE.md` → Loading). Change detection uses `content_hash` (sha256 of the authored fields). Every item revision is snapshotted in `item_revisions`. `reviewed_by` holds the reviewer ids that signed the current revision. `items.audio_status` is `not_needed | missing | ready`, maintained by the audio pipeline (M1-03).
+
+The migrations live in `apps/api/alembic/versions/`; `tests/test_migrations.py` asserts the migrated database matches the SQLAlchemy models (`tamka/models.py`).
 
 ## Language codes
 
