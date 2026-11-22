@@ -63,6 +63,7 @@ loading → answering ──select──► answering(selected) ──check─�
 
 ### Object storage
 
+- **Backends:** Cloudflare R2 in staging and production; SeaweedFS's S3 gateway locally and in CI ([ADR 0004](adr/0004-local-object-storage.md)). Application code only speaks S3 (`S3_*` settings).
 - **Paths:** `audio/{lang}/{lexeme_or_item_id}/{source}-{hash}.opus`.
 - **Access:** private bucket with signed URLs (1 h). The CDN caches by hash.
 
@@ -118,4 +119,4 @@ See `docs/adr/`:
 - 0001: stack;
 - 0002: no runtime LLM in learner flows, and grounded offline generation;
 - 0003: FSRS for scheduling;
-- 0004: SeaweedFS replaces MinIO for local object storage.
+- [0004](adr/0004-local-object-storage.md): SeaweedFS replaces MinIO for local object storage.

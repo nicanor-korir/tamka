@@ -35,7 +35,7 @@ docs/10-TESTING-QA.md         Test strategy and quality gates
 docs/11-DEPLOYMENT.md         Environments, hosting, CI/CD
 docs/adr/                     Architecture decision records
 db/schema.sql                 Reference Postgres schema (tested on Postgres 16 + pgvector)
-docker-compose.yml            Local Postgres + pgvector and MinIO
+docker-compose.yml            Local Postgres + pgvector and SeaweedFS (S3; ADR 0004)
 content/                      Seed lessons and lexicons (sw, ki, nandi) plus JSON schemas: 37 lexemes, 58 items
 evals/                        Eval set format, smoke fixtures, manifest
 design/                       tokens.json, tamka.css (tokens + all tk-* components), SCREENS.md
