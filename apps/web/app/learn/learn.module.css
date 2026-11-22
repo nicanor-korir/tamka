@@ -1,0 +1,273 @@
+/* Learn — home & path, and Mobile home (design/SCREENS.md). Tokens only.
+   Language colours appear only as identity dots (docs/08), so the unit banner is a neutral card. */
+
+.layout {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas:
+    "status"
+    "path"
+    "cards";
+  align-items: start;
+  /* Room for the fixed tab bar. */
+  padding-bottom: 112px;
+}
+
+/* Desktop sidebar (hidden on mobile). */
+.sidebar {
+  grid-area: nav;
+  display: none;
+}
+
+/* Language chip + streak + XP. */
+.status {
+  grid-area: status;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px 16px 0;
+}
+.stats {
+  display: flex;
+  gap: 18px;
+}
+
+.switcher {
+  position: relative;
+}
+.switcher summary {
+  cursor: pointer;
+  min-height: 44px;
+}
+.switcher[open] summary :global(.tk-ico) {
+  transform: rotate(180deg);
+}
+.switcherPanel {
+  position: absolute;
+  z-index: 20;
+  top: calc(100% + 8px);
+  left: 0;
+  min-width: 220px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: var(--shadow-press);
+}
+.switcherPanel ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.switcherPanel :global(.tk-link) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 4px;
+}
+.switcherPanel :global(.tk-link):focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+/* The path. */
+.path {
+  grid-area: path;
+  min-width: 0;
+  padding: 24px 16px 32px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+  --tk-path-scale: 0.6;
+}
+.unit {
+  width: 100%;
+  max-width: 640px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+}
+.banner {
+  width: 100%;
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.kicker {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--c);
+  flex: none;
+}
+.unitTitle {
+  font: 700 26px/32px var(--font-display);
+}
+.unitSub {
+  font-size: 16px;
+  color: var(--ink-muted);
+}
+.nodes {
+  list-style: none;
+  margin: 0;
+  padding: 8px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+}
+.empty {
+  color: var(--ink-muted);
+}
+
+/* Goal, reviews and save cards. */
+.cards {
+  grid-area: cards;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 0 16px 24px;
+  width: 100%;
+  max-width: 672px;
+  justify-self: center;
+}
+.card {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.cardHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.cardIcon {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-md);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.cardIcon[data-tone="amber"] {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+.cardIcon[data-tone="leaf"] {
+  background: var(--leaf-soft);
+  color: var(--leaf);
+}
+.cardTitle {
+  font: 600 20px/26px var(--font-display);
+}
+.cardText {
+  color: var(--ink-muted);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+/* Mobile tab bar, fixed to the bottom. */
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+}
+
+.error {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 48px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+@media (min-width: 768px) {
+  .layout {
+    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-areas:
+      "nav status"
+      "nav path"
+      "nav cards";
+    padding-bottom: 0;
+  }
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    align-self: stretch;
+    padding: 24px 16px;
+    border-right: 1px solid var(--line);
+  }
+  .sidebar > :global(a) {
+    margin: 0 12px;
+  }
+  .status {
+    padding: 24px 24px 0;
+  }
+  .path {
+    padding: 32px 24px 48px;
+    --tk-path-scale: 1;
+  }
+  .banner {
+    padding: 24px 28px;
+  }
+  .unitTitle {
+    font: 700 30px/36px var(--font-display);
+  }
+  .cards {
+    padding: 0 24px 48px;
+  }
+  .tabbar {
+    display: none;
+  }
+}
+
+@media (min-width: 1100px) {
+  .layout {
+    grid-template-columns: 260px minmax(0, 1fr) 360px;
+    grid-template-rows: auto 1fr;
+    grid-template-areas:
+      "nav path status"
+      "nav path cards";
+  }
+  .sidebar {
+    grid-row: 1 / span 2;
+  }
+  .path {
+    grid-row: 1 / span 2;
+  }
+  .status {
+    padding: 32px 24px 0;
+  }
+  .cards {
+    padding: 0 24px 48px;
+    max-width: none;
+  }
+}

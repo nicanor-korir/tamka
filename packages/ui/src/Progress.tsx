@@ -37,6 +37,7 @@ export function Stat({ kind, value }: StatProps): ReactElement {
     <span className={`tk-stat ${kind}`}>
       <Icon name={kind === "streak" ? "flame" : "star"} />
       {value}
+      {kind === "streak" ? " " : null}
       {kind === "streak" ? <span style={{ fontWeight: 400, color: "var(--ink-muted)" }}>day streak</span> : " XP"}
     </span>
   );

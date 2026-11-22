@@ -37,15 +37,19 @@ Themes: `data-theme="light|dark"` on `<html>`. The default follows `prefers-colo
 | `tk-option` (+ `is-selected`, `is-correct`, `is-incorrect`) | `<ExerciseOption>` | Keys 1–4; status uses an icon and a word |
 | `tk-feedback` (+ `is-correct`, `is-incorrect`; add `is-almost` using amber) | `<FeedbackSheet>` | `role="status"`; slides up in 160 ms. `headingLevel` (default 4) fits the title into the page outline; the lesson player uses 2 |
 | `tk-progress`, `tk-stat` | `<ProgressBar>`, `<Stat kind="streak\|xp">` | |
-| `tk-node` (+ `is-done`, `is-current`, `is-locked`) | `<PathNode>` | Zig-zag path; only one current |
+| `tk-node` (+ `is-done`, `is-current`, `is-locked`) | `<PathNode>` | Zig-zag path; only one current. `href` renders done/current nodes as links (no JS needed); `bubble` is the "Lesson 3 · 6 min" note; `offset` sets the zig-zag (`--x`, scaled by `--tk-path-scale`, 0.6 on mobile). A locked node with `onOpen` is a working button (`aria-expanded`) that shows `explanation` ("Finish “X” to unlock this lesson.") in a `role="status"` bubble (`tk-node-explain`); Escape or a tap elsewhere closes it |
 | `tk-pron`, `tk-syl` | `<PronunciationMeter>` | v2 (scoring) |
 | `tk-trust` (+ `verified`, `review`, `ai`) | `<TrustBadge>` | Tap opens the explainer and Report |
 | `tk-word`, `tk-tag` | `<WordCard>`, `<Tag>` | Dialect and date tags |
 | `tk-orb` (+ `is-idle`, rings, eq, dots) | `<VoiceOrb state>` | v2 (Talk); has a reduced-motion fallback |
 | `tk-switch` | `<Switch>` | A real checkbox with `role="switch"` |
-| `tk-tabbar`, `tk-tab` | `<TabBar>` | Mobile; raised Talk tab (hidden until v2) |
+| `tk-tabbar`, `tk-tab` | `<TabBar>` | Mobile; raised Talk tab (hidden until v2). Items with `soon` (route not built yet) render as text with a "Soon" label, not links |
 | `tk-banner` (+ `is-info\|warn\|error\|success`) | `<Banner>` | Offline, mic blocked, coming soon |
-| `tk-nav` | `<Sidebar>` | Desktop navigation |
+| `tk-nav` | `<Sidebar>` | Desktop navigation. `soon` items as in `<TabBar>` (`.tk-nav .is-soon`) |
+
+**Unit banner (M3-04).** The Learn artboard fills the unit banner with the language colour. That conflicts with "each language has an identity dot, used only beside the language's name" (above), so the banner is a neutral raised card with the language's dot beside "Language · Unit N". The language switcher is a `<details>` disclosure of `tk-lang` links (works without JS); `a.tk-lang[aria-current="page"]` marks the active one.
+
+M3 additions to `packages/ui/tamka.css` (not in `design/tamka.css`) are grouped at its end under "M3 additions".
 
 ## Motion
 

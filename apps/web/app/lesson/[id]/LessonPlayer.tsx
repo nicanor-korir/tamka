@@ -241,8 +241,8 @@ export function LessonPlayer({ payload }: { payload: LessonPayload }) {
                   ? "This lesson only has listening exercises, and you're skipping those for now."
                   : "This lesson has no exercises you can do yet."}
               </p>
-              <Link className="tk-btn tk-btn-primary tk-btn-block" href="/">
-                Back to home
+              <Link className="tk-btn tk-btn-primary tk-btn-block" href="/learn">
+                Back to your path
               </Link>
             </>
           ) : completeError ? (
@@ -262,7 +262,7 @@ export function LessonPlayer({ payload }: { payload: LessonPayload }) {
             </>
           )}
         </div>
-        {state.quitOpen ? <QuitDialog onStay={closeQuit} onQuit={() => router.push("/")} /> : null}
+        {state.quitOpen ? <QuitDialog onStay={closeQuit} onQuit={() => router.push("/learn")} /> : null}
       </main>
     );
   }
@@ -318,7 +318,7 @@ export function LessonPlayer({ payload }: { payload: LessonPayload }) {
         </footer>
       )}
 
-      {state.quitOpen ? <QuitDialog onStay={closeQuit} onQuit={() => router.push("/")} /> : null}
+      {state.quitOpen ? <QuitDialog onStay={closeQuit} onQuit={() => router.push("/learn")} /> : null}
     </main>
   );
 }

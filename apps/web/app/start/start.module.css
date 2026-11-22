@@ -1,0 +1,228 @@
+/* Onboarding (design/SCREENS.md → Onboarding). Tokens only. */
+
+.page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.header {
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 20px 24px;
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+.back {
+  box-shadow: none;
+  color: var(--ink-muted);
+  flex: none;
+}
+.stepCount {
+  font-weight: 700;
+  color: var(--ink-muted);
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.main {
+  flex: 1;
+  width: 100%;
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 32px 24px 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.title {
+  font: var(--text-display-l);
+  letter-spacing: -0.01em;
+}
+.title:focus {
+  outline: none;
+}
+.title:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.sub {
+  color: var(--ink-muted);
+  font-size: 18px;
+  line-height: 28px;
+}
+.h2 {
+  font: 700 22px/28px var(--font-display);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
+  gap: 16px;
+}
+.gridGoals {
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+}
+.gridLevels {
+  grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));
+}
+
+.pick {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 20px;
+  border-radius: var(--radius-lg);
+  border: 2px solid var(--line);
+  background: var(--surface-raised);
+  box-shadow: 0 4px 0 var(--line);
+  cursor: pointer;
+  text-align: left;
+  font-family: var(--font-sans);
+  color: var(--ink);
+  transition:
+    transform 0.08s ease,
+    box-shadow 0.08s ease;
+}
+button.pick:active {
+  transform: translateY(4px);
+  box-shadow: none;
+}
+.pick:focus-visible,
+.pill:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.pick.on {
+  border-color: var(--jacaranda);
+  background: var(--jacaranda-soft);
+  box-shadow: 0 4px 0 var(--jacaranda);
+}
+.pick :global(.tk-lang) {
+  cursor: inherit;
+  pointer-events: none;
+}
+.pick.soon {
+  cursor: default;
+  box-shadow: none;
+  background: var(--surface);
+}
+.greeting {
+  font: 600 24px/32px var(--font-sans);
+}
+.pickTitle {
+  font: 700 20px/26px var(--font-display);
+}
+.note {
+  color: var(--ink-muted);
+  font-size: 15px;
+  line-height: 22px;
+}
+/* ink-muted isn't checked on tints (docs/08); use ink on the selected card. */
+.pick.on .note {
+  color: var(--ink);
+}
+
+.minutes {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.pill {
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: var(--radius-pill);
+  border: 2px solid var(--line-strong);
+  background: var(--surface-raised);
+  font: 700 16px var(--font-sans);
+  color: var(--ink);
+  cursor: pointer;
+}
+.pill.on {
+  border-color: var(--jacaranda);
+  background: var(--jacaranda-soft);
+}
+
+.verified {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  padding: 20px;
+  border-radius: var(--radius-lg);
+  background: var(--surface-sunken);
+}
+.verified p {
+  flex: 1 1 240px;
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.footer {
+  position: sticky;
+  bottom: 0;
+  border-top: 1px solid var(--line);
+  background: var(--surface-raised);
+}
+.footerInner {
+  max-width: 960px;
+  margin: 0 auto;
+  padding: 16px 24px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+}
+.summary {
+  color: var(--ink-muted);
+  font-size: 15px;
+}
+.cta {
+  min-width: 200px;
+}
+
+@media (max-width: 767px) {
+  .header {
+    padding: 12px 16px;
+    gap: 12px;
+  }
+  .main {
+    padding: 16px 16px 32px;
+    gap: 24px;
+  }
+  .title {
+    font: var(--text-heading);
+  }
+  .footerInner {
+    padding: 12px 16px;
+  }
+  .cta {
+    flex: 1 1 100%;
+    min-height: 56px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pick {
+    transition: none;
+  }
+  button.pick:active {
+    transform: none;
+  }
+}

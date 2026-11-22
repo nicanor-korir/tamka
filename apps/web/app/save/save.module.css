@@ -1,0 +1,90 @@
+/* Save progress and the sign-in callback (design/SCREENS.md → Save progress). Tokens only. */
+
+.page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 48px 24px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+.content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+.badge {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+.badge :global(.tk-ico) {
+  width: 44px;
+  height: 44px;
+}
+.badge[data-tone="amber"] {
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+.badge[data-tone="leaf"] {
+  background: var(--leaf-soft);
+  color: var(--leaf);
+}
+.badge[data-tone="voice"] {
+  background: var(--jacaranda-soft);
+  color: var(--jacaranda);
+}
+.badge[data-tone="clay"] {
+  background: var(--clay-soft);
+  color: var(--clay);
+}
+.title {
+  font: var(--text-display-l);
+  letter-spacing: -0.02em;
+}
+.title:focus {
+  outline: none;
+}
+.sub {
+  font: var(--text-body-l);
+  color: var(--ink-muted);
+}
+.sub b {
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.fine {
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.form,
+.actions {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.label {
+  font: var(--text-label);
+}
+.submit,
+.actions :global(.tk-btn-primary) {
+  min-height: 56px;
+  font-size: 18px;
+}
+
+@media (max-width: 400px) {
+  .page {
+    padding: 32px 16px 24px;
+  }
+  .title {
+    font: var(--text-heading);
+  }
+}

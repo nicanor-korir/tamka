@@ -1,8 +1,15 @@
+import { mkdirSync } from "node:fs";
+import path from "node:path";
 import { defineConfig, devices } from "@playwright/test";
 
 const port = Number(process.env.PORT ?? 3000);
 const apiPort = Number(process.env.API_PORT ?? 8000);
 const apiOrigin = `http://127.0.0.1:${apiPort}`;
+const webOrigin = `http://localhost:${port}`;
+
+/** The API writes every magic-link email here as JSON (EMAIL_OUTBOX_DIR); e2e/journey.spec.ts reads it. */
+const EMAIL_OUTBOX_DIR = path.resolve(__dirname, "e2e/.outbox");
+mkdirSync(EMAIL_OUTBOX_DIR, { recursive: true });
 
 export default defineConfig({
   testDir: "./e2e",
@@ -12,7 +19,7 @@ export default defineConfig({
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? "github" : "list",
-  use: { baseURL: `http://localhost:${port}`, trace: "retain-on-failure" },
+  use: { baseURL: webOrigin, trace: "retain-on-failure" },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
   webServer: [
     // The lesson e2e needs the API with a migrated database and loaded content
@@ -23,12 +30,20 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
       // Learners only ever see verified items (CLAUDE.md rule 1), whatever the local .env says.
-      env: { SERVE_PENDING_CONTENT: "false" },
+      // Magic-link emails go to the console and the outbox dir; their links point at this web server
+      // (same host as baseURL, so the session cookie set by /auth/callback is the one /learn reads).
+      // With reuseExistingServer (local runs), start the API with these yourself.
+      env: {
+        SERVE_PENDING_CONTENT: "false",
+        EMAIL_PROVIDER: "console",
+        EMAIL_OUTBOX_DIR,
+        WEB_BASE_URL: webOrigin,
+      },
     },
     // /styleguide is dev-only (404 in production builds), so e2e runs against `next dev`.
     {
       command: `pnpm exec next dev --port ${port}`,
-      url: `http://localhost:${port}/styleguide`,
+      url: `${webOrigin}/styleguide`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
       env: { API_ORIGIN: apiOrigin },

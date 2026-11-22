@@ -1,0 +1,254 @@
+/**
+ * M3 learner journey e2e against the real API, database and loaded content:
+ * landing → onboarding → first lesson (M3-01/02), progress on /learn that survives reloads, tabs
+ * and cleared cookies (M3-03/04), saving progress by magic link to a second browser (M3-06), and
+ * axe in light and dark on every M3 screen.
+ *
+ * Magic-link emails: the API runs with EMAIL_PROVIDER=console and EMAIL_OUTBOX_DIR=e2e/.outbox
+ * (playwright.config.ts) and writes each email there as `{to, subject, text, html, link}`.
+ */
+import { readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { expect, test, type Locator, type Page } from "@playwright/test";
+import { SW, answerByKeyboard, enrolGuest, expectNoAxeViolations } from "./helpers";
+
+const OUTBOX = path.resolve(__dirname, ".outbox");
+
+/** The newest magic link sent to `email`, or null. File names start with a timestamp: name order is send order. */
+function newestLink(email: string): string | null {
+  let files: string[];
+  try {
+    files = readdirSync(OUTBOX)
+      .filter((f) => f.endsWith(".json"))
+      .sort();
+  } catch {
+    return null;
+  }
+  const links = files
+    .map((f) => JSON.parse(readFileSync(path.join(OUTBOX, f), "utf8")) as { to: string; link?: string })
+    .filter((m) => m.to.toLowerCase() === email.toLowerCase() && m.link)
+    .map((m) => m.link!);
+  return links.at(-1) ?? null;
+}
+
+/** Onboards a fresh guest into Kiswahili from /start and lands on the first lesson. */
+async function onboardKiswahili(page: Page): Promise<void> {
+  await page.goto("/start?lang=sw");
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByRole("button", { name: /Family & heritage/ }).click();
+  await page.getByRole("button", { name: "Continue", exact: true }).click();
+  await page.getByRole("button", { name: "Start first lesson", exact: true }).click();
+  await page.waitForURL("**/lesson/sw.u01.l01");
+}
+
+/** Plays Kiswahili Unit 1 Lesson 1 to the end by keyboard and waits for the summary. */
+async function finishFirstLesson(page: Page): Promise<void> {
+  for (let i = 0; i < 9; i++) await answerByKeyboard(page, SW);
+  await page.waitForURL("**/lesson/sw.u01.l01/done");
+}
+
+/** Lesson 1 done, lesson 2 current: what /learn shows after the first lesson. */
+async function expectFirstLessonDone(page: Page): Promise<void> {
+  await expect(page.getByRole("link", { name: "Saying hello, completed", exact: true })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Names, yes and no, start lesson", exact: true })).toBeVisible();
+}
+
+test.describe("M3-01/02: landing to the first lesson", () => {
+  test("takes at most 6 clicks", async ({ page }) => {
+    let clicks = 0;
+    const click = async (target: Locator) => {
+      clicks++;
+      await target.click();
+    };
+
+    await page.goto("/");
+    await click(page.getByRole("banner").getByRole("link", { name: "Get started", exact: true }));
+    await page.waitForURL("**/start");
+    await click(page.getByRole("button", { name: /Kiswahili/ }));
+    await click(page.getByRole("button", { name: "Continue", exact: true }));
+    await click(page.getByRole("button", { name: /Family & heritage/ }));
+    // The daily goal keeps its default (10 min) and the level its default (I'm new): no clicks.
+    await expect(page.getByRole("button", { name: "10 min", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await click(page.getByRole("button", { name: "Continue", exact: true }));
+    await expect(page.getByRole("button", { name: /I’m new/ })).toHaveAttribute("aria-pressed", "true");
+    await click(page.getByRole("button", { name: "Start first lesson", exact: true }));
+
+    await page.waitForURL("**/lesson/sw.u01.l01");
+    await expect(page.locator("main[data-item-id]")).toBeVisible();
+    expect(clicks).toBeLessThanOrEqual(6);
+  });
+
+  test("Continue waits for a choice on each step", async ({ page }) => {
+    await page.goto("/start");
+    const next = page.getByRole("button", { name: "Continue", exact: true });
+    await expect(next).toBeDisabled();
+    await expect(page.getByRole("button", { name: /Sheng/ })).toHaveCount(0);
+    await page.getByRole("button", { name: /Nandi/ }).click();
+    await next.click();
+    await expect(page.getByRole("heading", { level: 1, name: "Why are you learning Nandi?" })).toBeFocused();
+    await expect(next).toBeDisabled();
+    await page.getByRole("button", { name: "Back", exact: true }).click();
+    await expect(page.getByRole("button", { name: /Nandi/ })).toHaveAttribute("aria-pressed", "true");
+  });
+});
+
+test.describe("landing without JavaScript", () => {
+  test.use({ javaScriptEnabled: false });
+
+  test("renders its content and links", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1, name: "Speak Kenya's languages the way people really talk." })).toBeVisible();
+    await expect(page.locator('[lang="kln"]', { hasText: "Iamunee?" })).toBeVisible();
+    await expect(page.getByText("How are you doing?", { exact: true })).toBeVisible();
+    await expect(page.getByText("Correct", { exact: true })).toBeVisible();
+    await expect(page.getByRole("banner").getByRole("link", { name: "Get started", exact: true })).toHaveAttribute("href", "/start");
+    await expect(page.getByRole("banner").getByRole("link", { name: "Log in", exact: true })).toHaveAttribute("href", "/save?intent=login");
+    for (const heading of ["Hear it. Say it. Keep it.", "Five languages to start", "AI you can check.", "Speak Gĩkũyũ, Nandi or Sheng? Help check the course."]) {
+      await expect(page.getByRole("heading", { level: 2, name: heading })).toBeVisible();
+    }
+    const languages = page.locator("#languages li");
+    await expect(languages).toHaveCount(5);
+    await expect(page.locator('#languages a[href="/start?lang=sw"]')).toBeVisible();
+    await expect(page.locator('#languages a[href="/start?lang=kln-nandi"]')).toContainText("Chamgei! Iamunee?");
+    await expect(page.locator("#languages").getByText("Coming soon", { exact: true })).toHaveCount(2);
+    await expect(page.getByText("See you tomorrow.", { exact: false })).toBeVisible();
+
+    // In-page navigation works without JS.
+    await page.getByRole("link", { name: "How the AI is checked", exact: true }).click();
+    await expect(page).toHaveURL(/#trust$/);
+  });
+});
+
+test.describe("M3-03/04: progress on /learn", () => {
+  test("survives a reload and a new tab; clearing cookies starts fresh", async ({ page, context }) => {
+    await onboardKiswahili(page);
+    await finishFirstLesson(page);
+    await expect(page.getByRole("heading", { name: "Save your progress", exact: true })).toBeVisible();
+    await page.getByRole("link", { name: "Continue", exact: true }).click();
+    await page.waitForURL((url) => url.pathname === "/learn");
+    await expectFirstLessonDone(page);
+    await expect(page.getByText("Lesson 2 · 5 min", { exact: true })).toBeVisible();
+
+    await page.reload();
+    await expectFirstLessonDone(page);
+
+    const tab = await context.newPage();
+    await tab.goto("/learn");
+    await expectFirstLessonDone(tab);
+
+    await context.clearCookies();
+    await tab.goto("/learn");
+    await tab.waitForURL((url) => url.pathname === "/start");
+    await expect(tab.getByRole("heading", { level: 1, name: "Which language do you want to speak?" })).toBeVisible();
+  });
+
+  test("without a session, /learn goes to onboarding", async ({ page }) => {
+    await page.goto("/learn");
+    await page.waitForURL((url) => url.pathname === "/start");
+  });
+
+  test("a locked lesson explains why, by keyboard", async ({ page }) => {
+    await enrolGuest(page, "sw");
+    await page.goto("/learn");
+    const locked = page.getByRole("button", { name: "Names, yes and no, locked", exact: true });
+    await locked.focus();
+    await page.keyboard.press("Enter");
+    await expect(locked).toHaveAttribute("aria-expanded", "true");
+    await expect(page.getByText("Finish “Saying hello” to unlock this lesson.", { exact: true })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(locked).toHaveAttribute("aria-expanded", "false");
+    await expect(locked).toBeFocused();
+    await expect(page.getByText("Finish “Saying hello” to unlock this lesson.", { exact: true })).toHaveCount(0);
+  });
+});
+
+test.describe("M3-06: save progress", () => {
+  test("a guest saves by email and finds the same progress in a second browser", async ({ page, browser }, testInfo) => {
+    await onboardKiswahili(page);
+    await finishFirstLesson(page);
+    await page.getByRole("link", { name: "Save progress", exact: true }).click();
+    await page.waitForURL("**/save");
+
+    const email = `e2e-${Date.now()}-${testInfo.workerIndex}-${testInfo.retry}@example.com`;
+    await page.getByLabel("Email", { exact: true }).fill(email);
+    await page.getByRole("button", { name: "Send me a link", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Check your email" })).toBeVisible();
+
+    await expect.poll(() => newestLink(email), { timeout: 10_000 }).not.toBeNull();
+    const link = newestLink(email)!;
+    expect(new URL(link).pathname).toBe("/auth/callback");
+
+    const second = await browser.newContext({ baseURL: testInfo.project.use.baseURL });
+    try {
+      const other = await second.newPage();
+      await other.goto(link);
+      await other.waitForURL((url) => url.pathname === "/learn");
+      await expectFirstLessonDone(other);
+      // Users aren't asked to save again.
+      await expect(other.getByRole("link", { name: "Save progress", exact: true })).toHaveCount(0);
+
+      const me = await other.request.get("/api/v1/me");
+      expect(me.ok()).toBe(true);
+      const body = (await me.json()) as { kind: string; email?: string };
+      expect(body.kind).toBe("user");
+      expect(body.email?.toLowerCase()).toBe(email.toLowerCase());
+
+      // The link is single-use.
+      await other.goto(link);
+      await expect(other.getByRole("heading", { level: 1, name: "This link has expired" })).toBeVisible();
+    } finally {
+      await second.close();
+    }
+  });
+});
+
+for (const colorScheme of ["light", "dark"] as const) {
+  test.describe(`axe on M3 screens (${colorScheme})`, () => {
+    test.use({ colorScheme });
+
+    test("landing", async ({ page }) => {
+      await page.goto("/");
+      await expect(page.locator("html")).toHaveAttribute("data-theme", colorScheme);
+      await expectNoAxeViolations(page);
+    });
+
+    test("onboarding, every step", async ({ page }) => {
+      await page.goto("/start");
+      await expectNoAxeViolations(page);
+      await page.getByRole("button", { name: /Gĩkũyũ/ }).click();
+      await expectNoAxeViolations(page);
+      await page.getByRole("button", { name: "Continue", exact: true }).click();
+      await page.getByRole("button", { name: /Music & culture/ }).click();
+      await expectNoAxeViolations(page);
+      await page.getByRole("button", { name: "Continue", exact: true }).click();
+      await expect(page.getByRole("heading", { level: 1, name: "How much Gĩkũyũ do you know?" })).toBeVisible();
+      await expectNoAxeViolations(page);
+    });
+
+    for (const viewport of [
+      { name: "desktop", size: { width: 1280, height: 800 } },
+      { name: "390px phone", size: { width: 390, height: 844 } },
+    ]) {
+      test(`learn (${viewport.name})`, async ({ page }) => {
+        await page.setViewportSize(viewport.size);
+        await enrolGuest(page, "sw");
+        await page.goto("/learn");
+        await expect(page.getByRole("link", { name: "Saying hello, start lesson", exact: true })).toBeVisible();
+        await expect(page.getByRole("navigation", { name: viewport.name === "desktop" ? "App" : "Tabs" })).toBeVisible();
+        await expectNoAxeViolations(page);
+        // With the language menu open and a lock explanation showing (keyboard, so nothing overlaps a tap).
+        await page.locator("summary.tk-lang").click();
+        await page.getByRole("button", { name: "Names, yes and no, locked", exact: true }).focus();
+        await page.keyboard.press("Enter");
+        await expect(page.getByText("Finish “Saying hello” to unlock this lesson.", { exact: true })).toBeVisible();
+        await expectNoAxeViolations(page);
+      });
+    }
+
+    test("save progress", async ({ page }) => {
+      await page.goto("/save");
+      await expect(page.getByRole("heading", { level: 1, name: "Save your progress" })).toBeVisible();
+      await expectNoAxeViolations(page);
+    });
+  });
+}

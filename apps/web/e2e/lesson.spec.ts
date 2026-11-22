@@ -8,91 +8,8 @@
  * items are only served when their audio is "ready"; CI marks sw/ki listen_type items ready
  * (see .github/workflows/ci.yml) to stand in for the TTS batch. Nothing here plays audio.
  */
-import { readFileSync } from "node:fs";
-import path from "node:path";
-import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
-
-interface ContentItem {
-  id: string;
-  type: string;
-  answer: { options?: string[]; correct?: number; accepted?: string[]; pairs?: Array<[string, string]> };
-}
-interface Unit {
-  lessons: Array<{ id: string; items: ContentItem[] }>;
-}
-
-const CONTENT = path.resolve(__dirname, "../../../content");
-function itemsOf(file: string): Map<string, ContentItem> {
-  const unit = JSON.parse(readFileSync(path.join(CONTENT, file), "utf8")) as Unit;
-  return new Map(unit.lessons.flatMap((l) => l.items).map((i) => [i.id, i]));
-}
-const SW = itemsOf("sw/unit-01-greetings.json");
-const KI = itemsOf("ki/unit-01-greetings.json");
-
-const player = (page: Page) => page.locator("main[data-item-id]");
-const feedback = (page: Page) => page.getByRole("status");
-
-/** The current item's id and type, once the player shows one. */
-async function current(page: Page): Promise<{ id: string; type: string }> {
-  const main = player(page);
-  await expect(main).toBeVisible();
-  return { id: (await main.getAttribute("data-item-id"))!, type: (await main.getAttribute("data-item-type"))! };
-}
-
-/** The option texts in the order shown (the server shuffles them). */
-async function optionTexts(page: Page): Promise<string[]> {
-  const buttons = await page.getByRole("group", { name: "Answers", exact: true }).getByRole("button").all();
-  return Promise.all(buttons.map(async (b) => (await b.locator("span").first().textContent()) ?? ""));
-}
-
-/** Answers the current item correctly with the keyboard only, then continues. */
-async function answerByKeyboard(page: Page, items: Map<string, ContentItem>): Promise<string> {
-  const { id, type } = await current(page);
-  const item = items.get(id);
-  if (!item) throw new Error(`${id} isn't in the content file`);
-  const { answer } = item;
-
-  if (type === "choose_meaning" || type === "choose_target") {
-    const want = answer.options![answer.correct!]!;
-    const texts = await optionTexts(page);
-    const index = texts.indexOf(want);
-    expect(index, `${want} among ${texts.join(" | ")}`).toBeGreaterThanOrEqual(0);
-    await page.keyboard.press(String(index + 1));
-  } else if (type === "listen_type") {
-    await expect(page.getByLabel("Your answer", { exact: true })).toBeFocused();
-    await page.keyboard.type(answer.accepted![0]!);
-  } else if (type === "match_pairs") {
-    const left = await page.locator('[data-side="left"] [data-text]').allTextContents();
-    const right = await page.locator('[data-side="right"] [data-text]').allTextContents();
-    for (const [l, r] of answer.pairs!) {
-      const li = left.indexOf(l);
-      const ri = right.indexOf(r);
-      expect(li, `tile ${l}`).toBeGreaterThanOrEqual(0);
-      expect(ri, `tile ${r}`).toBeGreaterThanOrEqual(0);
-      // Left tiles are keys 1…n, right tiles n+1…2n. Keys match instantly; the server re-grades.
-      await page.keyboard.press(String(li + 1));
-      await page.keyboard.press(String(left.length + ri + 1));
-    }
-  } else {
-    throw new Error(`unexpected item type ${type}`);
-  }
-
-  await expect(page.getByRole("button", { name: "Check", exact: true })).toBeEnabled();
-  await page.keyboard.press("Enter");
-  await expect(feedback(page)).toBeVisible();
-  await expect(feedback(page)).not.toContainText("Not quite");
-  await page.keyboard.press("Enter");
-  // Wait for the sheet to go, so the next read sees the next item.
-  await expect(page.locator(".tk-feedback")).toHaveCount(0);
-  return type;
-}
-
-async function expectNoAxeViolations(page: Page) {
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  const results = await new AxeBuilder({ page }).analyze();
-  expect(results.violations, JSON.stringify(results.violations.map((v) => ({ id: v.id, nodes: v.nodes.map((n) => n.target) })), null, 2)).toEqual([]);
-}
+import { expect, test } from "@playwright/test";
+import { KI, SW, answerByKeyboard, current, expectNoAxeViolations, feedback, optionTexts } from "./helpers";
 
 for (const viewport of [
   { name: "desktop", size: { width: 1280, height: 800 } },
@@ -192,7 +109,8 @@ test("quitting asks first, in the page", async ({ page }) => {
   await expect(dialog).toBeHidden();
   await page.keyboard.press("Escape");
   await dialog.getByRole("button", { name: "Quit lesson", exact: true }).click();
-  await page.waitForURL((url) => url.pathname === "/");
+  // Quit goes to /learn, which sends a learner without a course to onboarding.
+  await page.waitForURL((url) => url.pathname === "/learn" || url.pathname === "/start");
 });
 
 test.describe("listen_type extras (M2-05)", () => {

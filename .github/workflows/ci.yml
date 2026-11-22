@@ -75,7 +75,7 @@ jobs:
           AND lesson_id IN (SELECT l.id FROM lessons l JOIN units u ON u.id = l.unit_id WHERE u.lang IN ('sw', 'ki'))"
       - name: Install Playwright browser
         run: pnpm --filter web exec playwright install --with-deps chromium
-      - name: E2E + axe (styleguide, lesson player)
+      - name: E2E + axe (styleguide, lesson player, M3 journey)
         run: pnpm --filter web e2e
       - uses: actions/upload-artifact@v4
         if: failure()

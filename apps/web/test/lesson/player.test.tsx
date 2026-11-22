@@ -158,7 +158,7 @@ describe("LessonPlayer: choose items and keyboard", () => {
     // The X and the dialog's button share a name; the dialog's is the last one.
     const quit = screen.getAllByRole("button", { name: "Quit lesson" });
     fireEvent.click(quit[quit.length - 1]!);
-    expect(router.push).toHaveBeenCalledWith("/");
+    expect(router.push).toHaveBeenCalledWith("/learn");
   });
 });
 

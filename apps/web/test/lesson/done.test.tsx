@@ -42,7 +42,7 @@ describe("LessonDone", () => {
     expect(screen.getByText("Nĩ wega").getAttribute("lang")).toBe("ki");
     expect(screen.getByText("in 3 days")).toBeTruthy();
     expect(screen.getByText("tomorrow")).toBeTruthy();
-    expect(screen.getByRole("link", { name: "Continue" }).getAttribute("href")).toBe("/");
+    expect(screen.getByRole("link", { name: "Continue" }).getAttribute("href")).toBe("/learn?lang=ki");
     const results = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
     expect(results.violations.map((v) => v.id)).toEqual([]);
   });

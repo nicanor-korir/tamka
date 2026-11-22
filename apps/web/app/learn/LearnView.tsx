@@ -1,0 +1,176 @@
+import { Icon, PathNode, Sidebar, Stat, TabBar } from "@tamka/ui";
+import Link from "next/link";
+import { Logo } from "@/components/Logo";
+import { langColorStyle } from "@/lib/languages";
+import { LIVE_ROUTES, appNav } from "@/lib/learn/nav";
+import { flattenPath, lockedReason, streakMessage } from "@/lib/learn/path";
+import type { CoursePath, Me } from "@/lib/learn/types";
+import { languageName } from "@/lib/lesson/language";
+import { LockedNode } from "./LockedNode";
+import styles from "./learn.module.css";
+
+export interface LearnViewProps {
+  me: Pick<Me, "kind" | "enrolments">;
+  lang: string;
+  path: CoursePath;
+}
+
+/**
+ * Home and path (design/SCREENS.md → Learn — home & path, Mobile home). One responsive layout:
+ * Sidebar + right rail from 768 px, a tab bar below. Server-rendered; only locked nodes hydrate.
+ */
+export function LearnView({ me, lang, path }: LearnViewProps) {
+  const name = languageName(lang);
+  const { stats } = path;
+  const nav = appNav("learn", stats.reviews_due);
+  const nodes = flattenPath(path);
+  const goal = streakMessage(stats);
+  const anyDone = nodes.some((n) => n.lesson.state === "done");
+
+  return (
+    <div className={styles.layout}>
+      <header className={styles.sidebar}>
+        <Logo size="sm" />
+        <Sidebar items={nav.sidebar} label="App" />
+      </header>
+
+      <aside className={styles.status} aria-label="Language and stats">
+        <LanguageSwitcher current={lang} enrolled={me.enrolments.map((e) => e.lang)} />
+        <div className={styles.stats}>
+          <Stat kind="streak" value={stats.streak_days} />
+          <span>
+            <Stat kind="xp" value={stats.xp_week} />
+            <span className="visually-hidden"> this week</span>
+          </span>
+        </div>
+      </aside>
+
+      <main className={styles.path}>
+        <h1 className="visually-hidden">Your {name} path</h1>
+        {path.units.map((unit, u) => {
+          const unitNodes = nodes.filter((n) => n.unit.id === unit.id);
+          const headingId = `unit-${u}`;
+          return (
+            <section key={unit.id} className={styles.unit} aria-labelledby={headingId}>
+              <div className={styles.banner}>
+                <p className={styles.kicker}>
+                  <i className={styles.dot} style={langColorStyle(lang)} aria-hidden="true" />
+                  {name} · Unit {u + 1}
+                </p>
+                <h2 id={headingId} className={styles.unitTitle}>
+                  {unit.title}
+                </h2>
+                {unit.subtitle ? <p className={styles.unitSub}>{unit.subtitle}</p> : null}
+              </div>
+              <ol className={styles.nodes} aria-label={`${unit.title} lessons`}>
+                {unitNodes.map(({ lesson, number, previous, offset }) => {
+                  const href = `/lesson/${encodeURIComponent(lesson.id)}`;
+                  if (lesson.state === "locked") {
+                    return <LockedNode key={lesson.id} title={lesson.title} reason={lockedReason(previous)} offset={offset} />;
+                  }
+                  return (
+                    <PathNode
+                      key={lesson.id}
+                      as="li"
+                      title={lesson.title}
+                      status={lesson.state}
+                      href={href}
+                      offset={offset}
+                      bubble={lesson.state === "current" ? `Lesson ${number} · ${lesson.est_minutes} min` : undefined}
+                    />
+                  );
+                })}
+              </ol>
+            </section>
+          );
+        })}
+        {path.units.length === 0 ? <p className={styles.empty}>Lessons for {name} are on their way.</p> : null}
+      </main>
+
+      <aside className={styles.cards} aria-label="Today">
+        <section className={`tk-card ${styles.card}`} aria-labelledby="goal-title" data-tone={goal.tone}>
+          <div className={styles.cardHead}>
+            <span className={styles.cardIcon} data-tone={goal.tone === "success" ? "leaf" : "amber"} aria-hidden="true">
+              <Icon name={goal.tone === "success" ? "success" : "flame"} />
+            </span>
+            <h2 id="goal-title" className={styles.cardTitle}>
+              {goal.title}
+            </h2>
+          </div>
+          <p className={styles.cardText}>{goal.text}</p>
+        </section>
+
+        <section className={`tk-card ${styles.card}`} aria-labelledby="reviews-title">
+          <div className={styles.cardHead}>
+            <span className={styles.cardIcon} data-tone="amber" aria-hidden="true">
+              <Icon name="clock" />
+            </span>
+            <h2 id="reviews-title" className={styles.cardTitle}>
+              {stats.reviews_due > 0 ? `${stats.reviews_due} ${stats.reviews_due === 1 ? "word is" : "words are"} fading` : "No reviews due"}
+            </h2>
+          </div>
+          {stats.reviews_due > 0 ? (
+            LIVE_ROUTES.review ? (
+              <>
+                <p className={styles.cardText}>Review them now and they&apos;ll stick for weeks.</p>
+                <Link className="tk-btn tk-btn-block" href="/review">
+                  Review now
+                </Link>
+              </>
+            ) : (
+              <p className={styles.cardText}>Review sessions open soon. Your memory model is already tracking them.</p>
+            )
+          ) : (
+            <p className={styles.cardText}>Words you learn come back here just before you&apos;d forget them.</p>
+          )}
+        </section>
+
+        {me.kind === "guest" && anyDone ? (
+          <section className={`tk-card ${styles.card}`} aria-labelledby="save-title">
+            <h2 id="save-title" className={styles.cardTitle}>
+              Save your progress
+            </h2>
+            <p className={styles.cardText}>Keep your streak on any device. All it takes is your email.</p>
+            <Link className="tk-btn tk-btn-block" href="/save">
+              Save progress
+            </Link>
+          </section>
+        ) : null}
+      </aside>
+
+      <div className={styles.tabbar}>
+        <TabBar items={nav.tabs} label="Tabs" />
+      </div>
+    </div>
+  );
+}
+
+/** Switch between enrolled languages, or add one. A `<details>` disclosure: works without JS. */
+function LanguageSwitcher({ current, enrolled }: { current: string; enrolled: string[] }) {
+  const languages = enrolled.includes(current) ? enrolled : [current, ...enrolled];
+  return (
+    <details className={styles.switcher}>
+      <summary className="tk-lang" style={langColorStyle(current)}>
+        <i aria-hidden="true" />
+        <span className="visually-hidden">Switch language, current: </span>
+        {languageName(current)}
+        <Icon name="chevron-down" />
+      </summary>
+      <div className={`tk-card ${styles.switcherPanel}`}>
+        <ul aria-label="Your languages">
+          {languages.map((code) => (
+            <li key={code}>
+              <a className="tk-lang" style={langColorStyle(code)} href={`/learn?lang=${encodeURIComponent(code)}`} aria-current={code === current ? "page" : undefined}>
+                <i aria-hidden="true" />
+                {languageName(code)}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <Link className="tk-link" href="/start">
+          Add a language
+        </Link>
+      </div>
+    </details>
+  );
+}

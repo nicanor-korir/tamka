@@ -9,6 +9,8 @@ export interface NavItem {
   active?: boolean;
   /** Badge count, e.g. reviews due. */
   count?: number;
+  /** The route isn't built yet: shown as plain text with a "Soon" tag, not a link. */
+  soon?: boolean;
 }
 
 export interface TabBarProps {
@@ -20,18 +22,26 @@ export interface TabBarProps {
 
 /** Mobile primary navigation. Labels are always visible. */
 export function TabBar({ items, talk, label = "Main" }: TabBarProps): ReactElement {
-  const tabs = items.map((item) => (
-    <a
-      key={item.href}
-      className={cx("tk-tab", item.active && "is-active")}
-      href={item.href}
-      aria-current={item.active ? "page" : undefined}
-    >
-      <Icon name={item.icon} />
-      {item.label}
-      {item.count ? <span className="tk-count">{item.count}</span> : null}
-    </a>
-  ));
+  const tabs = items.map((item) =>
+    item.soon ? (
+      <span key={item.href} className="tk-tab is-soon">
+        <Icon name={item.icon} />
+        {item.label}
+        <small>Soon</small>
+      </span>
+    ) : (
+      <a
+        key={item.href}
+        className={cx("tk-tab", item.active && "is-active")}
+        href={item.href}
+        aria-current={item.active ? "page" : undefined}
+      >
+        <Icon name={item.icon} />
+        {item.label}
+        {item.count ? <span className="tk-count">{item.count}</span> : null}
+      </a>
+    ),
+  );
   if (talk) {
     const mid = Math.ceil(tabs.length / 2);
     tabs.splice(
@@ -66,17 +76,25 @@ export interface SidebarProps {
 export function Sidebar({ items, label = "Main" }: SidebarProps): ReactElement {
   return (
     <nav className="tk-nav" aria-label={label}>
-      {items.map((item) => (
-        <a key={item.href} href={item.href} className={item.active ? "is-active" : undefined} aria-current={item.active ? "page" : undefined}>
-          <Icon name={item.icon} />
-          {item.label}
-          {item.count ? (
-            <span className="tk-mono" style={{ marginLeft: "auto", fontSize: 13 }}>
-              {item.count}
-            </span>
-          ) : null}
-        </a>
-      ))}
+      {items.map((item) =>
+        item.soon ? (
+          <span key={item.href} className="is-soon">
+            <Icon name={item.icon} />
+            {item.label}
+            <span className="tk-tag">Soon</span>
+          </span>
+        ) : (
+          <a key={item.href} href={item.href} className={item.active ? "is-active" : undefined} aria-current={item.active ? "page" : undefined}>
+            <Icon name={item.icon} />
+            {item.label}
+            {item.count ? (
+              <span className="tk-mono" style={{ marginLeft: "auto", fontSize: 13 }}>
+                {item.count}
+              </span>
+            ) : null}
+          </a>
+        ),
+      )}
     </nav>
   );
 }

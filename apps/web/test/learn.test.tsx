@@ -1,0 +1,173 @@
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import axe from "axe-core";
+import { afterEach, describe, expect, it } from "vitest";
+import { LearnView } from "@/app/learn/LearnView";
+import { flattenPath, lockedReason, pickLanguage, streakMessage } from "@/lib/learn/path";
+import type { CoursePath, Enrolment, PathStats } from "@/lib/learn/types";
+
+afterEach(cleanup);
+
+const stats = (over: Partial<PathStats> = {}): PathStats => ({ streak_days: 0, xp_week: 0, reviews_due: 0, goal_met_today: false, daily_min: 10, ...over });
+
+const course = (over: Partial<PathStats> = {}): CoursePath => ({
+  units: [
+    {
+      id: "sw.u01",
+      title: "Greetings",
+      subtitle: "Hello, how are you, thank you, goodbye",
+      lessons: [
+        { id: "sw.u01.l01", title: "Saying hello", state: "done", est_minutes: 5 },
+        { id: "sw.u01.l02", title: "Names, yes and no", state: "current", est_minutes: 5 },
+      ],
+    },
+    {
+      id: "sw.u02",
+      title: "At the market",
+      subtitle: "Numbers, prices and buying",
+      lessons: [
+        { id: "sw.u02.l01", title: "Numbers 1–5", state: "locked", est_minutes: 5 },
+        { id: "sw.u02.l02", title: "How much is it?", state: "locked", est_minutes: 5 },
+      ],
+    },
+  ],
+  stats: stats(over),
+});
+
+const enrolment = (lang: string, created_at: string): Enrolment => ({ lang, goal: "family", daily_min: 10, level: "new", created_at });
+
+describe("path helpers", () => {
+  it("flattens the course with numbers, previous lessons across units and a zig-zag", () => {
+    const nodes = flattenPath(course());
+    expect(nodes.map((n) => [n.lesson.id, n.number, n.previous?.id ?? null])).toEqual([
+      ["sw.u01.l01", 1, null],
+      ["sw.u01.l02", 2, "sw.u01.l01"],
+      ["sw.u02.l01", 1, "sw.u01.l02"],
+      ["sw.u02.l02", 2, "sw.u02.l01"],
+    ]);
+    expect(nodes.map((n) => n.offset)).toEqual([0, -70, -100, -70]);
+  });
+
+  it("explains a lock with the previous lesson", () => {
+    expect(lockedReason({ id: "a", title: "Saying hello", state: "current", est_minutes: 5 })).toBe("Finish “Saying hello” to unlock this lesson.");
+    expect(lockedReason(null)).toBe("Finish the lessons before this one to unlock it.");
+  });
+
+  it("picks the requested enrolled language, else the newest enrolment", () => {
+    const es = [enrolment("sw", "2026-11-01T00:00:00Z"), enrolment("ki", "2026-11-20T00:00:00Z")];
+    expect(pickLanguage(es, "sw")).toBe("sw");
+    expect(pickLanguage(es, "kln-nandi")).toBe("ki");
+    expect(pickLanguage(es)).toBe("ki");
+    expect(pickLanguage([])).toBeNull();
+  });
+
+  it("streak copy celebrates, encourages, and never shames", () => {
+    expect(streakMessage(stats({ goal_met_today: true, streak_days: 4 }))).toMatchObject({ tone: "success", title: "Goal met today" });
+    expect(streakMessage(stats({ streak_days: 3 })).text).toBe("Practise 10 minutes today to keep it going.");
+    const back = streakMessage(stats({ xp_week: 30 }));
+    expect(back.text).toBe("Pick up where you left off. 10 minutes today starts a new streak.");
+    expect(streakMessage(stats({ daily_min: 5 })).title).toBe("Daily goal: 5 minutes");
+    for (const s of [stats(), stats({ xp_week: 5 }), stats({ streak_days: 2 }), stats({ goal_met_today: true, streak_days: 1 })]) {
+      const m = streakMessage(s);
+      expect(`${m.title} ${m.text}`).not.toMatch(/lost|broke|failed|oops|shame|!/i);
+    }
+  });
+});
+
+describe("<LearnView>", () => {
+  const me = { kind: "guest" as const, enrolments: [enrolment("sw", "2026-11-01T00:00:00Z"), enrolment("ki", "2026-11-02T00:00:00Z")] };
+
+  it("renders done, current and locked nodes with links to lessons", async () => {
+    const { container } = render(<LearnView me={me} lang="sw" path={course({ streak_days: 2, xp_week: 34 })} />);
+    expect(screen.getByRole("heading", { level: 1, name: "Your Kiswahili path" })).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Greetings" })).toBeTruthy();
+    expect(screen.getByText("Kiswahili · Unit 2")).toBeTruthy();
+
+    const done = screen.getByRole("link", { name: "Saying hello, completed" });
+    expect(done.getAttribute("href")).toBe("/lesson/sw.u01.l01");
+    const current = screen.getByRole("link", { name: "Names, yes and no, start lesson" });
+    expect(current.getAttribute("href")).toBe("/lesson/sw.u01.l02");
+    expect(screen.getByText("Lesson 2 · 5 min")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Numbers 1–5, locked" })).toBeTruthy();
+    expect(screen.getByRole("list", { name: "At the market lessons" })).toBeTruthy();
+
+    expect(container.querySelector(".tk-stat.streak")?.textContent).toBe("2 day streak");
+    expect(container.querySelector(".tk-stat.xp")?.parentElement?.textContent).toBe("34 XP this week");
+    expect(screen.getByRole("heading", { name: "2-day streak" })).toBeTruthy();
+
+    const results = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
+    expect(results.violations.map((v) => v.id)).toEqual([]);
+  });
+
+  it("locked nodes explain why on tap, and Escape closes the explanation", async () => {
+    render(<LearnView me={me} lang="sw" path={course()} />);
+    const node = screen.getByRole("button", { name: "How much is it?, locked" });
+    expect(node.getAttribute("aria-disabled")).toBeNull();
+    expect(node.getAttribute("aria-expanded")).toBe("false");
+    node.focus();
+    expect(document.activeElement).toBe(node);
+
+    // Enter or Space on a focused <button> fires click.
+    fireEvent.click(node);
+    expect(node.getAttribute("aria-expanded")).toBe("true");
+    const id = node.getAttribute("aria-describedby")!;
+    const explanation = document.getElementById(id)!;
+    expect(explanation.getAttribute("role")).toBe("status");
+    expect(explanation.textContent).toBe("Finish “Numbers 1–5” to unlock this lesson.");
+
+    await act(async () => {
+      fireEvent.keyDown(document, { key: "Escape" });
+    });
+    expect(node.getAttribute("aria-expanded")).toBe("false");
+    expect(explanation.textContent).toBe("");
+    expect(document.activeElement).toBe(node);
+
+    fireEvent.click(node);
+    await act(async () => {
+      fireEvent.pointerDown(document.body);
+    });
+    expect(node.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  it("navigation: Learn is current, unbuilt routes say Soon, Talk is hidden", () => {
+    render(<LearnView me={me} lang="sw" path={course({ reviews_due: 3 })} />);
+    const side = screen.getByRole("navigation", { name: "App" });
+    expect(within(side).getAllByRole("link").map((a) => a.textContent)).toEqual(["Learn"]);
+    expect(within(side).getAllByText("Soon")).toHaveLength(4);
+    const tabs = screen.getByRole("navigation", { name: "Tabs" });
+    expect(within(tabs).getByRole("link", { name: "Learn" }).getAttribute("aria-current")).toBe("page");
+    expect(screen.queryByText("Talk")).toBeNull();
+  });
+
+  it("language switcher lists enrolled languages as links, plus Add a language", () => {
+    render(<LearnView me={me} lang="sw" path={course()} />);
+    const list = screen.getByRole("list", { name: "Your languages" });
+    const links = within(list).getAllByRole("link");
+    expect(links.map((a) => [a.textContent, a.getAttribute("href"), a.getAttribute("aria-current")])).toEqual([
+      ["Kiswahili", "/learn?lang=sw", "page"],
+      ["Gĩkũyũ", "/learn?lang=ki", null],
+    ]);
+    expect(screen.getByRole("link", { name: "Add a language" }).getAttribute("href")).toBe("/start");
+  });
+
+  it("reviews card: 0 says so; due words say they're fading", () => {
+    const { unmount } = render(<LearnView me={me} lang="sw" path={course()} />);
+    expect(screen.getByRole("heading", { name: "No reviews due" })).toBeTruthy();
+    unmount();
+    render(<LearnView me={me} lang="sw" path={course({ reviews_due: 18 })} />);
+    expect(screen.getByRole("heading", { name: "18 words are fading" })).toBeTruthy();
+  });
+
+  it("goal met today shows the success state", () => {
+    render(<LearnView me={me} lang="sw" path={course({ goal_met_today: true, streak_days: 5 })} />);
+    expect(screen.getByRole("heading", { name: "Goal met today" })).toBeTruthy();
+    expect(screen.getByText("That's 5 days in a row. See you tomorrow.")).toBeTruthy();
+  });
+
+  it("guests with progress are invited to save it; users aren't", () => {
+    const { unmount } = render(<LearnView me={me} lang="sw" path={course()} />);
+    expect(screen.getByRole("link", { name: "Save progress" }).getAttribute("href")).toBe("/save");
+    unmount();
+    render(<LearnView me={{ ...me, kind: "user" }} lang="sw" path={course()} />);
+    expect(screen.queryByRole("link", { name: "Save progress" })).toBeNull();
+  });
+});

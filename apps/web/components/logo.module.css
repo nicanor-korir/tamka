@@ -1,0 +1,30 @@
+/* Logo: waveform mark + wordmark. Tokens only. */
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  color: var(--ink);
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+}
+.logo:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.logo svg {
+  width: 30px;
+  height: 30px;
+  fill: var(--murram);
+}
+.logo span {
+  font: 700 26px/1 var(--font-display);
+  letter-spacing: -0.01em;
+}
+.sm svg {
+  width: 26px;
+  height: 26px;
+}
+.sm span {
+  font-size: 22px;
+}

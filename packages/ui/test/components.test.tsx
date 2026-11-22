@@ -1,6 +1,6 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { Banner, ExerciseOption, FeedbackSheet, IconButton, LanguageChip, PathNode, ProgressBar, Switch, TrustBadge } from "../src";
+import { Banner, ExerciseOption, FeedbackSheet, IconButton, LanguageChip, PathNode, ProgressBar, Sidebar, Switch, TabBar, TrustBadge } from "../src";
 
 afterEach(cleanup);
 
@@ -99,6 +99,49 @@ describe("other components", () => {
     );
     expect(screen.getByRole("progressbar").getAttribute("aria-valuenow")).toBe("3");
     expect(screen.getByRole("button", { name: "Greetings, locked" }).getAttribute("aria-disabled")).toBe("true");
+  });
+
+  it("PathNode links done and current lessons, with an optional bubble", () => {
+    render(
+      <ol>
+        <PathNode as="li" title="Saying hello" status="done" href="/lesson/a" offset={-70} />
+        <PathNode as="li" title="Numbers" status="current" href="/lesson/b" bubble="Lesson 2 · 5 min" />
+      </ol>,
+    );
+    const done = screen.getByRole("link", { name: "Saying hello, completed" });
+    expect(done.getAttribute("href")).toBe("/lesson/a");
+    expect((done.parentElement as HTMLElement).style.getPropertyValue("--x")).toBe("-70");
+    expect(screen.getByRole("link", { name: "Numbers, start lesson" }).getAttribute("href")).toBe("/lesson/b");
+    expect(screen.getByText("Lesson 2 · 5 min")).toBeTruthy();
+    expect(screen.getAllByRole("listitem")).toHaveLength(2);
+  });
+
+  it("a locked PathNode with a handler is a working button that points at its explanation", () => {
+    render(<PathNode title="Numbers" status="locked" onOpen={() => undefined} explanationId="why" expanded />);
+    const node = screen.getByRole("button", { name: "Numbers, locked" });
+    expect(node.getAttribute("aria-disabled")).toBeNull();
+    expect(node.getAttribute("aria-expanded")).toBe("true");
+    expect(node.getAttribute("aria-controls")).toBe("why");
+    expect(node.getAttribute("aria-describedby")).toBe("why");
+  });
+
+  it("navigation shows unbuilt routes as text with a Soon tag, not links", () => {
+    const items = [
+      { href: "/learn", label: "Learn", icon: "home", active: true },
+      { href: "/review", label: "Review", icon: "clock", soon: true },
+    ] as const;
+    render(
+      <>
+        <Sidebar items={[...items]} label="App" />
+        <TabBar items={[...items]} label="Tabs" />
+      </>,
+    );
+    const side = screen.getByRole("navigation", { name: "App" });
+    expect(within(side).getAllByRole("link").map((a) => a.textContent)).toEqual(["Learn"]);
+    expect(within(side).getByText("Soon")).toBeTruthy();
+    const tabs = screen.getByRole("navigation", { name: "Tabs" });
+    expect(within(tabs).getByRole("link", { name: "Learn" }).getAttribute("aria-current")).toBe("page");
+    expect(within(tabs).queryByRole("link", { name: /Review/ })).toBeNull();
   });
 
   it("Banner errors are alerts", () => {

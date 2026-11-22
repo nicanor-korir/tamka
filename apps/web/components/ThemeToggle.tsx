@@ -1,6 +1,6 @@
 "use client";
 
-import { Button, Icon } from "@tamka/ui";
+import { Button, Icon, IconButton } from "@tamka/ui";
 import { useSyncExternalStore } from "react";
 import { THEME_STORAGE_KEY, type Theme } from "./theme";
 
@@ -14,7 +14,7 @@ const getTheme = (): Theme => (document.documentElement.getAttribute("data-theme
 const getServerTheme = (): Theme | null => null;
 
 /** Overrides the prefers-color-scheme default by setting data-theme on <html> and remembering it. */
-export function ThemeToggle() {
+export function ThemeToggle({ compact = false }: { compact?: boolean }) {
   const theme = useSyncExternalStore(subscribe, getTheme, getServerTheme);
   const dark = theme === "dark";
 
@@ -27,6 +27,18 @@ export function ThemeToggle() {
       // Storage can be unavailable (private mode, blocked site data); the toggle still works for this page.
     }
   };
+
+  if (compact) {
+    return (
+      <IconButton
+        icon={dark ? "moon" : "sun"}
+        label="Dark theme"
+        onClick={toggle}
+        aria-pressed={theme === null ? undefined : dark}
+        data-testid="theme-toggle"
+      />
+    );
+  }
 
   return (
     <Button onClick={toggle} aria-pressed={theme === null ? undefined : dark} data-testid="theme-toggle">

@@ -8,8 +8,11 @@ import styles from "./done.module.css";
 
 const noop = () => () => undefined;
 
-/** Lesson complete (design/SCREENS.md → Lesson complete). XP, accuracy and time come from the API. */
-export function LessonDone({ lessonId, now }: { lessonId: string; now?: Date }) {
+/**
+ * Lesson complete (design/SCREENS.md → Lesson complete). XP, accuracy and time come from the API.
+ * Guests also get the skippable "Save your progress" prompt (PRD journey 1).
+ */
+export function LessonDone({ lessonId, now, isGuest = false }: { lessonId: string; now?: Date; isGuest?: boolean }) {
   // sessionStorage is client-only; the server render shows the loading line.
   const raw = useSyncExternalStore(noop, () => readResultRaw(lessonId), () => undefined);
   const stored = raw === undefined ? undefined : parseResult(raw, lessonId);
@@ -33,6 +36,9 @@ export function LessonDone({ lessonId, now }: { lessonId: string; now?: Date }) 
         <div className={styles.actions}>
           <Link className="tk-btn tk-btn-primary tk-btn-block" href={lessonHref}>
             Play this lesson
+          </Link>
+          <Link className="tk-btn tk-btn-block" href="/learn">
+            Back to your path
           </Link>
         </div>
       </main>
@@ -107,8 +113,20 @@ export function LessonDone({ lessonId, now }: { lessonId: string; now?: Date }) 
         ) : null}
       </div>
 
+      {isGuest ? (
+        <section className={styles.save} aria-labelledby="save-progress">
+          <div>
+            <h2 id="save-progress">Save your progress</h2>
+            <p>Keep your streak on any device. All it takes is your email.</p>
+          </div>
+          <Link className="tk-btn" href="/save">
+            Save progress
+          </Link>
+        </section>
+      ) : null}
+
       <div className={styles.actions}>
-        <Link className="tk-btn tk-btn-primary tk-btn-block" href="/">
+        <Link className="tk-btn tk-btn-primary tk-btn-block" href={`/learn?lang=${encodeURIComponent(lang)}`}>
           Continue
         </Link>
       </div>

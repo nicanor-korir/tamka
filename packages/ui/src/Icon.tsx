@@ -84,6 +84,14 @@ const PATHS = {
     </>
   ),
   moon: <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z" />,
+  "chevron-left": <path d="M15 18 9 12l6-6" />,
+  "chevron-down": <path d="m6 9 6 6 6-6" />,
+  mail: (
+    <>
+      <rect x="3" y="5" width="18" height="14" rx="2" />
+      <path d="m3 7 9 6 9-6" />
+    </>
+  ),
 } as const;
 
 export type IconName = keyof typeof PATHS;
