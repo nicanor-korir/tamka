@@ -48,8 +48,15 @@ def sets(tmp_path: Path) -> Path:
 def test_the_committed_sets_match_their_manifest() -> None:
     bundle = load_sets(REPO_SETS)
     assert bundle.frozen and bundle.problems == []
-    assert {s.name for s in bundle.sets} == {"en-ki/smoke", "en-sw/smoke", "sw-kln-nandi/smoke"}
-    assert all(s.split == "smoke" for s in bundle.sets)
+    assert {(s.name, s.split) for s in bundle.sets} == {
+        ("en-ki/smoke", "smoke"),
+        ("en-sw/smoke", "smoke"),
+        ("sw-kln-nandi/smoke", "smoke"),
+        ("sw-kln/public-heldout", "public-heldout"),
+    }
+    heldout = next(s for s in bundle.sets if s.split == "public-heldout")
+    assert len(heldout.lines) == 200
+    assert {(line.tgt_lang, line.dialect) for line in heldout.lines} == {("kln", "mixed")}
     assert bundle.manifest_sha == sha256_file(REPO_SETS / MANIFEST)
 
 

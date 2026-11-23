@@ -21,8 +21,8 @@ const SYSTEM_LABEL: Record<string, string> = {
 
 export const systemLabel = (id: string): string => SYSTEM_LABEL[id] ?? id;
 
-const SHORT_CODE: Record<string, string> = { "kln-nandi": "kln" };
-const PAIR_LANGS = ["kln-nandi", "en", "sw", "ki"];
+// Longest codes first: "kln-nandi" (Nandi) must win over "kln" (Kalenjin, dialect not recorded).
+const PAIR_LANGS = ["kln-nandi", "kln", "en", "sw", "ki"];
 
 /** "sw-kln-nandi" → ["sw", "kln-nandi"] (language codes can contain "-"). */
 export function splitPair(pair: string): [string, string] {
@@ -33,10 +33,10 @@ export function splitPair(pair: string): [string, string] {
   return [src, rest.join("-")];
 }
 
-/** "en → sw", "sw → kln". */
+/** "en → sw", "sw → kln-nandi" (Nandi), "sw → kln" (Kalenjin, dialect not recorded). */
 export function direction(pair: string): string {
   const [src, tgt] = splitPair(pair);
-  return `${SHORT_CODE[src] ?? src} → ${SHORT_CODE[tgt] ?? tgt}`;
+  return `${src} → ${tgt}`;
 }
 
 export interface LeaderRow {

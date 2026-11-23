@@ -20,7 +20,8 @@ from pathlib import Path
 from typing import Any
 
 MANIFEST = "MANIFEST.sha256"
-LANGS = frozenset({"en", "sw", "ki", "kln-nandi"})
+# "kln" = Kalenjin with the dialect not recorded (public corpora); "kln-nandi" = Nandi.
+LANGS = frozenset({"en", "sw", "ki", "kln", "kln-nandi"})
 # Licences of sources in the licence register (docs/06 §2) that eval lines may carry.
 LICENSES = frozenset({"CC-BY-SA-4.0", "CC-BY-4.0"})
 # smoke: harness check only. public-heldout: public corpus slice (contamination risk). clean: ours.
@@ -107,7 +108,7 @@ def parse_line(raw: dict[str, Any], where: str, lang_pair: str) -> EvalLine:
         raise SetError(f"{where}: unknown language {src_lang!r} or {tgt_lang!r}")
     if f"{src_lang}-{tgt_lang}" != lang_pair:
         raise SetError(f"{where}: {src_lang}-{tgt_lang} line in the {lang_pair} directory")
-    if tgt_lang.startswith("kln-") and not raw.get("dialect"):
+    if tgt_lang.startswith("kln") and not raw.get("dialect"):
         raise SetError(f"{where}: dialect is required for {tgt_lang}")
     if raw["license"] not in LICENSES:
         raise SetError(f"{where}: licence {raw['license']!r} is not in the licence register")
