@@ -234,6 +234,12 @@ test.describe("M5 trust loop: reports, reviewer queue, decisions", () => {
   });
 });
 
+/** Verified words for `q` in `lang`, per the public API (what a learner may see). */
+async function verifiedCount(page: Page, q: string, lang: string): Promise<number> {
+  const res = await page.request.get(`/api/v1/lexicon?q=${encodeURIComponent(q)}&lang=${lang}&limit=24&verified=true`);
+  return ((await res.json()) as { total: number }).total;
+}
+
 test.describe("M5-05: lexicon", () => {
   test("(e) search as you type, across languages, and the language chips", async ({ page }) => {
     await page.goto("/lexicon");
@@ -253,8 +259,10 @@ test.describe("M5-05: lexicon", () => {
     const kongoi = words(page).locator('.term[lang="kln"]', { hasText: /^Kongoi$/ });
     await expect(words(page).locator('.term[lang="sw"]', { hasText: /^Asante$/ })).toBeVisible();
     await expect(kongoi).toBeVisible();
-    // Gĩkũyũ is back in review (owner trust audit, R-01): learners see none of it.
-    await expect(words(page).locator('.term[lang="ki"]')).toHaveCount(0);
+    // Gĩkũyũ is back in review (owner trust audit, R-01): learners see only words a reviewer has
+    // verified since. Other tests in this run verify some (to unlock a Gĩkũyũ lesson), so compare
+    // with the API at this moment rather than assume none.
+    await expect(words(page).locator('.term[lang="ki"]')).toHaveCount(await verifiedCount(page, "thank", "ki"));
 
     await page.getByRole("navigation", { name: "Languages", exact: true }).getByRole("link", { name: "Nandi", exact: true }).click();
     await expect(page).toHaveURL((url) => url.searchParams.get("lang") === "kln-nandi" && url.searchParams.get("q") === "thank");
@@ -273,11 +281,13 @@ test.describe("M5-05: lexicon", () => {
     await expect(words(page).getByRole("status")).toHaveText(`${api.total} ${api.total === 1 ? "word" : "words"} for “thank”`);
 
     const chips = page.getByRole("navigation", { name: "Languages", exact: true });
-    // No verified Gĩkũyũ words (R-01): its chip is a disabled "Soon", not a link.
-    expect(api.words_by_lang.ki).toBe(0);
-    const gikuyu = chips.getByRole("link", { name: "Gĩkũyũ Soon", exact: true });
-    await expect(gikuyu).toHaveAttribute("aria-disabled", "true");
-    await expect(gikuyu).not.toHaveAttribute("href", /.*/);
+    // A language with no verified words for the query (Gĩkũyũ after R-01, unless another test in
+    // this run verified some) has a disabled "Soon" chip, not a link.
+    if (!api.words_by_lang.ki) {
+      const gikuyu = chips.getByRole("link", { name: "Gĩkũyũ Soon", exact: true });
+      await expect(gikuyu).toHaveAttribute("aria-disabled", "true");
+      await expect(gikuyu).not.toHaveAttribute("href", /.*/);
+    }
     for (const [code, n] of Object.entries(api.words_by_lang)) {
       if (n > 0) continue;
       const soon = chips.locator(`[data-soon][aria-disabled="true"]`).filter({ hasText: "Soon" });
@@ -311,7 +321,7 @@ test.describe("M5-05: lexicon", () => {
       await page.getByRole("button", { name: "Search", exact: true }).click();
       await page.waitForURL((url) => url.searchParams.get("q") === "thank");
       await expect(words(page).locator('.term[lang="sw"]', { hasText: /^Asante$/ })).toBeVisible();
-      await expect(words(page).locator('.term[lang="ki"]')).toHaveCount(0);
+      await expect(words(page).locator('.term[lang="ki"]')).toHaveCount(await verifiedCount(page, "thank", "ki"));
       const chip = page.getByRole("navigation", { name: "Languages", exact: true }).getByRole("link", { name: "Kiswahili", exact: true });
       await chip.click();
       await page.waitForURL((url) => url.searchParams.get("lang") === "sw" && url.searchParams.get("q") === "thank");
