@@ -2,7 +2,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QualityView } from "@/app/quality/QualityView";
 import { direction, leaderboard, percent, splitPair } from "@/lib/quality/format";
-import type { EvalResult, FullRun, Quality } from "@/lib/quality/types";
+import type { AutoCheckMisses, EvalResult, FullRun, Quality } from "@/lib/quality/types";
 
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 
@@ -178,6 +178,45 @@ describe("<QualityView>", () => {
     expect(screen.getByText("No eval run yet")).toBeTruthy();
     expect(screen.getByText(/No eval run has been imported yet/)).toBeTruthy();
     expect(screen.getByText("Layout preview: values fill from the eval harness")).toBeTruthy();
+  });
+
+  it("“What the auto-checks miss” says Not measured yet with no numbers until measured (M8-06)", () => {
+    for (const misses of [undefined, null]) {
+      const { unmount } = render(<QualityView quality={quality({ auto_check_misses: misses })} run={RUN} />);
+      const panel = screen.getByRole("region", { name: "What the auto-checks miss" });
+      expect(within(panel).getByText("Not measured yet")).toBeTruthy();
+      expect(within(panel).queryByRole("table")).toBeNull();
+      expect(panel.textContent).not.toMatch(/\d+%/);
+      unmount();
+    }
+  });
+
+  it("breaks down reviewer reasons on drafts that passed every check, tagging reviewer-only ones", () => {
+    const misses: AutoCheckMisses = {
+      report_id: "calib-000000000013",
+      reviewed: 40,
+      rejected: 3,
+      edited: 2,
+      rejected_without_reason: 1,
+      reasons: [
+        { reason: "agreement_grammar", drafts: 3, share: 0.075, reviewer_only: true },
+        { reason: "spelling", drafts: 1, share: 0.025, reviewer_only: false },
+      ],
+    };
+    render(<QualityView quality={quality({ auto_check_misses: misses })} run={RUN} />);
+    const panel = screen.getByRole("region", { name: "What the auto-checks miss" });
+    expect(within(panel).queryByText("Not measured yet")).toBeNull();
+    expect(panel.textContent).toContain("Of 40 reviewed drafts that passed every check, reviewers rejected 3 and corrected 2.");
+    expect(panel.textContent).toContain("3 rejections name a reviewer-only reason.");
+    const table = within(panel).getByRole("region", { name: "Reject reasons on drafts that passed every check" });
+    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Reason", "Drafts", "Of reviewed"]);
+    const [agreement, spelling] = within(table).getAllByRole("row").slice(1);
+    expect(within(agreement!).getByRole("rowheader").textContent).toBe("Agreement / grammarReviewer-only");
+    expect(within(agreement!).getAllByRole("cell").map((c) => c.textContent)).toEqual(["3", "8%"]);
+    expect(agreement!.hasAttribute("data-reviewer-only")).toBe(true);
+    expect(within(spelling!).getByRole("rowheader").textContent).toBe("Spelling or tilde");
+    expect(spelling!.hasAttribute("data-reviewer-only")).toBe(false);
+    expect(within(panel).getByText("1 rejection has no reason code.")).toBeTruthy();
   });
 
   it("drops the banner once a clean split is the headline", () => {

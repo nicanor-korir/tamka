@@ -3,6 +3,9 @@
 Retrieval is lexical only (docs/06 §4 asks for exact + embedding kNN; the kNN needs an embedding
 model, which needs the owner's approval first, so it is a TODO there). Only `verified` lexemes and
 items are ever retrieved: a pending or rejected entry is never shown to the model as an example.
+
+Modes (M8-06): `phrase` (M8-01: a word or a short phrase) and `sentence` (2 to 5 words built only
+from whole verified entries; examples with two or more words are shown first).
 """
 
 from __future__ import annotations
@@ -18,6 +21,7 @@ from tamka_ml.evals.systems.dictionary import tokens
 
 SUPPORTED_TYPES = ("choose_meaning", "choose_target")
 KNOWN_TYPES = ("choose_meaning", "choose_target", "listen_type", "match_pairs", "speak_compare")
+MODES = ("phrase", "sentence")
 
 
 class SpecError(ValueError):
@@ -40,6 +44,7 @@ class Spec:
     type: str
     lexeme_ids: tuple[str, ...]
     n: int
+    mode: str = "phrase"  # MODES
 
 
 @dataclass
@@ -126,6 +131,8 @@ def check_spec(spec: Spec, tree: ContentTree, refused: dict[str, str], max_n: in
         raise SpecError(
             f"{spec.type} is not supported yet (M8-01 generates {', '.join(SUPPORTED_TYPES)})"
         )
+    if spec.mode not in MODES:
+        raise SpecError(f"unknown mode {spec.mode!r} (use {' or '.join(MODES)})")
     if not 1 <= spec.n <= max_n:
         raise SpecError(f"--n must be between 1 and {max_n}")
     if not spec.lesson_id.startswith(spec.lang + ".u"):
@@ -154,11 +161,13 @@ def check_spec(spec: Spec, tree: ContentTree, refused: dict[str, str], max_n: in
 
 def _example_rank(
     spec: Spec, unit: dict[str, Any], lesson: dict[str, Any], item: dict[str, Any]
-) -> tuple[int, int, str]:
+) -> tuple[int, int, int, str]:
     targets = set(spec.lexeme_ids)
+    # Sentence mode shows multi-word examples first (the style it asks for).
+    short = 1 if spec.mode == "sentence" and len(tokens(exercise_key(item))) < 2 else 0
     same_lesson = 0 if lesson["id"] == spec.lesson_id else 1
     shares = 0 if targets & set(item["lexemes"]) else 1
-    return (same_lesson, shares, item["id"])
+    return (short, same_lesson, shares, item["id"])
 
 
 def retrieve(

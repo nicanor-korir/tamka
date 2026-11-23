@@ -310,7 +310,7 @@ CREATE TABLE review_decisions (
   decision     decision_kind NOT NULL,
   dialect      text,
   correction   jsonb,                  -- proposed new prompt/answer when decision='edit'
-  reasons      text[] NOT NULL DEFAULT '{}',   -- wrong_word | unnatural | wrong_dialect | spelling | offensive | audio
+  reasons      text[] NOT NULL DEFAULT '{}',   -- wrong_word | unnatural | wrong_dialect | spelling | offensive | audio | agreement_grammar (reviewer-only, M8-06)
   item_revision int,
   created_at   timestamptz NOT NULL DEFAULT now(),
   UNIQUE (task_id, reviewer_id)

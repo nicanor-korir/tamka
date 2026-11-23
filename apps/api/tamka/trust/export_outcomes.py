@@ -9,7 +9,8 @@ One JSON line per generated item (`items.provenance.source = "gen"`), ordered by
 
 Decisions are in the order they were made. No reviewer identities, emails, dialects, corrections
 or timestamps: only whether the reviewer is a lead for the language (today). Reasons are the
-fixed reject codes (`tamka.trust.api.REASONS`); free text (a revoke's reason) is left out.
+fixed reject codes (`tamka.trust.reasons.REASONS`, reviewer-only `agreement_grammar` included);
+free text (a revoke's reason) is left out.
 `ml/tamka_ml/generate/calibrate.py` reads this file.
 """
 
@@ -25,7 +26,7 @@ from sqlalchemy.orm import Session
 
 from tamka.core.db import get_engine
 from tamka.models import Item, Lesson, ReviewDecision, ReviewTask, Unit
-from tamka.trust.api import REASONS
+from tamka.trust.reasons import REASONS
 from tamka.trust.service import lead_reviewers
 
 

@@ -18,11 +18,16 @@ export const REPORT_REASONS: Array<{ value: ReportReason; label: string }> = [
 
 export const REPORT_DETAILS_MAX = 500;
 
-/** Reviewer reject reasons (no "other": a reject names what's wrong). */
-export type RejectReason = Exclude<ReportReason, "other">;
+/**
+ * Reviewer reject reasons (no "other": a reject names what's wrong). `agreement_grammar` is
+ * reviewer-only (M8-06): learners can't report it, and /quality counts it on generated drafts
+ * that passed every automatic check.
+ */
+export type RejectReason = Exclude<ReportReason, "other"> | "agreement_grammar";
 export const REJECT_REASONS: Array<{ value: RejectReason; label: string }> = [
   { value: "wrong_word", label: "Wrong word" },
   { value: "unnatural", label: "Unnatural" },
+  { value: "agreement_grammar", label: "Agreement / grammar" },
   { value: "wrong_dialect", label: "Wrong dialect" },
   { value: "spelling", label: "Spelling or tilde" },
   { value: "offensive", label: "Offensive" },

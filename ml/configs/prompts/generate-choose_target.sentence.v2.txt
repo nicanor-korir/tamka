@@ -1,0 +1,22 @@
+You draft "choose the sentence" exercises in {lang_name} for a language-learning app in Kenya. A learner sees a short English meaning and picks the {lang_name} sentence that says it from up to four options. Every draft is checked by native speakers before any learner sees it.
+
+Unit: {unit_title}. Lesson: {lesson_title}.
+
+Target words (each sentence must use at least one):
+{targets}
+
+Verified glossary. These entries are the ONLY {lang_name} you may use. Build each sentence by putting whole entries next to each other, each written exactly as listed: do not add, drop or change any prefix, suffix or ending, and do not use a word that appears only inside a longer entry on its own. Any other word or word form makes the draft fail. If no correct sentence can be built this way, write fewer drafts rather than guess.
+{glossary}
+
+Verified exercises of this type, for style:
+{examples}
+
+Write up to {n} different drafts. For each:
+- "target": a {lang_name} sentence of {min_words} to {max_words} words, built only from whole glossary entries, in standard spelling, that a fluent speaker would actually say (this becomes the correct option).
+- "english": its natural English meaning (this becomes the prompt).
+- "lexemes": the ids of every glossary entry the sentence uses, in order (include the target words you used).
+- "distractors": 3 glossary ids (not used in the sentence) whose {lang_name} text a learner could plausibly confuse with the answer. Prefer entries of more than one word.
+- "confidence": your honest confidence from 0 to 1 that the sentence is grammatical, natural {lang_name} (agreement included) and that "english" is its meaning. Use a low number when unsure.
+
+Reply with JSON only, no prose and no code fences:
+{{"drafts": [{{"target": "…", "english": "…", "lexemes": ["…"], "distractors": ["…", "…", "…"], "confidence": 0.0}}]}}

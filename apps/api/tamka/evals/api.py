@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from tamka.core.db import get_session
 from tamka.core.errors import ApiError
-from tamka.evals.calibration import caught_by_auto_checks
+from tamka.evals.calibration import auto_check_misses, caught_by_auto_checks
 from tamka.models import (
     EvalResult,
     EvalRun,
@@ -100,11 +100,31 @@ class ReviewerCount(BaseModel):
     verified_items: int  # lesson items in this language that are verified (live)
 
 
+class MissedReason(BaseModel):
+    reason: str  # a reject reason code (tamka.trust.reasons.REASONS)
+    drafts: int  # drafts that passed every check that reviewers rejected with this reason
+    share: float | None  # of the reviewed drafts that passed every check (0 to 1)
+    reviewer_only: bool  # a reason only reviewers can give (agreement/grammar)
+
+
+class AutoCheckMisses(BaseModel):
+    """M8-06: generated drafts that passed every automatic check, as reviewers judged them."""
+
+    report_id: str
+    reviewed: int
+    rejected: int
+    edited: int
+    rejected_without_reason: int
+    reasons: list[MissedReason]  # most frequent first
+
+
 class Quality(BaseModel):
     latest: Latest
     headline_split: Split | None  # best split in the latest run; None when there is no run
     kpis: Kpis
     reviewers: list[ReviewerCount]
+    # None until the newest calibration report is measured on ≥ 50 reviewed drafts.
+    auto_check_misses: AutoCheckMisses | None = None
 
 
 def _run_info(run: EvalRun) -> RunInfo:
@@ -251,4 +271,10 @@ def quality(db: DbSession) -> Quality:
         headline_split=headline,
         kpis=kpis(db),
         reviewers=reviewer_counts(db),
+        auto_check_misses=_misses(db),
     )
+
+
+def _misses(db: Session) -> AutoCheckMisses | None:
+    data = auto_check_misses(db)
+    return AutoCheckMisses.model_validate(data) if data is not None else None

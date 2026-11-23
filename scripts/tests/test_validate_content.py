@@ -233,6 +233,25 @@ def test_generated_drafts_validate(generated_tree: Path) -> None:
     assert item["trust"] == "pending_review" and item["provenance"]["source"] == "gen"
 
 
+# M8-06: sentence-mode drafts (ml/tests/test_generate_sentence.py keeps this golden file equal to
+# the CLI's `--mode sentence` output on the same fixture content).
+GENERATED_SENTENCES = GENERATED.parent / "unit-02-market.json"
+
+
+def test_generated_sentence_drafts_validate(generated_tree: Path) -> None:
+    shutil.copy(GENERATED_SENTENCES, generated_tree / "sw" / "unit-02-market.json")
+    report = validate(generated_tree)
+    assert report.ok, report.errors
+    unit = json.loads(GENERATED_SENTENCES.read_text(encoding="utf-8"))
+    items = [i for les in unit["lessons"] for i in les["items"] if ".g" in i["id"]]
+    assert items and all(i["provenance"]["mode"] == "sentence" for i in items)
+    unit["lessons"][1]["items"][-1]["provenance"]["mode"] = "poem"
+    (generated_tree / "sw" / "unit-02-market.json").write_text(
+        json.dumps(unit, ensure_ascii=False, indent=2), "utf-8"
+    )
+    assert any("schema" in e for e in validate(generated_tree).errors)
+
+
 @pytest.mark.parametrize(
     ("edit", "message"),
     [

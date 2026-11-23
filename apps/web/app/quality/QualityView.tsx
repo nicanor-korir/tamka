@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { langColorStyle } from "@/lib/languages";
 import { SPLIT_LABEL, direction, fmt1, leaderboard, percent, runDate, showPreviewBanner, systemLabel, type LeaderRow } from "@/lib/quality/format";
-import type { FullRun, Quality, Split } from "@/lib/quality/types";
+import type { AutoCheckMisses, FullRun, Quality, Split } from "@/lib/quality/types";
+import { REJECT_REASONS } from "@/lib/trust/types";
 import styles from "./quality.module.css";
 
 const LANG_NAME: Record<string, string> = { sw: "Kiswahili", ki: "Gĩkũyũ", "kln-nandi": "Nandi", kln: "Kalenjin (dialect not recorded)", en: "English" };
@@ -95,6 +96,8 @@ export function QualityView({ quality, run }: { quality: Quality; run: FullRun |
           ) : null}
         </section>
 
+        <AutoCheckMissesPanel misses={quality.auto_check_misses ?? null} />
+
         <section className={`tk-card ${styles.panel}`} aria-labelledby="reviewers-title">
           <div className={styles.panelHead}>
             <h2 id="reviewers-title" className={styles.h2}>
@@ -176,6 +179,87 @@ export function QualityView({ quality, run }: { quality: Quality; run: FullRun |
         </div>
       </main>
     </div>
+  );
+}
+
+const rejectLabel = (code: string): string => REJECT_REASONS.find((r) => r.value === code)?.label ?? code.replace(/_/g, " ");
+
+/**
+ * M8-06: what reviewers rejected among generated drafts that passed every automatic check, by
+ * reason. Reviewer-only reasons (agreement/grammar) are judgments no automatic check makes, so
+ * they are tagged: they are what the checks miss by design.
+ */
+function AutoCheckMissesPanel({ misses }: { misses: AutoCheckMisses | null }) {
+  const reviewerOnly = misses?.reasons.filter((r) => r.reviewer_only).reduce((n, r) => n + r.drafts, 0) ?? 0;
+  return (
+    <section className={`tk-card ${styles.panel}`} aria-labelledby="misses-title" data-auto-check-misses>
+      <div className={styles.panelHead}>
+        <h2 id="misses-title" className={styles.h2}>
+          What the auto-checks miss
+        </h2>
+        <p className={styles.caption}>
+          Generated drafts that passed every automatic check, then went to native reviewers: why reviewers still rejected them. Reasons tagged reviewer-only, such as
+          agreement and grammar in a sentence, are judgments no automatic check makes.
+        </p>
+      </div>
+      {misses === null ? (
+        <div>
+          <p className={styles.notMeasured}>Not measured yet</p>
+          <p className={styles.empty}>This fills in once native reviewers have decided on at least 50 generated drafts.</p>
+        </div>
+      ) : (
+        <>
+          <p>
+            Of <span className="tk-mono">{misses.reviewed}</span> reviewed drafts that passed every check, reviewers rejected <span className="tk-mono">{misses.rejected}</span>{" "}
+            and corrected <span className="tk-mono">{misses.edited}</span>.
+            {reviewerOnly > 0 ? (
+              <>
+                {" "}
+                <strong>
+                  <span className="tk-mono">{reviewerOnly}</span> {reviewerOnly === 1 ? "rejection names" : "rejections name"} a reviewer-only reason.
+                </strong>
+              </>
+            ) : null}
+          </p>
+          {misses.reasons.length === 0 ? (
+            <p className={styles.empty}>No reject reasons recorded on these drafts.</p>
+          ) : (
+            <div className={styles.scroll} role="region" aria-label="Reject reasons on drafts that passed every check" tabIndex={0}>
+              <table className={styles.table}>
+                <thead>
+                  <tr>
+                    <th scope="col">Reason</th>
+                    <th scope="col" className={styles.num}>
+                      Drafts
+                    </th>
+                    <th scope="col" className={styles.num}>
+                      Of reviewed
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {misses.reasons.map((r) => (
+                    <tr key={r.reason} data-reviewer-only={r.reviewer_only ? "" : undefined}>
+                      <th scope="row">
+                        {rejectLabel(r.reason)}
+                        {r.reviewer_only ? <span className={`tk-tag ${styles.onlyTag}`}>Reviewer-only</span> : null}
+                      </th>
+                      <td className={`${styles.num} tk-mono`}>{r.drafts}</td>
+                      <td className={`${styles.num} tk-mono`}>{percent(r.share) ?? "–"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {misses.rejected_without_reason > 0 ? (
+            <p className={styles.footnote}>
+              {misses.rejected_without_reason} {misses.rejected_without_reason === 1 ? "rejection has" : "rejections have"} no reason code.
+            </p>
+          ) : null}
+        </>
+      )}
+    </section>
   );
 }
 

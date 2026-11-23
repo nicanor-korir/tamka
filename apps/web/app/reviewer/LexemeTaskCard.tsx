@@ -27,8 +27,11 @@ import { typeLabel } from "./ProposedItem";
 import { DECISION_LABEL, KIND_LABEL, Section, formatDate, humanize, isTyping } from "./TaskCard";
 import styles from "./reviewer.module.css";
 
-/** Words have no audio reason (they have no clip to judge here). */
-const WORD_REJECT_REASONS = REJECT_REASONS.filter((r) => r.value !== "audio");
+/**
+ * Words have no audio reason (they have no clip to judge here) and no agreement/grammar reason
+ * (that is about how words combine in a sentence; M8-06).
+ */
+const WORD_REJECT_REASONS = REJECT_REASONS.filter((r) => r.value !== "audio" && r.value !== "agreement_grammar");
 
 /** The editable fields of a word, as the form holds them (strings; "" = none). */
 export interface WordDraft {

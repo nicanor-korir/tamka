@@ -93,8 +93,16 @@ def parse_drafts(text: str) -> list[Draft]:
 class LlmDrafter:
     system_id = "llm-rag-gen"
 
-    def __init__(self, *, llm: CachedLlm, template: str, effort: str = "low") -> None:
-        self.llm, self.template, self.effort = llm, template, effort
+    def __init__(
+        self,
+        *,
+        llm: CachedLlm,
+        template: str,
+        effort: str = "low",
+        words: tuple[int, int] = (2, 5),
+    ) -> None:
+        """`words`: (min, max) words per sentence, for sentence-mode templates (M8-06)."""
+        self.llm, self.template, self.effort, self.words = llm, template, effort, words
         self.template_sha = template_sha(template)
 
     def prompt(self, spec: Spec, retrieval: Retrieval) -> str:
@@ -109,6 +117,8 @@ class LlmDrafter:
             targets=lexeme_lines(retrieval.targets),
             glossary=lexeme_lines(retrieval.glossary),
             examples=examples or "(none)",
+            min_words=self.words[0],
+            max_words=self.words[1],
         )
 
     def request(self, prompt: str) -> dict[str, Any]:

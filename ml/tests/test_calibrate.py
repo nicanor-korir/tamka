@@ -18,6 +18,8 @@ from tamka_ml.generate.calibrate import (
     read_labels,
     read_outcomes,
     read_records,
+    read_review_reasons,
+    reject_reasons_of,
     verdict_of,
 )
 
@@ -266,3 +268,85 @@ def test_cli_writes_the_report(inputs: dict[str, Path], tmp_path: Path, capsys: 
     printed = capsys.readouterr().out
     assert "overall" in printed and "backtranslation_chrf_min" in printed
     assert main(["--records", str(inputs["records"]), "--outcomes", "missing.jsonl"]) == 1
+
+
+# ───────────── M8-06: rejection tags and reviewer reasons ─────────────
+
+
+def test_auto_rejections_by_tag(inputs: dict[str, Path]) -> None:
+    """M8-01 records have messages only: tags come from the wording, else "untagged"."""
+    run = "2026-11-24T1200Z-cccccc"
+    tagged = draft(run, 0, accepted=False, chrf=30.0)
+    tagged |= {
+        "reasons": ["back-translation chrF++ 30.0 < 45.0", "4 words; a sentence has 2 to 3"],
+        "reason_tags": ["back_translation_low", "length"],
+    }
+    tagged["checks"]["length"] = {"passed": False, "words": 4, "min": 2, "max": 3}
+    legacy = draft(run, 1, accepted=False, confidence=0.5)
+    legacy["reasons"] = ["confidence 0.5 < 0.7"]
+    write_jsonl(inputs["records"] / f"{run}.jsonl", [run_line(run, "sw"), tagged, legacy])
+    sw = report(inputs)["languages"]["sw"]
+    assert sw["auto_rejections"] == {
+        "untagged": 20,  # the fixture's "synthetic" reasons
+        "back_translation_low": 1,
+        "length": 1,
+        "low_confidence": 1,
+    }
+    length = sw["checks"]["length"]
+    assert (length["passed"], length["failed"], length["not_run"]) == (0, 1, 61)
+    assert sw["checks"]["back_translation"]["not_run"] == 0
+
+
+SW_ITEM = f"sw.u02.l02.g{SW_RUN[-6:]}"
+
+
+def test_reviewer_reasons_on_drafts_that_passed(inputs: dict[str, Path]) -> None:
+    lines = [json.loads(x) for x in inputs["outcomes"].read_text("utf-8").splitlines()]
+    reasons = {
+        f"{SW_ITEM}.01": ["agreement_grammar"],
+        f"{SW_ITEM}.02": ["spelling", "agreement_grammar"],
+    }
+    for line in lines:
+        if line["item_id"] in reasons:
+            line["decisions"] = [
+                {"decision": "approve", "reasons": [], "by_lead": False},
+                {"decision": "reject", "reasons": reasons[line["item_id"]], "by_lead": True},
+            ]
+    write_jsonl(inputs["outcomes"], lines)
+    assert read_review_reasons(inputs["outcomes"]) == {k: tuple(v) for k, v in reasons.items()}
+    assert reject_reasons_of(outcome("x", "verified", "approve")) == ()
+
+    drafts, thresholds, runs = read_records(inputs["records"])
+    attach(
+        drafts,
+        read_outcomes(inputs["outcomes"]),
+        read_labels(inputs["labels"]),
+        read_review_reasons(inputs["outcomes"]),
+    )
+    r = calibrate(drafts, thresholds, runs=runs, inputs={})
+    assert r["languages"]["sw"]["reviewer_reasons"] == {
+        "reviewed": 40,
+        "rejected": 2,
+        "edited": 1,
+        "rejected_without_reason": 0,
+        "reasons": {"agreement_grammar": 2, "spelling": 1},
+    }
+    assert r["overall"]["reviewer_reasons"]["reviewed"] == 50  # + 10 Nandi drafts
+    # Counts are reported even when the section isn't measured (the API decides what to show).
+    small = calibrate(drafts, thresholds, runs=runs, inputs={}, min_reviewed=1000)
+    assert small["overall"]["measured"] is False
+    assert small["overall"]["reviewer_reasons"]["reasons"] == {
+        "agreement_grammar": 2,
+        "spelling": 1,
+    }
+
+
+def test_cli_reports_reviewer_reasons(inputs: dict[str, Path], tmp_path: Path, capsys: Any) -> None:
+    out = tmp_path / "calibration.json"
+    args = ["--records", str(inputs["records"]), "--outcomes", str(inputs["outcomes"])]
+    assert main([*args, "--labels", str(inputs["labels"]), "--out", str(out)]) == 0
+    saved = json.loads(out.read_text(encoding="utf-8"))
+    rr = saved["overall"]["reviewer_reasons"]
+    # the fixture's two rejections carry no reason code
+    assert (rr["rejected"], rr["rejected_without_reason"], rr["reasons"]) == (2, 2, {})
+    assert "passed the checks, then reviewers rejected 2 and edited 1" in capsys.readouterr().out
