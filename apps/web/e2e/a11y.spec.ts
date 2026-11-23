@@ -123,15 +123,19 @@ for (const target of PAGES) {
       await open(page, target);
       // Start from the top of the document, as a keyboard user arriving on the page would. (Pages
       // that focus their first control on load move the Tab starting point, and blur() keeps it.)
-      await page.evaluate(() => {
-        const start = document.createElement("div");
-        start.tabIndex = -1;
-        document.body.prepend(start);
-        start.focus();
-        start.addEventListener("blur", () => start.remove(), { once: true });
-      });
-      await page.keyboard.press("Tab");
-      await expect(page.locator(":focus")).toHaveText("Skip to main content");
+      // Retried: a page that moves focus once it has hydrated (onboarding focuses the first card)
+      // can do so between setting the start point and pressing Tab.
+      await expect(async () => {
+        await page.evaluate(() => {
+          const start = document.createElement("div");
+          start.tabIndex = -1;
+          document.body.prepend(start);
+          start.focus();
+          start.addEventListener("blur", () => start.remove(), { once: true });
+        });
+        await page.keyboard.press("Tab");
+        await expect(page.locator(":focus")).toHaveText("Skip to main content", { timeout: 1_000 });
+      }).toPass({ timeout: 15_000 });
       const missing: string[] = [];
       for (let i = 0; i < 40; i++) {
         const stop = await page.evaluate(() => {
