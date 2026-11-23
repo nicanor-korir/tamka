@@ -59,6 +59,7 @@ const PAGES: AuditPage[] = [
   { name: "review-hub", url: "/review?lang=sw", guest: true, ready: h1 },
   { name: "review-session", url: "/review/session?lang=sw&mode=mixed", guest: true, ready: (p) => expect(p.locator("#main")).toBeVisible() },
   { name: "lexicon", url: "/lexicon", ready: h1 },
+  { name: "word", url: "/lexicon/sw.asante", ready: h1 },
   { name: "quality", url: "/quality", ready: h1 },
   { name: "save", url: "/save", ready: h1 },
   { name: "reviewers-join", url: "/reviewers/join?lang=ki", ready: h1 },

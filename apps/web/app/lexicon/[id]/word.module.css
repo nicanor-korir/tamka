@@ -1,0 +1,115 @@
+/* Word page (design pass item 11; design/SCREENS.md → Lexicon). Tokens only. */
+
+.main {
+  gap: 24px;
+}
+.back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  align-self: flex-start;
+}
+.back:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
+
+.hero {
+  padding: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+.term {
+  font: 700 40px/48px var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.audio {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.gloss {
+  font: var(--text-body-l);
+  color: var(--ink-muted);
+}
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.panel {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.h2 {
+  font: var(--text-title);
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.list li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.list :global(.tk-link) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  align-self: flex-start;
+}
+.example {
+  font: var(--text-target);
+  font-size: 20px;
+}
+.muted {
+  color: var(--ink-muted);
+}
+.strength {
+  font: 700 18px/26px var(--font-sans);
+}
+.bar {
+  background: var(--leaf);
+}
+.bar[data-tone="amber"] {
+  background: var(--amber);
+}
+.bar[data-tone="clay"] {
+  background: var(--clay);
+}
+.report {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (min-width: 900px) {
+  .columns {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}

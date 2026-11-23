@@ -44,3 +44,12 @@ export function checkedByText(checked: CheckedBy | null | undefined): string | n
   if (!checked || !(checked.count >= 1)) return null;
   return `Checked by ${checked.count} ${checked.count === 1 ? "reviewer" : "reviewers"} · ${checked.lang_name} speaker`;
 }
+
+/**
+ * The word card's one-line badge (design pass item 10): "Verified · 1 Nandi speaker", or just
+ * "Verified" when no signature is recorded. Counts only, never names.
+ */
+export function verifiedLine(checked: CheckedBy | null | undefined): string {
+  if (!checked || !(checked.count >= 1)) return "Verified";
+  return `Verified · ${checked.count} ${checked.lang_name} ${checked.count === 1 ? "speaker" : "speakers"}`;
+}

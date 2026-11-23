@@ -25,16 +25,24 @@ export interface WordCardProps {
   badge?: ReactNode;
   /** Extra lines under the tags (e.g. who checked it, a <details> with the part of speech). */
   details?: ReactNode;
+  /** The word's own page: the term becomes a link and the whole card opens it (design pass). */
+  href?: string;
 }
 
 /** A lexicon entry. */
-export function WordCard({ term, lang, gloss, tags = [], trust, example, onPlay, audio, badge, details }: WordCardProps): ReactElement {
+export function WordCard({ term, lang, gloss, tags = [], trust, example, onPlay, audio, badge, details, href }: WordCardProps): ReactElement {
   return (
-    <article className="tk-word">
+    <article className={href ? "tk-word is-linked" : "tk-word"}>
       <header>
-        <span className="term" lang={lang}>
-          {term}
-        </span>
+        {href ? (
+          <a className="term" lang={lang} href={href}>
+            {term}
+          </a>
+        ) : (
+          <span className="term" lang={lang}>
+            {term}
+          </span>
+        )}
         {audio === undefined ? <SpeakerButton text={term} onClick={onPlay} /> : audio}
       </header>
       <p className="gloss">{gloss}</p>

@@ -1,5 +1,5 @@
 /** Pure helpers for /learn (M3-04 path, M3-05 streak copy). */
-import type { CoursePath, Enrolment, PathLesson, PathStats, PathUnit } from "./types";
+import type { CoursePath, Enrolment, KeyPhrase, PathLesson, PathStats, PathUnit } from "./types";
 
 /** Zig-zag offsets in px (Learn — home & path artboard); repeats every 8 lessons. */
 export const ZIGZAG = [0, -70, -100, -70, 0, 70, 100, 70] as const;
@@ -31,8 +31,8 @@ export function flattenPath(path: CoursePath): PathNodeView[] {
 
 /**
  * Which units /learn shows: every unit the learner has started (a lesson done or current), then
- * the next unit as a locked preview (title, no nodes), then nothing. With every lesson done,
- * every unit shows and there's no preview.
+ * the next unit as a locked preview (its banner and its locked nodes, so the page is never empty;
+ * design pass), then nothing. With every lesson done, every unit shows and there's no preview.
  */
 export function visibleUnits(path: CoursePath): { units: PathUnit[]; preview: { unit: PathUnit; previous: PathUnit | null } | null } {
   const firstLocked = path.units.findIndex((u) => u.lessons.every((l) => l.state === "locked"));
@@ -114,4 +114,22 @@ export function pickLanguage(enrolments: Enrolment[], requested?: string | null)
   if (requested && enrolments.some((e) => e.lang === requested)) return requested;
   const latest = [...enrolments].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
   return latest?.lang ?? null;
+}
+
+/** Nobody has finished a lesson in this course yet: /learn shows "Start here" (design pass item 5). */
+export const isNewLearner = (path: CoursePath): boolean => !path.units.some((u) => u.lessons.some((l) => l.state === "done"));
+
+/** "Start here": lesson 1 of the course and its first phrase (from the path's key phrases). */
+export function startHere(path: CoursePath): { lesson: PathLesson; phrase: KeyPhrase | null } | null {
+  const lesson = path.units[0]?.lessons[0];
+  return lesson ? { lesson, phrase: lesson.key_phrase ?? null } : null;
+}
+
+/** A unit's progress and size for its banner: "0 of 2 lessons · 11 words" (design pass item 7). */
+export function unitProgress(unit: PathUnit): { done: number; total: number; text: string } {
+  const done = unit.lessons.filter((l) => l.state === "done").length;
+  const total = unit.lessons.length;
+  const lessons = `${done} of ${total} ${total === 1 ? "lesson" : "lessons"}`;
+  const words = unit.word_count ? ` · ${unit.word_count} ${unit.word_count === 1 ? "word" : "words"}` : "";
+  return { done, total, text: `${lessons}${words}` };
 }

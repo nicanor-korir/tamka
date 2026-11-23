@@ -210,7 +210,9 @@ test("leaving a lesson half-way makes nothing due; reopening it picks up at the 
   // Leave: the answers are logged, but no card exists, so no word is due and the nav has no count.
   await page.goto("/learn?lang=sw");
   await expect(page.getByRole("navigation", { name: "App", exact: true }).getByRole("link", { name: "Review", exact: true })).toBeVisible();
-  await expect(page.getByRole("heading", { level: 2, name: "No reviews due", exact: true })).toBeVisible();
+  // No lesson finished yet: one "Start here" card, no review card (design pass item 5).
+  await expect(page.getByRole("heading", { level: 2, name: "Start here", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "No reviews due", exact: true })).toHaveCount(0);
   const left = await summary(page);
   expect([left.due_now, left.words.length]).toEqual([0, 0]);
   await expect(page.getByRole("link", { name: "Saying hello, start lesson", exact: true })).toBeVisible();

@@ -70,5 +70,41 @@ export function langColorStyle(code: string, colorToken?: string): CSSProperties
   return { "--c": `var(${token})` } as CSSProperties;
 }
 
+/**
+ * The unit banner's fill (`--f`) for a language: its `lang-*-fill` token, a deeper tint in dark
+ * mode with `--on-lang-fill` text (design pass 2026-11-23; contrast tested in packages/ui).
+ */
+export function langFillStyle(code: string, colorToken?: string): CSSProperties {
+  const base = colorToken ? `--${colorToken.replace(/^--/, "")}` : isLanguageCode(code) ? LANGUAGE_COLOR_TOKEN[code] : null;
+  return { "--f": base ? `var(${base}-fill)` : "var(--surface-sunken)" } as CSSProperties;
+}
+
+/** "A", "A and B", "A, B and C" (the house style has no serial comma). */
+export function listOf(names: string[]): string {
+  if (names.length <= 1) return names[0] ?? "";
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+const NUMBER_WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
+export const numberWord = (n: number): string => NUMBER_WORDS[n] ?? String(n);
+
+/**
+ * What the landing page says is available, from GET /v1/languages (design pass item 2): core and
+ * beta courses are named as available, coming-soon languages as "on the way". Never hard-coded.
+ */
+export function availability(languages: Language[]): { available: Language[]; soon: Language[]; lead: string; heading: string } {
+  const ordered = orderLanguages(languages);
+  const available = ordered.filter(isAvailable);
+  const soon = ordered.filter((l) => !isAvailable(l));
+  const names = available.map((l) => (l.status === "beta" ? `${l.name} (beta)` : l.name));
+  const now = names.length > 0 ? `Five-minute, voice-first lessons in ${listOf(names)}` : "Five-minute, voice-first lessons are on their way";
+  const later = soon.length > 0 && names.length > 0 ? `, with ${listOf(soon.map((l) => l.name))} on the way` : "";
+  const heading =
+    soon.length === 0
+      ? `${numberWord(available.length)} ${available.length === 1 ? "language" : "languages"} to learn`
+      : `${numberWord(available.length)} to learn now, ${numberWord(soon.length).toLowerCase()} on the way`;
+  return { available, soon, lead: `${now}${later}.`, heading };
+}
+
 /** BCP 47 tag for `lang` attributes (sw → sw, ki → ki, kln-nandi → kln). */
 export const langTagFor = (code: string): string | undefined => (isLanguageCode(code) ? LANGUAGE_TAG[code] : undefined);

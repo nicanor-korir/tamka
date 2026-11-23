@@ -79,3 +79,23 @@ export function VoiceOrb({ state, onPress }: VoiceOrbProps): ReactElement {
     </div>
   );
 }
+
+export interface WaveformProps {
+  /** Animate the bars (a clip is playing). Static under prefers-reduced-motion. */
+  playing?: boolean;
+  className?: string;
+}
+
+/**
+ * The logo's three bars as an audio-playing indicator (design pass 2026-11-23). Decorative
+ * (`aria-hidden`): pair it with text that says "Playing" for screen readers. CSS-only motion.
+ */
+export function Waveform({ playing = false, className }: WaveformProps): ReactElement {
+  return (
+    <span className={cx("tk-wave", playing && "is-playing", className)} aria-hidden="true">
+      <i />
+      <i />
+      <i />
+    </span>
+  );
+}

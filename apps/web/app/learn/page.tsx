@@ -4,7 +4,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { apiGet, hasSessionCookie } from "@/lib/api-server";
 import { pickLanguage } from "@/lib/learn/path";
-import type { CoursePath, Me } from "@/lib/learn/types";
+import type { CoursePath, Me, PhraseOfTheDay } from "@/lib/learn/types";
 import type { Notification } from "@/lib/trust/types";
 import { OfflineSync } from "@/components/OfflineSync";
 import { LearnView } from "./LearnView";
@@ -27,15 +27,23 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
   const lang = pickLanguage(me.data.enrolments, typeof requested === "string" ? requested : null);
   if (!lang) redirect("/start");
 
-  const [path, notes] = await Promise.all([
+  const [path, notes, phrase] = await Promise.all([
     apiGet<CoursePath>(`/v1/courses/${encodeURIComponent(lang)}/path`, { session: true }),
     apiGet<{ notifications: Notification[] }>("/v1/notifications", { session: true }),
+    // The learner's local date picks it (their time zone), so the session goes along.
+    apiGet<PhraseOfTheDay>(`/v1/courses/${encodeURIComponent(lang)}/phrase-of-the-day`, { session: true }),
   ]);
   if (!path.ok) return <LoadError />;
 
   return (
     <>
-      <LearnView me={me.data} lang={lang} path={path.data} notifications={notes.ok ? notes.data.notifications : []} />
+      <LearnView
+        me={me.data}
+        lang={lang}
+        path={path.data}
+        notifications={notes.ok ? notes.data.notifications : []}
+        phrase={phrase.ok ? phrase.data : null}
+      />
       <OfflineSync />
     </>
   );

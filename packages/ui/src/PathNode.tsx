@@ -24,13 +24,17 @@ export interface PathNodeProps {
   as?: "div" | "li";
   /** Horizontal offset in px for the zig-zag path (scaled by `--tk-path-scale`). */
   offset?: number;
+  /** A line to the next node on the path: that node's offset (design pass). Omit on the last. */
+  nextOffset?: number;
+  /** Shown under the title, e.g. the lesson's key phrase (with its own `lang`). */
+  detail?: ReactNode;
 }
 
 const SUFFIX: Record<PathNodeStatus, string> = { done: "completed", current: "start lesson", locked: "locked" };
 const ICON = { done: "check", current: "star", locked: "lock" } as const;
 
 /** One lesson on the learning path. Only one node is ever `current`. */
-export function PathNode({ title, status, href, onOpen, bubble, explanation, explanationId, expanded, as: Wrap = "div", offset }: PathNodeProps): ReactElement {
+export function PathNode({ title, status, href, onOpen, bubble, explanation, explanationId, expanded, as: Wrap = "div", offset, nextOffset, detail }: PathNodeProps): ReactElement {
   const label = `${title}, ${SUFFIX[status]}`;
   const className = `tk-node is-${status}`;
   const icon = <Icon name={ICON[status]} />;
@@ -73,12 +77,17 @@ export function PathNode({ title, status, href, onOpen, bubble, explanation, exp
   }
 
   return (
-    <Wrap className="tk-node-wrap" style={offset ? ({ "--x": offset } as CSSProperties) : undefined}>
+    <Wrap
+      className="tk-node-wrap"
+      data-link={nextOffset === undefined ? undefined : ""}
+      style={offset || nextOffset !== undefined ? ({ "--x": offset ?? 0, "--nx": nextOffset ?? 0 } as CSSProperties) : undefined}
+    >
       {bubble ? <span className="tk-node-bubble">{bubble}</span> : null}
       {node}
       <span className="tk-node-label" aria-hidden="true">
         {title}
       </span>
+      {detail ? <span className="tk-node-detail">{detail}</span> : null}
       {explains && explanationId ? (
         <span id={explanationId} className="tk-node-explain" role="status">
           {expanded ? explanation : null}

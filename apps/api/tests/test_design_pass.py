@@ -147,6 +147,7 @@ def test_path_lessons_have_key_phrases_and_units_word_counts(
         "id": "sw.habari_yako",
         "text": "Habari yako?",
         "gloss_en": "How are you? (lit. your news?)",
+        "trust": "verified",
         "audio_url": None,
         "audio_source": None,
     }

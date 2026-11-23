@@ -111,6 +111,7 @@ class KeyPhrase(BaseModel):
     id: str  # lexeme id
     text: str
     gloss_en: str
+    trust: Literal["verified", "pending_review", "ai_generated"]  # verified unless dev flag
     audio_url: str | None = None  # signed (1 h); the lexeme's clip, else an item clip of it
     audio_source: Literal["native", "synthetic"] | None = None
 
@@ -313,6 +314,7 @@ def key_phrases(
             id=lx.id,
             text=lx.text,
             gloss_en=lx.gloss_en,
+            trust=lx.trust.value,  # type: ignore[arg-type]
             audio_url=store.presigned_get_url(clip.storage_key) if clip else None,
             audio_source=clip.source.value if clip else None,
         )

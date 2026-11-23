@@ -19,6 +19,42 @@ export interface LexiconEntry {
   tags: string[];
   /** Verified words only (lib/trust/provenance.ts). */
   checked_by?: CheckedBy | null;
+  /** One verified lesson item that uses the word in a longer phrase (design pass). */
+  example?: WordExample | null;
+}
+
+/** A verified item using the word: its target-language text and its English, as the course has them. */
+export interface WordExample {
+  item_id: string;
+  lesson_id: string;
+  text: string;
+  gloss_en: string | null;
+}
+
+/** GET /v1/lexicon/{id}: the word page (design pass item 11). */
+export interface WordDetail {
+  word: LexiconEntry;
+  /** Up to 5 verified items using the word in a longer phrase. */
+  examples: WordExample[];
+  /** Lessons whose items practise the word, in course order. */
+  lessons: Array<{ id: string; title: string; unit_id: string; unit_title: string }>;
+  /** The item a report about this word attaches to (POST /reports takes an item). */
+  report_item_id: string | null;
+  /** The learner's FSRS card for the word (with a session and a card), else null. */
+  memory: { strength: "strong" | "fading" | "weak"; retrievability: number; state: "learning" | "review" | "relearning"; due: string } | null;
+}
+
+export const wordHref = (id: string): string => `/lexicon/${encodeURIComponent(id)}`;
+
+/** Results grouped by language, in the order the languages first appear (design pass item 12). */
+export function groupByLanguage(items: LexiconEntry[]): Array<{ lang: string; items: Array<{ entry: LexiconEntry; index: number }> }> {
+  const groups = new Map<string, Array<{ entry: LexiconEntry; index: number }>>();
+  items.forEach((entry, index) => {
+    const group = groups.get(entry.lang) ?? [];
+    group.push({ entry, index });
+    groups.set(entry.lang, group);
+  });
+  return [...groups].map(([lang, group]) => ({ lang, items: group }));
 }
 
 export interface LexiconPage {
@@ -33,9 +69,13 @@ export interface LexiconPage {
 /** Tags that say nothing on a card (the API leaves them out too; older responses may not). */
 const DEFAULT_TAGS = new Set(["standard", "neutral"]);
 
-/** The card's tags: the language name, then the entry's non-default tags, without the part of speech. */
+/**
+ * The card's tags: the language name, then the entry's non-default tags, without the part of
+ * speech or a dialect that just repeats the language ("nandi" on a Nandi word; design pass).
+ */
 export function cardTags(entry: LexiconEntry, languageName: string): string[] {
-  const rest = entry.tags.filter((t) => !DEFAULT_TAGS.has(t) && t !== entry.pos);
+  const same = (t: string) => t.localeCompare(languageName, undefined, { sensitivity: "base" }) === 0;
+  const rest = entry.tags.filter((t) => !DEFAULT_TAGS.has(t) && t !== entry.pos && !same(t));
   return [...new Set([languageName, ...rest])];
 }
 

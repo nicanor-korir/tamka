@@ -1,13 +1,13 @@
 "use client";
 
 import { PathNode } from "@tamka/ui";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useState, type ReactNode } from "react";
 
 /**
  * A locked lesson that explains why on tap (M3-04 AC). The button toggles a `role="status"`
  * explanation; Escape or a tap elsewhere closes it, and focus stays on the node.
  */
-export function LockedNode({ title, reason, offset }: { title: string; reason: string; offset?: number }) {
+export function LockedNode({ title, reason, offset, nextOffset, detail }: { title: string; reason: string; offset?: number; nextOffset?: number; detail?: ReactNode }) {
   const [open, setOpen] = useState(false);
   const id = useId();
 
@@ -34,6 +34,8 @@ export function LockedNode({ title, reason, offset }: { title: string; reason: s
       title={title}
       status="locked"
       offset={offset}
+      nextOffset={nextOffset}
+      detail={detail}
       onOpen={() => setOpen((o) => !o)}
       expanded={open}
       explanationId={id}
