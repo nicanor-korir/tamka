@@ -268,6 +268,19 @@ a.langCard:hover {
   box-shadow: none;
   background: var(--surface);
 }
+/* "Speak Gĩkũyũ? Help us build it" on a coming-soon card: a real link, 44 px tall. */
+.help {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.help:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
 .greeting {
   font: 600 24px/32px var(--font-sans);
 }

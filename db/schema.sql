@@ -302,6 +302,17 @@ CREATE TABLE reports (
   resolution  text CHECK (resolution IS NULL OR resolution IN ('kept', 'corrected', 'removed')),
   seen_at     timestamptz             -- the learner saw the in-app note (M5-04)
 );
+-- People who offered to review a language (owner decision 2026-11-23, docs/09 → Reviewer
+-- interest). Personal data: kept until the person is contacted or declines, then deleted.
+CREATE TABLE reviewer_interest (
+  id           bigserial PRIMARY KEY,
+  email        citext NOT NULL,
+  lang         text NOT NULL REFERENCES languages(code),
+  note         text,                    -- optional: dialect, where they're from (max 500)
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  contacted_at timestamptz,             -- set by the admin CLI once someone wrote to them
+  UNIQUE (email, lang)
+);
 
 -- ───────────── Evals ─────────────
 CREATE TABLE eval_runs (

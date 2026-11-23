@@ -1,0 +1,112 @@
+/* Reviewer sign-up (/reviewers/join). Same frame as /save. Tokens only. */
+
+.page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 48px 24px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+.content {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+.badge {
+  width: 96px;
+  height: 96px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--leaf-soft);
+  color: var(--leaf);
+}
+.badge :global(.tk-ico) {
+  width: 44px;
+  height: 44px;
+}
+.title {
+  font: var(--text-display-l);
+  letter-spacing: -0.02em;
+}
+.title:focus {
+  outline: none;
+}
+.title:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.sub {
+  font: var(--text-body-l);
+  color: var(--ink-muted);
+}
+.fine {
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+
+.form,
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.label {
+  font: var(--text-label);
+  margin-top: 8px;
+}
+.optional {
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+.select {
+  padding-right: var(--space-8);
+}
+.textarea {
+  height: auto;
+  min-height: 96px;
+  padding-block: var(--space-3);
+  line-height: 24px;
+  resize: vertical;
+}
+/* The whole row is the label: a 44 px+ touch target for the checkbox. */
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 44px;
+  padding: 10px 0;
+  font: var(--text-body);
+  color: var(--ink);
+  cursor: pointer;
+}
+.check input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--murram);
+}
+.check input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.submit,
+.actions :global(.tk-btn-primary) {
+  min-height: 56px;
+  font-size: 18px;
+}
+
+@media (max-width: 400px) {
+  .page {
+    padding: 32px 16px 24px;
+  }
+  .title {
+    font: var(--text-heading);
+  }
+}

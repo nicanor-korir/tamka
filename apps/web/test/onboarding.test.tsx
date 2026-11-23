@@ -92,8 +92,12 @@ describe("<Onboarding>", () => {
     expect((button("Continue") as HTMLButtonElement).disabled).toBe(true);
     expect(screen.queryByRole("button", { name: /Sheng/ })).toBeNull();
     expect(screen.queryByRole("button", { name: /Kenyan English/ })).toBeNull();
-    expect(screen.getAllByText("Coming soon")).toHaveLength(2);
-    expect(screen.getByText("“Wĩ mwega?”").getAttribute("lang")).toBe("ki");
+    // Gĩkũyũ is coming soon until native reviewers check it; its card asks speakers to help.
+    expect(screen.queryByRole("button", { name: /Gĩkũyũ/ })).toBeNull();
+    expect(screen.getAllByText("Coming soon")).toHaveLength(3);
+    expect(screen.queryByText("“Wĩ mwega?”")).toBeNull();
+    expect(screen.getByRole("link", { name: "Speak Gĩkũyũ? Help us build it" }).getAttribute("href")).toBe("/reviewers/join?lang=ki");
+    expect(screen.getAllByRole("link").map((a) => a.textContent)).not.toContain("Speak Sheng? Help us build it");
     const results = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
     expect(results.violations.map((v) => v.id)).toEqual([]);
 

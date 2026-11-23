@@ -10,7 +10,7 @@ Base URL `/v1`, JSON only. Auth is a session cookie `tamka_session` (signed, htt
 
 | HTTP | code examples |
 | --- | --- |
-| 400 | `invalid_answer`, `validation_error`, `invalid_cursor`, `no_attempts`, `invalid_lesson_session`, `language_not_available`, `invalid_token` |
+| 400 | `invalid_answer`, `validation_error`, `invalid_cursor`, `no_attempts`, `invalid_lesson_session`, `language_not_available`, `invalid_token`, `consent_required` |
 | 401 | `auth_required` |
 | 403 | `forbidden_role`, `language_not_assigned`, `csrf_failed` |
 | 404 | `*_not_found` |
@@ -157,6 +157,7 @@ Roles (M5-02): every account is a learner; `reviewer` and `admin` are granted wi
 | Method | Path | Role | Notes |
 | --- | --- | --- | --- |
 | POST | `/reports` | any learner | `{item_id, reason: wrong_word\|unnatural\|wrong_dialect\|spelling\|offensive\|audio\|other, details? (≤ 500)}` → `201 {report_id, task_id}`. Attaches to the item's open task, or opens a `learner_report` task; either way the task gets priority 10. Rate limit: 20 per learner per day (`429`). `404 item_not_found` for unknown or rejected items |
+| POST | `/reviewer-interest` | any learner | `{email, lang, note? (≤ 500), consent: true}` → `204`. Someone offers to review `lang` (the "Speak Gĩkũyũ? Help us build it" cards → `/reviewers/join?lang=ki`). Session + CSRF. Email lower-cased and NFC, note NFC and trimmed (empty → `null`). One row per email and language (sending again replaces the note). `400 consent_required` unless `consent` is true; `400 validation_error` for a malformed email or a long note; `404 language_not_found`; `429 rate_limited` after 5 per day per learner or IP. Personal data: docs/09 → Reviewer interest. Listed with `python -m tamka.admin interest`, no API to read it |
 | GET | `/notifications` | any learner | `{notifications:[{id, item_id, reason, resolution: kept\|corrected\|removed, resolved_at, message}]}`: the learner's resolved reports not yet seen (M5-04 in-app note) |
 | POST | `/notifications/seen` | any learner | `{ids:[report id]}` → `204` |
 | GET | `/reviewer/queue?lang=&limit=` | reviewer | `{tasks:[{id, kind, item_id, lang, priority, created_at, reports, preview, item_type, approvals, approvals_needed}], languages:{lang:[dialects]}}`. Open tasks in the reviewer's languages, priority desc then oldest first. Excludes tasks they've already decided (including skipped) |

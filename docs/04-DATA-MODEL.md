@@ -16,6 +16,7 @@ languages 1─* units 1─* lessons 1─* items *─* lexemes 1─* audio_assets
 users 1─* user_roles (reviewer | admin; learner is implicit)
 users 1─* reviewer_languages (lang, dialect)
 guests ─(merge)─► users
+reviewer_interest (email, lang, note?) ─► languages   # sign-ups to review; personal data, docs/09 (migration 0010)
 eval_runs 1─* eval_results ;  model_routes (lang, task → system_id)
 # eval_results: one metric per (run, system, pair, split, task); status 'unsupported' has no value (never 0) — migration 0008
 ```
@@ -81,4 +82,5 @@ The content JSON format, which is the authoring source, is defined in `docs/07-C
 
 - Attempts and review logs are kept for as long as the account exists; on deletion they're anonymised (see `docs/09-DATA-ETHICS-PRIVACY.md`).
 - Magic-link tokens are purged 24 h after they expire.
+- `reviewer_interest` rows are deleted once the person has been contacted and onboarded or has declined, or on request (`python -m tamka.admin interest-delete <email>`; docs/09 → Reviewer interest).
 - No learner audio is stored in the MVP.

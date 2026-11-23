@@ -20,16 +20,18 @@ export interface Language {
 
 export const FALLBACK_LANGUAGES: Language[] = [
   { code: "sw", name: "Kiswahili", status: "core", color_token: "lang-swahili" },
-  { code: "ki", name: "Gĩkũyũ", status: "core", color_token: "lang-kikuyu" },
+  { code: "ki", name: "Gĩkũyũ", status: "coming_soon", color_token: "lang-kikuyu" },
   { code: "kln-nandi", name: "Nandi", status: "beta", color_token: "lang-nandi" },
   { code: "sheng", name: "Sheng", status: "coming_soon", color_token: "lang-sheng" },
   { code: "en-KE", name: "Kenyan English", status: "coming_soon", color_token: "lang-english" },
 ];
 
-/** Greetings from the verified lexicon (sw: Habari yako?, ki: Wĩ mwega?, Nandi: Chamgei, Iamunee?). */
+/**
+ * Greetings from the verified lexicon (sw: Habari yako?, Nandi: Chamgei, Iamunee?). Gĩkũyũ has
+ * none while its content waits for native reviewers (owner trust audit, 2026-11-23).
+ */
 export const GREETING: Partial<Record<string, string>> = {
   sw: "Habari yako?",
-  ki: "Wĩ mwega?",
   "kln-nandi": "Chamgei! Iamunee?",
 };
 

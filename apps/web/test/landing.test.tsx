@@ -57,7 +57,7 @@ describe("landing page (no-JS content)", () => {
     }
   });
 
-  it("lists five languages with Nandi's greeting and two coming soon", async () => {
+  it("lists five languages with Nandi's greeting and three coming soon", async () => {
     const { container } = render(await LandingPage());
     const section = container.querySelector("#languages");
     expect(section).not.toBeNull();
@@ -65,7 +65,10 @@ describe("landing page (no-JS content)", () => {
     expect(languages.getAllByRole("listitem")).toHaveLength(5);
     expect(section?.querySelector('a[href="/start?lang=sw"]')).not.toBeNull();
     expect(section?.querySelector('a[href="/start?lang=kln-nandi"]')?.textContent).toContain("Chamgei! Iamunee?");
-    expect(languages.getAllByText("Coming soon", { exact: true })).toHaveLength(2);
+    expect(languages.getAllByText("Coming soon", { exact: true })).toHaveLength(3);
+    // Gĩkũyũ waits for native reviewers (owner decision 2026-11-23): no course link, a sign-up link.
+    expect(section?.querySelector('a[href="/start?lang=ki"]')).toBeNull();
+    expect(languages.getByRole("link", { name: "Speak Gĩkũyũ? Help us build it" }).getAttribute("href")).toBe("/reviewers/join?lang=ki");
   });
 
   it("scopes the in-page link and the footer line", async () => {

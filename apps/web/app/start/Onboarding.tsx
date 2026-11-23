@@ -7,6 +7,7 @@ import { useEffect, useReducer, useRef, useState } from "react";
 import { ApiError } from "@/lib/api/client";
 import { GREETING, isAvailable, langColorStyle, langTagFor, type Language } from "@/lib/languages";
 import { GOALS, LEVELS, MINUTES, canContinue, initialState, reducer, startCourse } from "@/lib/onboarding";
+import { REVIEWERS_WANTED, helpWantedCopy, reviewerJoinHref } from "@/lib/reviewers";
 import styles from "./start.module.css";
 
 const NOTE: Record<Language["status"], string> = { core: "Core course", beta: "Beta · dialect-tagged", coming_soon: "Coming soon" };
@@ -91,6 +92,11 @@ export function Onboarding({ languages, initialLang = null }: { languages: Langu
                     <div key={lang.code} className={`${styles.pick} ${styles.soon}`}>
                       {chip}
                       <span className={styles.note}>{NOTE[lang.status]}</span>
+                      {REVIEWERS_WANTED.has(lang.code) ? (
+                        <Link className={`tk-link ${styles.help}`} href={reviewerJoinHref(lang.code)}>
+                          {helpWantedCopy(lang.name)}
+                        </Link>
+                      ) : null}
                     </div>
                   );
                 }

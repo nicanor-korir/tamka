@@ -533,6 +533,22 @@ class Report(Base):
     seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class ReviewerInterest(Base):
+    """Someone offered to review a language (docs/09 → Reviewer interest: personal data, kept
+    until they're contacted or decline)."""
+
+    __tablename__ = "reviewer_interest"
+    __table_args__ = (UniqueConstraint("email", "lang"),)
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    email: Mapped[str] = mapped_column(CITEXT, nullable=False)
+    lang: Mapped[str] = mapped_column(ForeignKey("languages.code"), nullable=False)
+    note: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=NOW
+    )
+    contacted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 # ───────────── Evals ─────────────
 
 
