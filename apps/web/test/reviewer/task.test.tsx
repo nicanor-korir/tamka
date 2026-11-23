@@ -254,6 +254,23 @@ describe("TaskCard: decisions and keys", () => {
     expect(onDecide).toHaveBeenLastCalledWith({ decision: "reject", dialect: "standard", reasons: ["spelling", "wrong_dialect"] });
   });
 
+  it("offers the reviewer-only Agreement / grammar reason (M8-06)", () => {
+    render(<TaskCard detail={detail("choose_meaning")} busy={false} onDecide={onDecide} />);
+    const group = screen.getByRole("group", { name: "If rejecting, why?" });
+    expect(within(group).getAllByRole("checkbox").map((c) => c.parentElement?.textContent)).toEqual([
+      "Wrong word",
+      "Unnatural",
+      "Agreement / grammar",
+      "Wrong dialect",
+      "Spelling or tilde",
+      "Offensive",
+      "Audio",
+    ]);
+    fireEvent.click(within(group).getByRole("checkbox", { name: "Agreement / grammar" }));
+    act(() => screen.getByRole("button", { name: "Reject" }).click());
+    expect(onDecide).toHaveBeenLastCalledWith({ decision: "reject", dialect: "standard", reasons: ["agreement_grammar"] });
+  });
+
   it("E with nothing changed opens the editor instead of sending", () => {
     render(<TaskCard detail={detail("choose_meaning")} busy={false} onDecide={onDecide} />);
     expect(screen.getByRole("button", { name: "Save correction" }).hasAttribute("disabled")).toBe(true);

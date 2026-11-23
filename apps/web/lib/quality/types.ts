@@ -43,6 +43,19 @@ export interface Quality {
   };
   /** `verified_items`: the language's verified lesson items (older APIs don't send it). */
   reviewers: { lang: string; name: string; lead: number; regular: number; verified_items?: number }[];
+  /** M8-06: null until measured on ≥ 50 reviewed drafts (older APIs don't send it). */
+  auto_check_misses?: AutoCheckMisses | null;
+}
+
+/** Reviewer verdicts on generated drafts that passed every automatic check (M8-06). */
+export interface AutoCheckMisses {
+  report_id: string;
+  reviewed: number;
+  rejected: number;
+  edited: number;
+  rejected_without_reason: number;
+  /** Most frequent first. `share` is of `reviewed` (0 to 1). */
+  reasons: { reason: string; drafts: number; share: number | null; reviewer_only: boolean }[];
 }
 
 /** The parts of a run's config /quality shows (model ids and revisions, LLM cost). */

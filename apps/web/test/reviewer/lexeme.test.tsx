@@ -74,9 +74,10 @@ describe("LexemeTaskCard: decisions and keys (same as items)", () => {
     expect(onDecide).toHaveBeenCalledTimes(2);
   });
 
-  it("R needs a reason first (no audio reason for words)", () => {
+  it("R needs a reason first (no audio or agreement/grammar reason for words)", () => {
     render(<LexemeTaskCard detail={lexemeDetail()} busy={false} onDecide={onDecide} />);
     expect(screen.queryByRole("checkbox", { name: "Audio" })).toBeNull();
+    expect(screen.queryByRole("checkbox", { name: "Agreement / grammar" })).toBeNull();
     key("r");
     expect(onDecide).not.toHaveBeenCalled();
     expect(screen.getByRole("alert").textContent).toBe("Choose at least one reason before rejecting.");

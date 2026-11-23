@@ -11,6 +11,7 @@ interface QualityApi {
   headline_split: string | null;
   kpis: { verified_items: number; verified_languages: number };
   reviewers: Array<{ lang: string; name: string; lead: number; regular: number; verified_items: number }>;
+  auto_check_misses: { reviewed: number } | null;
 }
 
 test("the page shows the API's numbers and labels smoke results", async ({ page }) => {
@@ -49,6 +50,15 @@ test("the page shows the API's numbers and labels smoke results", async ({ page 
   }
   if (api.headline_split !== "clean") {
     await expect(page.getByText("Layout preview: values fill from the eval harness", { exact: true })).toBeVisible();
+  }
+
+  // M8-06: reviewer reasons on drafts that passed every check; null until measured on 50 drafts.
+  const misses = page.getByRole("region", { name: "What the auto-checks miss", exact: true });
+  if (api.auto_check_misses == null) {
+    await expect(misses.getByText("Not measured yet", { exact: true })).toBeVisible();
+    await expect(misses.getByRole("table")).toHaveCount(0);
+  } else {
+    await expect(misses).toContainText(`Of ${api.auto_check_misses.reviewed} reviewed drafts`);
   }
 });
 

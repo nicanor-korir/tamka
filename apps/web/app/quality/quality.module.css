@@ -210,6 +210,10 @@
   font: var(--text-caption);
   color: var(--ink-muted);
 }
+/* "Reviewer-only" next to a reject reason (M8-06): the global tag style, spaced from the label. */
+.onlyTag {
+  margin-left: 8px;
+}
 
 .bottom {
   display: grid;
