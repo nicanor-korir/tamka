@@ -215,3 +215,40 @@ jobs:
         run: uv run --no-project --with pytest --with 'jsonschema>=4.23' pytest scripts/tests -q
       - name: Lint validator
         run: uv run --no-project --with ruff ruff check scripts
+
+  images:
+    name: Images (API + web Dockerfiles build; staging stack config)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        include:
+          - name: tamka-api
+            dockerfile: apps/api/Dockerfile
+          - name: tamka-web
+            dockerfile: apps/web/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: false
+          load: true
+          build-args: API_ORIGIN=http://api:8000
+          tags: ${{ matrix.name }}:ci
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+      - name: API image runs the release commands' entry points
+        if: matrix.name == 'tamka-api'
+        run: |
+          docker run --rm tamka-api:ci sh -ec 'alembic --help >/dev/null && python -m tamka.content.load --help >/dev/null && python -m tamka.admin --help >/dev/null && ls /srv/content /srv/evals/results /srv/ml/reports/generation-calibration.json >/dev/null && echo ok'
+      - name: Web image has the standalone server
+        if: matrix.name == 'tamka-web'
+        run: docker run --rm tamka-web:ci sh -ec 'test -f apps/web/server.js && test -d apps/web/.next/static && echo ok'
+      - name: Staging compose file is valid
+        if: matrix.name == 'tamka-api'
+        run: |
+          cd deploy/staging && sh init-env.sh staging.example.com media.staging.example.com ops@example.com
+          TAG=ci docker compose -f compose.yml config --quiet && echo ok

@@ -48,3 +48,23 @@ def test_presigned_url_is_signed_for_an_hour() -> None:
     query = parse_qs(parsed.query)
     assert query["X-Amz-Expires"] == ["3600"]
     assert "X-Amz-Signature" in query
+
+
+def test_signed_urls_use_the_public_endpoint_when_set() -> None:
+    """Staging on one server: the API talks to storage internally, browsers get media.<host>."""
+    internal = S3ObjectStore.from_settings(
+        Settings(s3_endpoint_url="http://storage:9000", s3_bucket="tamka-staging")
+    )
+    assert internal.presigned_get_url("a/b.opus").startswith(
+        "http://storage:9000/tamka-staging/a/b.opus?"
+    )
+    public = S3ObjectStore.from_settings(
+        Settings(
+            s3_endpoint_url="http://storage:9000",
+            s3_bucket="tamka-staging",
+            s3_public_endpoint_url="https://media.staging.example.com",
+        )
+    )
+    url = public.presigned_get_url("a/b.opus")
+    assert url.startswith("https://media.staging.example.com/tamka-staging/a/b.opus?")
+    assert public.client.meta.endpoint_url == "http://storage:9000"

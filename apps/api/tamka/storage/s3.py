@@ -14,22 +14,30 @@ if TYPE_CHECKING:
     from mypy_boto3_s3 import S3Client
 
 
+def _client(settings: Settings, endpoint_url: str | None) -> "S3Client":
+    return boto3.client(
+        "s3",
+        endpoint_url=endpoint_url,
+        aws_access_key_id=settings.s3_access_key_id,
+        aws_secret_access_key=settings.s3_secret_access_key,
+        region_name=settings.s3_region,
+        config=Config(signature_version="s3v4", s3={"addressing_style": "path"}),
+    )
+
+
 class S3ObjectStore:
-    def __init__(self, client: "S3Client", bucket: str) -> None:
+    def __init__(self, client: "S3Client", bucket: str, signer: "S3Client | None" = None) -> None:
         self.client = client
         self.bucket = bucket
+        # Signs browser-facing URLs (may use a public endpoint); everything else uses `client`.
+        self.signer = signer or client
 
     @classmethod
     def from_settings(cls, settings: Settings) -> "S3ObjectStore":
-        client = boto3.client(
-            "s3",
-            endpoint_url=settings.s3_endpoint_url,
-            aws_access_key_id=settings.s3_access_key_id,
-            aws_secret_access_key=settings.s3_secret_access_key,
-            region_name=settings.s3_region,
-            config=Config(signature_version="s3v4", s3={"addressing_style": "path"}),
-        )
-        return cls(client, settings.s3_bucket)
+        client = _client(settings, settings.s3_endpoint_url)
+        public = settings.s3_public_endpoint_url
+        signer = _client(settings, public) if public else None
+        return cls(client, settings.s3_bucket, signer)
 
     def put(
         self,
@@ -59,7 +67,7 @@ class S3ObjectStore:
         return dict(head.get("Metadata", {}))
 
     def presigned_get_url(self, key: str, expires_in: int = SIGNED_URL_TTL_S) -> str:
-        return self.client.generate_presigned_url(
+        return self.signer.generate_presigned_url(
             "get_object", Params={"Bucket": self.bucket, "Key": key}, ExpiresIn=expires_in
         )
 

@@ -1,0 +1,19 @@
+# Build context for apps/api/Dockerfile and apps/web/Dockerfile (both built from the repo root).
+**/node_modules
+**/.venv
+**/.next
+**/__pycache__
+**/.pytest_cache
+**/.mypy_cache
+**/.ruff_cache
+.git
+.claude
+.env
+.env.*
+!.env.example
+ml/.cache
+ml/generated
+.hf-cache
+apps/web/test-results
+apps/web/playwright-report
+apps/web/.lighthouseci

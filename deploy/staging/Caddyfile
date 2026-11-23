@@ -1,0 +1,25 @@
+# Tamka staging (M7-04). SITE_HOST, MEDIA_HOST and ACME_EMAIL come from .env.
+# Certificates are automatic (Let's Encrypt) once DNS points both hosts at the server.
+{
+	email {$ACME_EMAIL}
+}
+
+{$SITE_HOST} {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), geolocation=(), microphone=(self)"
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+	reverse_proxy web:3000
+}
+
+# Signed audio URLs. Caddy keeps the Host header, which the S3 signature covers. Every request
+# still needs a valid signature or S3 credentials: the bucket is private.
+{$MEDIA_HOST} {
+	header -Server
+	reverse_proxy storage:9000
+}

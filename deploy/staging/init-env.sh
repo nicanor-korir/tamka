@@ -1,0 +1,66 @@
+#!/usr/bin/env sh
+# Makes /opt/tamka/.env for staging, once (M7-04; docs/11-DEPLOYMENT.md → Staging on one server).
+# Random secrets are generated here, on the server, and never leave it. Re-running refuses to
+# overwrite an existing .env.
+#
+#   sh init-env.sh staging.tamka.example.com media.staging.tamka.example.com you@example.com
+#
+# Then edit .env: RESEND_API_KEY and EMAIL_FROM (an address on the domain verified in Resend).
+set -eu
+
+SITE_HOST=${1:?usage: init-env.sh <site host> <media host> <acme email>}
+MEDIA_HOST=${2:?usage: init-env.sh <site host> <media host> <acme email>}
+ACME_EMAIL=${3:?usage: init-env.sh <site host> <media host> <acme email>}
+OUT=${ENV_FILE:-.env}
+
+if [ -e "$OUT" ]; then
+  echo "$OUT exists; edit it instead (secrets would change and break the database login)." >&2
+  exit 1
+fi
+
+rand() { head -c 48 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c "$1"; }
+DB_PASSWORD=$(rand 32)
+
+umask 077
+cat > "$OUT" <<EOF
+# Tamka staging. Made by init-env.sh on $(date -u +%F). Never commit this file.
+
+# ── Hosts (Caddy) ───────────────────────────────────────────
+SITE_HOST=$SITE_HOST
+MEDIA_HOST=$MEDIA_HOST
+ACME_EMAIL=$ACME_EMAIL
+
+# ── Database (db, backup) ───────────────────────────────────
+POSTGRES_USER=tamka
+POSTGRES_PASSWORD=$DB_PASSWORD
+POSTGRES_DB=tamka
+
+# ── API ─────────────────────────────────────────────────────
+ENV=staging
+LOG_LEVEL=INFO
+DATABASE_URL=postgresql+psycopg://tamka:$DB_PASSWORD@db:5432/tamka
+WEB_ORIGINS=https://$SITE_HOST
+SESSION_SECRET=$(rand 64)
+SERVE_PENDING_CONTENT=false
+WEB_BASE_URL=https://$SITE_HOST
+# Browser -> Caddy -> Next -> API: two proxies append X-Forwarded-For.
+TRUSTED_PROXY_HOPS=2
+MAGIC_LINK_PER_HOUR=5
+
+# Email (magic links). Fill these two in before the first deploy.
+EMAIL_PROVIDER=resend
+RESEND_API_KEY=
+EMAIL_FROM="Tamka <no-reply@$SITE_HOST>"
+
+# Storage (SeaweedFS in this stack; the API signs browser URLs for MEDIA_HOST)
+S3_ENDPOINT_URL=http://storage:9000
+S3_PUBLIC_ENDPOINT_URL=https://$MEDIA_HOST
+S3_BUCKET=tamka-staging
+S3_ACCESS_KEY_ID=tamka
+S3_SECRET_ACCESS_KEY=$(rand 40)
+S3_REGION=auto
+
+# ── Web ─────────────────────────────────────────────────────
+API_ORIGIN=http://api:8000
+EOF
+echo "wrote $OUT. Next: set RESEND_API_KEY and EMAIL_FROM in it."

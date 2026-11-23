@@ -1,0 +1,117 @@
+name: Deploy staging
+
+# M7-04 (docs/11-DEPLOYMENT.md → Staging on one server; ADR 0005). Manual for now: builds the
+# API and web images for this commit, pushes them to GHCR, then over SSH on the server: pulls
+# them, runs the release step (migrations + content + eval results) and restarts the stack.
+# Ends with a smoke test of the public URL. App secrets stay in /opt/tamka/.env on the server.
+#
+# Repository secrets: STAGING_SSH_HOST, STAGING_SSH_USER, STAGING_SSH_KEY (private key, deploy
+# user only), STAGING_SSH_KNOWN_HOSTS (`ssh-keyscan -t ed25519 <host>`).
+# Repository variable: STAGING_SITE_HOST (e.g. staging.tamka.example.com).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false
+
+env:
+  IMAGE_PREFIX: ghcr.io/${{ github.repository_owner }}
+  TAG: ${{ github.sha }}
+
+jobs:
+  build:
+    name: Build images
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        include:
+          - name: tamka-api
+            dockerfile: apps/api/Dockerfile
+          - name: tamka-web
+            dockerfile: apps/web/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: true
+          build-args: API_ORIGIN=http://api:8000
+          tags: ${{ env.IMAGE_PREFIX }}/${{ matrix.name }}:${{ env.TAG }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+
+  deploy:
+    name: Deploy to the server
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: staging
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check secrets
+        env:
+          HOST: ${{ secrets.STAGING_SSH_HOST }}
+          SITE: ${{ vars.STAGING_SITE_HOST }}
+        run: |
+          if [ -z "$HOST" ] || [ -z "$SITE" ]; then
+            echo "::error::set the STAGING_SSH_* secrets and the STAGING_SITE_HOST variable (docs/11)"; exit 1
+          fi
+      - name: SSH setup
+        env:
+          KEY: ${{ secrets.STAGING_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Copy the stack files
+        env:
+          TARGET: ${{ secrets.STAGING_SSH_USER }}@${{ secrets.STAGING_SSH_HOST }}
+        run: |
+          scp -i ~/.ssh/id_deploy deploy/staging/compose.yml deploy/staging/Caddyfile \
+            deploy/staging/init-env.sh infra/postgres/init.sql "$TARGET:/opt/tamka/"
+      - name: Pull, release, restart
+        env:
+          TARGET: ${{ secrets.STAGING_SSH_USER }}@${{ secrets.STAGING_SSH_HOST }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          # The job's token (valid only while this job runs) logs the server in to GHCR over
+          # stdin, never on a command line; it's logged out again right after the pull.
+          printf '%s' "$GHCR_TOKEN" | ssh -i ~/.ssh/id_deploy "$TARGET" \
+            "docker login ghcr.io -u '$ACTOR' --password-stdin >/dev/null"
+          ssh -i ~/.ssh/id_deploy "$TARGET" \
+            "cd /opt/tamka && test -f .env && export TAG=$TAG IMAGE_PREFIX=$IMAGE_PREFIX \
+             && { docker compose pull --quiet; rc=\$?; docker logout ghcr.io >/dev/null; [ \$rc -eq 0 ]; } \
+             && docker compose run --rm release \
+             && docker compose up -d --remove-orphans \
+             && docker image prune -f >/dev/null \
+             && docker compose ps"
+      - name: Smoke test
+        env:
+          SITE: ${{ vars.STAGING_SITE_HOST }}
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS "https://$SITE/api/health" >/dev/null; then break; fi; sleep 5
+          done
+          curl -fsS "https://$SITE/api/health"; echo
+          curl -fsS -o /dev/null -w "landing page: %{http_code}\n" "https://$SITE/"
+          curl -fsS -o /dev/null -w "lesson page: %{http_code}\n" "https://$SITE/lesson/sw.u01.l01"
+          {
+            echo "### Staging deployed"
+            echo ""
+            echo "https://$SITE at \`${TAG::7}\`"
+          } >> "$GITHUB_STEP_SUMMARY"

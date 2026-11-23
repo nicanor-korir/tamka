@@ -55,6 +55,10 @@ class Settings(BaseSettings):
     s3_access_key_id: str = "tamka"
     s3_secret_access_key: str = "tamka-local-secret"
     s3_region: str = "auto"
+    # Where browsers fetch audio from, if it differs from S3_ENDPOINT_URL (staging on one server:
+    # the API reaches storage at http://storage:9000, browsers at https://media.<host>). Signed
+    # URLs are made with this endpoint; SigV4 signs the host, so the proxy must keep the Host.
+    s3_public_endpoint_url: str | None = None
 
     @model_validator(mode="after")
     def _safe_outside_dev(self) -> "Settings":
