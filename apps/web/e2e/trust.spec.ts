@@ -225,17 +225,18 @@ test.describe("M5-05: lexicon", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Lexicon", exact: true })).toBeVisible();
     const search = page.getByRole("searchbox", { name: "Search the lexicon", exact: true });
 
+    // Search as you type updates the URL client-side (no "load" event), so poll it.
     await search.fill("wega");
-    await page.waitForURL((url) => url.searchParams.get("q") === "wega");
+    await expect(page).toHaveURL((url) => url.searchParams.get("q") === "wega");
     const niWega = words(page).locator('.term[lang="ki"]', { hasText: /^Nĩ wega$/ });
     await expect(niWega).toBeVisible();
 
     await search.fill("thank");
-    await page.waitForURL((url) => url.searchParams.get("q") === "thank");
+    await expect(page).toHaveURL((url) => url.searchParams.get("q") === "thank");
     for (const tag of ["sw", "ki", "kln"]) await expect(words(page).locator(`.term[lang="${tag}"]`).first()).toBeVisible();
 
     await page.getByRole("navigation", { name: "Languages", exact: true }).getByRole("link", { name: "Gĩkũyũ", exact: true }).click();
-    await page.waitForURL((url) => url.searchParams.get("lang") === "ki" && url.searchParams.get("q") === "thank");
+    await expect(page).toHaveURL((url) => url.searchParams.get("lang") === "ki" && url.searchParams.get("q") === "thank");
     await expect(niWega).toBeVisible();
     await expect(words(page).locator('.term:not([lang="ki"])')).toHaveCount(0);
     // Every card has a badge.
@@ -246,7 +247,7 @@ test.describe("M5-05: lexicon", () => {
     await enrolGuest(page, "sw");
     await page.goto("/learn");
     await page.getByRole("navigation", { name: "App", exact: true }).getByRole("link", { name: "Lexicon", exact: true }).click();
-    await page.waitForURL((url) => url.pathname === "/lexicon");
+    await expect(page).toHaveURL((url) => url.pathname === "/lexicon");
   });
 
   test.describe("without JavaScript", () => {
