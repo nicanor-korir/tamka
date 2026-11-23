@@ -80,3 +80,7 @@ Record each pass in the log below (date, device and AT, what failed).
 | 2026-11-23 | 16 pages | reduced-motion check | none animating | — |
 | 2026-11-23 | 16 pages | keyboard and touch-target checks | failed on test logic only: Next.js dev tools (`nextjs-portal`, dev builds only) had no ring; pages that focus a control on load moved the Tab start; the trust badge's 44 px `::after` hit area and decorative `<span>` chips were measured as targets. No real issue found | check logic fixed in M7-01 |
 | 2026-11-23 | /learn (phone) | touch-target check (CI run 45131233449) | the language switcher's links (`a.tk-lang`) were 40 px tall | `.tk-lang` `min-height` 40 → 44 px in `design/tamka.css` and `packages/ui/tamka.css` |
+
+### Offline (M7-02) coverage
+
+`apps/web/e2e/offline.spec.ts` finishes a cached lesson with the network off, reconnects, and checks that the server re-graded every queued attempt, completed the lesson and that the done page shows the server's numbers. **Not covered by e2e:** reloading a cached lesson while offline. Under `next dev` (which e2e uses) the reloaded page can't boot its dev chunks from the cache; check it by hand on a production build (`pnpm --filter web build && pnpm --filter web start`, open a lesson, go offline in devtools, reload).

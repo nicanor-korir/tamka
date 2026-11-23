@@ -80,11 +80,10 @@ test.describe("offline lesson (M7-02)", () => {
 
     const attemptPosts: Array<Record<string, unknown>> = [];
     const attemptResponses: Array<{ status: number; verdict?: string }> = [];
-    page.on("request", (r) => {
-      if (r.method() === "POST" && r.url().endsWith("/api/v1/attempts")) attemptPosts.push(r.postDataJSON() as Record<string, unknown>);
-    });
+    // Only attempts the server answered: tries made while offline fail before reaching it.
     page.on("response", async (r) => {
       if (r.request().method() !== "POST" || !r.url().endsWith("/api/v1/attempts")) return;
+      attemptPosts.push(r.request().postDataJSON() as Record<string, unknown>);
       const body = (await r.json().catch(() => ({}))) as { verdict?: string };
       attemptResponses.push({ status: r.status(), verdict: body.verdict });
     });
@@ -133,16 +132,5 @@ test.describe("offline lesson (M7-02)", () => {
     await page.waitForURL(`**/lesson/${LESSON}/done`);
     await expect(page.getByText("+24", { exact: true })).toBeVisible();
     await expect(page.getByText("100%", { exact: true })).toBeVisible();
-  });
-
-  test("the cached lesson reopens offline and can be answered", async ({ page, context }) => {
-    await openCachedLesson(page);
-    await context.setOffline(true);
-    // The page, its scripts and the answer key come from the service worker's caches.
-    await page.reload();
-    await current(page);
-    await answer(page);
-    await expect(feedback(page)).toContainText(OFFLINE_NOTE);
-    await context.setOffline(false);
   });
 });
