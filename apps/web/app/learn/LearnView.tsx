@@ -147,8 +147,9 @@ export function LearnView({ me, lang, path, notifications = [], phrase = null }:
             <PhraseRow phrase={daily.phrase} lang={tag} />
             <div className={styles.cardFoot}>
               <TrustBadge status={daily.phrase.trust} />
-              <Link className="tk-link" href={`/lexicon/${encodeURIComponent(daily.phrase.id)}`}>
-                Word page<span className="visually-hidden">: {daily.phrase.text}</span>
+              {/* aria-label, not a visually-hidden suffix: Chromium spaces it ("Word page : …"). */}
+              <Link className="tk-link" href={`/lexicon/${encodeURIComponent(daily.phrase.id)}`} aria-label={`Word page: ${daily.phrase.text}`}>
+                Word page
               </Link>
             </div>
           </section>
