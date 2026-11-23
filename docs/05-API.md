@@ -116,7 +116,11 @@ Requires a session (`401 auth_required`) and the CSRF header (`403 csrf_failed`)
 5. `choose_*`: index compare. `match_pairs`: the server replays the tap log `{taps:[[leftId,rightId],...]}` (every tap in order, wrong ones included) against its own pairs: a tap pairing two tiles of the same pair matches them; any other tap (or one reusing an already-matched tile) is wrong and counts as a hint. All pairs matched → correct (Hard for FSRS if there were hints); otherwise incorrect. The server's `hints_used` replaces the client's and is returned in the response.
 6. **Almost counts as accepted**: the item doesn't re-queue, but FSRS rates it Hard.
 
-Table-driven tests live in `apps/api/tests/test_grading.py`. They must include:
+**TypeScript port (provisional only).** `apps/web/lib/grading` (`normalize`, `fold`, `damerauLevenshtein`, `gradeText`, `gradeChoice`, `gradeTaps`) implements the same rules with the same verdicts and tip strings, so the client can grade provisionally for instant or offline feedback. It is never authoritative: the client still sends the raw answer (for match_pairs the full tap log), and the server re-grades every attempt, including queued offline ones when they sync, and logs only its own verdict (CLAUDE.md rule 8). Strings are compared as code points, like Python. Known approximations, none of which affect Latin text with ĩ/ũ: `casefold()` is `toLowerCase()` (differs for ß, final sigma), and "combining" is the `\p{Mn}` class rather than a non-zero canonical combining class.
+
+Both implementations run one shared table, `testdata/grading-cases.json` (see `docs/10-TESTING-QA.md` → Grading parity). The Python is the reference.
+
+Table-driven tests live in `apps/api/tests/test_grading.py` and `apps/api/tests/test_grading_table.py`. They must include:
 
 | answer | accepted | strict | verdict |
 | --- | --- | --- | --- |

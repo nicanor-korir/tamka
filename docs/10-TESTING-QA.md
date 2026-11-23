@@ -6,7 +6,7 @@
 | --- | --- | --- | --- |
 | Unit (API) | pytest | Grading table, FSRS rating mapping, streak and timezone, merge logic, content loader, decision rules | `apps/api/tests` |
 | Contract | pytest + schemathesis (optional) | Every endpoint against `docs/05-API.md` shapes | `apps/api/tests/contract` |
-| Unit (web) | Vitest + Testing Library | Player reducer, components (badges, options, feedback), formatting | `apps/web/**/*.test.tsx` |
+| Unit (web) | Vitest + Testing Library | Player reducer, components (badges, options, feedback), formatting, the shared grading table | `apps/web/test/**/*.test.{ts,tsx}` |
 | E2E | Playwright | PRD journeys 1–4, keyboard-only lesson, offline cached lesson, auth merge | `apps/web/e2e` |
 | Accessibility | @axe-core/playwright | Every route, light and dark | in e2e |
 | Lighthouse | @lhci/cli | `/` and `/lesson/sw.u01.l01` on the production build, mobile (Lighthouse's default), 3 runs, median | `apps/web/lighthouserc.json`, Web job |
@@ -26,6 +26,7 @@
 ## Must-have test cases
 
 - **Grading:** the full table in `docs/05-API.md`, plus NFD input, a mixed-case ĩ, and smart quotes.
+- **Grading parity (M7-02):** one shared table, `testdata/grading-cases.json`, is run by both suites: pytest (`apps/api/tests/test_grading_table.py`, against `tamka.grading`, the reference) and Vitest (`apps/web/test/grading/table.test.ts`, against the TypeScript port in `apps/web/lib/grading`). It covers `normalize`, `fold`, Damerau-Levenshtein, `grade_text` (verdict, `correct_answer`, tip and `diff`), `grade_choice` and `grade_taps`. Expected values are written by hand, never generated; NFD inputs are spelled with `\u0303` escapes. To change grading: change the Python, add the case to the table, then make the TypeScript agree.
 - **Lesson:** a wrong item re-queues once. Quitting mid-lesson keeps the attempts but doesn't complete the lesson.
 - **FSRS:** Again/Hard/Good/Easy update `due` monotonically as expected. Card state round-trips through JSON.
 - **Streak:** a lesson at 23:50 Nairobi time and another at 00:10 counts as two days. DST in Berlin doesn't break it.
