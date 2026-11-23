@@ -108,10 +108,12 @@ def grade_text(answer: str, accepted: list[str], *, strict: bool = False) -> Gra
         raise ValueError("an item needs at least one accepted answer")
     canonical = nfc(accepted[0])
     got = normalize(answer)
+    # Exact matches against every accepted answer first: an alternative spelled exactly right is
+    # correct even if an earlier one only matches without diacritics (M7-02 grading table).
+    if any(got == normalize(option) for option in accepted):
+        return Grade(Verdict.correct, correct_answer=canonical)
     for option in accepted:
         want = normalize(option)
-        if got == want:
-            return Grade(Verdict.correct, correct_answer=canonical)
         if fold(got) == fold(want):
             if strict:
                 return Grade(Verdict.incorrect, correct_answer=canonical)

@@ -109,7 +109,9 @@
     { "name": "empty answer", "answer": "", "accepted": ["Asante"], "strict": false,
       "verdict": "incorrect", "correct_answer": "Asante", "tip": null, "diff": [] },
     { "name": "punctuation-only answer", "answer": "?!", "accepted": ["Asante"], "strict": false,
-      "verdict": "incorrect", "correct_answer": "Asante", "tip": null, "diff": [] }
+      "verdict": "incorrect", "correct_answer": "Asante", "tip": null, "diff": [] },
+    {"name": "an exact alternative wins over an earlier diacritic-only match", "answer": "Wi mwega", "accepted": ["Wĩ mwega?", "Wi mwega?"], "strict": false, "verdict": "correct", "correct_answer": "Wĩ mwega?", "tip": null, "diff": []},
+    {"name": "strict: an exact alternative is still correct", "answer": "Wi mwega", "accepted": ["Wĩ mwega?", "Wi mwega?"], "strict": true, "verdict": "correct", "correct_answer": "Wĩ mwega?", "tip": null, "diff": []}
   ],
   "grade_text_errors": [
     { "name": "no accepted answers is a bug", "answer": "x", "accepted": [], "error": "accepted" }

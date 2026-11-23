@@ -121,9 +121,10 @@ export function gradeText(answer: string, accepted: readonly string[], { strict 
   if (first === undefined) throw new Error("an item needs at least one accepted answer");
   const canonical = nfc(first);
   const got = normalize(answer);
+  // Exact matches against every accepted answer first (same as tamka.grading).
+  if (accepted.some((option) => normalize(option) === got)) return { verdict: "correct", correct_answer: canonical, tip: null, diff: [] };
   for (const option of accepted) {
     const want = normalize(option);
-    if (got === want) return { verdict: "correct", correct_answer: canonical, tip: null, diff: [] };
     if (fold(got) === fold(want)) {
       if (strict) return { verdict: "incorrect", correct_answer: canonical, tip: null, diff: [] };
       const diff = diacriticDiff(answer, option);
