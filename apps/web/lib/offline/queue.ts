@@ -19,6 +19,9 @@ export interface AttemptBody {
   latency_ms: number;
   hints_used: number;
   client_ts: string;
+  /** Generated when the learner checked the answer; every retry sends the same one. Entries queued
+   * before keys existed have none (the server then logs each send). */
+  idempotency_key?: string;
   context: AttemptContext;
 }
 
@@ -43,6 +46,8 @@ export interface QueueStore {
   /** Oldest first. */
   list(): Promise<Stored[]>;
   remove(id: number): Promise<void>;
+  /** Deletes every entry (signing out on a shared device). */
+  clear(): Promise<void>;
 }
 
 /** For tests (and as a fallback shape): same contract as the IndexedDB store. */
@@ -58,6 +63,9 @@ export function memoryStore(): QueueStore {
     list: async () => [...rows.entries()].sort(([a], [b]) => a - b).map(([id, entry]) => ({ id, entry: structuredClone(entry) })),
     remove: async (id) => {
       rows.delete(id);
+    },
+    clear: async () => {
+      rows.clear();
     },
   };
 }
@@ -105,6 +113,9 @@ export function idbStore(): QueueStore {
     },
     remove: async (id) => {
       await withStore("readwrite", (s) => s.delete(id));
+    },
+    clear: async () => {
+      await withStore("readwrite", (s) => s.clear());
     },
   };
 }

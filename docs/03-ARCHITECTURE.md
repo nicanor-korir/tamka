@@ -79,8 +79,8 @@ loading → answering ──select──► answering(selected) ──check─�
 
 ### Answer an item
 
-1. The client sends `POST /v1/attempts {item_id, answer, latency_ms, hints_used, client_ts}`.
-2. The API loads the item and its accepted answers, grades it (`grading.grade()`) and inserts the attempt.
+1. The client sends `POST /v1/attempts {item_id, answer, latency_ms, hints_used, client_ts, idempotency_key}` (a UUID per answer, the same on every retry).
+2. If this learner already logged an attempt with that key, the API returns that attempt's result and stops (a retry; `409 idempotency_key_reused` if the answer differs). Otherwise it loads the item and its accepted answers, grades it (`grading.grade()`) and inserts the attempt.
 3. The API updates the FSRS card for each lexeme the item practises (rating mapping in M4-01).
 4. The API returns `{verdict, correct_answer, tip, xp_delta, card_updates[]}`.
 

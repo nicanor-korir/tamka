@@ -13,6 +13,7 @@ const attempt = (item: string, queuedAt = 1): QueuedEntry => ({
     latency_ms: 900,
     hints_used: 0,
     client_ts: "2026-11-23T08:00:00.000Z",
+    idempotency_key: `00000000-0000-4000-8000-${item.padStart(12, "0")}`,
     context: "lesson",
   },
 });
@@ -32,6 +33,8 @@ describe("memoryStore", () => {
     expect((await store.list()).map((r) => r.entry.kind === "attempt" ? r.entry.body.item_id : "complete")).toEqual(["i1", "i2", "complete"]);
     await store.remove(a);
     expect((await store.list()).map((r) => r.id)).toEqual([2, 3]);
+    await store.clear();
+    expect(await store.list()).toEqual([]);
   });
 });
 
@@ -67,6 +70,22 @@ describe("flushQueue", () => {
     });
     expect(result).toEqual({ sent: 1, dropped: 0, remaining: 2 });
     expect((await store.list()).map((r) => r.entry.kind)).toEqual(["attempt", "complete"]);
+  });
+
+  it("sends an entry with the same idempotency key on every try until it's accepted", async () => {
+    const store = memoryStore();
+    await store.add(attempt("i1"));
+    const keys: unknown[] = [];
+    let calls = 0;
+    const send = async (e: QueuedEntry) => {
+      keys.push(e.kind === "attempt" ? e.body.idempotency_key : null);
+      // The server stored the answer but the response never arrived (twice), then it got through.
+      if (++calls < 3) throw calls === 1 ? offline() : new ApiError(504, "http_error", "Gateway Timeout");
+    };
+    expect(await flushQueue(store, send)).toMatchObject({ sent: 0, remaining: 1 });
+    expect(await flushQueue(store, send)).toMatchObject({ sent: 0, remaining: 1 });
+    expect(await flushQueue(store, send)).toEqual({ sent: 1, dropped: 0, remaining: 0 });
+    expect(keys).toEqual(Array(3).fill("00000000-0000-4000-8000-0000000000i1"));
   });
 
   it("keeps entries on a 5xx for the next try", async () => {
@@ -132,6 +151,7 @@ describe("syncNow", () => {
       latency_ms: 900,
       hints_used: 0,
       client_ts: "2026-11-23T08:00:00.000Z",
+      idempotency_key: "00000000-0000-4000-8000-0000000000i1",
       context: "lesson",
     });
     expect(posts[1]!.body).toEqual({ duration_ms: 60_000, lesson_session_id: "token" });

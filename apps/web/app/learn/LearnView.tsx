@@ -9,12 +9,13 @@ import type { CoursePath, Me, PathUnit } from "@/lib/learn/types";
 import { languageName } from "@/lib/lesson/language";
 import { reviewHref } from "@/lib/review/api";
 import { Notes } from "@/components/trust/Notes";
+import { SignOut } from "@/components/SignOut";
 import type { Notification } from "@/lib/trust/types";
 import { LockedNode } from "./LockedNode";
 import styles from "./learn.module.css";
 
 export interface LearnViewProps {
-  me: Pick<Me, "kind" | "enrolments">;
+  me: Pick<Me, "kind" | "enrolments" | "email">;
   lang: string;
   path: CoursePath;
   /** Resolved reports the learner hasn't seen (M5-04 in-app notes). */
@@ -162,6 +163,16 @@ export function LearnView({ me, lang, path, notifications = [] }: LearnViewProps
             <Link className="tk-btn tk-btn-block" href="/save">
               Save progress
             </Link>
+          </section>
+        ) : null}
+
+        {me.kind === "user" ? (
+          <section className={`tk-card ${styles.card}`} aria-labelledby="account-title">
+            <h2 id="account-title" className={styles.cardTitle}>
+              Account
+            </h2>
+            {me.email ? <p className={styles.cardText}>Signed in as {me.email}</p> : null}
+            <SignOut />
           </section>
         ) : null}
       </aside>

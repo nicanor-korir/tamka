@@ -234,9 +234,16 @@ CREATE TABLE attempts (
   hints_used   int NOT NULL DEFAULT 0,
   client_ts    timestamptz,
   app_version  text,
+  idempotency_key uuid,                -- client-generated per answer; NULL from older clients
   created_at   timestamptz NOT NULL DEFAULT now(),
   CHECK ((user_id IS NULL) <> (guest_id IS NULL))
 );
+-- A retried POST /attempts with a used key replays the logged attempt (owner, 2026-11-23).
+-- Keys are unique per learner, not globally.
+CREATE UNIQUE INDEX attempts_user_idempotency_key ON attempts (user_id, idempotency_key)
+  WHERE user_id IS NOT NULL AND idempotency_key IS NOT NULL;
+CREATE UNIQUE INDEX attempts_guest_idempotency_key ON attempts (guest_id, idempotency_key)
+  WHERE guest_id IS NOT NULL AND idempotency_key IS NOT NULL;
 -- Append-only, except one narrow case: the guest -> user merge (M3-06) runs
 -- SET LOCAL tamka.merging = 'on' and may move an attempt from a guest to a user, nothing else.
 CREATE OR REPLACE FUNCTION forbid_mutation() RETURNS trigger AS $$
