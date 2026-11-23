@@ -132,9 +132,9 @@ function useOfflineLesson(enabled: boolean, lessonId: string, audio: string[]): 
         const offline = await fetchOfflineLesson(lessonId);
         if (cancelled || !offline) return;
         keys.current = offline.keys;
-        // Load the offline modules while still online: in memory for this run, and in the service
-        // worker's static cache for an offline reload.
-        await loadOffline().catch(() => undefined);
+        // Load the offline modules (and the offline end screen) while still online: in memory for
+        // this run, and in the service worker's static cache for an offline reload.
+        await Promise.all([loadOffline(), import("./PlayerExtras")]).catch(() => undefined);
         if (navigator.onLine === false) return;
         const cached = await cacheLessonOffline(lessonId, offline.body, audioKey ? audioKey.split("\n") : []);
         if (!cancelled && cached) setReady(true);
