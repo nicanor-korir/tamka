@@ -151,8 +151,10 @@ at typical rates, far below the $25 cap.
 
 ## What comes next
 
-1. Owner: approve the DAC codec (or not); decide whether to ask Msingi-AI about Sauti ASR's
-   licence.
+1. Owner decisions (2026-11-23): DAC codec **approved**. Sauti ASR **stays blocked**: it is used
+   only if it can be used now, and without a published licence it can't; the owner may talk to
+   Msingi-AI about a licence later. Sauti TTS runs **without** dia-infer's default reference voice
+   (a real person's recording with unpublished consent terms).
 2. Step 4 on the rented GPU; the owner listens with `listen.html` and saves the CSV.
 3. If Sauti TTS sounds right: plan its move into `ml/tamka_ml/tts` behind the licence register,
    replacing MMS-TTS for Kiswahili (the 24 kHz WAV → Opus path already exists). Use the card's

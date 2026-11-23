@@ -51,8 +51,7 @@ def test_real_lock_pins_full_revisions_and_blocks_sauti_asr(lock: Lock) -> None:
     assert lock.model("kakara").licence == "Apache-2.0"
     with pytest.raises(LockError, match="blocked"):
         lock.model("sauti-asr")
-    with pytest.raises(LockError, match="pending_owner"):
-        lock.component("dac-44khz")
+    assert lock.component("dac-44khz").approved  # owner approved 2026-11-23
     with pytest.raises(LockError, match="not in"):
         lock.model("facebook/mms-tts-swh")
 
@@ -81,7 +80,9 @@ def test_lock_rejects_short_revisions(tmp_path: Path) -> None:
 def test_fetch_downloads_approved_models_at_pinned_revisions(lock: Lock, tmp_path: Path) -> None:
     hub = FakeHub(REAL_LICENCES)
     logs: list[str] = []
-    assert run(lock, tmp_path / "out", hub, log=logs.append) == 0
+    weights = tmp_path / "weights.pth"
+    weights.write_bytes(b"codec")
+    assert run(lock, tmp_path / "out", hub, dac_fetch=lambda _: weights, log=logs.append) == 0
     fetched = {repo for repo, _, _ in hub.downloads}
     assert fetched == {"KalenjinAI/kakara", "msingiai/dia", "openai/whisper-large-v3"}
     assert all(
@@ -91,7 +92,7 @@ def test_fetch_downloads_approved_models_at_pinned_revisions(lock: Lock, tmp_pat
         if r == lock.models[n].repo_id
     )
     assert any("skip sauti-asr" in line and "blocked" in line for line in logs)
-    assert any("skip component dac-44khz" in line for line in logs)  # pending the owner's OK
+    assert any("fetch component dac-44khz" in line for line in logs)  # approved 2026-11-23
     saved = json.loads(lock.path.read_text())
     kakara = next(m for m in saved["models"] if m["name"] == "kakara")
     expected = hashlib.sha256(b"KalenjinAI/kakara:kakara.onnx").hexdigest()

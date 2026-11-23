@@ -76,8 +76,8 @@
       "licence": "MIT",
       "attribution": "Descript Audio Codec by Descript, Inc. (MIT; weights released under MIT per the repository README).",
       "used_by": "sauti-tts",
-      "status": "pending_owner",
-      "reason": "A separate model artifact from a different source than the four approved models. Needed to run Sauti TTS. Owner to approve.",
+      "status": "approved",
+      "reason": "Approved by the owner 2026-11-23 (MIT). Needed to run Sauti TTS.",
       "sha256": null,
       "fetched_at": null
     }

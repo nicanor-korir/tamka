@@ -27,6 +27,7 @@ apps/api        FastAPI (Python 3.12, uv) — lessons, attempts, FSRS, reviews, 
 packages/ui     Design tokens + CSS components (from design/tamka.css)
 content/        Course content as JSON (source of truth), validated by schema
 ml/             Eval harness, generation pipeline, TTS batch, fine-tuning scripts
+research/       AI experiments (own voices, fine-tuning); run on a rented GPU, never served to learners
 db/             schema.sql (reference); real migrations live in apps/api/alembic
 scripts/        validate_content.py, reference_grading.py (port into apps/api)
 docs/           Specs (this kit)
