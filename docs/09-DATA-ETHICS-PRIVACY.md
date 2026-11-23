@@ -27,6 +27,8 @@ Tamka works with languages that belong to communities, and it collects data from
 | Reviewer interest (email, language, optional note) | Contacting a speaker who offered to review | Until they're contacted and onboarded, or decline; deleted sooner on request | See *Reviewer interest* below |
 | Reviewer decisions | Content provenance | Indefinite (audit) | Name shown only with consent |
 | Product analytics | Lesson completion etc. | 13 months | No PII; no IP stored |
+| Offline queue (on the device only, M7-02) | Answers given offline, until they reach the server | Until the next successful sync; an entry the server rejects is deleted | IndexedDB `tamka-offline` → `queue` in the learner's browser: each entry is the raw `POST /attempts` body (item id, revision, the answer as typed or tapped, latency, hints, client time) or a lesson completion (lesson id, duration, lesson_session_id). No verdict, no audio, no PII beyond what the attempt itself is. Anyone with access to the browser profile can read it until it syncs. |
+| Cached lessons (on the device only, M7-02) | Opening and answering the current lesson offline | Until the browser evicts them, a newer service worker version replaces them, or the 20 most recent lessons push them out | Cache Storage `tamka-*`: the lesson page, its scripts, the `?offline=1` lesson payload (with the answer key, see `docs/05-API.md` → Offline answer key) and the item audio. Not cleared on sign-out yet (see M7-02 open decisions). |
 
 ## Reviewer interest
 
