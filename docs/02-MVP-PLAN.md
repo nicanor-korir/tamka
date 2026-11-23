@@ -197,7 +197,15 @@ Screenshots of /quality, /learn, /review and /lexicon. Done in this order, befor
 
 ## M7 — Hardening and launch
 
-Order (owner, 2026-11-23): M7-01, M7-02, then **M8-01** (generation CLI, pulled forward so reviewers have drafts to approve), then M7-03 to M7-06.
+Order (owner, 2026-11-23, second update; M7-02 and M8-01 are done):
+
+1. **M7-04 Deploy, staging first** (moved up so external reviewers can start).
+2. **M7-07 Lexeme review in the reviewer desk.**
+3. **M7-08 Reviewer audio recording.**
+4. **M8-06 Generator v2** (short sentences, tagged rejection reasons).
+5. Then M7-01, M7-03, M7-05, M7-06.
+
+Each lettered step ends with CI green on main and a report to the owner.
 
 - [ ] **M7-01 Accessibility audit.** Axe in e2e on every page. Manual screen-reader pass (VoiceOver, TalkBack) of the lesson flow. Focus order. Reduced motion.
   - AC: 0 critical or serious violations. A checklist is recorded in `docs/10-TESTING-QA.md`.
@@ -209,6 +217,11 @@ Order (owner, 2026-11-23): M7-01, M7-02, then **M8-01** (generation CLI, pulled 
   - AC: events have no PII. A dashboard query for lesson completion rate exists.
 - [ ] **M7-04 Deploy.** Staging and production per `docs/11-DEPLOYMENT.md`. Migrations run in the deploy job. Seeded content loads.
   - AC: the production URL serves the landing page, and a guest can finish a lesson.
+  - Staging first (owner, 2026-11-23): web + API + DB + storage, `SERVE_PENDING_CONTENT=false`, reviewer sign-in working, and the admin grant command documented, so external reviewers can start. Production follows.
+- [ ] **M7-07 Lexeme review in the reviewer desk** (owner, 2026-11-23). Approve, edit or reject lexemes in the app with the same two-approval and lead rules as items, plus "Suggest a word" (per the artboard), which creates `pending_review` lexemes.
+  - AC: a lexeme task can be approved, edited (new revision, back to pending) or rejected in `/reviewer`; two approvals or one lead approval verify it; a suggested word appears as a pending lexeme task and never reaches learners until verified.
+- [ ] **M7-08 Reviewer audio recording** (owner, 2026-11-23). A record button on the reviewer task card, with one-time consent per the "Donate your voice" artboard: 18+, training use required, open dataset and credit optional. Uploads are `source=native`, with per-recording delete. Native audio takes priority over synthetic.
+  - AC: no upload without recorded consent; a reviewer can record, replay, upload and delete their recording; learners hear the native clip instead of TTS once one exists for the item; consent and deletion are logged.
 - [ ] **M7-05 Portfolio polish.** README with an architecture diagram, a 90-second demo GIF or video, a link to `/quality`, and model cards for anything fine-tuned.
   - AC: the README renders well on GitHub, and the links work.
 - [ ] **M7-06 Speak (self-compare)** (was M8-04; pulled into the MVP by the owner, 2026-11-23: Tamka is voice-first). Record in the browser, play the recording back next to the native audio. Nothing is uploaded or stored (CLAUDE.md rule 5).
@@ -221,10 +234,13 @@ Order (owner, 2026-11-23): M7-01, M7-02, then **M8-01** (generation CLI, pulled 
 ## M8 — MVP+ (only after the MVP DoD)
 
 - [ ] **M8-01 Generation CLI** (pulled forward: right after M7-01/02, owner 2026-11-23)**:** RAG → draft (LLM or NLLB) → auto-checks (lexicon coverage, back-translation chrF++, confidence) → `pending_review` items with stored provenance (model, prompt hash, retrieved ids, scores).
-  - Status (2026-11-23, branch `feat/M8-01-generation`, not ticked): `python -m tamka_ml.generate` (choose_meaning, choose_target) and the workflow_dispatch-only `Generate` workflow; lexical retrieval of verified entries and items, LLM drafts through the shared cost cap and cache, checks (a)–(d) plus grounding and novelty, `pending_review` items with item `provenance` (loader stores it, origin `ai_generated`, export keeps it), every draft in `ml/generated/<run_id>.jsonl`. Tested with a fake LLM and back-translator; no paid run yet. Open for the owner: an embedding model for kNN retrieval; Nandi back-translation (no second system, so every Nandi draft fails check b); `pending_review` vs `ai_generated` trust for accepted drafts; the DPO record location; NLLB drafting and the router. See docs/06 §4.
+  - Status 2026-11-23 (tick once the calibration report lands): `python -m tamka_ml.generate` (choose_meaning, choose_target) and the workflow_dispatch-only `Generate` workflow; lexical retrieval of verified entries and items, LLM drafts through the shared cost cap and cache, checks (a)–(d) plus grounding and novelty, `pending_review` items with item `provenance` (the loader stores it, origin `ai_generated`, export keeps it), every draft in `ml/generated/<run_id>.jsonl`. First real run (Generate run 45161379850, $0.03): 4 of 5 Kiswahili drafts for `sw.u02.l02` accepted and committed as pending; 1 rejected by back-translation (NLLB read *vitunguu* as "garlic"). See docs/06 §4.
+  - Owner decisions (2026-11-23): **embeddings: no for now**; revisit at ≥ 500 verified lexemes and licence-check `multilingual-e5-small` then. **Nandi:** drafts go to review with back-translation recorded as "unavailable" (not passed) and need a lead reviewer's approval; the reviewer card says "Back-translation: unavailable for Nandi". **Thresholds:** a calibration report (`ml/tamka_ml/generate/calibrate.py`) once ≥ 50 drafts are reviewed, which also feeds "Caught by auto-checks" on `/quality`.
 - [ ] **M8-02 Progress page** (per the Progress artboard).
 - [ ] **M8-03 Settings** (daily goal, strict tildes, playback speed, theme, reduce motion, export and delete data).
 - ~~M8-04 Speak (self-compare)~~ moved into the MVP as **M7-06** (owner, 2026-11-23).
+- [ ] **M8-06 Generator v2** (owner, 2026-11-23; before M7-01/03/05/06). Short sentence items: choose_meaning and choose_target with 2–5-word sentences built only from verified lexemes. Each rejection reason is tagged, and an "agreement/grammar" reason category that only reviewers can assign, so `/quality` can show what the auto-checks miss.
+  - AC: sentence drafts pass the same checks plus a length check; every auto-rejection carries a reason tag; reviewers can reject with "agreement/grammar"; `/quality` shows reviewer-only reasons on drafts that passed the auto-checks.
 - [ ] **M8-05 Phone number + SMS code sign-in** behind a provider interface (Africa's Talking or Twilio).
 
 ## After that (v2): see `docs/01-PRD.md` §4 and `docs/06-ML-AND-EVALS.md` §6.
