@@ -65,6 +65,7 @@ loading → answering ──select──► answering(selected) ──check─�
 
 - **Backends:** Cloudflare R2 in staging and production; SeaweedFS's S3 gateway locally and in CI ([ADR 0004](adr/0004-local-object-storage.md)). Application code only speaks S3 (`S3_*` settings).
 - **Paths:** `audio/{lang}/{lexeme_or_item_id}/{source}-{hash}.{ext}`: `.opus` from the TTS batch and the offline native uploader; reviewer recordings from the desk (M7-08) are stored as the browser recorded them, `.webm` (WebM/Opus), `.ogg` (Ogg/Opus) or `.m4a` (MP4/AAC, Safari), with that content type. `{hash}` is the first 12 hex characters of the file's SHA-256.
+- **Stale reviewer clips:** a reviewer recording is pinned to the item revision it was recorded for (`audio_assets.item_revision`); `best_audio_by_item`, `audio_status` and the TTS batch ignore a clip pinned to an earlier revision until the recorder or a lead confirms it (owner decision 2026-11-23).
 - **Deletes:** only reviewer recordings are ever deleted (`ObjectStore.delete`, by the recorder, an admin, or a consent withdrawal); generated audio is content-addressed and left alone.
 - **Access:** private bucket with signed URLs (1 h). The CDN caches by hash.
 

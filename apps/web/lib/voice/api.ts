@@ -36,6 +36,11 @@ export function uploadRecording(taskId: string, audio: Blob, contentType: string
   return sendWithCsrf<Recording>("POST", `/reviewer/tasks/${encodeURIComponent(taskId)}/recording`, audio, contentType);
 }
 
+/** A recording made for an earlier version of its item still fits: learners hear it again. */
+export function confirmRecording(id: string): Promise<Recording> {
+  return sendWithCsrf<Recording>("POST", `/reviewer/recordings/${encodeURIComponent(id)}/confirm`);
+}
+
 export function deleteRecording(id: string): Promise<void> {
   return sendWithCsrf<void>("DELETE", `/reviewer/recordings/${encodeURIComponent(id)}`);
 }

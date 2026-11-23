@@ -112,6 +112,8 @@ export function LexemeTaskCard({ detail, busy, onDecide, focusOnMount = false, l
 
   const correction = wordCorrection(lx, draft);
   const changed = correction.ok && correction.correction !== null;
+  // A new spelling sends the verified items that use the word back to review (owner, 2026-11-23).
+  const respelled = correction.ok && correction.correction?.text !== undefined ? usedBy.filter((u) => u.trust === "verified").length : 0;
   const base = { dialect: dialect || undefined, reasons: [] as RejectReason[] };
 
   const approve = () => onDecide({ decision: "approve", ...base });
@@ -355,6 +357,12 @@ export function LexemeTaskCard({ detail, busy, onDecide, focusOnMount = false, l
               <textarea id={`${id}-notes`} className={cx("tk-input", styles.textarea)} rows={2} maxLength={500} value={draft.notes} onChange={(e) => set("notes", e.target.value)} />
             </div>
             {changed ? <p className={styles.muted}>Saving makes a new revision. It counts as your approval; another reviewer checks it next.</p> : null}
+            {respelled > 0 ? (
+              <p className={styles.muted} data-respell-note>
+                The spelling changes, so {respelled === 1 ? "the verified lesson item" : `the ${respelled} verified lesson items`} that use this word go back
+                to review.
+              </p>
+            ) : null}
           </div>
         </div>
 

@@ -154,7 +154,7 @@ export interface ReviewLexeme {
   origin?: Origin;
   trust: string;
   checked_by?: CheckedBy | null;
-  /** Suggested in the reviewer desk (by another reviewer: you never get your own). */
+  /** Suggested in the reviewer desk (by another reviewer, or by you if you're a lead for the language). */
   suggested: boolean;
 }
 
@@ -166,15 +166,19 @@ export interface UsedBy {
   trust: string;
 }
 
-/** A reviewer's own recording of an item (M7-08, docs/05 → Voice). `url` is signed for an hour. */
+/** A reviewer's recording of an item (M7-08, docs/05 → Voice). `url` is signed for an hour. */
 export interface Recording {
   id: string;
   item_id: string;
   url: string;
   content_type: string;
-  /** Your credit name if you chose credit, else null. */
+  /** The recorder's credit name if they chose credit, else null. */
   speaker: string | null;
   created_at: string;
+  /** The item revision it was recorded (or last confirmed) for. */
+  item_revision?: number | null;
+  /** Recorded for an earlier version of the item: learners don't hear it until it's confirmed. */
+  stale?: boolean;
 }
 
 /** The recorder on an item task card (GET /reviewer/tasks/{id} → `voice`). */
@@ -185,6 +189,8 @@ export interface VoiceInfo {
   /** You have a current voice consent. */
   consent: boolean;
   recording: Recording | null;
+  /** Leads only: other reviewers' recordings of this item made for an earlier version. */
+  earlier_version?: Recording[];
 }
 
 export type AgeRange = "18-24" | "25-34" | "35-44" | "45-54" | "55-64" | "65+";

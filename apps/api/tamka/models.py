@@ -26,10 +26,12 @@ from sqlalchemy import (
     Text,
     UniqueConstraint,
     func,
+    or_,
 )
 from sqlalchemy import text as sql
 from sqlalchemy.dialects.postgresql import CITEXT, JSONB, UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+from sqlalchemy.sql.elements import ColumnElement
 
 NOW = func.now()
 EMPTY_JSON = sql("'{}'::jsonb")
@@ -355,6 +357,10 @@ class AudioAsset(Base):
         CheckConstraint(
             "lexeme_id IS NOT NULL OR item_id IS NOT NULL", name="audio_assets_target_check"
         ),
+        # A pin is to an item revision, so it needs an item (owner decision 2026-11-23).
+        CheckConstraint(
+            "item_revision IS NULL OR item_id IS NOT NULL", name="audio_assets_pin_check"
+        ),
         # One recording per reviewer and item: recording again replaces it (M7-08).
         Index(
             "audio_assets_one_per_recorder_item",
@@ -376,7 +382,18 @@ class AudioAsset(Base):
     # NULL for the TTS batch and the offline native uploader.
     recorded_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     consent_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("voice_consents.id"))
+    # The item revision a reviewer's recording was made (or last confirmed) for (owner decision
+    # 2026-11-23, migration 0014_clip_revision). Once the item has a newer revision the clip is
+    # stale: learners don't get it until the recorder or a lead confirms it. NULL (TTS, the
+    # offline native uploader, lexeme clips) is never stale.
+    item_revision: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime] = _created()
+
+
+def audio_is_current() -> ColumnElement[bool]:
+    """SQL: the clip isn't pinned to an earlier revision of its item. Needs `items` joined on
+    `audio_assets.item_id` (an outer join keeps lexeme clips, which are never pinned)."""
+    return or_(AudioAsset.item_revision.is_(None), AudioAsset.item_revision == Item.revision)
 
 
 AGE_RANGES = ("18-24", "25-34", "35-44", "45-54", "55-64", "65+")
@@ -417,6 +434,7 @@ VOICE_EVENT_KINDS = (
     "consent_withdrawn",
     "recording_uploaded",
     "recording_deleted",
+    "recording_confirmed",  # a stale clip re-pinned to the item's current revision
 )
 
 
@@ -428,7 +446,7 @@ class VoiceEvent(Base):
     __table_args__ = (
         CheckConstraint(
             "kind IN ('consent_given', 'consent_withdrawn', 'recording_uploaded', "
-            "'recording_deleted')",
+            "'recording_deleted', 'recording_confirmed')",
             name="voice_events_kind_check",
         ),
         Index("voice_events_user", "user_id"),

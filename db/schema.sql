@@ -174,8 +174,13 @@ CREATE TABLE audio_assets (
   -- consent_id references voice_consents (FK added below, after that table).
   recorded_by uuid REFERENCES users(id),
   consent_id  uuid,
+  -- Owner decision 2026-11-23 (migration 0014_clip_revision): the item revision a reviewer clip
+  -- was recorded or last confirmed for. When the item has a newer revision the clip is stale and
+  -- isn't served until the recorder or a lead confirms it. NULL (TTS, offline uploader): never stale.
+  item_revision int,
   created_at  timestamptz NOT NULL DEFAULT now(),
-  CHECK (lexeme_id IS NOT NULL OR item_id IS NOT NULL)
+  CHECK (lexeme_id IS NOT NULL OR item_id IS NOT NULL),
+  CONSTRAINT audio_assets_pin_check CHECK (item_revision IS NULL OR item_id IS NOT NULL)
 );
 -- One recording per reviewer and item: recording again replaces it.
 CREATE UNIQUE INDEX audio_assets_one_per_recorder_item ON audio_assets (recorded_by, item_id)
@@ -394,7 +399,8 @@ CREATE TABLE voice_events (
   id         bigserial PRIMARY KEY,
   user_id    uuid NOT NULL REFERENCES users(id),
   kind       text NOT NULL CHECK (kind IN
-               ('consent_given', 'consent_withdrawn', 'recording_uploaded', 'recording_deleted')),
+               ('consent_given', 'consent_withdrawn', 'recording_uploaded', 'recording_deleted',
+                'recording_confirmed')),
   asset_id   uuid,
   item_id    text,
   created_at timestamptz NOT NULL DEFAULT now()

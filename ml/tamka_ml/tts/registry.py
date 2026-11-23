@@ -10,7 +10,7 @@ from typing import Literal
 from sqlalchemy import ColumnElement, delete, select, update
 from sqlalchemy.orm import Session
 
-from tamka.models import AudioAsset, AudioSource, Item, Lesson, Lexeme, Unit
+from tamka.models import AudioAsset, AudioSource, Item, Lesson, Lexeme, Unit, audio_is_current
 from tamka.text import nfc
 from tamka_ml.tts.targets import (
     AssetInfo,
@@ -78,7 +78,15 @@ def load_targets(session: Session, langs: set[str] | None = None) -> Targets:
 
 def load_assets(session: Session) -> dict[tuple[TargetKind, str], list[AssetInfo]]:
     out: dict[tuple[TargetKind, str], list[AssetInfo]] = defaultdict(list)
-    for a in session.scalars(select(AudioAsset).order_by(AudioAsset.created_at)):
+    # A reviewer clip recorded for an earlier revision of its item is ignored (it isn't served
+    # until it's confirmed), so the item gets synthetic audio meanwhile.
+    rows = session.scalars(
+        select(AudioAsset)
+        .outerjoin(Item, Item.id == AudioAsset.item_id)
+        .where(audio_is_current())
+        .order_by(AudioAsset.created_at)
+    )
+    for a in rows:
         info = AssetInfo(a.source.value, a.storage_key, a.speaker, a.sha256)
         if a.item_id is not None:
             out[("item", a.item_id)].append(info)
@@ -105,16 +113,28 @@ def register_asset(
     """Record one clip for one target. Returns False if that exact clip was already recorded.
 
     Native beats synthetic: registering a native clip deletes the target's synthetic rows, and a
-    synthetic clip is never registered for a target that has a native one. A new synthetic clip
-    replaces the target's older synthetic rows (e.g. after a text change). Objects in the bucket
-    are left alone: keys are content-addressed and tiny, and signed URLs already handed out stay
-    valid. Several native clips per target may coexist (different speakers).
+    synthetic clip is never registered for a target that has a native one (a reviewer clip
+    recorded for an earlier revision of its item doesn't count: it isn't served). A new synthetic
+    clip replaces the target's older synthetic rows (e.g. after a text change). Objects in the
+    bucket are left alone: keys are content-addressed and tiny, and signed URLs already handed out
+    stay valid. Several native clips per target may coexist (different speakers).
     """
     where = _target_filter(kind, target_id)
     rows = list(session.scalars(select(AudioAsset).where(where)))
     if any(r.storage_key == storage_key for r in rows):
         return False
-    if source == "synthetic" and any(r.source == AudioSource.native for r in rows):
+    revision = (
+        session.scalar(select(Item.revision).where(Item.id == target_id))
+        if kind == "item"
+        else None
+    )
+    live_native = [
+        r
+        for r in rows
+        if r.source == AudioSource.native
+        and (r.item_revision is None or r.item_revision == revision)
+    ]
+    if source == "synthetic" and live_native:
         return False
     if any(r.source == AudioSource.synthetic for r in rows):
         session.execute(delete(AudioAsset).where(where, AudioAsset.source == AudioSource.synthetic))
@@ -136,7 +156,11 @@ def register_asset(
 def refresh_audio_status(session: Session, items: list[AudioTarget]) -> dict[str, int]:
     """Set `items.audio_status` from the assets present. Only writes rows that change."""
     with_audio = set(
-        session.scalars(select(AudioAsset.item_id).where(AudioAsset.item_id.is_not(None)))
+        session.scalars(
+            select(AudioAsset.item_id)
+            .join(Item, Item.id == AudioAsset.item_id)
+            .where(audio_is_current())
+        )
     )
     current = {i: s for i, s in session.execute(select(Item.id, Item.audio_status))}
     changed = 0

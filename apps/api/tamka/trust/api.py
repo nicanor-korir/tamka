@@ -366,22 +366,28 @@ def reviewer_queue(
     kind: Literal["item", "lexeme"] | None = None,
 ) -> Queue:
     """Open tasks in the reviewer's languages: priority first, then oldest. Tasks this
-    reviewer already decided (incl. skipped) and words they suggested are left out. `kind`
-    narrows to lesson items or to words (lexeme and new_lexeme tasks)."""
+    reviewer already decided (incl. skipped) and words they suggested are left out, except in
+    languages where they're a lead (a lead may decide their own suggestion). `kind` narrows to
+    lesson items or to words (lexeme and new_lexeme tasks)."""
     if lang is not None:
         reviewer.check(lang)
         langs = [lang]
     else:
         langs = list(reviewer.languages)
     decided = select(ReviewDecision.task_id).where(ReviewDecision.reviewer_id == reviewer.user_id)
-    # Words you suggested are checked by someone else (M7-07).
+    # Words you suggested are checked by someone else (M7-07), unless you're a lead for the
+    # language (owner decision 2026-11-23: a lead may approve their own suggestion).
     suggested = select(Lexeme.id).where(Lexeme.suggested_by == reviewer.user_id)
     stmt = (
         select(ReviewTask)
         .where(
             ReviewTask.status == "open",
             ReviewTask.id.not_in(decided),
-            or_(ReviewTask.lexeme_id.is_(None), ReviewTask.lexeme_id.not_in(suggested)),
+            or_(
+                ReviewTask.lexeme_id.is_(None),
+                ReviewTask.lexeme_id.not_in(suggested),
+                ReviewTask.lang.in_(sorted(reviewer.leads)),
+            ),
         )
         .order_by(ReviewTask.priority.desc(), ReviewTask.created_at, ReviewTask.id)
         .limit(limit)
@@ -484,7 +490,7 @@ def reviewer_task(
             ReportOut(reason=r.reason, details=r.details, created_at=r.created_at) for r in reports
         ],
         dialects=sorted(reviewer.languages.get(task.lang, {"standard"})),
-        voice=voice_info(db, store, reviewer.user_id, item),
+        voice=voice_info(db, store, reviewer.user_id, item, lead=task.lang in reviewer.leads),
     )
 
 
