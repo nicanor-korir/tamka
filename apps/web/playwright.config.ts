@@ -44,12 +44,15 @@ export default defineConfig({
       },
     },
     // /styleguide is dev-only (404 in production builds), so e2e runs against `next dev`.
+    // NEXT_PUBLIC_ENABLE_SW=1: register the service worker in dev too (production builds always
+    // do), so e2e/offline.spec.ts can cache a lesson and finish it offline (M7-02). Every spec runs
+    // with the worker installed, as real users do. With reuseExistingServer, start `next dev` with it.
     {
       command: `pnpm exec next dev --port ${port}`,
       url: `${webOrigin}/styleguide`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
-      env: { API_ORIGIN: apiOrigin },
+      env: { API_ORIGIN: apiOrigin, NEXT_PUBLIC_ENABLE_SW: "1" },
     },
   ],
 });
