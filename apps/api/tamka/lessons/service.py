@@ -21,7 +21,7 @@ from typing import Any
 
 from fsrs import Scheduler
 from itsdangerous import BadSignature, URLSafeTimedSerializer
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from tamka.core.settings import Settings
@@ -36,6 +36,7 @@ from tamka.models import (
     ItemLexeme,
     ItemRevision,
     Lesson,
+    LessonCompletion,
     Lexeme,
     TrustStatus,
     Unit,
@@ -301,20 +302,13 @@ class Completion:
     new_words: list[NewWord]
 
 
-def summarize_run(
-    db: Session,
-    learner_column: str,
-    learner_id: object,
-    lesson_id: str,
-    started_at: datetime,
-    scheduler: Scheduler,
-) -> Completion | None:
-    """XP, accuracy and new words for the learner's attempts on this lesson since `started_at`.
+RunRows = list[tuple[Attempt, ExerciseType]]
 
-    XP (M3-05): 10 per lesson + 1 per accepted answer + 5 if every item was right first time.
-    Accuracy: share of items whose first attempt was accepted (re-queued retries don't count).
-    New words: lexemes first met in this run; next review = FSRS replay of this run's attempts.
-    """
+
+def run_attempts(
+    db: Session, learner_column: str, learner_id: object, lesson_id: str, since: datetime
+) -> RunRows:
+    """The learner's `lesson` attempts on this lesson since `since`, in time order, with types."""
     learner = getattr(Attempt, learner_column)
     rows = db.execute(
         select(Attempt, Item.type)
@@ -323,10 +317,29 @@ def summarize_run(
             learner == learner_id,
             Item.lesson_id == lesson_id,
             Attempt.context == "lesson",
-            Attempt.created_at >= started_at,
+            Attempt.created_at >= since,
         )
         .order_by(Attempt.created_at, Attempt.id)
     ).all()
+    return [(att, item_type) for att, item_type in rows]
+
+
+def summarize_run(
+    db: Session,
+    learner_column: str,
+    learner_id: object,
+    rows: RunRows,
+    started_at: datetime,
+    scheduler: Scheduler,
+) -> Completion | None:
+    """XP, accuracy and new words for a run (`run_attempts` since `started_at`).
+
+    XP (M3-05): 10 per lesson + 1 per accepted answer + 5 if every item was right first time.
+    Accuracy: share of items whose first attempt was accepted (re-queued retries don't count).
+    New words: lexemes first met in this run; next review = the stored card's due date (cards are
+    written at completion, before this runs), else an FSRS replay of this run's attempts.
+    """
+    learner = getattr(Attempt, learner_column)
     if not rows:
         return None
 
@@ -365,8 +378,7 @@ def summarize_run(
                 order.append(lexeme_id)
             reviews[lexeme_id].append(Review(att.created_at, rating))
     lexemes = {lx.id: lx for lx in db.scalars(select(Lexeme).where(Lexeme.id.in_(order)))}
-    # The stored FSRS card is the truth (M4-01); a word never answered right has no card yet,
-    # so its date is the scheduler's replay of this run (it'll be due again soon).
+    # The stored FSRS card is the truth (M4-01); the replay is only a fallback.
     card_due = dict(
         db.execute(
             select(Card.lexeme_id, Card.due).where(
@@ -386,6 +398,45 @@ def summarize_run(
 
 LESSON_SESSION_SLACK = timedelta(seconds=30)
 LESSON_SESSION_MAX_AGE_S = 24 * 3600
+RESUME_WINDOW = timedelta(seconds=LESSON_SESSION_MAX_AGE_S)
+
+
+@dataclass(frozen=True)
+class Resume:
+    """An unfinished run of a lesson: answers after the learner's last completion of it, within
+    RESUME_WINDOW. `done_item_ids` are the items the player counts as finished (accepted, or
+    missed twice), in the order they were first answered."""
+
+    started_at: datetime  # the run's first attempt (server clock)
+    done_item_ids: list[str]
+
+
+def unfinished_run(
+    db: Session, learner_column: str, learner_id: object, lesson_id: str, now: datetime
+) -> Resume | None:
+    owner = getattr(LessonCompletion, learner_column)
+    last = db.scalar(
+        select(func.max(LessonCompletion.completed_at)).where(
+            owner == learner_id, LessonCompletion.lesson_id == lesson_id
+        )
+    )
+    since = now - RESUME_WINDOW
+    if last is not None and last > since:
+        since = last
+    rows = run_attempts(db, learner_column, learner_id, lesson_id, since)
+    if not rows:
+        return None
+    tries: dict[str, list[Verdict]] = {}
+    for att, _ in rows:
+        tries.setdefault(att.item_id, []).append(att.verdict)
+    done = [
+        item_id
+        for item_id, verdicts in tries.items()
+        if any(v in ACCEPTED for v in verdicts) or len(verdicts) >= 2
+    ]
+    return Resume(started_at=rows[0][0].created_at, done_item_ids=done)
+
+
 _LESSON_SALT = "tamka.lesson-session.v1"
 
 

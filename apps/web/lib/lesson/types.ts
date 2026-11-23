@@ -58,6 +58,12 @@ export interface LessonPayload {
   items: ItemDTO[];
   /** Signed token with the server's start time for this run; sent back to /complete. */
   lesson_session_id: string;
+  /**
+   * The learner's unfinished run of this lesson (answers since their last completion of it,
+   * within 24 h): the items already finished (accepted, or missed twice). The player starts after
+   * them. Missing when there's nothing to resume.
+   */
+  resume?: { done_item_ids: string[] };
 }
 
 /** match_pairs sends every tap in order, wrong ones included, as [leftId, rightId]. */

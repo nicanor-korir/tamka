@@ -2,24 +2,32 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Header
 from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy import func, select
 
-from tamka.auth.session import AppSettings, Csrf, CurrentLearner, DbSession
+from tamka.auth.session import (
+    AppSettings,
+    Csrf,
+    CurrentLearner,
+    DbSession,
+    Learner,
+    optional_learner,
+)
 from tamka.core.errors import ApiError
 from tamka.lessons import service
 from tamka.models import Attempt, Item, LessonCompletion, User, Verdict
-from tamka.srs.cards import review_lexemes
+from tamka.srs.cards import apply_lesson_run, review_lexemes
 from tamka.srs.scheduler import get_scheduler
 from tamka.storage import ObjectStore, get_object_store
 from tamka.trust.provenance import CheckedBy, checked_by, item_origins, language_names
 
 router = APIRouter(prefix="/v1", tags=["lessons"])
 Store = Annotated[ObjectStore, Depends(get_object_store)]
+MaybeLearner = Annotated[Learner | None, Depends(optional_learner)]
 
 
 # ───────────── schemas ─────────────
@@ -67,10 +75,17 @@ class ItemDTO(BaseModel):
     lexemes: list[LexemeRef]
 
 
+class ResumeOut(BaseModel):
+    """The learner's unfinished run of this lesson: the player skips these items."""
+
+    done_item_ids: list[str]
+
+
 class LessonPayload(BaseModel):
     lesson: LessonInfo
     items: list[ItemDTO]
     lesson_session_id: str  # send back to /complete; carries the server's start time
+    resume: ResumeOut | None = None  # omitted when there's no unfinished run to continue
 
 
 class ChoiceAnswer(BaseModel):
@@ -126,14 +141,21 @@ class AttemptResult(BaseModel):
     lexemes: list[LexemeOut]
     hints_used: int  # the server's count (for match_pairs: wrong taps in the tap log)
     xp_delta: int
-    card_updates: list[CardUpdate]  # FSRS (M4-01): new due date per lexeme the item practises
+    # FSRS (M4-01): new due date per lexeme the item practises. Review answers only: lesson
+    # answers return [] (their cards are written when the lesson is completed).
+    card_updates: list[CardUpdate]
 
 
 # ───────────── routes ─────────────
 
 
 @router.get("/lessons/{lesson_id}", response_model=LessonPayload, response_model_exclude_none=True)
-def get_lesson(lesson_id: str, db: DbSession, settings: AppSettings, store: Store) -> Any:
+def get_lesson(
+    lesson_id: str, db: DbSession, settings: AppSettings, store: Store, learner: MaybeLearner
+) -> Any:
+    """The lesson's servable items. With a session and an unfinished run of this lesson (answers
+    since the learner's last completion of it, within 24 h), the run continues: the token keeps
+    the run's original start and `resume.done_item_ids` lists the items already finished."""
     found = service.lesson_with_lang(db, lesson_id)
     if found is None:
         raise ApiError(404, "lesson_not_found", f"Lesson {lesson_id} does not exist")
@@ -144,7 +166,12 @@ def get_lesson(lesson_id: str, db: DbSession, settings: AppSettings, store: Stor
     audio = service.best_audio_by_item(db, ids)
     origins = item_origins(db, ids)
     lang_name = language_names(db).get(lang, lang)
-    return {
+    resume = (
+        service.unfinished_run(db, learner.column, learner.id, lesson_id, datetime.now(UTC))
+        if learner is not None
+        else None
+    )
+    payload: dict[str, Any] = {
         "lesson": {
             "id": lesson.id,
             "unit_id": lesson.unit_id,
@@ -165,8 +192,14 @@ def get_lesson(lesson_id: str, db: DbSession, settings: AppSettings, store: Stor
             )
             for i in items
         ],
-        "lesson_session_id": service.issue_lesson_session(settings.session_secret, lesson_id),
+        "lesson_session_id": service.issue_lesson_session(
+            settings.session_secret, lesson_id, resume.started_at if resume else None
+        ),
     }
+    if resume is not None:
+        servable = set(ids)
+        payload["resume"] = {"done_item_ids": [i for i in resume.done_item_ids if i in servable]}
+    return payload
 
 
 @router.post("/attempts", response_model=AttemptResult)
@@ -216,16 +249,22 @@ def post_attempt(
     )
     db.add(row)
     db.flush()
-    updates = review_lexemes(
-        db,
-        learner,
-        item.id,
-        content.type,
-        verdict,
-        body.latency_ms,
-        hints_used,
-        row.id,
-        get_scheduler(settings),
+    # Lesson answers only log the attempt: their cards are written at lesson completion (owner
+    # decision 2026-11-23). Review answers update the cards straight away.
+    updates = (
+        review_lexemes(
+            db,
+            learner,
+            item.id,
+            content.type,
+            verdict,
+            body.latency_ms,
+            hints_used,
+            row.id,
+            get_scheduler(settings),
+        )
+        if body.context == "review"
+        else []
     )
     db.commit()
 
@@ -294,11 +333,10 @@ def complete_lesson(
     since = started - service.LESSON_SESSION_SLACK
     if previous is not None and previous > since:
         since = previous
-    summary = service.summarize_run(
-        db, learner.column, learner.id, lesson_id, since, get_scheduler(settings)
-    )
-    if summary is None:
+    rows = service.run_attempts(db, learner.column, learner.id, lesson_id, since)
+    if not rows:
         raise ApiError(400, "no_attempts", "No answers for this lesson in this session.")
+    scheduler = get_scheduler(settings)
 
     already = db.scalar(
         select(LessonCompletion.id).where(
@@ -307,7 +345,13 @@ def complete_lesson(
             LessonCompletion.completed_at >= started,
         )
     )
-    if already is None:  # a retried request mustn't record the lesson twice
+    if already is None:
+        # Cards for every lexeme of the run, in one batch (owner decision 2026-11-23). A retried
+        # request mustn't review the cards (or record the lesson) twice.
+        apply_lesson_run(db, learner, rows, scheduler)
+    summary = service.summarize_run(db, learner.column, learner.id, rows, since, scheduler)
+    assert summary is not None  # rows is not empty
+    if already is None:
         db.add(
             LessonCompletion(
                 **{learner.column: learner.id},

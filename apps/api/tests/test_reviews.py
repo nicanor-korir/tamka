@@ -21,7 +21,7 @@ from tamka.srs.cards import _store, to_fsrs
 from tamka.srs.scheduler import Review, replay
 from tamka.storage import InMemoryObjectStore
 from tests.dbutil import FIXTURE_CONTENT, alembic_config, scratch_database
-from tests.test_lessons_api import attempt, make_client, play, right_answer
+from tests.test_lessons_api import attempt, learn, make_client, right_answer
 
 pytestmark = pytest.mark.usefixtures("require_db")
 
@@ -57,7 +57,7 @@ def me(client: TestClient) -> str:
 
 
 def age_cards(db: Session, guest_id: str, days: float) -> None:
-    """Pretend every review of this learner happened `days` earlier."""
+    """Pretend every review (and lesson completion) of this learner happened `days` earlier."""
     shift = timedelta(days=days)
     for card in db.scalars(select(Card).where(Card.guest_id == guest_id)):
         fc = to_fsrs(card)
@@ -70,6 +70,10 @@ def age_cards(db: Session, guest_id: str, days: float) -> None:
             "UPDATE review_logs SET reviewed_at = reviewed_at - :d WHERE card_id IN "
             "(SELECT id FROM cards WHERE guest_id = :g)"
         ),
+        {"d": shift, "g": guest_id},
+    )
+    db.execute(
+        text("UPDATE lesson_completions SET completed_at = completed_at - :d WHERE guest_id = :g"),
         {"d": shift, "g": guest_id},
     )
     db.commit()
@@ -95,7 +99,7 @@ def test_nothing_due_means_an_empty_session(guest: TestClient, db: Session) -> N
 
 
 def test_due_cards_become_one_item_each_weakest_first(guest: TestClient, db: Session) -> None:
-    play(guest, db, "sw.u01.l01")
+    learn(guest, db, "sw.u01.l01")
     gid = me(guest)
     age_cards(db, gid, 30)
     body = session(guest).json()
@@ -120,7 +124,7 @@ def test_due_cards_become_one_item_each_weakest_first(guest: TestClient, db: Ses
 
 
 def test_answering_a_review_updates_due_dates_and_logs(guest: TestClient, db: Session) -> None:
-    play(guest, db, "sw.u01.l01")
+    learn(guest, db, "sw.u01.l01")
     gid = me(guest)
     age_cards(db, gid, 30)
     items = session(guest).json()["items"]
@@ -146,7 +150,7 @@ def test_answering_a_review_updates_due_dates_and_logs(guest: TestClient, db: Se
 
 
 def test_listening_mode_needs_audio(guest: TestClient, db: Session) -> None:
-    play(guest, db, "sw.u01.l01")
+    learn(guest, db, "sw.u01.l01")
     age_cards(db, me(guest), 30)
     assert session(guest, mode="listening").json()["items"] == []  # no audio in the test DB
     db.execute(text("UPDATE items SET audio_status = 'ready' WHERE type = 'listen_type'"))
@@ -165,7 +169,7 @@ def test_review_complete_records_the_session_and_counts_for_the_streak(
     guest.post(
         "/v1/enrolments", json={"lang": "sw", "goal": "travel", "daily_min": 5, "level": "new"}
     )
-    play(guest, db, "sw.u01.l01")  # no lesson completion posted: only reviews will count
+    learn(guest, db, "sw.u01.l01")  # age_cards moves it 30 days back: only the review counts
     gid = me(guest)
     age_cards(db, gid, 30)
     body = session(guest).json()
@@ -208,7 +212,7 @@ def test_strength_thresholds() -> None:
 
 
 def test_summary_counts_and_words(guest: TestClient, db: Session) -> None:
-    play(guest, db, "sw.u01.l01")
+    learn(guest, db, "sw.u01.l01")
     gid = me(guest)
     summary = guest.get("/v1/reviews/summary", params={"lang": "sw"}).json()
     assert set(summary) == {
@@ -221,10 +225,11 @@ def test_summary_counts_and_words(guest: TestClient, db: Session) -> None:
     assert set(word) == {"lexeme", "retrievability", "strength", "state", "due"}
     assert {w["state"] for w in summary["words"]} <= {"learning", "review"}
     assert word["strength"] == "strong"  # just practised
-    # The bug: half an hour after a lesson, words seen once are due (10-minute learning step)
-    # but nothing is fading; words seen twice graduated and aren't due for days.
+    # Half an hour after a lesson its words are due (10-minute learning step) but nothing is
+    # fading. Completion gives each word one review (owner decision 2026-11-23), so after a
+    # first lesson every word is still in its learning steps.
     learning = sum(w["state"] == "learning" for w in summary["words"])
-    assert 0 < learning < n  # lesson 1 leaves both kinds
+    assert learning == n
     age_cards(db, gid, 0.02)
     soon = guest.get("/v1/reviews/summary", params={"lang": "sw"}).json()
     assert (soon["due_now"], soon["due_fading"], soon["due_learning"]) == (learning, 0, learning)
@@ -271,7 +276,7 @@ def test_phase_of_follows_the_fsrs_state() -> None:
 def test_summary_splits_still_learning_from_fading(guest: TestClient, db: Session) -> None:
     """The bug: a card still in its learning steps is due within minutes of a lesson; that is
     not fading. Only review-state cards that fell due count as fading."""
-    play(guest, db, "sw.u01.l01")
+    learn(guest, db, "sw.u01.l01")
     gid = me(guest)
     ids = [w["lexeme"]["id"] for w in guest.get("/v1/reviews/summary?lang=sw").json()["words"]]
     assert len(ids) >= 3
@@ -293,7 +298,7 @@ def test_summary_splits_still_learning_from_fading(guest: TestClient, db: Sessio
 
 
 def test_memory_forecast_for_learning_and_relearning_cards(guest: TestClient, db: Session) -> None:
-    play(guest, db, "sw.u01.l01")
+    learn(guest, db, "sw.u01.l01")
     gid = me(guest)
     ids = [w["lexeme"]["id"] for w in guest.get("/v1/reviews/summary?lang=sw").json()["words"]]
     learning, fading, relearning = ids[:3]
@@ -322,7 +327,7 @@ def test_memory_forecast_for_learning_and_relearning_cards(guest: TestClient, db
 
 
 def test_memory_curve(guest: TestClient, db: Session) -> None:
-    play(guest, db, "kln-nandi.u01.l01")
+    learn(guest, db, "kln-nandi.u01.l01")
     res = guest.get("/v1/lexemes/kln-nandi.chamgei/memory")
     assert res.status_code == 200, res.text
     mem = res.json()
@@ -360,7 +365,7 @@ def test_age_cards_cli_refuses_production(monkeypatch: pytest.MonkeyPatch) -> No
 def test_age_cards_makes_cards_due(guest: TestClient, db: Session) -> None:
     from tamka.dev.age_cards import age_cards as age
 
-    play(guest, db, "sw.u01.l01")
+    learn(guest, db, "sw.u01.l01")
     gid = uuid.UUID(me(guest))
     assert session(guest).json()["items"] == []
     assert age(db, gid, 30) > 0

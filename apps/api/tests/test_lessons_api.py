@@ -6,8 +6,9 @@ Runs against a migrated scratch database loaded with the real content/ via the l
 import json
 from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from typing import Any
+from uuid import UUID
 
 import pytest
 from fastapi.testclient import TestClient
@@ -19,7 +20,7 @@ from tamka.content.load import load_content
 from tamka.core.db import get_session
 from tamka.core.settings import Settings, get_settings
 from tamka.grading import fold
-from tamka.lessons.service import issue_lesson_session
+from tamka.lessons.service import RESUME_WINDOW, issue_lesson_session, unfinished_run
 from tamka.main import create_app
 from tamka.models import (
     Attempt,
@@ -613,3 +614,85 @@ def test_complete_errors(guest: TestClient, db: Session) -> None:
     assert complete(guest, "sw.u01.l01", forged).json()["error"]["code"] == "invalid_lesson_session"
     missing = guest.post("/v1/lessons/sw.u01.l01/complete", json={"duration_ms": 1})
     assert (missing.status_code, missing.json()["error"]["code"]) == (400, "validation_error")
+
+
+def learn(client: TestClient, db: Session, lesson_id: str, **kw: Any) -> Any:
+    """Play a lesson and complete it: cards are written at completion (owner decision
+    2026-11-23)."""
+    run = play(client, db, lesson_id, **kw)
+    res = complete(client, lesson_id, run.token)
+    assert res.status_code == 200, res.text
+    return res.json()
+
+
+# ───────────── resuming an unfinished lesson (owner decision 2026-11-23) ─────────────
+
+
+def count_cards(db: Session, guest_id: str) -> int:
+    n = db.scalar(text("SELECT count(*) FROM cards WHERE guest_id = :g"), {"g": guest_id})
+    db.commit()
+    return int(n or 0)
+
+
+def test_leaving_after_4_of_7_creates_no_due_cards_and_resuming_continues_at_item_5(
+    guest: TestClient, db: Session
+) -> None:
+    lesson_id = "kln-nandi.u01.l01"
+    me = guest.get("/v1/me").json()["id"]
+    first = guest.get(f"/v1/lessons/{lesson_id}").json()
+    assert "resume" not in first and len(first["items"]) == 7
+    for dto in first["items"][:4]:
+        item = db.get(Item, dto["id"])
+        assert item is not None
+        res = attempt(guest, dto, right_answer(dto, item)).json()
+        assert res["verdict"] == "correct" and res["card_updates"] == []
+
+    # The learner leaves: their answers are logged, but no cards exist and nothing is due.
+    assert count_cards(db, me) == 0
+    summary = guest.get("/v1/reviews/summary", params={"lang": "kln-nandi"}).json()
+    assert (summary["due_now"], summary["words"]) == (0, [])
+    assert guest.get("/v1/courses/kln-nandi/path").json()["stats"]["reviews_due"] == 0
+
+    # Reopening continues at item 5, with the run's original start time.
+    again = guest.get(f"/v1/lessons/{lesson_id}").json()
+    done = [d["id"] for d in first["items"][:4]]
+    assert again["resume"] == {"done_item_ids": done}
+    remaining = [d for d in again["items"] if d["id"] not in done]
+    assert remaining[0]["id"] == first["items"][4]["id"] and len(remaining) == 3
+
+    for dto in remaining:
+        item = db.get(Item, dto["id"])
+        assert item is not None
+        attempt(guest, dto, right_answer(dto, item))
+    res = complete(guest, lesson_id, again["lesson_session_id"])
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert (body["accuracy"], body["xp"]) == (1.0, 10 + 7 + 5)  # the whole lesson counts
+    lexemes = {lx["id"] for d in first["items"] for lx in d["lexemes"]}
+    assert count_cards(db, me) == len(lexemes)
+    # Completed: the next visit is a fresh run.
+    assert "resume" not in guest.get(f"/v1/lessons/{lesson_id}").json()
+
+
+def test_resume_counts_items_missed_twice_as_done_and_ignores_old_runs(
+    guest: TestClient, db: Session
+) -> None:
+    lesson_id = "sw.u01.l02"
+    dtos = guest.get(f"/v1/lessons/{lesson_id}").json()["items"]
+    one, two = db.get(Item, dtos[0]["id"]), db.get(Item, dtos[1]["id"])
+    assert one is not None and two is not None
+    attempt(guest, dtos[0], wrong_answer(dtos[0], one))  # missed once: re-queued, not done
+    attempt(guest, dtos[1], wrong_answer(dtos[1], two))
+    attempt(guest, dtos[1], wrong_answer(dtos[1], two))  # missed twice: done, as in the player
+    resume = guest.get(f"/v1/lessons/{lesson_id}").json()["resume"]
+    assert resume == {"done_item_ids": [dtos[1]["id"]]}
+
+    # A run left more than 24 h ago isn't resumed (and its answers never became cards).
+    me = guest.get("/v1/me").json()["id"]
+    later = datetime.now(UTC) + RESUME_WINDOW + timedelta(hours=1)
+    assert unfinished_run(db, "guest_id", UUID(me), lesson_id, later) is None
+    assert unfinished_run(db, "guest_id", UUID(me), lesson_id, datetime.now(UTC)) is not None
+
+
+def test_without_a_session_there_is_nothing_to_resume(client: TestClient) -> None:
+    assert "resume" not in client.get("/v1/lessons/sw.u01.l01").json()
