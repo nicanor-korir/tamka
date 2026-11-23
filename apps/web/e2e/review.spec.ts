@@ -99,26 +99,22 @@ test("a guest's words come due, the hub shows the API's counts, and a review mov
   test.setTimeout(240_000);
 
   // 1. Learn some words: lesson 1 creates a card per word. e2e answers in under 2 s, which FSRS
-  // rates Easy (straight to the review state), so the first choose item is answered wrong: Again
-  // keeps that word in a learning step. A missed item comes back once at the end (lib/lesson/reducer.ts),
-  // so the lesson is 9 items + 1 retry = 10 answers. Cards are written when the lesson is completed,
-  // each rated by the word's first answer in it (owner decision 2026-11-23), so the miss counts.
+  // rates Easy (a new card goes straight to the review state), so item 6 ("Habari ya asubuhi", the
+  // only item with that word) is answered slowly: Good keeps its card in a learning step. Cards are
+  // written when the lesson is completed, rated by each word's first answer in it (owner decision
+  // 2026-11-23), so that word's only answer (Good) decides.
   await enrolGuest(page, "sw");
   await page.goto("/lesson/sw.u01.l01");
-  let missed = false;
-  for (let i = 0; i < 10; i++) {
-    const { type } = await current(page);
-    const wrong: boolean = !missed && (type === "choose_meaning" || type === "choose_target");
-    await answerByKeyboard(page, SW, { wrong });
-    missed ||= wrong;
+  for (let i = 0; i < 9; i++) {
+    const { id } = await current(page);
+    await answerByKeyboard(page, SW, { slow: id === "sw.u01.l01.i06" });
   }
-  expect(missed).toBe(true);
   await page.waitForURL("**/lesson/sw.u01.l01/done");
   const learned = await summary(page);
   expect(learned.words.length).toBeGreaterThan(0);
 
-  // 2. Half an hour later: the missed word is due (a learning step) but nothing is fading; the
-  // words answered right graduated and aren't due for days. (The bug was "N words are fading".)
+  // 2. Half an hour later: the slowly answered word is due (a learning step) but nothing is
+  // fading; the words answered fast graduated and aren't due for days. (The bug was "N words are fading".)
   const me = (await (await page.request.get("/api/v1/me")).json()) as { id: string };
   ageCards(me.id, 0.02);
   const soon = await summary(page);
@@ -132,7 +128,7 @@ test("a guest's words come due, the hub shows the API's counts, and a review mov
   await expect(page.getByRole("figure").locator("figcaption")).toContainText("Still learning:");
   await expect(page.getByRole("figure").locator("figcaption")).toContainText("predicts the next review in about");
 
-  // 3. A month later every word is due: graduated words are fading, the missed one still learning.
+  // 3. A month later every word is due: graduated words are fading, the slow one still learning.
   // The headline number is the total (the nav badge's), the breakdown line splits it.
   ageCards(me.id, 30);
   const before = await summary(page);

@@ -45,22 +45,22 @@ export async function optionTexts(page: Page): Promise<string[]> {
 export async function answerByKeyboard(
   page: Page,
   items: Map<string, ContentItem>,
-  { advance = true, wrong = false }: { advance?: boolean; wrong?: boolean } = {},
+  { advance = true, slow = false }: { advance?: boolean; slow?: boolean } = {},
 ): Promise<string> {
   const { id, type } = await current(page);
   const item = items.get(id);
   if (!item) throw new Error(`${id} isn't in the content file`);
   const { answer } = item;
+  // `slow`: answer after 2.5 s. Faster than 2 s (5 s typed) is rated Easy, which takes a new card
+  // straight past FSRS's learning steps; a slow correct answer is Good and keeps it in one.
+  if (slow) await page.waitForTimeout(2_500);
 
   if (type === "choose_meaning" || type === "choose_target") {
     const want = answer.options![answer.correct!]!;
     const texts = await optionTexts(page);
     const index = texts.indexOf(want);
     expect(index, `${want} among ${texts.join(" | ")}`).toBeGreaterThanOrEqual(0);
-    // `wrong`: pick another option on purpose (an Again rating keeps the word in a learning step).
-    await page.keyboard.press(String((wrong ? (index + 1) % texts.length : index) + 1));
-  } else if (wrong) {
-    throw new Error(`answering ${type} wrong isn't supported; use a choose item`);
+    await page.keyboard.press(String(index + 1));
   } else if (type === "listen_type") {
     await expect(page.getByLabel("Your answer", { exact: true })).toBeFocused();
     await page.keyboard.type(answer.accepted![0]!);
@@ -83,8 +83,7 @@ export async function answerByKeyboard(
   await expect(page.getByRole("button", { name: "Check", exact: true })).toBeEnabled();
   await page.keyboard.press("Enter");
   await expect(feedback(page)).toBeVisible();
-  if (wrong) await expect(feedback(page)).toContainText("Not quite");
-  else await expect(feedback(page)).not.toContainText("Not quite");
+  await expect(feedback(page)).not.toContainText("Not quite");
   if (!advance) return type;
   await page.keyboard.press("Enter");
   // Wait for the sheet to go, so the next read sees the next item.
