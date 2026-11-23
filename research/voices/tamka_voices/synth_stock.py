@@ -18,6 +18,7 @@ import hashlib
 import json
 import sys
 from collections.abc import Callable, Sequence
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -25,6 +26,7 @@ from typing import Any
 from tamka_voices import DEFAULT_CONTENT, DEFAULT_LOCK, DEFAULT_OUT, SAMPLE_RATE
 from tamka_voices.audio import write_wav
 from tamka_voices.backends import TtsBackend
+from tamka_voices.cer import cer
 from tamka_voices.content import TextTarget, verified_targets
 from tamka_voices.lock import Lock, LockError, ModelPin, load_lock
 
@@ -34,6 +36,18 @@ STOCK_TTS: dict[str, str] = {"sw": "sauti-tts", "kln-nandi": "kakara"}
 DEFAULT_LANGS = ("sw", "kln-nandi")
 
 TtsFactory = Callable[[ModelPin, Path], TtsBackend]
+# ASR gate (the Sauti card: "use the retry loop … one check-ASR pass is far cheaper than shipping
+# bad audio"; its benchmark uses up to 4 attempts). Wav path → transcript.
+Transcriber = Callable[[Path], str]
+GATED_LANGS = frozenset({"sw"})  # Nandi has no Kalenjin recogniser, so it is never gated
+
+
+@dataclass(frozen=True)
+class Gate:
+    transcribe: Transcriber
+    checker: str  # the lock name of the ASR model, recorded in the manifest
+    max_attempts: int = 4
+    accept_cer: float = 0.1
 
 
 def clip_seed(clip_id: str) -> int:
@@ -71,8 +85,14 @@ def run(
     langs: Sequence[str] = DEFAULT_LANGS,
     force: bool = False,
     log: Callable[[str], None] = print,
+    gate: Gate | None = None,
 ) -> list[dict[str, Any]]:
-    """Synthesise every verified target; returns the manifest rows (also written to disk)."""
+    """Synthesise every verified target; returns the manifest rows (also written to disk).
+
+    With a `gate`, each Kiswahili clip is transcribed after synthesis; a take whose CER is above
+    `accept_cer` is re-rolled with a new seed, up to `max_attempts`, and the lowest-CER take is
+    kept. Every attempt's CER is recorded in the manifest (`params.gate`).
+    """
     pins: dict[str, ModelPin] = {}
     for lang in langs:
         if lang not in STOCK_TTS:
@@ -96,12 +116,40 @@ def run(
             if not force and _is_current(rows.get(clip_id), target, pin, out_dir):
                 kept += 1
                 continue
-            seed = clip_seed(clip_id)
-            samples, rate, params = backend.synthesize(target.text, voice, seed)
-            if rate != SAMPLE_RATE:
-                raise ValueError(f"{pin.name} returned {rate} Hz; stock clips are {SAMPLE_RATE} Hz")
             rel = Path("clips") / target.lang / pin.name / voice / f"{target.id}.wav"
-            seconds = write_wav(out_dir / rel, samples, rate)
+            gated = gate is not None and target.lang in GATED_LANGS
+            attempts = gate.max_attempts if gate is not None and gated else 1
+            best: tuple[float, bytes, int, float, dict[str, Any]] | None = None
+            cers: list[float] = []
+            for attempt in range(attempts):
+                seed = clip_seed(clip_id) + 1000 * attempt
+                samples, rate, params = backend.synthesize(target.text, voice, seed)
+                if rate != SAMPLE_RATE:
+                    raise ValueError(
+                        f"{pin.name} returned {rate} Hz; stock clips are {SAMPLE_RATE} Hz"
+                    )
+                seconds = write_wav(out_dir / rel, samples, rate)
+                if gate is None or not gated:
+                    break
+                score = cer(target.text, gate.transcribe(out_dir / rel))
+                cers.append(round(score, 4))
+                if best is None or score < best[0]:
+                    best = (score, (out_dir / rel).read_bytes(), seed, seconds, params)
+                if score <= gate.accept_cer:
+                    break
+            if gate is not None and gated and best is not None:
+                score, wav_bytes, seed, seconds, params = best
+                (out_dir / rel).write_bytes(wav_bytes)
+                params = {
+                    **params,
+                    "gate": {
+                        "checker": gate.checker,
+                        "max_attempts": gate.max_attempts,
+                        "accept_cer": gate.accept_cer,
+                        "cers": cers,
+                        "kept_cer": round(score, 4),
+                    },
+                }
             rows[clip_id] = {
                 "id": clip_id,
                 "target_id": target.id,
@@ -135,11 +183,28 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--langs", nargs="+", default=list(DEFAULT_LANGS))
     ap.add_argument("--force", action="store_true", help="re-synthesise clips that exist")
     ap.add_argument("--compile", action="store_true", help="torch.compile Dia (slow warm-up)")
+    ap.add_argument(
+        "--asr-gate",
+        metavar="CHECKER",
+        help="re-roll Kiswahili takes whose CER by this ASR model (e.g. whisper-large-v3) is high",
+    )
+    ap.add_argument("--gate-attempts", type=int, default=4)
+    ap.add_argument("--gate-cer", type=float, default=0.1)
     args = ap.parse_args(argv)
-    from tamka_voices.backends import make_tts
+    from tamka_voices.backends import make_asr, make_tts
 
     lock = load_lock(args.lock)
     try:
+        gate = None
+        if args.asr_gate:
+            pin = lock.model(args.asr_gate)
+            asr = make_asr(lock, pin, args.out / "models" / pin.name)
+            gate = Gate(
+                transcribe=lambda wav: asr.transcribe(wav, "swahili"),
+                checker=pin.name,
+                max_attempts=args.gate_attempts,
+                accept_cer=args.gate_cer,
+            )
         run(
             args.content,
             args.out,
@@ -147,6 +212,7 @@ def main(argv: list[str] | None = None) -> int:
             lambda pin, model_dir: make_tts(lock, pin, model_dir, compile_model=args.compile),
             langs=args.langs,
             force=args.force,
+            gate=gate,
         )
     except LockError as exc:
         print(f"error: {exc}", file=sys.stderr)
