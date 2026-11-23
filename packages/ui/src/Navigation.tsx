@@ -23,19 +23,18 @@ export interface TabBarProps {
 }
 
 /**
- * The count, named from content (no aria-label, so the visible text stays part of the name,
- * WCAG 2.5.3): the badge is aria-hidden and a visually hidden ", 3 due" follows, so the link
- * reads "Review, 3 due".
+ * A link with a count is named "Review, 3 due" by aria-label, and the visible badge is aria-hidden,
+ * so the visible text ("Review") stays part of the name (WCAG 2.5.3; axe label-content-name-mismatch).
+ * Not named from content: browsers put spaces between flex children differently ("Review , 3 due").
  */
+const countName = (item: NavItem): string | undefined => (item.count ? `${item.label}, ${item.countLabel ?? item.count}` : undefined);
+
 function Count({ item, className, style }: { item: NavItem; className?: string; style?: CSSProperties }): ReactElement | null {
   if (!item.count) return null;
   return (
-    <>
-      <span className={className} style={style} aria-hidden="true">
-        {item.count}
-      </span>
-      <span className="tk-sr-only">, {item.countLabel ?? item.count}</span>
-    </>
+    <span className={className} style={style} aria-hidden="true">
+      {item.count}
+    </span>
   );
 }
 
@@ -54,6 +53,7 @@ export function TabBar({ items, talk, label = "Main" }: TabBarProps): ReactEleme
         className={cx("tk-tab", item.active && "is-active")}
         href={item.href}
         aria-current={item.active ? "page" : undefined}
+        aria-label={countName(item)}
       >
         <Icon name={item.icon} />
         {item.label}
@@ -108,6 +108,7 @@ export function Sidebar({ items, label = "Main" }: SidebarProps): ReactElement {
             href={item.href}
             className={item.active ? "is-active" : undefined}
             aria-current={item.active ? "page" : undefined}
+            aria-label={countName(item)}
           >
             <Icon name={item.icon} />
             {item.label}

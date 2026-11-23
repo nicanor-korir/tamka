@@ -131,7 +131,7 @@ describe("<LearnView>", () => {
   it("navigation: Learn is current, Review is live with its due count, unbuilt routes say Soon, Talk is hidden", () => {
     render(<LearnView me={me} lang="sw" path={course({ reviews_due: 3 })} />);
     const side = screen.getByRole("navigation", { name: "App" });
-    expect(within(side).getAllByRole("link").map((a) => a.textContent)).toEqual(["Learn", "Review3, 3 due", "Lexicon"]);
+    expect(within(side).getAllByRole("link").map((a) => a.textContent)).toEqual(["Learn", "Review3", "Lexicon"]);
     expect(within(side).getByRole("link", { name: "Lexicon" }).getAttribute("href")).toBe("/lexicon");
     expect(within(side).getByRole("link", { name: "Review, 3 due" }).getAttribute("href")).toBe("/review?lang=sw");
     expect(within(side).getAllByText("Soon")).toHaveLength(2);

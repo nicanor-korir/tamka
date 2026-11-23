@@ -169,12 +169,10 @@ describe("Navigation counts (WCAG 2.5.3 label in name)", () => {
   it.each([
     ["TabBar", () => render(<TabBar items={items} label="Tabs" />)],
     ["Sidebar", () => render(<Sidebar items={items} label="App" />)],
-  ] as const)("%s names the link from its content, not an aria-label", (_name, mount) => {
+  ] as const)("%s: the name contains the visible label and the badge is hidden from it", (_name, mount) => {
     mount();
     const link = screen.getByRole("link", { name: "Review, 3 due" });
-    expect(link.getAttribute("aria-label")).toBeNull();
-    const badge = within(link).getByText("3");
-    expect(badge.getAttribute("aria-hidden")).toBe("true");
-    expect(within(link).getByText(", 3 due").className).toBe("tk-sr-only");
+    expect(link.getAttribute("aria-label")).toBe("Review, 3 due");
+    expect(within(link).getByText("3").getAttribute("aria-hidden")).toBe("true");
   });
 });
