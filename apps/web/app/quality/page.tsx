@@ -12,7 +12,9 @@ export const metadata: Metadata = {
 
 /** /quality (M6-03): public, server-rendered from GET /v1/quality (+ the latest run's config). */
 export default async function QualityPage() {
-  const quality = await apiGet<Quality>("/v1/quality", { revalidate: 60 });
+  // Not cached: the counts change with every review decision, and a stale number on a page about
+  // honest numbers is the wrong default (it also raced the e2e that compares the page with the API).
+  const quality = await apiGet<Quality>("/v1/quality");
   if (!quality.ok) {
     return (
       <main id="main" className={styles.main}>

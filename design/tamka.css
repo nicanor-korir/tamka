@@ -50,7 +50,7 @@ a.tk-btn { text-decoration: none; }
 .tk-icon-btn.is-voice .tk-ico { width: 36px; height: 36px; }
 
 /* Language chip */
-.tk-lang { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 40px; padding: 0 var(--space-4) 0 var(--space-3); border-radius: var(--radius-pill); background: var(--surface-raised); border: 2px solid var(--line); font: 600 15px/1 var(--font-sans); color: var(--ink); cursor: pointer; }
+.tk-lang { display: inline-flex; align-items: center; gap: var(--space-2); min-height: 44px; padding: 0 var(--space-4) 0 var(--space-3); border-radius: var(--radius-pill); background: var(--surface-raised); border: 2px solid var(--line); font: 600 15px/1 var(--font-sans); color: var(--ink); cursor: pointer; }
 .tk-lang i { width: 14px; height: 14px; border-radius: 50%; background: var(--c); display: inline-block; flex: none; }
 .tk-lang[aria-pressed="true"] { border-color: var(--c); background: var(--surface-sunken); }
 .tk-lang small { font-weight: 400; color: var(--ink-muted); font-size: 13px; }
