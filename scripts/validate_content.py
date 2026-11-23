@@ -18,6 +18,8 @@ Checks:
 - choose_* `correct` index is in range, options are unique
 - match_pairs left side equals the item's lexeme texts
 - `trust: verified` requires a non-empty `reviewed_by`
+- generated items (`<lesson>.g<run-short>.NN`, M8-01) carry `provenance.source: "gen"` whose
+  `run_id` ends in that run-short, and an item with `provenance.source: "gen"` has such an id
 - Nandi items that expect audio get a warning (native recordings only)
 
 Invalid JSON/JSONL is reported as an error with its location. Exits 1 if
@@ -27,6 +29,7 @@ there are errors, 0 otherwise (warnings do not fail the run).
 from __future__ import annotations
 
 import json
+import re
 import sys
 import unicodedata
 from collections.abc import Iterator
@@ -37,6 +40,7 @@ from typing import Any
 from jsonschema import Draft202012Validator
 
 SCHEMA_FILES = ("course.schema.json", "lexicon.schema.json")
+GENERATED_ID = re.compile(r"\.g([0-9a-f]{6})\.[0-9]{2}$")
 
 
 @dataclass
@@ -201,9 +205,23 @@ def check_item(
             )
     if item.get("trust") == "verified" and not item.get("reviewed_by"):
         report.error(label, "trust is 'verified' but reviewed_by is missing or empty")
+    check_provenance(item, label, report)
     prompt = item.get("prompt")
     if unit_lang == "kln-nandi" and isinstance(prompt, dict) and prompt.get("audio"):
         report.warn(label, "expects audio; Nandi audio must be a native recording")
+
+
+def check_provenance(item: dict[str, Any], label: str, report: Report) -> None:
+    iid = item.get("id") if isinstance(item.get("id"), str) else ""
+    prov = item.get("provenance") if isinstance(item.get("provenance"), dict) else {}
+    assert isinstance(prov, dict)
+    generated = GENERATED_ID.search(iid)
+    if generated and prov.get("source") != "gen":
+        report.error(label, "generated item id needs provenance.source 'gen'")
+    elif generated and not str(prov.get("run_id", "")).endswith("-" + generated.group(1)):
+        report.error(label, f"provenance.run_id does not end in -{generated.group(1)}")
+    elif prov.get("source") == "gen" and not generated:
+        report.error(label, "provenance.source 'gen' needs a generated id (<lesson>.g<run>.NN)")
 
 
 def check_units(

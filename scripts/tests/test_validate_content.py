@@ -195,3 +195,59 @@ def test_nandi_audio_is_warning_only(content_tree: Path) -> None:
     report = validate(content_tree)
     assert report.ok, report.errors
     assert any("kln-nandi.u01.l01.i01" in w and "native recording" in w for w in report.warnings)
+
+
+# ── generated drafts (M8-01) ─────────────────────────────────────────────────────────────
+# ml/tests/test_generate.py keeps this golden file equal to the generation CLI's real output (a
+# fake LLM on the API's frozen fixture content), so this checks what the CLI writes.
+REPO = Path(__file__).resolve().parents[2]
+GENERATED = REPO / "ml" / "tests" / "fixtures" / "generated" / "sw" / "unit-01-greetings.json"
+API_FIXTURE = REPO / "apps" / "api" / "tests" / "fixtures" / "content"
+GEN_UNIT = Path("sw/unit-01-greetings.json")
+
+
+@pytest.fixture
+def generated_tree(tmp_path: Path) -> Path:
+    root = tmp_path / "content"
+    shutil.copytree(API_FIXTURE, root, ignore=shutil.ignore_patterns("schema"))
+    shutil.copytree(REAL_CONTENT / "schema", root / "schema")
+    shutil.copy(GENERATED, root / GEN_UNIT)
+    return root
+
+
+def generated_item(root: Path) -> tuple[dict[str, Any], dict[str, Any]]:
+    unit = json.loads((root / GEN_UNIT).read_text(encoding="utf-8"))
+    item = unit["lessons"][0]["items"][-1]
+    assert ".g" in item["id"]
+    return unit, item
+
+
+def save(root: Path, unit: dict[str, Any]) -> None:
+    (root / GEN_UNIT).write_text(json.dumps(unit, ensure_ascii=False, indent=2), "utf-8")
+
+
+def test_generated_drafts_validate(generated_tree: Path) -> None:
+    report = validate(generated_tree)
+    assert report.ok, report.errors
+    _, item = generated_item(generated_tree)
+    assert item["trust"] == "pending_review" and item["provenance"]["source"] == "gen"
+
+
+@pytest.mark.parametrize(
+    ("edit", "message"),
+    [
+        (lambda i: i.pop("provenance"), "generated item id needs provenance.source 'gen'"),
+        (lambda i: i["provenance"].update(run_id="2026-11-23T1200Z-ffffff"), "does not end in"),
+        (lambda i: i.update(id=i["id"].split(".g")[0] + ".i99"), "needs a generated id"),
+        (lambda i: i["provenance"].pop("prompt_template_sha256"), "prompt_template_sha256"),
+        (lambda i: i["provenance"].update(source="robot"), "schema: lessons[0].items[9]"),
+    ],
+)
+def test_generated_provenance_rules(
+    generated_tree: Path, edit: Callable[[dict[str, Any]], Any], message: str
+) -> None:
+    unit, item = generated_item(generated_tree)
+    edit(item)
+    save(generated_tree, unit)
+    report = validate(generated_tree)
+    assert any(message in e for e in report.errors), report.errors

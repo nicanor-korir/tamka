@@ -30,12 +30,38 @@
   },
   "$defs": {
     "trust": { "enum": ["verified", "pending_review", "rejected", "ai_generated"] },
+    "provenance": {
+      "description": "Where the item came from (docs/06 §4). Generated drafts carry source 'gen' and are shown with origin ai_generated. Not part of the content hash: editing it never resets trust.",
+      "type": "object",
+      "required": ["source"],
+      "properties": {
+        "source": { "enum": ["author", "gen"] },
+        "system_id": { "type": "string", "minLength": 1 },
+        "model": { "type": "string", "minLength": 1 },
+        "model_revision": { "type": "string" },
+        "prompt_template_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "retrieved_ids": { "type": "array", "items": { "type": "string" } },
+        "scores": {
+          "type": "object",
+          "properties": {
+            "coverage": { "type": ["number", "null"] },
+            "backtranslation_chrf": { "type": ["number", "null"] },
+            "confidence": { "type": ["number", "null"] }
+          }
+        },
+        "checks": { "type": "object" },
+        "seed": { "type": "integer" },
+        "run_id": { "type": "string", "pattern": "-[0-9a-f]{6}$" }
+      },
+      "if": { "properties": { "source": { "const": "gen" } } },
+      "then": { "required": ["system_id", "model", "prompt_template_sha256", "retrieved_ids", "scores", "seed", "run_id"] }
+    },
     "item": {
       "type": "object",
       "required": ["id", "type", "lexemes", "prompt", "answer", "trust"],
       "additionalProperties": false,
       "properties": {
-        "id": { "type": "string", "pattern": "^[a-z-]+\\.u[0-9]{2}\\.l[0-9]{2}\\.i[0-9]{2}$" },
+        "id": { "type": "string", "pattern": "^[a-z-]+\\.u[0-9]{2}\\.l[0-9]{2}\\.(i[0-9]{2}|g[0-9a-f]{6}\\.[0-9]{2})$", "description": "Authored items: <lesson>.iNN. Generated drafts (M8-01): <lesson>.g<run-short>.NN." },
         "type": { "enum": ["choose_meaning", "choose_target", "listen_type", "match_pairs", "speak_compare"] },
         "lexemes": { "type": "array", "minItems": 1, "items": { "type": "string" } },
         "prompt": { "type": "object" },
@@ -44,7 +70,8 @@
         "trust": { "$ref": "#/$defs/trust" },
         "reviewed_by": { "type": "array", "items": { "type": "string" } },
         "reviewed_revision": { "type": "integer", "minimum": 1, "description": "Revision the reviewers in reviewed_by signed. Default 1. Bump it with a re-review when editing verified content." },
-        "notes": { "type": "string" }
+        "notes": { "type": "string" },
+        "provenance": { "$ref": "#/$defs/provenance" }
       },
       "allOf": [
         { "if": { "properties": { "type": { "const": "choose_meaning" } } },
