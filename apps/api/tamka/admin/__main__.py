@@ -156,7 +156,12 @@ def interest_contacted(db: Session, row_id: int) -> str:
 
 def interest_delete(db: Session, email: str) -> str:
     email = nfc(email).strip().lower()
-    n = db.execute(delete(ReviewerInterest).where(ReviewerInterest.email == email)).rowcount
+    ids = db.scalars(
+        delete(ReviewerInterest)
+        .where(ReviewerInterest.email == email)
+        .returning(ReviewerInterest.id)
+    ).all()
+    n = len(ids)
     return f"deleted {n} reviewer interest row(s) for {email}"
 
 
