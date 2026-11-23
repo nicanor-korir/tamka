@@ -1,0 +1,32 @@
+# Tamka staging behind the server's existing proxy (compose.shared-proxy.yml; docs/11).
+# Plain HTTP: the outer proxy terminates TLS and forwards both hosts here with the original
+# Host header (Caddy's reverse_proxy keeps it), which the S3 signatures on MEDIA_HOST cover.
+{
+	auto_https off
+	admin off
+	servers {
+		# Keep the client address the outer proxy put in X-Forwarded-For (it only reaches us
+		# over the private Docker network). Chain: outer proxy → this → Next → API, so
+		# TRUSTED_PROXY_HOPS=3.
+		trusted_proxies static private_ranges
+	}
+}
+
+http://{$SITE_HOST}:80 {
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), geolocation=(), microphone=(self)"
+		X-Robots-Tag "noindex, nofollow"
+		-Server
+	}
+	reverse_proxy web:3000
+}
+
+# Signed audio URLs. Every request still needs a valid signature: the bucket is private.
+http://{$MEDIA_HOST}:80 {
+	header -Server
+	reverse_proxy storage:9000
+}

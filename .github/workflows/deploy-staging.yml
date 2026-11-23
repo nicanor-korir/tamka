@@ -82,6 +82,7 @@ jobs:
           TARGET: ${{ secrets.STAGING_SSH_USER }}@${{ secrets.STAGING_SSH_HOST }}
         run: |
           scp -i ~/.ssh/id_deploy deploy/staging/compose.yml deploy/staging/Caddyfile \
+            deploy/staging/compose.shared-proxy.yml deploy/staging/Caddyfile.shared-proxy \
             deploy/staging/init-env.sh infra/postgres/init.sql "$TARGET:/opt/tamka/"
       - name: Pull, release, restart
         env:

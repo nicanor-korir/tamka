@@ -5,6 +5,9 @@
 #
 #   sh init-env.sh staging.tamka.example.com media.staging.tamka.example.com you@example.com
 #
+# Add --shared-proxy as a 4th argument when another proxy already uses ports 80/443 on this
+# server (compose.shared-proxy.yml; docs/11).
+#
 # Then edit .env: RESEND_API_KEY and EMAIL_FROM (an address on the domain verified in Resend).
 set -eu
 
@@ -12,6 +15,15 @@ SITE_HOST=${1:?usage: init-env.sh <site host> <media host> <acme email>}
 MEDIA_HOST=${2:?usage: init-env.sh <site host> <media host> <acme email>}
 ACME_EMAIL=${3:?usage: init-env.sh <site host> <media host> <acme email>}
 OUT=${ENV_FILE:-.env}
+MODE=${4:-}
+case "$MODE" in
+  "") HOPS=2; HOPS_NOTE="Browser -> Caddy -> Next -> API: two proxies append X-Forwarded-For."; COMPOSE_LINE="" ;;
+  --shared-proxy)
+    HOPS=3
+    HOPS_NOTE="Browser -> server proxy -> tamka-edge -> Next -> API: three proxies append X-Forwarded-For."
+    COMPOSE_LINE="COMPOSE_FILE=compose.yml:compose.shared-proxy.yml" ;;
+  *) echo "unknown option: $MODE (expected --shared-proxy)" >&2; exit 2 ;;
+esac
 
 if [ -e "$OUT" ]; then
   echo "$OUT exists; edit it instead (secrets would change and break the database login)." >&2
@@ -24,6 +36,9 @@ DB_PASSWORD=$(rand 32)
 umask 077
 cat > "$OUT" <<EOF
 # Tamka staging. Made by init-env.sh on $(date -u +%F). Never commit this file.
+
+# ── Compose ─────────────────────────────────────────────────
+$COMPOSE_LINE
 
 # ── Hosts (Caddy) ───────────────────────────────────────────
 SITE_HOST=$SITE_HOST
@@ -43,8 +58,8 @@ WEB_ORIGINS=https://$SITE_HOST
 SESSION_SECRET=$(rand 64)
 SERVE_PENDING_CONTENT=false
 WEB_BASE_URL=https://$SITE_HOST
-# Browser -> Caddy -> Next -> API: two proxies append X-Forwarded-For.
-TRUSTED_PROXY_HOPS=2
+# $HOPS_NOTE
+TRUSTED_PROXY_HOPS=$HOPS
 MAGIC_LINK_PER_HOUR=5
 
 # Email (magic links). Fill these two in before the first deploy.

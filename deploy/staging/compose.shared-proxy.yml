@@ -1,0 +1,32 @@
+# Shared-proxy mode (docs/11 → "If another proxy already uses ports 80 and 443").
+# Use it when the server already runs a reverse proxy (e.g. another app's Caddy) on 80/443.
+# Turned on by `COMPOSE_FILE=compose.yml:compose.shared-proxy.yml` in .env (init-env.sh
+# --shared-proxy writes it), so the deploy workflow's plain `docker compose …` picks it up.
+#
+# What changes:
+# - Tamka's own Caddy is off (profile `own-proxy`), so Tamka publishes no ports at all.
+# - `tamka-edge`, a plain-HTTP Caddy, routes SITE_HOST → web and MEDIA_HOST → storage. It is the
+#   only Tamka container on the external `tamka-edge` network; the server's proxy joins that
+#   network and forwards both hosts to `tamka-edge:80`, terminating TLS itself.
+# - Only one name (`tamka-edge`) is visible on the shared network, so Tamka's service names
+#   (web, api, db, storage) can't clash with the other app's.
+services:
+  caddy:
+    profiles: [own-proxy]
+
+  tamka-edge:
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options: { max-size: "10m", max-file: "5" }
+    image: caddy:2.10-alpine
+    env_file: .env
+    volumes:
+      - ./Caddyfile.shared-proxy:/etc/caddy/Caddyfile:ro
+    networks: [default, edge]
+    depends_on: [web, storage]
+
+networks:
+  edge:
+    external: true
+    name: tamka-edge

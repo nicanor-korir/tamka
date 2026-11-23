@@ -23,4 +23,5 @@ Run the whole staging stack on that server with Docker Compose (`deploy/staging/
 - One bill and one place to look; no third-party database or storage accounts. Data stays on the owner's server.
 - The server is a single point of failure, and backups sit on the same disk until they are copied off (docs/11 → Backups). Fine for staging; production needs at least off-server backups, and likely a managed database.
 - The web image bakes `API_ORIGIN=http://api:8000` in at build time (Next serialises rewrites into the build), so the same image only works inside this stack.
+- If another app's proxy already owns ports 80/443 on the server, Tamka runs in shared-proxy mode (`compose.shared-proxy.yml`): no published ports, an internal `tamka-edge` Caddy, and two routes in the existing proxy, which terminates TLS (docs/11 → step 3a). Added 2026-11-23 for the owner's server.
 - Production hosting is still open; this ADR covers staging only. Moving to the managed plan in docs/11 needs only env changes (`DATABASE_URL`, `S3_*`), not code changes.

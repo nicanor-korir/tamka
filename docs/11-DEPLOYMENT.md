@@ -48,7 +48,7 @@ You need:
 - `x86_64`. The images are built for amd64 only. If it prints `aarch64` (Hetzner CAX/Arm), stop and tell the developer: the deploy workflow then needs `platforms: linux/arm64`.
 - At least 2 CPUs, 4 GB RAM and 20 GB free disk (Hetzner CX22 or bigger).
 - Ubuntu 22.04/24.04 or Debian 12.
-- `80/443 free`. If something else (nginx, another Caddy, Apache) already uses ports 80 or 443, stop: the two need to share a proxy, which is a different setup.
+- `80/443 free`. If something else already uses ports 80 or 443 (e.g. `docker-proxy` for another app's Caddy), don't stop it: follow step 3a after DNS, and Tamka will run behind that proxy instead.
 
 If `docker` isn't found, install Docker Engine and the Compose plugin (official script):
 
@@ -84,6 +84,52 @@ Check from 💻 (it can take a few minutes):
 ```sh
 dig +short SITE_HOST; dig +short MEDIA_HOST     # both print SERVER_IP
 ```
+
+### 3a. Only if ports 80/443 are already taken: share the existing proxy 🖥️
+
+Skip this step if step 1 printed `80/443 free`.
+
+Another app's proxy owns 80/443 (below: a Caddy container named `eneza-caddy-1`; use your own name from `docker ps --format '{{.Names}}  {{.Image}}  {{.Ports}}' | grep -E ':(80|443)->'`). Tamka then runs in **shared-proxy mode** (`deploy/staging/compose.shared-proxy.yml`):
+
+- Tamka publishes no ports, and its own Caddy is off.
+- A small internal Caddy, `tamka-edge`, routes both Tamka hosts to the web app and the storage.
+- Your existing proxy gets two new routes to `tamka-edge` and handles HTTPS for them, as it already does for its own sites. Nothing else about your other apps changes.
+
+1. Create the network that the two proxies share. Only `tamka-edge` and your proxy join it, so service names like `web` or `api` can't clash between the apps.
+   ```sh
+   docker network create tamka-edge
+   ```
+2. Connect your proxy to it now, without a restart:
+   ```sh
+   docker network connect tamka-edge eneza-caddy-1
+   ```
+   To make that survive a recreate of the proxy, also add the network to its Compose file. In the other app's folder (e.g. `~/eneza`), edit the Compose file: under the proxy service, list its current networks plus `tamka-edge` (if it has no `networks:` key yet, it's on `default`), and declare the network as external at the bottom:
+   ```yaml
+   services:
+     caddy:
+       # …everything that's already there…
+       networks: [default, tamka-edge]
+   networks:
+     tamka-edge:
+       external: true
+   ```
+3. Find your proxy's Caddyfile on the host:
+   ```sh
+   docker inspect eneza-caddy-1 --format '{{range .Mounts}}{{.Source}} -> {{.Destination}}{{"\n"}}{{end}}' | grep -i caddyfile
+   ```
+   Add this block to that file. Use your two hosts from step 0; keep the rest of the file as it is:
+   ```
+   SITE_HOST, MEDIA_HOST {
+   	reverse_proxy tamka-edge:80
+   }
+   ```
+4. Check the file, then reload it. A reload doesn't drop your other sites:
+   ```sh
+   docker exec eneza-caddy-1 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+   docker exec eneza-caddy-1 caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+   ```
+   Your proxy now requests the HTTPS certificates for both hosts. Until the first deploy (step 8), they answer `502`, which is expected.
+5. In step 6, add `--shared-proxy` to the `init-env.sh` command. That writes `COMPOSE_FILE=compose.yml:compose.shared-proxy.yml` and `TRUSTED_PROXY_HOPS=3` into `.env`, and the deploy uses them automatically.
 
 ### 4. A deploy user and its SSH key 💻 + 🖥️
 
@@ -136,7 +182,8 @@ scp -i ~/.ssh/tamka_deploy deploy/staging/init-env.sh deploy@SERVER_IP:/opt/tamk
 ```sh
 ssh -i ~/.ssh/tamka_deploy deploy@SERVER_IP
 cd /opt/tamka
-sh init-env.sh SITE_HOST MEDIA_HOST YOUR_EMAIL
+sh init-env.sh SITE_HOST MEDIA_HOST YOUR_EMAIL                  # Tamka has ports 80/443 to itself
+sh init-env.sh SITE_HOST MEDIA_HOST YOUR_EMAIL --shared-proxy   # or: behind another proxy (step 3a)
 nano .env
 ```
 
@@ -186,7 +233,7 @@ A green run ends with the URL in the job summary. If it fails, open the failed s
 🖥️ Check by hand:
 
 ```sh
-cd /opt/tamka && docker compose ps     # caddy, web, api, db, backup, storage: "running"/"healthy"
+cd /opt/tamka && docker compose ps     # caddy (or tamka-edge in shared-proxy mode), web, api, db, backup, storage: "running"/"healthy"
 curl -s https://SITE_HOST/api/health   # {"status":"ok",…}
 ```
 
@@ -219,6 +266,7 @@ docker compose exec api python -m tamka.admin interest --lang ki     # people wh
 | `exec format error` in `docker compose logs` | An Arm server; see step 1. |
 | Smoke test times out; `docker compose logs caddy` mentions ACME or challenge | DNS doesn't point at the server yet, or ports 80/443 are blocked (steps 2, 3). On Cloudflare, use DNS only. |
 | API keeps restarting; logs say `EMAIL_PROVIDER=console` or session secret | `.env` was edited wrongly; compare with step 6. |
+| Shared-proxy mode: `502` from your proxy after a green deploy | The proxy isn't on the `tamka-edge` network (step 3a.2; `docker network inspect tamka-edge` lists both containers), or the Caddyfile block wasn't reloaded (3a.4). |
 | No sign-in email | Resend → **Logs**. The domain must be **Verified**, and `EMAIL_FROM` must be on that domain (step 5, 6). After changing `.env`: `docker compose up -d api`. |
 
 Logs: `cd /opt/tamka && docker compose logs -f --tail=200 api web caddy`.

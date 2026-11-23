@@ -258,3 +258,8 @@ jobs:
         run: |
           cd deploy/staging && sh init-env.sh staging.example.com media.staging.example.com ops@example.com
           TAG=ci docker compose -f compose.yml config --quiet && echo ok
+          # Shared-proxy mode (an existing proxy owns 80/443): Tamka publishes no ports.
+          ENV_FILE=.env.shared sh init-env.sh staging.example.com media.staging.example.com ops@example.com --shared-proxy
+          cp .env.shared .env && TAG=ci docker compose config --services | sort | tr '\n' ' ' | tee /dev/stderr \
+            | grep -qx 'api backup db storage storage-init tamka-edge web ' && echo shared-proxy ok
+          TAG=ci docker compose config | grep -q 'published' && { echo "shared-proxy mode publishes a port"; exit 1; } || true
