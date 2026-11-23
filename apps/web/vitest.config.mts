@@ -8,5 +8,8 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     include: ["test/**/*.test.{ts,tsx}"],
+    // Whole-page jsdom renders take seconds when the machine is busy (the 5 s default flaked
+    // on different tests each run); a real hang still fails.
+    testTimeout: 15_000,
   },
 });

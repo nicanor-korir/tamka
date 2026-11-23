@@ -88,10 +88,15 @@ async function axeInBothThemes(page: Page, ready: () => Promise<unknown>): Promi
 test("a guest's words come due, the hub shows the API's counts, and a review moves them later", async ({ page }) => {
   test.setTimeout(240_000);
 
-  // 1. Learn some words: lesson 1 creates a card per word.
+  // 1. Learn some words: lesson 1 creates a card per word. e2e answers in under 2 s, which FSRS
+  // rates Easy (a new card goes straight to the review state), so item 6 ("Habari ya asubuhi", the
+  // only item with that word) is answered slowly: Good keeps its card in a learning step.
   await enrolGuest(page, "sw");
   await page.goto("/lesson/sw.u01.l01");
-  for (let i = 0; i < 9; i++) await answerByKeyboard(page, SW);
+  for (let i = 0; i < 9; i++) {
+    const { id } = await current(page);
+    await answerByKeyboard(page, SW, { slow: id === "sw.u01.l01.i06" });
+  }
   await page.waitForURL("**/lesson/sw.u01.l01/done");
 
   // 2. Half an hour later: words seen once in the lesson are due (a 10-minute learning step) but

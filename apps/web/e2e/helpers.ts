@@ -42,11 +42,18 @@ export async function optionTexts(page: Page): Promise<string[]> {
  * Answers the current item correctly with the keyboard only, then continues. With
  * `{ advance: false }` it stops on the feedback sheet (e.g. to report the item).
  */
-export async function answerByKeyboard(page: Page, items: Map<string, ContentItem>, { advance = true }: { advance?: boolean } = {}): Promise<string> {
+export async function answerByKeyboard(
+  page: Page,
+  items: Map<string, ContentItem>,
+  { advance = true, slow = false }: { advance?: boolean; slow?: boolean } = {},
+): Promise<string> {
   const { id, type } = await current(page);
   const item = items.get(id);
   if (!item) throw new Error(`${id} isn't in the content file`);
   const { answer } = item;
+  // `slow`: answer after 2.5 s. Faster than 2 s (5 s typed) is rated Easy, which takes a new card
+  // straight past FSRS's learning steps; a slow correct answer is Good and keeps it in one.
+  if (slow) await page.waitForTimeout(2_500);
 
   if (type === "choose_meaning" || type === "choose_target") {
     const want = answer.options![answer.correct!]!;

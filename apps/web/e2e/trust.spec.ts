@@ -204,9 +204,12 @@ test.describe("M5-05: lexicon", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Lexicon", exact: true })).toBeVisible();
     const search = page.getByRole("searchbox", { name: "Search the lexicon", exact: true });
 
-    // Search as you type updates the URL client-side (no "load" event), so poll it.
-    await search.fill("chamgei");
-    await expect(page).toHaveURL((url) => url.searchParams.get("q") === "chamgei");
+    // Filled before hydration, the input has no handler yet: retype until the URL follows.
+    await expect(async () => {
+      await search.fill("");
+      await search.fill("chamgei");
+      await expect(page).toHaveURL((url) => url.searchParams.get("q") === "chamgei", { timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
     await expect(words(page).locator('.term[lang="kln"]', { hasText: /^Chamgei$/ })).toBeVisible();
 
     await search.fill("thank");
