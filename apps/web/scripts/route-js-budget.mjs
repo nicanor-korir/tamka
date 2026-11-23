@@ -45,12 +45,16 @@ async function measure(path) {
   let raw = 0;
   let gz = 0;
   const urls = scriptUrls(html);
+  const files = [];
   for (const url of urls) {
     const body = Buffer.from(await (await fetch(url)).arrayBuffer());
+    const size = gzipSync(body, { level: 9 }).length;
     raw += body.length;
-    gz += gzipSync(body, { level: 9 }).length;
+    gz += size;
+    files.push({ name: new URL(url).pathname.split("/").pop(), gzKb: size / 1024 });
   }
-  return { files: urls.length, rawKb: raw / 1024, gzKb: gz / 1024 };
+  files.sort((a, b) => b.gzKb - a.gzKb);
+  return { files, rawKb: raw / 1024, gzKb: gz / 1024 };
 }
 
 const server = spawn("pnpm", ["exec", "next", "start", "--port", String(PORT)], { stdio: "ignore", env: process.env });
@@ -58,12 +62,16 @@ let failed = false;
 try {
   await waitForServer();
   const rows = [];
+  const detail = [];
+  const seen = new Map();
   for (const route of ROUTES) {
     const m = await measure(route.path);
+    for (const f of m.files) seen.set(f.name, { gzKb: f.gzKb, routes: (seen.get(f.name)?.routes ?? 0) + 1 });
+    detail.push(`${route.path}: ${m.files.map((f) => `${f.name} ${f.gzKb.toFixed(1)}`).join(", ")}`);
     const over = route.budgetKb !== null && m.gzKb > route.budgetKb;
     failed ||= over;
     rows.push(
-      `| ${route.path} | ${m.files} | ${m.rawKb.toFixed(1)} | ${m.gzKb.toFixed(1)} | ${route.budgetKb === null ? "–" : `${route.budgetKb}${over ? " **over**" : " ok"}`} |`,
+      `| ${route.path} | ${m.files.length} | ${m.rawKb.toFixed(1)} | ${m.gzKb.toFixed(1)} | ${route.budgetKb === null ? "–" : `${route.budgetKb}${over ? " **over**" : " ok"}`} |`,
     );
   }
   const table = [
@@ -72,6 +80,11 @@ try {
     "| Route | Scripts | Raw KB | Gzipped KB | Budget KB |",
     "| --- | --- | --- | --- | --- |",
     ...rows,
+    "",
+    "Largest scripts (gzipped KB):",
+    "",
+    ...detail.map((d) => `- ${d}`),
+    `- shared by every route: ${[...seen].filter(([, v]) => v.routes === ROUTES.length).map(([n, v]) => `${n} ${v.gzKb.toFixed(1)}`).join(", ")}`,
     "",
   ].join("\n");
   console.log(table);
