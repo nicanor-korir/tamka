@@ -226,19 +226,22 @@ test.describe("M5-05: lexicon", () => {
     const search = page.getByRole("searchbox", { name: "Search the lexicon", exact: true });
 
     // Search as you type updates the URL client-side (no "load" event), so poll it.
-    await search.fill("wega");
-    await expect(page).toHaveURL((url) => url.searchParams.get("q") === "wega");
-    const niWega = words(page).locator('.term[lang="ki"]', { hasText: /^Nĩ wega$/ });
-    await expect(niWega).toBeVisible();
+    await search.fill("chamgei");
+    await expect(page).toHaveURL((url) => url.searchParams.get("q") === "chamgei");
+    await expect(words(page).locator('.term[lang="kln"]', { hasText: /^Chamgei$/ })).toBeVisible();
 
     await search.fill("thank");
     await expect(page).toHaveURL((url) => url.searchParams.get("q") === "thank");
-    for (const tag of ["sw", "ki", "kln"]) await expect(words(page).locator(`.term[lang="${tag}"]`).first()).toBeVisible();
+    const kongoi = words(page).locator('.term[lang="kln"]', { hasText: /^Kongoi$/ });
+    await expect(words(page).locator('.term[lang="sw"]', { hasText: /^Asante$/ })).toBeVisible();
+    await expect(kongoi).toBeVisible();
+    // Gĩkũyũ is back in review (owner trust audit, R-01): learners see none of it.
+    await expect(words(page).locator('.term[lang="ki"]')).toHaveCount(0);
 
-    await page.getByRole("navigation", { name: "Languages", exact: true }).getByRole("link", { name: "Gĩkũyũ", exact: true }).click();
-    await expect(page).toHaveURL((url) => url.searchParams.get("lang") === "ki" && url.searchParams.get("q") === "thank");
-    await expect(niWega).toBeVisible();
-    await expect(words(page).locator('.term:not([lang="ki"])')).toHaveCount(0);
+    await page.getByRole("navigation", { name: "Languages", exact: true }).getByRole("link", { name: "Nandi", exact: true }).click();
+    await expect(page).toHaveURL((url) => url.searchParams.get("lang") === "kln-nandi" && url.searchParams.get("q") === "thank");
+    await expect(kongoi).toBeVisible();
+    await expect(words(page).locator('.term:not([lang="kln"])')).toHaveCount(0);
     // Every card has a badge.
     await expect(words(page).getByRole("article")).toHaveCount(await words(page).locator(".tk-trust[data-trust]").count());
   });
@@ -252,6 +255,11 @@ test.describe("M5-05: lexicon", () => {
     await expect(words(page).getByRole("status")).toHaveText(`${api.total} ${api.total === 1 ? "word" : "words"} for “thank”`);
 
     const chips = page.getByRole("navigation", { name: "Languages", exact: true });
+    // No verified Gĩkũyũ words (R-01): its chip is a disabled "Soon", not a link.
+    expect(api.words_by_lang.ki).toBe(0);
+    const gikuyu = chips.getByRole("link", { name: "Gĩkũyũ Soon", exact: true });
+    await expect(gikuyu).toHaveAttribute("aria-disabled", "true");
+    await expect(gikuyu).not.toHaveAttribute("href", /.*/);
     for (const [code, n] of Object.entries(api.words_by_lang)) {
       if (n > 0) continue;
       const soon = chips.locator(`[data-soon][aria-disabled="true"]`).filter({ hasText: "Soon" });
@@ -281,16 +289,17 @@ test.describe("M5-05: lexicon", () => {
 
     test("(e) the search form is a plain GET form", async ({ page }) => {
       await page.goto("/lexicon");
-      await page.getByRole("searchbox", { name: "Search the lexicon", exact: true }).fill("wega");
+      await page.getByRole("searchbox", { name: "Search the lexicon", exact: true }).fill("thank");
       await page.getByRole("button", { name: "Search", exact: true }).click();
-      await page.waitForURL((url) => url.searchParams.get("q") === "wega");
-      await expect(words(page).locator('.term[lang="ki"]', { hasText: /^Nĩ wega$/ })).toBeVisible();
-      const chip = page.getByRole("navigation", { name: "Languages", exact: true }).getByRole("link", { name: "Gĩkũyũ", exact: true });
+      await page.waitForURL((url) => url.searchParams.get("q") === "thank");
+      await expect(words(page).locator('.term[lang="sw"]', { hasText: /^Asante$/ })).toBeVisible();
+      await expect(words(page).locator('.term[lang="ki"]')).toHaveCount(0);
+      const chip = page.getByRole("navigation", { name: "Languages", exact: true }).getByRole("link", { name: "Kiswahili", exact: true });
       await chip.click();
-      await page.waitForURL((url) => url.searchParams.get("lang") === "ki" && url.searchParams.get("q") === "wega");
+      await page.waitForURL((url) => url.searchParams.get("lang") === "sw" && url.searchParams.get("q") === "thank");
       await expect(chip).toHaveAttribute("aria-current", "page");
-      await expect(words(page).locator('.term[lang="ki"]', { hasText: /^Nĩ wega$/ })).toBeVisible();
-      await expect(words(page).locator('.term:not([lang="ki"])')).toHaveCount(0);
+      await expect(words(page).locator('.term[lang="sw"]', { hasText: /^Asante$/ })).toBeVisible();
+      await expect(words(page).locator('.term:not([lang="sw"])')).toHaveCount(0);
     });
   });
 });
