@@ -45,14 +45,9 @@ export interface SpeakerButtonProps extends Omit<IconButtonProps, "label" | "ico
   text: string;
   /** Synthetic audio says so in the accessible name too. Pair with `AudioSourceLabel`. */
   source?: AudioSource;
-  /**
-   * The clip is playing: CSS swaps the icon for the waveform (`.tk-icon-btn.is-playing`, no extra
-   * JS) and the name says "Playing <text>". Same <button> either way, so focus stays on it.
-   */
-  playing?: boolean;
 }
 
-export function SpeakerButton({ text, source, playing = false, className, ...rest }: SpeakerButtonProps): ReactElement {
-  const label = `${playing ? "Playing" : "Play"} ${text}${source === "synthetic" ? " (synthetic voice)" : ""}`;
-  return <IconButton label={label} icon="speaker" className={cx(playing && "is-playing", className)} {...rest} />;
+export function SpeakerButton({ text, source, ...rest }: SpeakerButtonProps): ReactElement {
+  const label = source === "synthetic" ? `Play ${text} (synthetic voice)` : `Play ${text}`;
+  return <IconButton label={label} icon="speaker" {...rest} />;
 }

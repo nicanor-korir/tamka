@@ -1,6 +1,6 @@
 "use client";
 
-import { Icon, SpeakerButton, type AudioSource } from "@tamka/ui";
+import { Icon, IconButton, type AudioSource } from "@tamka/ui";
 import { useEffect, useId, useSyncExternalStore } from "react";
 
 /**
@@ -90,7 +90,13 @@ export function PlayButton({ url, text, source, className }: PlayButtonProps) {
   }
   return (
     <span className={className} data-audio>
-      <SpeakerButton text={text} source={source} playing={playing} onClick={() => playClip(key, url)} />
+      {/* SpeakerButton's look and name ("Play <text>"; synthetic voices say so), plus the playing state. */}
+      <IconButton
+        icon="speaker"
+        label={`${playing ? "Playing" : "Play"} ${text}${source === "synthetic" ? " (synthetic voice)" : ""}`}
+        className={playing ? "is-playing" : undefined}
+        onClick={() => playClip(key, url)}
+      />
       <span className="visually-hidden" aria-live="polite">
         {playing ? `Playing ${text}` : ""}
       </span>

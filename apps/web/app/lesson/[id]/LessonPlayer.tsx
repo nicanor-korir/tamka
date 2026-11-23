@@ -63,16 +63,19 @@ const SLOW_RATE = 0.7;
 const message = (e: unknown): string =>
   e instanceof ApiError && e.status < 500 ? e.message : "We couldn't reach Tamka. Check your connection and try again.";
 
-/** One <audio> element per player; replays restart from the top. */
-function useAudio(): (url: string, rate?: number) => void {
+/** One <audio> element per player; replays restart from the top. `playing` shows the waveform. */
+function useAudio(): [(url: string, rate?: number) => void, boolean] {
   const ref = useRef<HTMLAudioElement | null>(null);
+  const [playing, setPlaying] = useState(false);
   useEffect(() => {
     const audio = ref;
     return () => audio.current?.pause();
   }, []);
-  return useCallback((url: string, rate = 1) => {
+  const play = useCallback((url: string, rate = 1) => {
     try {
       const audio = (ref.current ??= new Audio());
+      audio.onplaying = () => setPlaying(true);
+      audio.onpause = audio.onended = () => setPlaying(false);
       if (audio.src !== url) audio.src = url;
       audio.defaultPlaybackRate = rate;
       audio.playbackRate = rate;
@@ -82,6 +85,7 @@ function useAudio(): (url: string, rate?: number) => void {
       // Autoplay policy or an unsupported clip: the learner can still answer.
     }
   }, []);
+  return [play, playing];
 }
 
 /**
@@ -179,7 +183,7 @@ export function LessonPlayer({ source }: { source: PlayerSource }) {
   const answer = answerFor(state);
   const progress = progressOf(state);
   const lang = langTag(lesson.lang);
-  const play = useAudio();
+  const [play, playing] = useAudio();
   usePreloadAudio(upcomingAudioUrls(state));
   const lessonAudio = useMemo(() => payload.items.flatMap((i) => (i.audio_url ? [i.audio_url] : [])), [payload]);
   // Review sessions aren't cached for offline use (M7-02 covers the current lesson).
@@ -490,6 +494,7 @@ export function LessonPlayer({ source }: { source: PlayerSource }) {
             dispatch({ type: "type", value });
           }}
           play={play}
+          playing={playing}
         />
         {state.error ? <Banner tone="error">{state.error}</Banner> : null}
       </div>
@@ -532,6 +537,8 @@ interface ItemViewProps {
   onTap: (side: "left" | "right", id: string) => void;
   onType: (value: string, caret: number | null) => void;
   play: (url: string, rate?: number) => void;
+  /** A clip is playing: the speaker button draws the waveform (CSS `.is-playing`). */
+  playing: boolean;
 }
 
 function ItemView(props: ItemViewProps) {
@@ -558,7 +565,7 @@ function AudioComingSoon() {
   );
 }
 
-function ChooseItem({ item, lang, selection, feedback, disabled, promptRef, onSelect, play }: ItemViewProps) {
+function ChooseItem({ item, lang, selection, feedback, disabled, promptRef, onSelect, play, playing }: ItemViewProps) {
   const meaning = item.type === "choose_meaning";
   const options = item.options ?? [];
   const picked = selection?.kind === "choice" ? selection.index : null;
@@ -576,7 +583,7 @@ function ChooseItem({ item, lang, selection, feedback, disabled, promptRef, onSe
       <Prompt promptRef={promptRef}>{meaning ? "What does this mean?" : "How do you say this?"}</Prompt>
       <div className={styles.card}>
         {meaning && item.audio_url ? (
-          <SpeakerButton text={item.prompt.text ?? ""} source={item.audio_source} onClick={() => play(item.audio_url!)} />
+          <SpeakerButton text={item.prompt.text ?? ""} source={item.audio_source} className={playing ? "is-playing" : undefined} onClick={() => play(item.audio_url!)} />
         ) : null}
         {meaning ? (
           <span className={styles.target} lang={lang}>
@@ -607,7 +614,7 @@ function ChooseItem({ item, lang, selection, feedback, disabled, promptRef, onSe
   );
 }
 
-function ListenType({ item, lang, lessonLang, selection, feedback, disabled, promptRef, inputRef, onType, play }: ItemViewProps) {
+function ListenType({ item, lang, lessonLang, selection, feedback, disabled, promptRef, inputRef, onType, play, playing }: ItemViewProps) {
   const value = selection?.kind === "text" ? selection.value : "";
   const url = item.audio_url;
 
@@ -624,7 +631,7 @@ function ListenType({ item, lang, lessonLang, selection, feedback, disabled, pro
     <>
       <Prompt promptRef={promptRef}>Type what you hear</Prompt>
       <div className={styles.voiceRow}>
-        <IconButton voice icon="speaker" label={item.audio_source === "synthetic" ? "Play the clip (synthetic voice)" : "Play the clip"} disabled={!url} onClick={() => url && play(url)} />
+        <IconButton voice icon="speaker" label={item.audio_source === "synthetic" ? "Play the clip (synthetic voice)" : "Play the clip"} className={playing ? "is-playing" : undefined} disabled={!url} onClick={() => url && play(url)} />
         <button type="button" className={cx("tk-icon-btn", styles.slow)} aria-label="Play slowly, 0.7× speed" disabled={!url} onClick={() => url && play(url, SLOW_RATE)}>
           0.7×
         </button>
