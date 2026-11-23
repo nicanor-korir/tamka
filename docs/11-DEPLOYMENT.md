@@ -276,6 +276,7 @@ Logs: `cd /opt/tamka && docker compose logs -f --tail=200 api web caddy`.
 - **Deploy a new version:** run **Deploy staging** again. To roll back, run it on an earlier commit (Actions → Deploy staging → Run workflow → pick the commit's branch or tag). Migrations must stay backwards-compatible for that; Alembic downgrades are never run automatically.
 - **Status:** `docker compose ps`; the API's readiness check is `/health/ready` (the database).
 - **Backups:** the `backup` service writes `/opt/tamka/backups/tamka-YYYY-MM-DD.dump` every night and keeps the newest 7. They're on the same disk, so copy them off the server (e.g. a Hetzner Storage Box with `rsync` from cron). Restore into a stopped stack: `docker compose exec -T db pg_restore -U tamka -d tamka --clean --if-exists < backups/tamka-….dump`.
+- **Image version:** each deploy writes `TAG` (the git sha) and `IMAGE_PREFIX` into `.env`, so `docker compose …` commands you run by hand use the deployed images. Don't edit those two lines.
 - **Restart one service after editing `.env`:** `docker compose up -d api` (or `web`, `caddy`).
 - **Synthetic audio:** the TTS batch (`tts.yml`) can't upload to this server yet (follow-up: a staging target that uses `https://MEDIA_HOST` and the `S3_*` values from `.env`). Until then, listening items on staging only have audio that reviewers recorded (M7-08).
 

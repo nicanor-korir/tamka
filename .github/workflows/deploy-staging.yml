@@ -90,12 +90,17 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ACTOR: ${{ github.actor }}
         run: |
+          # TAG and IMAGE_PREFIX are also written to .env so `docker compose …` run by hand on the
+          # server (admin grants, logs) uses the deployed images.
           # The job's token (valid only while this job runs) logs the server in to GHCR over
           # stdin, never on a command line; it's logged out again right after the pull.
           printf '%s' "$GHCR_TOKEN" | ssh -i ~/.ssh/id_deploy "$TARGET" \
             "docker login ghcr.io -u '$ACTOR' --password-stdin >/dev/null"
           ssh -i ~/.ssh/id_deploy "$TARGET" \
-            "cd /opt/tamka && test -f .env && export TAG=$TAG IMAGE_PREFIX=$IMAGE_PREFIX \
+            "cd /opt/tamka && test -f .env \
+             && sed -i '/^TAG=/d; /^IMAGE_PREFIX=/d' .env \
+             && printf 'TAG=%s\nIMAGE_PREFIX=%s\n' '$TAG' '$IMAGE_PREFIX' >> .env \
+             && export TAG=$TAG IMAGE_PREFIX=$IMAGE_PREFIX \
              && { docker compose pull --quiet; rc=\$?; docker logout ghcr.io >/dev/null; [ \$rc -eq 0 ]; } \
              && docker compose run --rm release \
              && docker compose up -d --remove-orphans \
