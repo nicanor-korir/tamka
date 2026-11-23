@@ -10,9 +10,10 @@ export const SEARCH_DEBOUNCE_MS = 300;
 
 /**
  * The search form. Without JS it is a plain GET form (`/lexicon?q=&lang=&verified=`); with JS the
- * results follow the typing (debounced) and the switch applies at once, via router.replace.
+ * results follow the typing (debounced) and the switch applies at once, via router.replace. The
+ * "Verified only" switch is for development builds only (the page decides, as /styleguide does).
  */
-export function LexiconSearch({ query }: { query: LexiconQuery }) {
+export function LexiconSearch({ query, showVerifiedToggle = true }: { query: LexiconQuery; showVerifiedToggle?: boolean }) {
   const router = useRouter();
   const [q, setQ] = useState(query.q);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -65,18 +66,20 @@ export function LexiconSearch({ query }: { query: LexiconQuery }) {
         </button>
       </div>
       {query.lang ? <input type="hidden" name="lang" value={query.lang} /> : null}
-      <div className={styles.verified}>
-        {/* Unchecked boxes send nothing: this hidden "false" comes first, a checked box's "true" wins. */}
-        <input type="hidden" name="verified" value="false" />
-        <Switch
-          name="verified"
-          value="true"
-          label="Verified only"
-          description="Words no native speaker has approved yet only show on development builds. Everyone else sees verified words."
-          checked={query.verified}
-          onChange={(e) => go({ ...query, q: q.trim(), verified: e.target.checked })}
-        />
-      </div>
+      {showVerifiedToggle ? (
+        <div className={styles.verified}>
+          {/* Unchecked boxes send nothing: this hidden "false" comes first, a checked box's "true" wins. */}
+          <input type="hidden" name="verified" value="false" />
+          <Switch
+            name="verified"
+            value="true"
+            label="Verified only"
+            description="Words no native speaker has approved yet only show on development builds. Everyone else sees verified words."
+            checked={query.verified}
+            onChange={(e) => go({ ...query, q: q.trim(), verified: e.target.checked })}
+          />
+        </div>
+      ) : null}
     </form>
   );
 }

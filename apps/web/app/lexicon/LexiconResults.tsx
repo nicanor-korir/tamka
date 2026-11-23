@@ -6,7 +6,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { TrustInfo } from "@/components/trust/TrustInfo";
 import { getJson } from "@/lib/api/client";
 import { langTagFor } from "@/lib/languages";
-import { apiPath, pageHref, type LexiconEntry, type LexiconPage, type LexiconQuery } from "@/lib/lexicon/types";
+import { apiPath, cardTags, pageHref, wordCount, type LexiconEntry, type LexiconPage, type LexiconQuery } from "@/lib/lexicon/types";
+import { checkedByText } from "@/lib/trust/provenance";
 import { badgeStatus } from "@/lib/trust/types";
 import styles from "./lexicon.module.css";
 
@@ -71,7 +72,7 @@ export function LexiconResults({ query, initial, names, paged = false }: Lexicon
       ? query.q
         ? `No words match “${query.q}”.`
         : "No words here yet."
-      : `${count}${cursor ? "+" : ""} ${count === 1 ? "word" : "words"}${query.q ? ` for “${query.q}”` : ""}`;
+      : `${wordCount(count, initial.total, cursor !== null)}${query.q ? ` for “${query.q}”` : ""}`;
 
   return (
     <section aria-label="Words" className={styles.results}>
@@ -83,25 +84,49 @@ export function LexiconResults({ query, initial, names, paged = false }: Lexicon
         {items.map((entry) => {
           const tag = langTagFor(entry.lang);
           const url = entry.audio_url;
-          const tags = [names[entry.lang] ?? entry.lang, ...entry.tags];
+          const trust = badgeStatus(entry.trust);
+          const checked = trust === "verified" ? checkedByText(entry.checked_by) : null;
           return (
             <li key={entry.id} className={styles.cell}>
               <WordCard
                 term={entry.text}
                 lang={tag}
                 gloss={entry.gloss_en}
-                tags={tags}
-                trust={badgeStatus(entry.trust)}
-                audio={url ? <SpeakerButton text={entry.text} source={entry.audio_source} onClick={() => play(url)} /> : null}
+                tags={cardTags(entry, names[entry.lang] ?? entry.lang)}
+                trust={trust}
+                audio={
+                  url ? (
+                    <span className={styles.audio}>
+                      {entry.audio_source === "synthetic" ? <AudioSourceLabel source="synthetic" /> : null}
+                      <SpeakerButton text={entry.text} source={entry.audio_source} onClick={() => play(url)} />
+                    </span>
+                  ) : null
+                }
                 badge={
-                  <>
-                    <TrustInfo
-                      status={badgeStatus(entry.trust)}
-                      origin={entry.origin}
-                      noReportNote="Something wrong with this word? Use “Report a problem” on a lesson that uses it, and a reviewer will check."
-                    />
-                    {url && entry.audio_source === "synthetic" ? <AudioSourceLabel source="synthetic" /> : null}
-                  </>
+                  <TrustInfo
+                    status={trust}
+                    origin={entry.origin}
+                    checkedBy={entry.checked_by}
+                    noReportNote="Something wrong with this word? Use “Report a problem” on a lesson that uses it, and a reviewer will check."
+                  />
+                }
+                details={
+                  checked || entry.pos ? (
+                    <div className={styles.details}>
+                      {checked ? <p className={styles.checked}>{checked}</p> : null}
+                      {entry.pos ? (
+                        <details className={styles.pos}>
+                          <summary>
+                            Details<span className="visually-hidden"> for {entry.text}</span>
+                          </summary>
+                          <dl>
+                            <dt>Part of speech</dt>
+                            <dd>{entry.pos}</dd>
+                          </dl>
+                        </details>
+                      ) : null}
+                    </div>
+                  ) : undefined
                 }
               />
             </li>

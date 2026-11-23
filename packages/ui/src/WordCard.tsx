@@ -23,10 +23,12 @@ export interface WordCardProps {
   audio?: ReactNode;
   /** Replaces the default static badge (e.g. a badge that opens its explainer). */
   badge?: ReactNode;
+  /** Extra lines under the tags (e.g. who checked it, a <details> with the part of speech). */
+  details?: ReactNode;
 }
 
 /** A lexicon entry. */
-export function WordCard({ term, lang, gloss, tags = [], trust, example, onPlay, audio, badge }: WordCardProps): ReactElement {
+export function WordCard({ term, lang, gloss, tags = [], trust, example, onPlay, audio, badge, details }: WordCardProps): ReactElement {
   return (
     <article className="tk-word">
       <header>
@@ -42,6 +44,7 @@ export function WordCard({ term, lang, gloss, tags = [], trust, example, onPlay,
         ))}
         {badge ?? <TrustBadge status={trust} />}
       </div>
+      {details}
       {example ? (
         <p className="example" lang={lang}>
           {example}

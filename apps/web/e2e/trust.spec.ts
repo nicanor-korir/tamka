@@ -243,6 +243,32 @@ test.describe("M5-05: lexicon", () => {
     await expect(words(page).getByRole("article")).toHaveCount(await words(page).locator(".tk-trust[data-trust]").count());
   });
 
+  test("exact word count, Soon chips, no default tags, part of speech behind Details", async ({ page }) => {
+    const api = (await (await page.request.get("/api/v1/lexicon?q=thank&limit=24&verified=true")).json()) as {
+      total: number;
+      words_by_lang: Record<string, number>;
+    };
+    await page.goto("/lexicon?q=thank");
+    await expect(words(page).getByRole("status")).toHaveText(`${api.total} ${api.total === 1 ? "word" : "words"} for “thank”`);
+
+    const chips = page.getByRole("navigation", { name: "Languages", exact: true });
+    for (const [code, n] of Object.entries(api.words_by_lang)) {
+      if (n > 0) continue;
+      const soon = chips.locator(`[data-soon][aria-disabled="true"]`).filter({ hasText: "Soon" });
+      await expect(soon.first()).toBeVisible();
+      await expect(chips.locator(`a[href*="lang=${code}"]`)).toHaveCount(0);
+    }
+
+    await expect(words(page).locator(".tk-tag", { hasText: /^(standard|neutral)$/ })).toHaveCount(0);
+    const card = words(page).getByRole("article").first();
+    const summary = card.locator("summary");
+    if (await summary.count()) {
+      await summary.focus();
+      await page.keyboard.press("Enter");
+      await expect(card.getByText("Part of speech", { exact: true })).toBeVisible();
+    }
+  });
+
   test("Lexicon is live in the app navigation", async ({ page }) => {
     await enrolGuest(page, "sw");
     await page.goto("/learn");

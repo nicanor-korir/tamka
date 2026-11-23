@@ -44,6 +44,7 @@ class LexiconHit:
 class LexiconResult:
     hits: list[LexiconHit]
     next_cursor: str | None
+    total: int  # every match for this query and filter, across all pages
 
 
 # ── Cursor ──────────────────────────────────────────────────────────────────────────────────
@@ -115,6 +116,9 @@ def search_lexicon(
     cursor_data = decode_cursor(cursor) if cursor else None
     stmt: Select[Lexeme]
 
+    def count() -> int:
+        return session.scalar(select(func.count()).select_from(Lexeme).where(and_(*filters))) or 0
+
     if folded:
         gloss = func.lower(Lexeme.gloss_en)
         needle = literal(folded)
@@ -127,6 +131,7 @@ def search_lexicon(
                 Lexeme.text_folded.op("%")(needle),
             )
         )
+        total = count()
         tier = case(
             (or_(Lexeme.text_folded == needle, gloss == needle), 0),
             (
@@ -154,6 +159,7 @@ def search_lexicon(
         rows = rows[:limit]
         next_cursor = encode_cursor({"o": offset + limit}) if more else None
     else:
+        total = count()
         if cursor_data is not None:
             filters.append(
                 tuple_(Lexeme.lang, Lexeme.text, Lexeme.id) > tuple_(*_keyset(cursor_data))
@@ -175,4 +181,17 @@ def search_lexicon(
     return LexiconResult(
         hits=[LexiconHit(lexeme=r, audio_url=audio_url_for(r)) for r in rows],
         next_cursor=next_cursor,
+        total=total,
     )
+
+
+def words_per_language(session: Session, statuses: tuple[TrustStatus, ...]) -> dict[str, int]:
+    """Visible words per language code (every language, 0 when it has none yet)."""
+    counts = dict(
+        session.execute(
+            select(Lexeme.lang, func.count())
+            .where(Lexeme.trust.in_(statuses))
+            .group_by(Lexeme.lang)
+        ).all()
+    )
+    return {code: counts.get(code, 0) for code in session.scalars(select(Language.code))}

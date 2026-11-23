@@ -118,6 +118,65 @@
   width: 44px;
   height: 44px;
 }
+/* Speaker button with its "Synthetic voice" label beside it. */
+.audio {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+.cell .audio :global(.tk-icon-btn) {
+  margin-left: 0;
+}
+.audio :global(.tk-trust) {
+  height: 24px;
+  padding: 0 8px 0 6px;
+  font-size: 12px;
+}
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.checked {
+  margin: 0;
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+.pos summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+  color: var(--ink-muted);
+  font: var(--text-label);
+}
+.pos summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.pos dl {
+  margin: 0 0 4px;
+  display: flex;
+  gap: 8px;
+  font: var(--text-caption);
+}
+.pos dt {
+  color: var(--ink-muted);
+}
+.pos dd {
+  margin: 0;
+  color: var(--ink);
+}
+
+/* A language with no lexicon yet: a dimmed chip, not a link. Muted ink still passes 4.5:1. */
+.chips .soon {
+  cursor: default;
+  border-style: dashed;
+  color: var(--ink-muted);
+}
+
 .more {
   min-width: 160px;
 }

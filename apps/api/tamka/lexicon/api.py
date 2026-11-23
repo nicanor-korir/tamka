@@ -9,10 +9,15 @@ from sqlalchemy.orm import Session
 
 from tamka.core.db import get_session
 from tamka.core.settings import Settings, get_settings
-from tamka.lexicon.service import LexiconHit, search_lexicon, visible_statuses
+from tamka.lexicon.service import (
+    LexiconHit,
+    search_lexicon,
+    visible_statuses,
+    words_per_language,
+)
 from tamka.models import AudioAsset, AudioSource, TrustStatus
 from tamka.storage import ObjectStore, get_object_store
-from tamka.trust.provenance import lexeme_origin
+from tamka.trust.provenance import CheckedBy, checked_by, language_names, lexeme_origin
 
 router = APIRouter(prefix="/v1", tags=["lexicon"])
 
@@ -29,7 +34,9 @@ class LexiconEntry(BaseModel):
     audio_url: str | None = Field(default=None, description="Signed URL (1 h), native first")
     audio_source: Literal["native", "synthetic"] | None = None
     origin: Literal["person", "ai_assisted", "ai_generated", "unknown"]  # tamka.trust.provenance
+    pos: str | None = Field(description="Part of speech, shown on request (not a tag)")
     tags: list[str]
+    checked_by: CheckedBy | None = None  # verified words only (tamka.trust.provenance)
 
     @model_serializer(mode="wrap")
     def _omit_missing_audio(self, handler: SerializerFunctionWrapHandler) -> dict[str, object]:
@@ -43,11 +50,19 @@ class LexiconEntry(BaseModel):
 class LexiconPage(BaseModel):
     items: list[LexiconEntry]
     next_cursor: str | None
+    total: int = Field(description="Every word matching q, lang and verified, across all pages")
+    words_by_lang: dict[str, int] = Field(
+        description="Visible words per language (ignores q and lang); 0 = no lexicon yet"
+    )
+
+
+# Values that say nothing on a card: the default dialect and register (owner review 2026-11-23).
+DEFAULT_TAGS = frozenset({"standard", "neutral"})
 
 
 def _tags(*values: str | None) -> list[str]:
-    """Derived from dialect, register and part of speech, in that order, deduplicated."""
-    return list(dict.fromkeys(v for v in values if v))
+    """Derived from dialect and register, in that order, deduplicated, defaults left out."""
+    return list(dict.fromkeys(v for v in values if v and v not in DEFAULT_TAGS))
 
 
 def best_audio_by_lexeme(session: Session, lexeme_ids: list[str]) -> dict[str, AudioAsset]:
@@ -67,7 +82,9 @@ def best_audio_by_lexeme(session: Session, lexeme_ids: list[str]) -> dict[str, A
     return best
 
 
-def _entry(hit: LexiconHit, audio: AudioAsset | None, store: ObjectStore) -> LexiconEntry:
+def _entry(
+    hit: LexiconHit, audio: AudioAsset | None, store: ObjectStore, names: dict[str, str]
+) -> LexiconEntry:
     lx = hit.lexeme
     return LexiconEntry(
         id=lx.id,
@@ -80,7 +97,9 @@ def _entry(hit: LexiconHit, audio: AudioAsset | None, store: ObjectStore) -> Lex
         audio_url=store.presigned_get_url(audio.storage_key) if audio else hit.audio_url,
         audio_source=audio.source.value if audio else None,
         origin=lexeme_origin(lx.sources),
-        tags=_tags(lx.dialect, lx.register, lx.pos),
+        pos=lx.pos,
+        tags=_tags(lx.dialect, lx.register),
+        checked_by=checked_by(lx.trust, lx.reviewed_by, lx.lang, names.get(lx.lang, lx.lang)),
     )
 
 
@@ -99,18 +118,15 @@ def get_lexicon(
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
     cursor: Annotated[str | None, Query(max_length=512)] = None,
 ) -> LexiconPage:
-    result = search_lexicon(
-        session,
-        lang=lang,
-        q=q,
-        statuses=visible_statuses(
-            verified=verified, serve_pending_content=settings.serve_pending_content
-        ),
-        limit=limit,
-        cursor=cursor,
+    statuses = visible_statuses(
+        verified=verified, serve_pending_content=settings.serve_pending_content
     )
+    result = search_lexicon(session, lang=lang, q=q, statuses=statuses, limit=limit, cursor=cursor)
     audio = best_audio_by_lexeme(session, [h.lexeme.id for h in result.hits])
+    names = language_names(session)
     return LexiconPage(
-        items=[_entry(h, audio.get(h.lexeme.id), store) for h in result.hits],
+        items=[_entry(h, audio.get(h.lexeme.id), store, names) for h in result.hits],
         next_cursor=result.next_cursor,
+        total=result.total,
+        words_by_lang=words_per_language(session, statuses),
     )

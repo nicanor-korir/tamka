@@ -135,20 +135,22 @@ Table-driven tests live in `apps/api/tests/test_grading.py`. They must include:
 
 ## Lexicon
 
-`GET /lexicon?lang=&q=&verified=true&limit=50&cursor=` → `{items:[{id,lang,text,gloss_en,dialect,register,trust,audio_url?,audio_source?,tags[]}], next_cursor}`. `audio_url` is a signed URL (1 h) to the lexeme's clip, native recordings first; `audio_source` lets the UI label synthetic voices.
+`GET /lexicon?lang=&q=&verified=true&limit=50&cursor=` → `{items:[{id,lang,text,gloss_en,dialect,register,pos,trust,origin,checked_by,audio_url?,audio_source?,tags[]}], next_cursor, total, words_by_lang}`. `audio_url` is a signed URL (1 h) to the lexeme's clip, native recordings first; `audio_source` lets the UI label synthetic voices.
 
 Search matches folded text (trigram) and English glosses.
 
 - **Matching.** `q` is NFC-normalised and folded with `tamka.text.fold` (casefold, diacritics stripped, spaces collapsed), so `wega`, `WEGA`, `nĩ wega` and an NFD `nĩ` all match "Nĩ wega". It matches `lexemes.text_folded` or `lower(gloss_en)` as a substring (ILIKE, with `%`/`_` taken literally), or `text_folded` by pg_trgm similarity (catches small typos such as `asanti`).
 - **Ordering.** With `q`: exact match on folded text or gloss first, then prefix matches, then the rest; within a tier by trigram similarity (descending), ties by `id`. Without `q`: by `lang`, `text`, `id`.
 - **Trust.** `verified` defaults to `true` (only `trust=verified`). `verified=false` adds `pending_review` and `ai_generated` entries **only when `SERVE_PENDING_CONTENT=true`** (dev); with the flag off it is ignored and still returns verified only (CLAUDE.md rule 1). `rejected` entries are never returned.
-- **Fields.** `tags` are derived from `dialect`, `register` and `pos`, in that order, de-duplicated (e.g. `["standard","neutral","phrase"]`). `audio_url` is omitted until signed audio URLs land (M2-01). `next_cursor` is `null` on the last page.
+- **Fields.** `tags` are derived from `dialect` and `register`, in that order, de-duplicated, with the defaults (`standard`, `neutral`) left out: they say nothing on a card (e.g. `["nandi"]`, often `[]`). `pos` (part of speech, or `null`) is its own field; the UI shows it on request, not as a tag. `checked_by`: see Trust loop → Checked by. `audio_url` is omitted when the word has no clip. `next_cursor` is `null` on the last page. `total` is the number of words matching `q`, `lang` and `verified` across all pages (the same on every page). `words_by_lang` maps every language code to its visible word count, ignoring `q` and `lang`; `0` means the language has no lexicon yet (the UI marks it "Soon").
 - **Paging.** `limit` is 1–100 (default 50). `cursor` is opaque: without `q` it is a keyset on (`lang`, `text`, `id`), stable under inserts; with `q` it encodes an offset into the ranked list (MVP; results can shift if the lexicon changes between pages). Reuse a cursor only with the same query parameters.
 - **Errors.** Unknown `lang` → 404 `language_not_found`. Malformed cursor → 400 `invalid_cursor`. Out-of-range `limit` → 400 `validation_error`.
 
 ## Trust loop
 
 **Provenance (`origin`).** Lesson and review items, reviewer tasks (item and lexemes) and lexicon entries carry `origin: person | ai_assisted | ai_generated | unknown`, computed in one place (`tamka.trust.provenance`) from lexeme `sources` and the item's provenance: `person` when every lexeme was written by a person (`owner`, `contributor`); `ai_assisted` when any lexeme comes from the starter kit (`seed-kit`, drafted with AI assistance); `ai_generated` for generation-pipeline output; the worst case wins. The UI words it together with `trust` (e.g. "Starter-kit draft, written with AI assistance. Not yet checked by a speaker."); only `person` content is called hand-written. The reviewer queue also returns per task `title` (target-language text), `title_lang` and `subtitle_en`, and `leads` (languages where you're a lead).
+
+**Checked by (`checked_by`).** Lesson items (`GET /lessons/{id}`), lexicon entries, and the reviewer task detail (`item` and each of `lexemes`) carry `checked_by: {count, lang, lang_name} | null` (`tamka.trust.provenance.checked_by`). `count` is the number of distinct reviewers who signed the current revision (`reviewed_by`, tags such as `owner` or `user:<uuid>`); `lang`/`lang_name` are the content's language (e.g. `sw`, `Kiswahili`). It is set only for `trust=verified` content with at least one signature, otherwise `null` (lesson items omit the key). The UI shows "Checked by 2 reviewers · Kiswahili speaker". Counts only: reviewer names or ids are never returned (there is no opt-in to being named).
 
 Roles (M5-02): every account is a learner; `reviewer` and `admin` are granted with the admin CLI (`uv run python -m tamka.admin grant <email> reviewer --lang ki --dialect standard`). Reviewer endpoints return `403 forbidden_role` for anyone else and `403 language_not_assigned` outside the reviewer's languages (admins see all). All mutating calls need the CSRF header.
 
@@ -185,7 +187,7 @@ A result is `{system_id, lang_pair, split, set, task, metric, status, value, n, 
 
 Routes (`model_routes`) are picked when a run is imported (`python -m tamka.evals.load ../../evals/results`): best chrF++ per target language and task, from `clean` results, else `public-heldout`. Never from `smoke`, never `dict-baseline`. Runs whose sets weren't frozen are refused, and a run id is imported once (immutable).
 
-`kpis`: `verified_items`, `verified_languages`, `reported_share_30d` (verified items with a learner report in the last 30 days ÷ verified items), and `reviewer_agreement_kappa` and `auto_check_reject_share`, which are `null` until they are measured. `reviewers`: per language, the number of lead and regular reviewers (distinct people holding the reviewer role; counts only, no names).
+`kpis`: `verified_items`, `verified_languages`, `reported_share_30d` (verified items with a learner report in the last 30 days ÷ verified items), and `reviewer_agreement_kappa` and `auto_check_reject_share`, which are `null` until they are measured. `reviewers`: per language, the number of lead and regular reviewers (distinct people holding the reviewer role; counts only, no names) and `verified_items`, the language's verified lesson items (they sum to `kpis.verified_items`).
 
 ## Rate limits and security
 

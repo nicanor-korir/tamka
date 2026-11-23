@@ -41,6 +41,13 @@ LEXEMES = [
 ]  # fmt: skip
 
 
+# Signatures for the current revision (tags as the loader and the trust loop write them).
+SIGNED = {
+    "sw.asante_sana": ["owner", "user:0b6c7c1e-0000-4000-8000-000000000001", "owner"],
+    "ki.tigwo_na_wega": ["owner"],  # pending: a signature alone doesn't make it "checked"
+}
+
+
 @pytest.fixture(scope="module")
 def session_factory() -> Iterator[sessionmaker[Session]]:
     with scratch_database("tamka_test_lexicon") as url:
@@ -53,6 +60,7 @@ def session_factory() -> Iterator[sessionmaker[Session]]:
                     Language(code="sw", name="Kiswahili", color_token="lang-swahili"),
                     Language(code="ki", name="Gĩkũyũ", color_token="lang-kikuyu"),
                     Language(code="kln-nandi", name="Nandi", color_token="lang-nandi"),
+                    Language(code="sheng", name="Sheng", color_token="lang-sheng"),
                 ]
             )
             s.flush()
@@ -63,6 +71,7 @@ def session_factory() -> Iterator[sessionmaker[Session]]:
                         id=lid, lang=lang, text=t, text_folded=fold(t), gloss_en=gloss, pos=pos,
                         dialect="nandi" if lang == "kln-nandi" else "standard",
                         register="neutral", trust=trust, content_hash=f"test-{lid}",
+                        reviewed_by=SIGNED.get(lid, []),
                     )
                 )  # fmt: skip
         yield factory
@@ -156,9 +165,51 @@ def test_entry_shape(client: TestClient) -> None:
     assert entry == {
         "id": "sw.asante", "lang": "sw", "text": "Asante", "gloss_en": "thank you",
         "dialect": "standard", "register": "neutral", "trust": "verified",
-        "tags": ["standard", "neutral", "interjection"],
+        "pos": "interjection",
+        "tags": [],  # the default dialect and register say nothing; pos is its own field
+        "checked_by": None,  # verified, but no signature recorded
         "origin": "unknown",  # the test row has no sources
     }  # fmt: skip
+
+
+def test_non_default_dialect_is_a_tag(client: TestClient) -> None:
+    [kongoi] = [i for i in _search(client, q="kongoi") if i["id"] == "kln-nandi.kongoi"]
+    assert kongoi["tags"] == ["nandi"]
+
+
+def test_checked_by_counts_distinct_signers_of_verified_words(
+    session_factory: sessionmaker[Session],
+) -> None:
+    dev = _client(session_factory, serve_pending=True)
+    items = {i["id"]: i for i in _search(dev, verified="false", limit=100)}
+    assert items["sw.asante_sana"]["checked_by"] == {
+        "count": 2,
+        "lang": "sw",
+        "lang_name": "Kiswahili",
+    }
+    assert items["ki.tigwo_na_wega"]["checked_by"] is None
+    assert "user:" not in str(items["sw.asante_sana"])  # counts only, never who
+
+
+def test_total_counts_every_page(client: TestClient) -> None:
+    full = [i["id"] for i in _search(client, q="thank", limit=100)]
+    for params in ({"q": "thank", "limit": 1}, {"q": "thank", "limit": 100}):
+        assert client.get("/v1/lexicon", params=params).json()["total"] == len(full)
+    first = client.get("/v1/lexicon", params={"limit": 2}).json()
+    assert first["total"] == 7
+    second = client.get("/v1/lexicon", params={"limit": 2, "cursor": first["next_cursor"]})
+    assert second.json()["total"] == 7
+    assert client.get("/v1/lexicon", params={"lang": "ki"}).json()["total"] == 2
+
+
+def test_words_by_lang_marks_languages_without_a_lexicon(
+    session_factory: sessionmaker[Session], client: TestClient
+) -> None:
+    body = client.get("/v1/lexicon", params={"q": "zzzz", "lang": "sw"}).json()
+    assert body["total"] == 0
+    assert body["words_by_lang"] == {"sw": 3, "ki": 2, "kln-nandi": 2, "sheng": 0}
+    dev = _client(session_factory, serve_pending=True)
+    assert dev.get("/v1/lexicon", params={"verified": "false"}).json()["words_by_lang"]["ki"] == 3
 
 
 def test_pending_hidden_by_default(client: TestClient) -> None:

@@ -1,12 +1,29 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import axe from "axe-core";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import LexiconPageRoute from "@/app/lexicon/page";
 import { LexiconResults } from "@/app/lexicon/LexiconResults";
 import { LexiconSearch, SEARCH_DEBOUNCE_MS } from "@/app/lexicon/LexiconSearch";
-import { apiPath, pageHref, parseQuery, type LexiconEntry, type LexiconQuery } from "@/lib/lexicon/types";
+import { apiPath, cardTags, pageHref, parseQuery, wordCount, type LexiconEntry, type LexiconPage, type LexiconQuery } from "@/lib/lexicon/types";
 
 const router = { push: vi.fn(), replace: vi.fn() };
-vi.mock("next/navigation", () => ({ useRouter: () => router }));
+vi.mock("next/navigation", () => ({ useRouter: () => router, usePathname: () => "/lexicon" }));
+
+const apiPages: { lexicon: LexiconPage | null } = { lexicon: null };
+vi.mock("@/lib/api-server", () => ({
+  apiGet: vi.fn(async (path: string) => {
+    if (path === "/v1/languages") {
+      return {
+        ok: true,
+        data: [
+          { code: "sw", name: "Kiswahili", status: "core", color_token: "lang-swahili" },
+          { code: "sheng", name: "Sheng", status: "coming_soon", color_token: "lang-sheng" },
+        ],
+      };
+    }
+    return apiPages.lexicon ? { ok: true, data: apiPages.lexicon } : { ok: false, code: "internal_error", status: 500 };
+  }),
+}));
 
 /** Entries from content/lexicon (verified). */
 const entry = (over: Partial<LexiconEntry>): LexiconEntry => ({
@@ -17,11 +34,13 @@ const entry = (over: Partial<LexiconEntry>): LexiconEntry => ({
   dialect: "standard",
   register: "neutral",
   trust: "verified",
-  tags: ["standard", "neutral", "phrase"],
+  pos: "phrase",
+  tags: [],
+  checked_by: { count: 1, lang: "ki", lang_name: "Gĩkũyũ" },
   ...over,
 });
-const asante = entry({ id: "sw.asante", lang: "sw", text: "Asante", tags: ["standard", "neutral", "interjection"] });
-const kongoi = entry({ id: "kln-nandi.kongoi", lang: "kln-nandi", text: "Kongoi", tags: ["nandi", "neutral", "interjection"] });
+const asante = entry({ id: "sw.asante", lang: "sw", text: "Asante", pos: "interjection", checked_by: { count: 2, lang: "sw", lang_name: "Kiswahili" } });
+const kongoi = entry({ id: "kln-nandi.kongoi", lang: "kln-nandi", text: "Kongoi", pos: "interjection", tags: ["nandi"], checked_by: null });
 const names = { sw: "Kiswahili", ki: "Gĩkũyũ", "kln-nandi": "Nandi" };
 const query: LexiconQuery = { q: "thank", lang: "", verified: true };
 
@@ -71,6 +90,21 @@ describe("lexicon query helpers", () => {
   });
 });
 
+describe("card helpers", () => {
+  it("drops default tags and the part of speech (older API responses still sent them)", () => {
+    const old = entry({ tags: ["standard", "neutral", "phrase"] });
+    expect(cardTags(old, "Gĩkũyũ")).toEqual(["Gĩkũyũ"]);
+    expect(cardTags(kongoi, "Nandi")).toEqual(["Nandi", "nandi"]);
+  });
+
+  it("counts words exactly when the API sends a total", () => {
+    expect(wordCount(24, 23, false)).toBe("23 words");
+    expect(wordCount(24, 57, true)).toBe("57 words");
+    expect(wordCount(1, 1, false)).toBe("1 word");
+    expect(wordCount(24, undefined, true)).toBe("24+ words");
+  });
+});
+
 describe("LexiconSearch", () => {
   it("is a plain GET form to /lexicon without JS", () => {
     const { container } = render(<LexiconSearch query={{ q: "wega", lang: "ki", verified: true }} />);
@@ -102,6 +136,12 @@ describe("LexiconSearch", () => {
     expect(router.replace).toHaveBeenCalledWith("/lexicon?q=wega&lang=sw", { scroll: false });
   });
 
+  it("hides the Verified only switch outside development", () => {
+    const { container } = render(<LexiconSearch query={{ q: "", lang: "", verified: true }} showVerifiedToggle={false} />);
+    expect(screen.queryByRole("switch")).toBeNull();
+    expect(container.querySelectorAll('input[name="verified"]')).toHaveLength(0);
+  });
+
   it("the switch applies at once", () => {
     render(<LexiconSearch query={{ q: "", lang: "", verified: true }} />);
     fireEvent.click(screen.getByRole("switch"));
@@ -109,8 +149,29 @@ describe("LexiconSearch", () => {
   });
 });
 
+describe("/lexicon page", () => {
+  it("marks languages with no words as Soon: a disabled chip, not a link", async () => {
+    apiPages.lexicon = { items: [asante], next_cursor: null, total: 1, words_by_lang: { sw: 3, sheng: 0 } };
+    render(await LexiconPageRoute({ searchParams: Promise.resolve({}) }));
+    const nav = screen.getByRole("navigation", { name: "Languages" });
+    expect(within(nav).getByRole("link", { name: "Kiswahili" }).getAttribute("href")).toBe("/lexicon?lang=sw");
+    const soon = within(nav).getByRole("link", { name: "Sheng Soon" });
+    expect(soon.tagName).toBe("SPAN");
+    expect(soon.getAttribute("aria-disabled")).toBe("true");
+    expect(soon.hasAttribute("href")).toBe(false);
+  });
+
+  it("keeps every chip a link when the counts are unknown", async () => {
+    apiPages.lexicon = { items: [asante], next_cursor: null };
+    render(await LexiconPageRoute({ searchParams: Promise.resolve({}) }));
+    const nav = screen.getByRole("navigation", { name: "Languages" });
+    expect(within(nav).getByRole("link", { name: "Sheng" }).getAttribute("href")).toBe("/lexicon?lang=sheng");
+  });
+});
+
 describe("LexiconResults", () => {
   it("word cards: term with lang, audio with the synthetic label, gloss, tags and an explainable badge", () => {
+    // (Default tags are hidden; the part of speech is behind Details.)
     render(
       <LexiconResults
         query={query}
@@ -123,8 +184,20 @@ describe("LexiconResults", () => {
     const card = cards[0]!;
     expect(within(card).getByText("Nĩ wega").getAttribute("lang")).toBe("ki");
     expect(within(card).getByText("thank you")).toBeTruthy();
-    expect(within(card).getAllByText(/Gĩkũyũ|standard|neutral|phrase/).map((t) => t.textContent)).toEqual(["Gĩkũyũ", "standard", "neutral", "phrase"]);
-    expect(within(card).getByText("Synthetic voice")).toBeTruthy();
+    expect([...card.querySelectorAll(".tk-tag")].map((t) => t.textContent)).toEqual(["Gĩkũyũ"]);
+    expect(within(card).queryByText(/^(standard|neutral)$/)).toBeNull();
+    // Synthetic voice: a small label next to the play button, in the card header.
+    const header = card.querySelector("header")!;
+    expect(within(header).getByText("Synthetic voice")).toBeTruthy();
+    expect(within(header).getByRole("button", { name: "Play Nĩ wega (synthetic voice)" })).toBeTruthy();
+    // Part of speech: in a <details>, reachable by keyboard and screen readers.
+    const details = card.querySelector("details")!;
+    expect(details.open).toBe(false);
+    expect(details.querySelector("summary")!.textContent).toBe("Details for Nĩ wega");
+    expect(within(details).getByText("Part of speech")).toBeTruthy();
+    expect(within(details).getByText("phrase")).toBeTruthy();
+    expect(within(card).getByText("Checked by 1 reviewer · Gĩkũyũ speaker")).toBeTruthy();
+    expect(within(cards[1]!).getByText("Checked by 2 reviewers · Kiswahili speaker")).toBeTruthy();
     act(() => within(card).getByRole("button", { name: "Play Nĩ wega (synthetic voice)" }).click());
     expect(played).toEqual(["https://audio.example/ni-wega.opus"]);
     // No clip, no speaker.
@@ -132,7 +205,18 @@ describe("LexiconResults", () => {
     act(() => within(card).getByRole("button", { name: "Native-verified: what does this mean?" }).click());
     const dialog = screen.getByRole("dialog", { name: "Native-verified" });
     expect(within(dialog).queryByRole("button", { name: "Report a problem" })).toBeNull();
+    expect(within(dialog).getByText("Checked by 1 reviewer · Gĩkũyũ speaker")).toBeTruthy();
     expect(screen.getByRole("status").textContent).toBe("2 words for “thank”");
+  });
+
+  it("shows the exact count for the query, not just this page", () => {
+    render(<LexiconResults query={query} names={names} initial={{ items: [asante, entry({})], next_cursor: "c2", total: 23 }} />);
+    expect(screen.getByRole("status").textContent).toBe("23 words for “thank”");
+  });
+
+  it("unchecked words say nothing about who checked them", () => {
+    render(<LexiconResults query={query} names={names} initial={{ items: [kongoi, entry({ id: "ki.x", trust: "pending_review", checked_by: { count: 1, lang: "ki", lang_name: "Gĩkũyũ" } })], next_cursor: null }} />);
+    expect(screen.queryByText(/^Checked by/)).toBeNull();
   });
 
   it("Load more appends the next page and focuses the first new card", async () => {

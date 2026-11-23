@@ -31,6 +31,10 @@ export default async function LexiconPageRoute({ searchParams }: { searchParams:
   ]);
   const languages = languagesRes.ok ? languagesRes.data : FALLBACK_LANGUAGES;
   const nav = appNav("lexicon", 0);
+  // Languages with no words yet show as "Soon" (unknown counts: every chip stays a link).
+  const words = page.ok ? page.data.words_by_lang : undefined;
+  // Dev-only, like /styleguide: production learners only ever see verified words (CLAUDE.md rule 1).
+  const dev = process.env.NODE_ENV !== "production";
 
   return (
     <div className={styles.layout}>
@@ -45,13 +49,17 @@ export default async function LexiconPageRoute({ searchParams }: { searchParams:
           <p className={styles.sub}>Every word in the course, with audio, dialect and who checked it.</p>
         </div>
 
-        <LexiconSearch query={query} />
+        <LexiconSearch query={query} showVerifiedToggle={dev} />
 
         <nav aria-label="Languages" className={styles.chips}>
           <LanguageLink query={query} code="" name="All languages" />
-          {languages.map((l) => (
-            <LanguageLink key={l.code} query={query} code={l.code} name={l.name} colorToken={l.color_token} />
-          ))}
+          {languages.map((l) =>
+            words && words[l.code] === 0 ? (
+              <SoonChip key={l.code} code={l.code} name={l.name} colorToken={l.color_token} />
+            ) : (
+              <LanguageLink key={l.code} query={query} code={l.code} name={l.name} colorToken={l.color_token} />
+            ),
+          )}
         </nav>
 
         <Results query={query} page={page} cursor={cursor} languages={languages} />
@@ -77,6 +85,16 @@ function LanguageLink({ query, code, name, colorToken }: { query: LexiconQuery; 
       <i aria-hidden="true" />
       {name}
     </Link>
+  );
+}
+
+/** Not a link: a disabled one, so it reads as "link, dimmed" among the other chips. */
+function SoonChip({ code, name, colorToken }: { code: string; name: string; colorToken?: string }) {
+  return (
+    <span role="link" aria-disabled="true" className={`tk-lang ${styles.soon}`} style={langColorStyle(code, colorToken)} data-soon>
+      <i aria-hidden="true" />
+      {name} <small>Soon</small>
+    </span>
   );
 }
 
