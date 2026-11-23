@@ -1,6 +1,7 @@
 # deps / builds
 node_modules/
 .next/
+.lighthouseci/
 out/
 dist/
 *.tsbuildinfo

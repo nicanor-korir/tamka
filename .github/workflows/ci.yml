@@ -21,7 +21,7 @@ jobs:
   web:
     name: Web (lint, types, unit, build, e2e + axe)
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     # The lesson e2e runs against the real API, Postgres and the loaded content.
     services:
       db:
@@ -83,6 +83,31 @@ jobs:
           name: playwright-report
           path: apps/web/playwright-report
           retention-days: 7
+      # Lighthouse on the production build from "Build" (`next dev` in e2e writes to .next/dev, so
+      # the build is intact). Mobile is Lighthouse's default form factor; 3 runs per URL, median.
+      # Accessibility < 0.9 fails the job; performance < 0.9 only warns (owner, 2026-11-23).
+      - name: Start the API for Lighthouse
+        run: |
+          nohup uv --directory apps/api run uvicorn tamka.main:app --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/api.log" 2>&1 &
+          for i in $(seq 1 60); do curl -fsS http://127.0.0.1:8000/health/ready > /dev/null && exit 0; sleep 1; done
+          cat "$RUNNER_TEMP/api.log"; exit 1
+      - name: Lighthouse collect (/ and a lesson, 3 runs each)
+        working-directory: apps/web
+        run: pnpm exec lhci collect
+      - name: Lighthouse reports
+        working-directory: apps/web
+        run: pnpm exec lhci upload && node scripts/lighthouse-summary.mjs
+      - name: Lighthouse assert (accessibility ≥ 0.9 error, performance ≥ 0.9 warning)
+        working-directory: apps/web
+        run: pnpm exec lhci assert
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-reports
+          path: apps/web/.lighthouseci
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 14
 
   api:
     name: API (ruff, mypy, pytest + Postgres)

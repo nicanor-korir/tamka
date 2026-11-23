@@ -9,6 +9,7 @@
 | Unit (web) | Vitest + Testing Library | Player reducer, components (badges, options, feedback), formatting | `apps/web/**/*.test.tsx` |
 | E2E | Playwright | PRD journeys 1–4, keyboard-only lesson, offline cached lesson, auth merge | `apps/web/e2e` |
 | Accessibility | @axe-core/playwright | Every route, light and dark | in e2e |
+| Lighthouse | @lhci/cli | `/` and `/lesson/sw.u01.l01` on the production build, mobile (Lighthouse's default), 3 runs, median | `apps/web/lighthouserc.json`, Web job |
 | Content | `pnpm content:validate` | Schema, NFC, ids, references, distractor sanity | CI |
 | ML | pytest + small fixtures | Metric correctness (chrF++ vs a sacrebleu reference value), manifest check, determinism with a seed | `ml/tests` |
 
@@ -20,6 +21,7 @@
 4. Axe: 0 critical or serious violations.
 5. Bundle budget: lesson route JS ≤ 150 KB gzipped (`next build` output, checked by script).
 6. Migrations upgrade and downgrade on a fresh DB.
+7. Lighthouse (median of 3, mobile, production build): accessibility ≥ 0.9 fails the job; performance ≥ 0.9 is a warning until it is stable (owner, 2026-11-23), then it becomes an error. The median scores are in the job summary, and the HTML/JSON reports are uploaded as the `lighthouse-reports` artifact.
 
 ## Must-have test cases
 
