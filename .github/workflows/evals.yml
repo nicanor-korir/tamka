@@ -1,0 +1,54 @@
+name: Evals
+
+# M6-02: run the eval harness on the frozen sets (docs/06 → Eval harness v1). M6-04 adds the
+# nightly schedule, the LLM system (schedule/dispatch only, never on pull_request) and PR comments.
+on:
+  workflow_dispatch:
+    inputs:
+      systems:
+        description: "Comma-separated system ids"
+        default: "dict-baseline,nllb-600m-zs"
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: evals-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  evals:
+    name: Eval harness (smoke sets)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: ml
+    env:
+      HF_HOME: ${{ github.workspace }}/.hf-cache
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      TOKENIZERS_PARALLELISM: "false"
+      SYSTEMS: ${{ inputs.systems }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      # The model is pinned to one HF revision (configs/eval.v1.yaml), so the cache key is too.
+      - uses: actions/cache@v4
+        with:
+          path: .hf-cache
+          key: hf-nllb-200-distilled-600M-f8d333a098d19b4fd9a8b18f94170487ad3f821d
+      - run: uv sync --locked --extra nllb
+      - name: Eval sets match their frozen manifest
+        run: uv run python -m tamka_ml.evals.sets ../evals/sets
+      - name: Run
+        run: uv run python -m tamka_ml.evals.run --config configs/eval.v1.yaml --systems "$SYSTEMS" --out "$RUNNER_TEMP/eval-results"
+      - name: Summary
+        run: cat "$RUNNER_TEMP"/eval-results/*.md >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: ${{ runner.temp }}/eval-results
+          retention-days: 90

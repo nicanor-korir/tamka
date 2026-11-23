@@ -18,6 +18,11 @@ tts = [
     "torch>=2.5",
     "transformers>=4.46",
 ]
+nllb = [
+    "sentencepiece>=0.2",
+    "torch>=2.6",
+    "transformers>=4.46",
+]
 
 [dependency-groups]
 dev = [

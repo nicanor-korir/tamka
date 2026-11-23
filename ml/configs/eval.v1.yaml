@@ -13,3 +13,13 @@ systems:
     kind: dict
     lexicon_dir: ../../content/lexicon
     verified_only: true
+
+  # CC BY-NC 4.0: evals only (licence register). Needs `uv sync --extra nllb`.
+  # No Kalenjin in NLLB: sw-kln-nandi is "unsupported" (no score), not 0.
+  nllb-600m-zs:
+    kind: nllb
+    model: facebook/nllb-200-distilled-600M
+    revision: f8d333a098d19b4fd9a8b18f94170487ad3f821d
+    batch_size: 16
+    num_beams: 4
+    max_new_tokens: 64

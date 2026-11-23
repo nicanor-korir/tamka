@@ -73,7 +73,7 @@ def test_reproducible_with_the_seed(workspace: Path) -> None:
 
 
 def test_smoke_is_labelled_and_lookup_is_flagged() -> None:
-    record = run(CONFIG, now=NOW)
+    record = run(CONFIG, systems=["dict-baseline"], now=NOW)
     text = summary_markdown(record)
     assert "## smoke: Harness check, not a benchmark" in text
     assert by(record, "en-sw", "chrf++")["ref_in_lexicon"] == 1.0

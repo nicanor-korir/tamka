@@ -48,7 +48,7 @@ Several key models are **non-commercial (NC)**. That's fine for a portfolio or r
 | system_id | Description |
 | --- | --- |
 | `dict-baseline` | Word-by-word lexicon lookup (a floor) |
-| `nllb-600m-zs` | NLLB-200-distilled-600M zero-shot (sw, ki; not Kalenjin) |
+| `nllb-600m-zs` | NLLB-200-distilled-600M zero-shot (sw, ki; not Kalenjin), HF revision `f8d333a098d19b4fd9a8b18f94170487ad3f821d`, beam 4, no sampling. Runs in the `Evals` workflow (`uv sync --extra nllb`) |
 | `llm-fewshot` | LLM with 5 fixed examples |
 | `llm-fewshot-rag` | LLM with 5 retrieved examples plus the lexicon entries for the source words |
 | `nllb-600m-lora-{pair}` (M8 / v2) | Our LoRA fine-tune |

@@ -57,7 +57,7 @@ def load_config(path: Path) -> dict[str, Any]:
     return config
 
 
-def build_system(system_id: str, spec: dict[str, Any], base: Path) -> System:
+def build_system(system_id: str, spec: dict[str, Any], base: Path, seed: int) -> System:
     kind = spec.get("kind")
     if kind == "dict":
         lexicon = load_lexicon(
@@ -66,6 +66,20 @@ def build_system(system_id: str, spec: dict[str, Any], base: Path) -> System:
         system = DictBaseline(lexicon)
         system.system_id = system_id
         return system
+    if kind == "nllb":
+        from tamka_ml.evals.systems.nllb import NllbSystem
+
+        nllb = NllbSystem(
+            model=spec["model"],
+            revision=spec["revision"],
+            seed=seed,
+            batch_size=spec.get("batch_size", 16),
+            num_beams=spec.get("num_beams", 4),
+            max_new_tokens=spec.get("max_new_tokens", 64),
+            lang_codes=spec.get("lang_codes"),
+        )
+        nllb.system_id = system_id
+        return nllb
     raise ConfigError(f"system {system_id}: unknown kind {kind!r}")
 
 
@@ -167,7 +181,7 @@ def run(
     described: dict[str, Any] = {}
     for system_id in wanted:
         spec = config["systems"][system_id]
-        system = build_system(system_id, spec, base)
+        system = build_system(system_id, spec, base, seed)
         total = 0.0
         for eval_set in eval_sets:
             rows, outs, seconds = score(system, eval_set, seed=seed, samples=samples)
@@ -274,6 +288,11 @@ def main(argv: list[str] | None = None) -> int:
         record = run(args.config, systems=systems, allow_unfrozen=args.allow_unfrozen)
     except (ConfigError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
+        return 1
+    except ImportError as exc:
+        print(
+            f"error: {exc.name} is missing; `uv sync --extra nllb` (Linux/arm64)", file=sys.stderr
+        )
         return 1
     out = args.out or args.config.resolve().parent / load_config(args.config)["results_dir"]
     json_path, md_path = write_results(record, out)
