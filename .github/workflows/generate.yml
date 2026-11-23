@@ -1,0 +1,125 @@
+name: Generate
+
+# Generation CLI (M8-01; docs/06-ML-AND-EVALS.md §4). On demand only: a run costs money (Anthropic
+# API, capped per run) and needs the ANTHROPIC_API_KEY secret and the LLM_MODEL variable. Never on
+# pull_request (the CLI refuses that too). Nothing is committed here: the updated unit file, a
+# patch and the run record are an artifact; the lead reviews and commits them
+# (`gh run download <id> -n generated -D /tmp/gen && git apply /tmp/gen/generate.patch`).
+# Accepted drafts land as pending_review items; learners never see them until verified.
+on:
+  workflow_dispatch:
+    inputs:
+      lang:
+        description: "Language (sw or kln-nandi; ki is refused)"
+        required: true
+        default: sw
+      lesson:
+        description: "Lesson id, e.g. sw.u02.l01"
+        required: true
+      type:
+        description: "Exercise type"
+        required: true
+        type: choice
+        options: [choose_meaning, choose_target]
+      lexemes:
+        description: "Comma-separated target lexeme ids (verified), e.g. sw.nataka,sw.nyanya"
+        required: true
+      n:
+        description: "Number of drafts (1 to 20)"
+        required: true
+        default: "5"
+      max_cost_usd:
+        description: "Cost cap for this run in USD (default: configs/generate.v1.yaml)"
+        required: false
+        default: ""
+      dry_run:
+        description: "Dry run: print drafts and checks, write nothing"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: generate-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  HF_HOME: ${{ github.workspace }}/.hf-cache
+  HF_HUB_DISABLE_TELEMETRY: "1"
+  TOKENIZERS_PARALLELISM: "false"
+
+jobs:
+  generate:
+    name: Generate drafts
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      LLM_MODEL: ${{ vars.LLM_MODEL }}
+      GEN_MAX_COST_USD: ${{ inputs.max_cost_usd }}
+      IN_LANG: ${{ inputs.lang }}
+      IN_LESSON: ${{ inputs.lesson }}
+      IN_TYPE: ${{ inputs.type }}
+      IN_LEXEMES: ${{ inputs.lexemes }}
+      IN_N: ${{ inputs.n }}
+      IN_DRY_RUN: ${{ inputs.dry_run }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Secrets present
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ] || [ -z "$LLM_MODEL" ]; then
+            echo "::error::set the ANTHROPIC_API_KEY secret and the LLM_MODEL variable first"
+            exit 1
+          fi
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      # NLLB back-translation (check b), pinned like the evals, so the cache key is too.
+      - uses: actions/cache@v4
+        with:
+          path: .hf-cache
+          key: hf-nllb-200-distilled-600M-f8d333a098d19b4fd9a8b18f94170487ad3f821d
+      # LLM responses, keyed by (model, prompt template SHA-256, request): a re-run is free.
+      - uses: actions/cache@v4
+        with:
+          path: ml/.cache/llm
+          key: llm-responses-gen-${{ github.run_id }}
+          restore-keys: |
+            llm-responses-gen-
+            llm-responses-
+      - name: Install
+        working-directory: ml
+        run: uv sync --locked --extra nllb --extra llm
+      - name: Generate
+        working-directory: ml
+        run: |
+          set -o pipefail
+          dry=""
+          if [ "$IN_DRY_RUN" = "true" ]; then dry="--dry-run"; fi
+          uv run python -m tamka_ml.generate --config configs/generate.v1.yaml \
+            --lang "$IN_LANG" --lesson "$IN_LESSON" --type "$IN_TYPE" \
+            --lexemes "$IN_LEXEMES" --n "$IN_N" $dry | tee "$RUNNER_TEMP/generate.log"
+      - name: Content still validates
+        run: uv run scripts/validate_content.py content
+      - name: Collect
+        run: |
+          mkdir -p "$RUNNER_TEMP/generated"
+          git add -N ml/generated 2>/dev/null || true
+          git diff -- content ml/generated > "$RUNNER_TEMP/generated/generate.patch"
+          git diff --name-only -- content ml/generated | while read -r f; do
+            mkdir -p "$RUNNER_TEMP/generated/$(dirname "$f")"
+            cp "$f" "$RUNNER_TEMP/generated/$f"
+          done
+          cp "$RUNNER_TEMP/generate.log" "$RUNNER_TEMP/generated/"
+          {
+            echo "## Generation: $IN_LESSON ($IN_TYPE)"
+            echo '```'
+            tail -n 40 "$RUNNER_TEMP/generate.log"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: generated
+          path: ${{ runner.temp }}/generated
+          retention-days: 30
