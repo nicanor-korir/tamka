@@ -89,19 +89,14 @@ test("a guest's words come due, the hub shows the API's counts, and a review mov
   test.setTimeout(240_000);
 
   // 1. Learn some words: lesson 1 creates a card per word. e2e answers in under 2 s, which FSRS
-  // rates Easy (straight to the review state), so the first choose item is answered wrong: Again
-  // keeps that word in a learning step. A missed item comes back once at the end (lib/lesson/reducer.ts),
-  // so the lesson is 9 items + 1 retry = 10 answers.
+  // rates Easy (a new card goes straight to the review state), so item 6 ("Habari ya asubuhi", the
+  // only item with that word) is answered slowly: Good keeps its card in a learning step.
   await enrolGuest(page, "sw");
   await page.goto("/lesson/sw.u01.l01");
-  let missed = false;
-  for (let i = 0; i < 10; i++) {
-    const { type } = await current(page);
-    const wrong: boolean = !missed && (type === "choose_meaning" || type === "choose_target");
-    await answerByKeyboard(page, SW, { wrong });
-    missed ||= wrong;
+  for (let i = 0; i < 9; i++) {
+    const { id } = await current(page);
+    await answerByKeyboard(page, SW, { slow: id === "sw.u01.l01.i06" });
   }
-  expect(missed).toBe(true);
   await page.waitForURL("**/lesson/sw.u01.l01/done");
 
   // 2. Half an hour later: words seen once in the lesson are due (a 10-minute learning step) but
