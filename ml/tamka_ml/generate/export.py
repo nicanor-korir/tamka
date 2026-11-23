@@ -5,7 +5,8 @@
   ({source: "gen", …}). Existing items are never changed. The unit file is written back with
   2-space indent, like `tamka.content.export` (a file in another layout is reformatted).
 - `<records_dir>/<run_id>.jsonl`: one `run` line, then one `draft` line per draft, accepted or
-  rejected, with its checks, scores and reasons (negative examples for later DPO).
+  rejected, with its checks, scores and reasons (negative examples for later DPO). Since M8-06
+  every reason also has a stable tag: `rejections` [{tag, message}] and `reason_tags`.
 """
 
 from __future__ import annotations
@@ -101,6 +102,9 @@ def write_records(path: Path, run: dict[str, Any], outcomes: Sequence[Outcome]) 
                 "scores": o.scores,
                 "checks": o.checks,
                 "reasons": o.reasons,
+                # M8-06: each reason with its stable tag (checks.RejectionTag), and the tags
+                "rejections": [r.as_dict() for r in o.rejections],
+                "reason_tags": o.tags,
             }
         )
     path.parent.mkdir(parents=True, exist_ok=True)

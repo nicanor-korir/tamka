@@ -1,0 +1,77 @@
+# Generation CLI v2 (M8-06; docs/06-ML-AND-EVALS.md §4). Paths are relative to this file.
+# Every run records this file's SHA-256 and the prompt template's SHA-256.
+# v2 = v1 (configs/generate.v1.yaml, kept to reproduce M8-01 runs) + `--mode sentence`: prompts
+# per mode and the `sentence` rules below. `--mode phrase` (the default) behaves exactly like v1.
+version: 2
+seed: 13                       # option order per draft; recorded in each item's provenance
+content_dir: ../../content     # --content overrides
+records_dir: ../generated      # <run_id>.jsonl: every draft, accepted and rejected
+max_n: 20
+
+# Languages the CLI refuses outright, with the reason it prints. Lift one only with the owner.
+refuse:
+  ki: >-
+    no verified Gĩkũyũ lexicon since the owner's trust audit (2026-11-23); drafts would have
+    nothing verified to be grounded in. Re-verify ki entries first.
+
+retrieval:
+  examples: 5                  # verified items of the same type (same lesson first; sentence
+                               # mode: items of two or more words first)
+  max_glossary: 200            # verified entries in the prompt (targets first)
+  # Lexical match only. Embedding kNN (docs/06 §4) needs an embedding model: owner approval first.
+
+drafter:
+  kind: llm
+  system_id: llm-rag-gen
+  model_env: LLM_MODEL
+  prompts:                     # per mode, then per exercise type
+    phrase:
+      choose_meaning: prompts/generate-choose_meaning.v1.txt
+      choose_target: prompts/generate-choose_target.v1.txt
+    sentence:
+      choose_meaning: prompts/generate-choose_meaning.sentence.v2.txt
+      choose_target: prompts/generate-choose_target.sentence.v2.txt
+  effort: low
+  max_tokens: 4096
+  max_cost_usd: 1.0            # per run; GEN_MAX_COST_USD overrides
+  cache_dir: ../.cache/llm     # shared with the evals: keyed by (model, template SHA-256, request)
+  # Same table as configs/eval.v1.yaml (checked 2026-11-23). A model without a row is refused.
+  prices_per_mtok:
+    claude-opus-5-5: {input: 4.0, output: 20.0}
+    claude-sonnet-5-5: {input: 2.0, output: 10.0}
+    claude-haiku-5-5: {input: 0.10, output: 0.50}
+
+# Check (b): a different system from the drafter. Needs `uv sync --extra nllb`. NLLB has no
+# Kalenjin. Owner 2026-11-23: languages in `unavailable_needs_lead` go to review with the check
+# recorded as "unavailable" (not passed), and only a lead reviewer's approval verifies them.
+backtranslation:
+  kind: nllb
+  system_id: nllb-600m-zs
+  model: facebook/nllb-200-distilled-600M
+  revision: f8d333a098d19b4fd9a8b18f94170487ad3f821d
+  langs: [sw]
+  unavailable_needs_lead: [kln-nandi]
+  batch_size: 16
+  num_beams: 4
+  max_new_tokens: 64
+
+# Starting values, not calibrated yet: tune them on reviewer decisions (approve/reject) per
+# language once there are enough reviewed drafts.
+checks:
+  coverage_min: 1.0            # every target-language token is in the verified lexicon
+  backtranslation_chrf_min: 45.0
+  confidence_min: 0.7
+
+# Per language: whether a choose_meaning prompt asks for audio (Nandi is never synthesised).
+audio:
+  sw: true
+  kln-nandi: false
+
+# Sentence mode (`--mode sentence`, M8-06): choose_meaning / choose_target items whose
+# target-language text is a short sentence. Check (g) length: the target has min_words..max_words
+# words (tokens as the coverage check counts them, punctuation dropped). Coverage (a) is stricter
+# than in phrase mode: the words must split, in order, into whole verified entries (no stemming
+# or morphology; docs/06 §4 → Sentence mode). Every other check is the same.
+sentence:
+  min_words: 2
+  max_words: 5

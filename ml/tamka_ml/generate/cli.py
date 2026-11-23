@@ -3,6 +3,8 @@
     uv run python -m tamka_ml.generate --config configs/generate.v1.yaml --lang sw \
         --lesson sw.u02.l01 --type choose_meaning --lexemes sw.nataka,sw.nyanya --n 5 \
         [--dry-run] [--content ../content] [--records DIR] [--run-id ID]
+    # M8-06: short sentences (2-5 words) built only from whole verified entries
+    uv run python -m tamka_ml.generate --config configs/generate.v2.yaml --mode sentence …
 
 Needs `uv sync --extra llm --extra nllb`, ANTHROPIC_API_KEY and LLM_MODEL. Real runs happen in
 the `Generate` workflow (workflow_dispatch only). `--dry-run` prints the drafts and their checks
@@ -32,8 +34,14 @@ from tamka_ml.evals.systems.llm import (
     Price,
     all_text,
 )
-from tamka_ml.generate.checks import BackTranslator, Outcome, Thresholds, run_checks
-from tamka_ml.generate.content import Spec, SpecError, check_spec, load_tree, retrieve
+from tamka_ml.generate.checks import (
+    BackTranslator,
+    Outcome,
+    SentenceRules,
+    Thresholds,
+    run_checks,
+)
+from tamka_ml.generate.content import MODES, Spec, SpecError, check_spec, load_tree, retrieve
 from tamka_ml.generate.drafting import DraftError, LlmDrafter
 from tamka_ml.generate.export import ExportError, append_items, finalize, write_records
 
@@ -43,13 +51,41 @@ class ConfigError(ValueError):
 
 
 def load_config(path: Path) -> dict[str, Any]:
+    """Version 1 (M8-01): prompts per type, phrase mode only. Version 2 (M8-06): prompts per
+    mode then type, and the `sentence` rules."""
     config = yaml.safe_load(path.read_text(encoding="utf-8"))
-    if not isinstance(config, dict) or config.get("version") != 1:
-        raise ConfigError(f"{path}: expected a generation config with version: 1")
+    if not isinstance(config, dict) or config.get("version") not in (1, 2):
+        raise ConfigError(f"{path}: expected a generation config with version: 1 or 2")
     for key in ("seed", "content_dir", "records_dir", "drafter", "checks", "retrieval"):
         if key not in config:
             raise ConfigError(f"{path}: missing {key}")
+    if config["version"] == 2 and "sentence" not in config:
+        raise ConfigError(f"{path}: missing sentence")
     return config
+
+
+def sentence_rules(config: dict[str, Any], mode: str) -> SentenceRules | None:
+    """The sentence-mode rules, or None in phrase mode."""
+    if mode != "sentence":
+        return None
+    if config.get("version") != 2:
+        raise ConfigError("--mode sentence needs a version 2 config (configs/generate.v2.yaml)")
+    spec = config["sentence"]
+    try:
+        return SentenceRules(int(spec["min_words"]), int(spec["max_words"]))
+    except (KeyError, TypeError, ValueError) as exc:
+        raise ConfigError(f"sentence: {exc}") from exc
+
+
+def prompt_path(config: dict[str, Any], mode: str, kind: str) -> str:
+    prompts = config["drafter"]["prompts"]
+    if config.get("version") == 2:
+        prompts = prompts.get(mode) or {}
+    elif mode != "phrase":
+        raise ConfigError(f"--mode {mode} needs a version 2 config (configs/generate.v2.yaml)")
+    if kind not in prompts:
+        raise ConfigError(f"no prompt template for {kind} ({mode} mode)")
+    return str(prompts[kind])
 
 
 def new_run_id(now: datetime | None = None) -> str:
@@ -58,15 +94,18 @@ def new_run_id(now: datetime | None = None) -> str:
 
 
 def build_drafter(
-    config: dict[str, Any], base: Path, kind: str, client: Any, cache_dir: Path | None = None
+    config: dict[str, Any],
+    base: Path,
+    kind: str,
+    client: Any,
+    cache_dir: Path | None = None,
+    mode: str = "phrase",
 ) -> LlmDrafter:
     spec = config["drafter"]
     if spec.get("kind") != "llm":
         raise ConfigError(f"drafter kind {spec.get('kind')!r} is not supported (llm only)")
-    prompts = spec["prompts"]
-    if kind not in prompts:
-        raise ConfigError(f"no prompt template for {kind}")
-    template = (base / prompts[kind]).read_text(encoding="utf-8")
+    template = (base / prompt_path(config, mode, kind)).read_text(encoding="utf-8")
+    rules = sentence_rules(config, mode)
     prices = {
         m: Price(float(p["input"]), float(p["output"])) for m, p in spec["prices_per_mtok"].items()
     }
@@ -82,7 +121,12 @@ def build_drafter(
         extract=all_text,
         client=client,
     )
-    drafter = LlmDrafter(llm=llm, template=template, effort=spec.get("effort", "low"))
+    drafter = LlmDrafter(
+        llm=llm,
+        template=template,
+        effort=spec.get("effort", "low"),
+        words=(rules.min_words, rules.max_words) if rules else (2, 5),
+    )
     drafter.system_id = spec.get("system_id", drafter.system_id)
     return drafter
 
@@ -118,8 +162,8 @@ def _print_outcome(o: Outcome) -> None:
         detail = {k: v for k, v in check.items() if k != "passed"}
         mark = {True: "pass", None: "n/a "}.get(check.get("passed"), "FAIL")
         print(f"    {mark} {name} {detail if detail else ''}")
-    for reason in o.reasons:
-        print(f"    - {reason}")
+    for rejection in o.rejections:
+        print(f"    - [{rejection.tag}] {rejection.message}")
 
 
 def parse_args(argv: list[str] | None) -> argparse.Namespace:
@@ -130,6 +174,12 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     parser.add_argument("--type", required=True, dest="type_")
     parser.add_argument("--lexemes", required=True, help="comma-separated lexeme ids")
     parser.add_argument("--n", type=int, default=5)
+    parser.add_argument(
+        "--mode",
+        choices=MODES,
+        default="phrase",
+        help="phrase (M8-01) or sentence (M8-06: 2-5 words from verified entries; v2 config)",
+    )
     parser.add_argument("--dry-run", action="store_true", help="print drafts; write nothing")
     parser.add_argument("--content", type=Path, help="content dir (default: from the config)")
     parser.add_argument("--records", type=Path, help="run record dir (default: from the config)")
@@ -173,7 +223,9 @@ def _run(args: argparse.Namespace, *, client: Any, backtranslator: BackTranslato
         type=args.type_,
         lexeme_ids=tuple(x.strip() for x in args.lexemes.split(",") if x.strip()),
         n=args.n,
+        mode=args.mode,
     )
+    rules = sentence_rules(config, spec.mode)
     tree = load_tree(content)
     check_spec(spec, tree, dict(config.get("refuse") or {}), int(config.get("max_n", 20)))
     retrieval = retrieve(
@@ -196,7 +248,7 @@ def _run(args: argparse.Namespace, *, client: Any, backtranslator: BackTranslato
     out = records / f"{run_id}.jsonl"
     if out.exists() and not args.dry_run:
         raise ExportError(f"{out} exists: a run id is used once")
-    drafter = build_drafter(config, base, spec.type, client, args.cache_dir)
+    drafter = build_drafter(config, base, spec.type, client, args.cache_dir, spec.mode)
     drafts, record = drafter.draft(spec, retrieval)
 
     thresholds = Thresholds(**{k: float(v) for k, v in config["checks"].items()})
@@ -210,6 +262,7 @@ def _run(args: argparse.Namespace, *, client: Any, backtranslator: BackTranslato
         bt_unavailable_ok=frozenset(
             (config.get("backtranslation") or {}).get("unavailable_needs_lead", [])
         ),
+        sentence=rules,
         seed=seed,
         run_id=run_id,
     )
@@ -218,6 +271,8 @@ def _run(args: argparse.Namespace, *, client: Any, backtranslator: BackTranslato
         "system_id": drafter.system_id,
         "model": drafter.llm.model,
     }
+    if rules is not None:  # phrase-mode items look exactly like M8-01's (no `mode` key)
+        provenance_base["mode"] = spec.mode
     if record.get("model") and record["model"] != drafter.llm.model:
         provenance_base["model_revision"] = record["model"]
     provenance_base |= {
@@ -238,7 +293,8 @@ def _run(args: argparse.Namespace, *, client: Any, backtranslator: BackTranslato
         _print_outcome(o)
     cost = drafter.llm.cost()
     print(
-        f"\n{len(items)} of {len(outcomes)} drafts accepted for {spec.lesson_id} ({spec.type}); "
+        f"\n{len(items)} of {len(outcomes)} drafts accepted for {spec.lesson_id} ({spec.type}, "
+        f"{spec.mode} mode); "
         f"run {run_id}; ${cost['spent_usd']:.4f} spent of ${cost['cap_usd']:.2f} "
         f"({cost['api_calls']} API calls, {cost['cache_hits']} cache hits)"
     )
@@ -260,7 +316,9 @@ def _run(args: argparse.Namespace, *, client: Any, backtranslator: BackTranslato
             "type": spec.type,
             "lexemes": list(spec.lexeme_ids),
             "n": spec.n,
+            "mode": spec.mode,
         },
+        "sentence": vars(rules) if rules else None,
         "drafter": {
             "system_id": drafter.system_id,
             "model": drafter.llm.model,
