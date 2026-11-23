@@ -27,6 +27,13 @@ Definitions:
   `wrongly_rejected`, the labelled-good drafts that failed it (null with no labelled failures).
 - threshold suggestions (chrF++ and confidence, per language): over reviewed drafts that passed
   every other check, the lowest observed score whose passers keep approval ≥ the target.
+- `auto_rejections` (M8-06): auto-rejected drafts per rejection tag (`checks.RejectionTag`; a
+  draft with two tags counts under both). Records from before tags existed get theirs from the
+  reason wording (`checks.legacy_tag`), or "untagged".
+- `reviewer_reasons` (M8-06): among drafts that passed every check and were reviewed, how many
+  reviewers rejected or edited, and the reject reason codes they gave (a draft counted once per
+  code). Reasons only reviewers can give (agreement/grammar) show what the checks miss; the API
+  marks which codes those are.
 
 Below `min_reviewed` reviewed drafts (per language for its section) the section has
 `measured: false` and every rate, count of wrongly rejected drafts and suggestion is null. Counts
@@ -45,6 +52,8 @@ from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
+from tamka_ml.generate.checks import legacy_tag
+
 REPO = Path(__file__).resolve().parents[3]
 DEFAULT_RECORDS = REPO / "ml" / "generated"
 DEFAULT_LABELS = DEFAULT_RECORDS / "labels"
@@ -53,12 +62,14 @@ MIN_REVIEWED = 50
 TARGET_APPROVAL = 0.9
 CHECKS = (
     "lexicon_coverage",
+    "length",  # sentence mode only (M8-06); phrase drafts count as not_run
     "back_translation",
     "confidence",
     "characters",
     "grounding",
     "novelty",
 )
+UNTAGGED = "untagged"
 # threshold name in the run record → (check, score key in the draft's `scores`)
 SWEEPS = {
     "backtranslation_chrf_min": ("back_translation", "backtranslation_chrf"),
@@ -80,7 +91,9 @@ class Draft:
     item_id: str | None
     checks: dict[str, Any]
     scores: dict[str, Any]
+    tags: tuple[str, ...] = ()  # rejection tags of an auto-rejected draft
     verdict: Verdict | None = None  # reviewer outcome of the accepted draft's item
+    review_reasons: tuple[str, ...] = ()  # reject reason codes reviewers gave the item
     label: bool | None = None  # lead label of a rejected draft
 
     @property
@@ -147,11 +160,22 @@ def read_records(path: Path) -> tuple[list[Draft], dict[str, dict[str, float]], 
                         item_id=line.get("item_id"),
                         checks=line.get("checks") or {},
                         scores=line.get("scores") or {},
+                        tags=_tags(line),
                     )
                 )
     if len(runs) != len(set(runs)):
         raise CalibrationError("a run id appears in more than one run record")
     return drafts, {lang: t for lang, (_, t) in thresholds.items()}, runs
+
+
+def _tags(line: dict[str, Any]) -> tuple[str, ...]:
+    """A rejected draft's tags: `reason_tags` (M8-06 records), else inferred from the reasons."""
+    if line.get("status") == "accepted":
+        return ()
+    if isinstance(line.get("reason_tags"), list):
+        return tuple(str(t) for t in line["reason_tags"])
+    tags = [legacy_tag(str(m)) for m in line.get("reasons") or []]
+    return tuple(dict.fromkeys(t.value if t else UNTAGGED for t in tags)) or (UNTAGGED,)
 
 
 def verdict_of(outcome: dict[str, Any]) -> Verdict:
@@ -174,6 +198,30 @@ def read_outcomes(path: Path | None) -> dict[str, Verdict]:
     return out
 
 
+def reject_reasons_of(outcome: dict[str, Any]) -> tuple[str, ...]:
+    """The reason codes of a rejected item's reject decisions, in order, each once."""
+    if outcome.get("trust") != "rejected":
+        return ()
+    codes = [
+        str(r)
+        for d in outcome.get("decisions") or []
+        if d.get("decision") == "reject"
+        for r in d.get("reasons") or []
+    ]
+    return tuple(dict.fromkeys(codes))
+
+
+def read_review_reasons(path: Path | None) -> dict[str, tuple[str, ...]]:
+    """item id → reject reason codes, for the generated items reviewers rejected."""
+    out: dict[str, tuple[str, ...]] = {}
+    for file in _files(path):
+        for _, line in _jsonl(file):
+            reasons = reject_reasons_of(line)
+            if reasons:
+                out[line["item_id"]] = reasons
+    return out
+
+
 def read_labels(path: Path | None) -> dict[tuple[str, int], bool]:
     labels: dict[tuple[str, int], bool] = {}
     for file in _files(path):
@@ -189,14 +237,20 @@ def read_labels(path: Path | None) -> dict[tuple[str, int], bool]:
 
 
 def attach(
-    drafts: Sequence[Draft], outcomes: dict[str, Verdict], labels: dict[tuple[str, int], bool]
+    drafts: Sequence[Draft],
+    outcomes: dict[str, Verdict],
+    labels: dict[tuple[str, int], bool],
+    reasons: dict[str, tuple[str, ...]] | None = None,
 ) -> list[str]:
-    """Join outcomes and labels onto the drafts; return warnings (labels that don't apply)."""
+    """Join outcomes, reviewer reject reasons and labels onto the drafts; return warnings
+    (labels that don't apply)."""
     warnings: list[str] = []
     by_key = {(d.run_id, d.index): d for d in drafts}
     for d in drafts:
         if d.accepted and d.item_id is not None:
             d.verdict = outcomes.get(d.item_id, "pending")
+            if d.verdict == "rejected":
+                d.review_reasons = (reasons or {}).get(d.item_id, ())
     for key, good in labels.items():
         target = by_key.get(key)
         if target is None:
@@ -211,6 +265,14 @@ def attach(
 
 
 # ───────────── metrics ─────────────
+
+
+def _count(values: Iterable[str]) -> dict[str, int]:
+    """value → count, most frequent first (ties by value)."""
+    counts: dict[str, int] = {}
+    for v in values:
+        counts[v] = counts.get(v, 0) + 1
+    return dict(sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])))
 
 
 def _rate(num: int, den: int) -> float | None:
@@ -270,7 +332,10 @@ def section(
         checks[name] = {
             "passed": sum(1 for d in drafts if d.check_passed(name) is True),
             "failed": sum(1 for d in drafts if d.check_passed(name) is False),
-            "unavailable": sum(1 for d in drafts if d.check_passed(name) is None),
+            "unavailable": sum(
+                1 for d in drafts if name in d.checks and d.check_passed(name) is None
+            ),
+            "not_run": sum(1 for d in drafts if name not in d.checks),
             "reviewed_passed": len(rev_pass),
             "approval_rate_passed": m(_rate(sum(1 for d in rev_pass if d.good), len(rev_pass))),
             "labelled_failed": len(lab_fail),
@@ -297,6 +362,16 @@ def section(
         "caught": m(caught),
         "missed": m(missed),
         "checks": checks,
+        "auto_rejections": _count(t for d in drafts if not d.accepted for t in d.tags),
+        "reviewer_reasons": {
+            "reviewed": len(passed),
+            "rejected": sum(1 for d in passed if d.verdict == "rejected"),
+            "edited": sum(1 for d in passed if d.verdict == "edited"),
+            "rejected_without_reason": sum(
+                1 for d in passed if d.verdict == "rejected" and not d.review_reasons
+            ),
+            "reasons": _count(r for d in passed for r in d.review_reasons),
+        },
     }
     if thresholds is not None:
         suggestions: dict[str, Any] = {}
@@ -396,6 +471,18 @@ def table(report: dict[str, Any]) -> str:
                 f"  {t}: current {_fmt(v['current'])}, suggested {_fmt(v['suggested'])}"
                 f" ({v['status'].replace('_', ' ')})"
             )
+        auto = s.get("auto_rejections") or {}
+        lines.append(
+            "  auto-rejected by tag: "
+            + (", ".join(f"{t} {n}" for t, n in auto.items()) if auto else "none")
+        )
+        rr = s.get("reviewer_reasons") or {}
+        given = rr.get("reasons") or {}
+        lines.append(
+            f"  passed the checks, then reviewers rejected {rr.get('rejected', 0)} and edited "
+            f"{rr.get('edited', 0)} of {rr.get('reviewed', 0)}; reasons: "
+            + (", ".join(f"{r} {n}" for r, n in given.items()) if given else "none")
+        )
     return "\n".join(lines)
 
 
@@ -418,11 +505,12 @@ def main(argv: list[str] | None = None) -> int:
     try:
         drafts, thresholds, runs = read_records(args.records)
         outcomes = read_outcomes(args.outcomes)
+        reasons = read_review_reasons(args.outcomes)
         labels = read_labels(args.labels)
     except CalibrationError as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
-    for warning in attach(drafts, outcomes, labels):
+    for warning in attach(drafts, outcomes, labels, reasons):
         print(f"warning: {warning}", file=sys.stderr)
     report = calibrate(
         drafts,
