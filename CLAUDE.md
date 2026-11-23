@@ -51,7 +51,10 @@ design/         tokens.json, tamka.css, screen inventory
 
 - Work milestone by milestone (`docs/02-MVP-PLAN.md`). Don't start a later milestone until the current one meets its Definition of Done.
 - For each task, write tests first where practical. A task is done when its acceptance criteria pass in CI.
-- Keep PRs small: one task ID per branch, named `feat/M2-04-lesson-player`.
+- **Never commit to `main`.** One branch per task: `feat/<task-id>-<slug>` (e.g. `feat/M7-01-a11y-audit`), `fix/<slug>` or `chore/<slug>`. Push it and open a PR with `gh pr create`.
+- **PR description:** the task id(s), what changed, how to test it locally, screenshots for any UI change (captured with Playwright: `apps/web/e2e/screenshots.spec.ts` runs in CI and uploads the `screenshots` artifact), and any decision the owner needs to make. Keep PRs small: one task, or a few related ones.
+- **The owner reviews and merges (squash).** Wait for the merge before starting work that depends on it; independent work can go on a separate branch meanwhile.
+- **If CI fails on a PR, fix it on the same branch.**
 - Update docs when you change a contract (API, schema, content format). The docs are the spec.
 - Use the design tokens. **Never hard-code colours**; use the CSS variables from `design/tamka.css`. The screens in `design/SCREENS.md` are the visual spec.
 - When unsure about language content (spelling, meaning, dialect), **don't invent it.** Mark it `pending_review` and add a TODO for a native reviewer.
