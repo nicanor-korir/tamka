@@ -107,7 +107,7 @@ describe("LessonPlayer with a review source (M4-02)", () => {
   it("quitting a review goes back to the hub", async () => {
     render(<LessonPlayer source={review([chooseMeaning])} />);
     fireEvent.click(screen.getByRole("button", { name: "Quit review" }));
-    const dialog = screen.getByRole("alertdialog", { name: "Quit this review?" });
+    const dialog = await screen.findByRole("alertdialog", { name: "Quit this review?" });
     fireEvent.click(within(dialog).getByRole("button", { name: "Quit review" }));
     expect(router.push).toHaveBeenCalledWith("/review?lang=ki");
   });

@@ -146,16 +146,17 @@ describe("LessonPlayer: choose items and keyboard", () => {
     expect(screen.queryByRole("button", { name: "Can't listen now" })).toBeNull();
   });
 
-  it("asks before quitting, in the page, and Escape cancels", () => {
+  it("asks before quitting, in the page, and Escape cancels", async () => {
     play([chooseMeaning]);
     fireEvent.click(screen.getByRole("button", { name: "Quit lesson" }));
-    const dialog = screen.getByRole("alertdialog", { name: "Quit this lesson?" });
-    expect(document.activeElement?.textContent).toBe("Keep learning");
+    // The dialog loads on demand (M7-02 JS budget).
+    const dialog = await screen.findByRole("alertdialog", { name: "Quit this lesson?" });
+    await waitFor(() => expect(document.activeElement?.textContent).toBe("Keep learning"));
     key("Escape", dialog);
     expect(screen.queryByRole("alertdialog")).toBeNull();
 
     key("Escape"); // Escape in the lesson opens it again
-    expect(screen.getByRole("alertdialog")).toBeTruthy();
+    expect(await screen.findByRole("alertdialog")).toBeTruthy();
     // The X and the dialog's button share a name; the dialog's is the last one.
     const quit = screen.getAllByRole("button", { name: "Quit lesson" });
     fireEvent.click(quit[quit.length - 1]!);
