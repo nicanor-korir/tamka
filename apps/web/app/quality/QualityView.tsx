@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { langColorStyle } from "@/lib/languages";
 import { SPLIT_LABEL, direction, fmt1, leaderboard, percent, runDate, showPreviewBanner, systemLabel, type LeaderRow } from "@/lib/quality/format";
@@ -8,8 +9,8 @@ const LANG_NAME: Record<string, string> = { sw: "Kiswahili", ki: "Gĩkũyũ", "k
 
 /**
  * /quality (M6-03; design: Model quality (public)). Server-rendered and public. Every number comes
- * from the latest imported eval run or from live tables; metrics not measured yet show a bracketed
- * placeholder. Speech recognition (v2) and the memory model (v3) panels are not in the MVP.
+ * from the latest imported eval run or from live tables; metrics not measured yet say "Not measured
+ * yet" in muted text. Speech recognition (v2) and the memory model (v3) panels are not in the MVP.
  */
 export function QualityView({ quality, run }: { quality: Quality; run: FullRun | null }) {
   const { latest, kpis } = quality;
@@ -21,6 +22,8 @@ export function QualityView({ quality, run }: { quality: Quality; run: FullRun |
   const smokeOnly = splits.length > 0 && splits.every((s) => s === "smoke");
   const smallest = rows.length ? Math.min(...rows.map((r) => r.n)) : 0;
   const largest = rows.length ? Math.max(...rows.map((r) => r.n)) : 0;
+  // No route at all: one note under the tables instead of a Router cell on every row.
+  const routed = latest.routes.length > 0;
 
   return (
     <div className={styles.page}>
@@ -29,9 +32,14 @@ export function QualityView({ quality, run }: { quality: Quality; run: FullRun |
           <Logo size="sm" />
           <span className="tk-tag">Model quality</span>
         </div>
-        <a className={styles.method} href="#how-we-measure">
-          Methodology
-        </a>
+        <nav aria-label="Page" className={styles.links}>
+          <Link className={styles.method} href="/learn">
+            Back to Tamka
+          </Link>
+          <a className={styles.method} href="#how-we-measure">
+            Methodology
+          </a>
+        </nav>
       </header>
 
       <main className={styles.main}>
@@ -57,9 +65,9 @@ export function QualityView({ quality, run }: { quality: Quality; run: FullRun |
 
         <section aria-label="Content quality" className={styles.kpis}>
           <Kpi label="Items native-verified" value={String(kpis.verified_items)} note={`across ${kpis.verified_languages} ${kpis.verified_languages === 1 ? "language" : "languages"}`} />
-          <Kpi label="Reviewer agreement" value={kpis.reviewer_agreement_kappa === null ? null : `κ ${kpis.reviewer_agreement_kappa.toFixed(2)}`} placeholder="κ [0.00]" note="two reviewers, same item" />
-          <Kpi label="Caught by auto-checks" value={percent(kpis.auto_check_reject_share)} placeholder="[%]" note="drafts rejected before review" />
-          <Kpi label="Reported by learners" value={percent(kpis.reported_share_30d)} placeholder="[%]" note="of verified items, last 30 days" />
+          <Kpi label="Reviewer agreement" value={kpis.reviewer_agreement_kappa === null ? null : `κ ${kpis.reviewer_agreement_kappa.toFixed(2)}`} note="two reviewers, same item" />
+          <Kpi label="Caught by auto-checks" value={percent(kpis.auto_check_reject_share)} note="drafts rejected before review" />
+          <Kpi label="Reported by learners" value={percent(kpis.reported_share_30d)} note="of verified items, last 30 days" />
         </section>
 
         <section className={`tk-card ${styles.panel}`} aria-labelledby="translation-title">
@@ -72,8 +80,13 @@ export function QualityView({ quality, run }: { quality: Quality; run: FullRun |
           {rows.length === 0 ? (
             <p className={styles.empty}>No eval run has been imported yet. Results appear here after the first run of the eval harness.</p>
           ) : (
-            splits.map((split) => <Leaderboard key={split} split={split} rows={rows.filter((r) => r.split === split)} names={names} />)
+            splits.map((split) => <Leaderboard key={split} split={split} rows={rows.filter((r) => r.split === split)} names={names} routed={routed} />)
           )}
+          {rows.length > 0 && !routed ? (
+            <p className={styles.footnote} data-no-route>
+              No model is routed yet: routes are picked only from clean or public held-out sets.
+            </p>
+          ) : null}
           {lookups.length ? (
             <p className={styles.footnote}>
               <span aria-hidden="true">* </span>
@@ -87,7 +100,9 @@ export function QualityView({ quality, run }: { quality: Quality; run: FullRun |
             <h2 id="reviewers-title" className={styles.h2}>
               Native reviewers
             </h2>
-            <p className={styles.caption}>People who approve content per language. A lead reviewer&apos;s approval counts as two.</p>
+            <p className={styles.caption}>
+              People who approve content per language, and the lesson items they have verified. A lead reviewer&apos;s approval counts as two.
+            </p>
           </div>
           <table className={styles.table}>
             <thead>
@@ -99,6 +114,9 @@ export function QualityView({ quality, run }: { quality: Quality; run: FullRun |
                 <th scope="col" className={styles.num}>
                   Reviewers
                 </th>
+                <th scope="col" className={styles.num}>
+                  Verified items
+                </th>
               </tr>
             </thead>
             <tbody>
@@ -109,6 +127,7 @@ export function QualityView({ quality, run }: { quality: Quality; run: FullRun |
                   </th>
                   <td className={`${styles.num} tk-mono`}>{r.lead}</td>
                   <td className={`${styles.num} tk-mono`}>{r.regular}</td>
+                  <td className={`${styles.num} tk-mono`}>{r.verified_items ?? "–"}</td>
                 </tr>
               ))}
             </tbody>
@@ -160,19 +179,12 @@ export function QualityView({ quality, run }: { quality: Quality; run: FullRun |
   );
 }
 
-function Kpi({ label, value, placeholder, note }: { label: string; value: string | null; placeholder?: string; note: string }) {
+function Kpi({ label, value, note }: { label: string; value: string | null; note: string }) {
   return (
     <div className={`tk-card ${styles.kpi}`}>
       <p className={styles.kpiLabel}>{label}</p>
-      {value === null ? (
-        <p className={`${styles.kpiValue} tk-mono`}>
-          <span aria-hidden="true">{placeholder}</span>
-          <span className="visually-hidden">Not measured yet</span>
-        </p>
-      ) : (
-        <p className={`${styles.kpiValue} tk-mono`}>{value}</p>
-      )}
-      <p className={styles.kpiNote}>{value === null ? `${note} · not measured yet` : note}</p>
+      {value === null ? <p className={styles.notMeasured}>Not measured yet</p> : <p className={`${styles.kpiValue} tk-mono`}>{value}</p>}
+      <p className={styles.kpiNote}>{note}</p>
     </div>
   );
 }
@@ -186,7 +198,7 @@ function LangChip({ code, name }: { code: string; name: string }) {
   );
 }
 
-function Leaderboard({ split, rows, names }: { split: Split; rows: LeaderRow[]; names: Record<string, string> }) {
+function Leaderboard({ split, rows, names, routed }: { split: Split; rows: LeaderRow[]; names: Record<string, string>; routed: boolean }) {
   return (
     <div className={styles.split}>
       <h3 className={styles.h3}>
@@ -211,7 +223,7 @@ function Leaderboard({ split, rows, names }: { split: Split; rows: LeaderRow[]; 
               <th scope="col" className={styles.num}>
                 Adequacy
               </th>
-              <th scope="col">Router</th>
+              {routed ? <th scope="col">Router</th> : null}
             </tr>
           </thead>
           <tbody>
@@ -246,11 +258,10 @@ function Leaderboard({ split, rows, names }: { split: Split; rows: LeaderRow[]; 
                       <td className={`${styles.num} tk-mono`}>{r.exact === null ? "–" : `${Math.round(r.exact)}%`}</td>
                     </>
                   )}
-                  <td className={`${styles.num} tk-mono`}>
-                    <span aria-hidden="true">[0.0]</span>
-                    <span className="visually-hidden">Not rated yet</span>
-                  </td>
-                  <td>{r.picked ? <span className={styles.picked}>Picked</span> : <span className={styles.muted}>{split === "smoke" ? "No pick from smoke sets" : "—"}</span>}</td>
+                  <td className={`${styles.num} ${styles.muted}`}>Not measured yet</td>
+                  {routed ? (
+                    <td>{r.picked ? <span className={styles.picked}>Picked</span> : <span className={styles.muted}>{split === "smoke" ? "No pick from smoke sets" : "—"}</span>}</td>
+                  ) : null}
                 </tr>
               );
             })}

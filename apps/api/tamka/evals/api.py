@@ -94,6 +94,7 @@ class ReviewerCount(BaseModel):
     name: str
     lead: int
     regular: int
+    verified_items: int  # lesson items in this language that are verified (live)
 
 
 class Quality(BaseModel):
@@ -196,7 +197,8 @@ def kpis(db: Session, now: datetime | None = None) -> Kpis:
 
 
 def reviewer_counts(db: Session) -> list[ReviewerCount]:
-    """Distinct reviewers per language, split into leads and regular reviewers. Counts only."""
+    """Distinct reviewers per language, split into leads and regular reviewers, next to the
+    language's verified lesson items. Counts only."""
     rows = db.execute(
         select(
             ReviewerLanguage.lang,
@@ -214,12 +216,22 @@ def reviewer_counts(db: Session) -> list[ReviewerCount]:
     for lang, _user, is_lead in rows:
         c = counts.setdefault(lang, [0, 0])
         c[0 if is_lead else 1] += 1
+    verified: dict[str, int] = dict(
+        db.execute(
+            select(Unit.lang, func.count(Item.id))
+            .join(Lesson, Lesson.unit_id == Unit.id)
+            .join(Item, Item.lesson_id == Lesson.id)
+            .where(Item.trust == TrustStatus.verified)
+            .group_by(Unit.lang)
+        ).all()
+    )
     return [
         ReviewerCount(
             lang=language.code,
             name=language.name,
             lead=counts.get(language.code, [0, 0])[0],
             regular=counts.get(language.code, [0, 0])[1],
+            verified_items=verified.get(language.code, 0),
         )
         for language in db.scalars(select(Language).order_by(Language.code))
     ]

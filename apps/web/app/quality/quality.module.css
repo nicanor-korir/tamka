@@ -18,6 +18,11 @@
   align-items: center;
   gap: 12px;
 }
+.links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+}
 .method {
   display: inline-flex;
   align-items: center;
@@ -97,6 +102,14 @@
 .kpiValue {
   font: 500 32px/1.2 var(--font-mono);
   color: var(--ink);
+}
+/* Muted, not hidden: screen readers read it too. --ink-muted passes 4.5:1 on cards. */
+.notMeasured {
+  font: var(--text-body-l);
+  color: var(--ink-muted);
+  min-height: 38px;
+  display: flex;
+  align-items: center;
 }
 .kpiNote {
   font: var(--text-caption);

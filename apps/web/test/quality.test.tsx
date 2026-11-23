@@ -45,9 +45,9 @@ function quality(overrides: Partial<Quality> = {}): Quality {
     headline_split: "smoke",
     kpis: { verified_items: 42, verified_languages: 3, reported_share_30d: 0.0238, reviewer_agreement_kappa: null, auto_check_reject_share: null },
     reviewers: [
-      { lang: "ki", name: "Gĩkũyũ", lead: 0, regular: 1 },
-      { lang: "kln-nandi", name: "Nandi", lead: 1, regular: 0 },
-      { lang: "sw", name: "Kiswahili", lead: 1, regular: 2 },
+      { lang: "ki", name: "Gĩkũyũ", lead: 0, regular: 1, verified_items: 12 },
+      { lang: "kln-nandi", name: "Nandi", lead: 1, regular: 0, verified_items: 10 },
+      { lang: "sw", name: "Kiswahili", lead: 1, regular: 2, verified_items: 20 },
     ],
     ...overrides,
   };
@@ -110,24 +110,48 @@ describe("<QualityView>", () => {
     expect(rows[2]!.textContent).toContain("37.3–45.3");
     expect(rows[1]!.textContent).toContain("(a lookup: see the note below)");
     expect(screen.getByText(/score shows a lookup, not translation skill/)).toBeTruthy();
-    expect(screen.getAllByText("No pick from smoke sets")).toHaveLength(3);
   });
 
-  it("brackets only what isn't measured", () => {
+  it("with no route at all: no Router column, one note under the tables", () => {
+    render(<QualityView quality={quality()} run={RUN} />);
+    const table = screen.getByRole("region", { name: "Leaderboard: Harness check, not a benchmark" });
+    expect(within(table).queryByRole("columnheader", { name: "Router" })).toBeNull();
+    expect(screen.queryByText("No pick from smoke sets")).toBeNull();
+    expect(screen.getAllByText("No model is routed yet: routes are picked only from clean or public held-out sets.")).toHaveLength(1);
+  });
+
+  it("with a route: the Router column is back and the note goes", () => {
+    const routes = [{ lang: "sw", task: "translate", system_id: "nllb-600m-zs", run_id: "x" }];
+    render(<QualityView quality={quality({ latest: { ...quality().latest, routes } })} run={RUN} />);
+    const table = screen.getByRole("region", { name: "Leaderboard: Harness check, not a benchmark" });
+    expect(within(table).getByRole("columnheader", { name: "Router" })).toBeTruthy();
+    expect(screen.getAllByText("No pick from smoke sets")).toHaveLength(3);
+    expect(screen.queryByText(/No model is routed yet/)).toBeNull();
+  });
+
+  it("links back to the app", () => {
+    render(<QualityView quality={quality()} run={RUN} />);
+    expect(screen.getByRole("link", { name: "Back to Tamka" }).getAttribute("href")).toBe("/learn");
+  });
+
+  it("says “Not measured yet” for what isn't measured, with no bracket placeholders", () => {
     render(<QualityView quality={quality()} run={RUN} />);
     const kpis = screen.getByRole("region", { name: "Content quality" });
     expect(within(kpis).getByText("42")).toBeTruthy();
     expect(within(kpis).getByText("across 3 languages")).toBeTruthy();
     expect(within(kpis).getByText("2%")).toBeTruthy();
     expect(within(kpis).getAllByText("Not measured yet")).toHaveLength(2);
-    expect(within(kpis).getByText("κ [0.00]")).toBeTruthy();
+    // Adequacy: one per leaderboard row.
+    const table = screen.getByRole("region", { name: "Leaderboard: Harness check, not a benchmark" });
+    expect(within(table).getAllByText("Not measured yet")).toHaveLength(3);
+    expect(document.body.textContent).not.toMatch(/\[(0\.00|%|0\.0)\]/);
   });
 
-  it("lists lead and regular reviewers per language, counts only", () => {
+  it("lists lead and regular reviewers and verified items per language, counts only", () => {
     render(<QualityView quality={quality()} run={RUN} />);
     const section = screen.getByRole("region", { name: "Native reviewers" });
     const sw = within(section).getByRole("row", { name: /Kiswahili/ });
-    expect(within(sw).getAllByRole("cell").map((c) => c.textContent)).toEqual(["1", "2"]);
+    expect(within(sw).getAllByRole("cell").map((c) => c.textContent)).toEqual(["1", "2", "20"]);
   });
 
   it("records the run's code, sets and model revisions", () => {

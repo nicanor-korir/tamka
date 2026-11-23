@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 
 from tamka.admin.__main__ import grant
 from tamka.evals.load import EvalLoadError, load_results, main
-from tamka.models import Guest, Item, ModelRoute, Report, TrustStatus
+from tamka.models import Guest, Item, Lesson, ModelRoute, Report, TrustStatus, Unit
 from tamka.storage import InMemoryObjectStore
 from tests.dbutil import loaded_template, scratch_database
 from tests.test_lessons_api import make_client
@@ -173,6 +173,23 @@ def test_reviewer_counts_are_counts_only(api: TestClient, db: Session) -> None:
     by_lang = {r["lang"]: (r["lead"], r["regular"]) for r in body["reviewers"]}
     assert by_lang["sw"] == (1, 1) and by_lang["ki"] == (0, 1) and by_lang["kln-nandi"] == (0, 0)
     assert "example.com" not in json.dumps(body)
+
+
+def test_verified_items_per_language(api: TestClient, db: Session) -> None:
+    body = api.get("/v1/quality").json()
+    expected = dict(
+        db.execute(
+            select(Unit.lang, func.count(Item.id))
+            .join(Lesson, Lesson.unit_id == Unit.id)
+            .join(Item, Item.lesson_id == Lesson.id)
+            .where(Item.trust == TrustStatus.verified)
+            .group_by(Unit.lang)
+        ).all()
+    )
+    got = {r["lang"]: r["verified_items"] for r in body["reviewers"]}
+    assert got == {lang: expected.get(lang, 0) for lang in got}
+    assert sum(got.values()) == body["kpis"]["verified_items"] > 0
+    assert sum(1 for v in got.values() if v) == body["kpis"]["verified_languages"]
 
 
 def test_reported_share(api: TestClient, db: Session) -> None:

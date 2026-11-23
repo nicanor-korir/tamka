@@ -1,6 +1,6 @@
 /**
  * /quality (M6-03) helpers. Numbers only ever come from an eval run; a metric that isn't measured
- * yet is shown as a bracketed placeholder ("[κ]"), never a made-up value.
+ * yet says "Not measured yet", never a made-up value.
  */
 import type { EvalResult, Quality, Route, Split } from "./types";
 

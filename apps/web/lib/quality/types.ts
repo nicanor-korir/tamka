@@ -41,7 +41,8 @@ export interface Quality {
     reviewer_agreement_kappa: number | null;
     auto_check_reject_share: number | null;
   };
-  reviewers: { lang: string; name: string; lead: number; regular: number }[];
+  /** `verified_items`: the language's verified lesson items (older APIs don't send it). */
+  reviewers: { lang: string; name: string; lead: number; regular: number; verified_items?: number }[];
 }
 
 /** The parts of a run's config /quality shows (model ids and revisions, LLM cost). */

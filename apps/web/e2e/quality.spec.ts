@@ -7,10 +7,10 @@ import { expect, test } from "@playwright/test";
 import { expectNoAxeViolations } from "./helpers";
 
 interface QualityApi {
-  latest: { run: { id: string } | null; results: Array<{ split: string; status: string }> };
+  latest: { run: { id: string } | null; results: Array<{ split: string; status: string }>; routes: unknown[] };
   headline_split: string | null;
   kpis: { verified_items: number; verified_languages: number };
-  reviewers: Array<{ lang: string; name: string; lead: number; regular: number }>;
+  reviewers: Array<{ lang: string; name: string; lead: number; regular: number; verified_items: number }>;
 }
 
 test("the page shows the API's numbers and labels smoke results", async ({ page }) => {
@@ -25,7 +25,15 @@ test("the page shows the API's numbers and labels smoke results", async ({ page 
   const reviewers = page.getByRole("region", { name: "Native reviewers", exact: true });
   for (const r of api.reviewers) {
     const row = reviewers.getByRole("row", { name: new RegExp(r.name) });
-    await expect(row.getByRole("cell")).toHaveText([String(r.lead), String(r.regular)]);
+    await expect(row.getByRole("cell")).toHaveText([String(r.lead), String(r.regular), String(r.verified_items)]);
+  }
+  // No bracket placeholders; unmeasured values say so in words.
+  await expect(page.locator("main")).not.toContainText(/\[(0\.00|%|0\.0)\]/);
+  await expect(kpis.getByText("Not measured yet", { exact: true }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Back to Tamka", exact: true })).toHaveAttribute("href", "/learn");
+  if (api.latest.results.length > 0 && api.latest.routes.length === 0) {
+    await expect(page.getByText(/^No model is routed yet:/)).toBeVisible();
+    await expect(page.getByRole("columnheader", { name: "Router", exact: true })).toHaveCount(0);
   }
 
   if (api.latest.run === null) {
