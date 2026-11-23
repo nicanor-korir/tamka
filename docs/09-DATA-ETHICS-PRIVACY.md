@@ -24,8 +24,19 @@ Tamka works with languages that belong to communities, and it collects data from
 | Guest id | Progress without an account | 180 days of inactivity | Merged on sign-up |
 | Attempts and review logs | Teaching, scheduling, evals | Account lifetime, then anonymised | No free text except typed answers to items |
 | Reports | Content quality | 2 years | Linked to the item; the reporter is shown to admins only |
+| Reviewer interest (email, language, optional note) | Contacting a speaker who offered to review | Until they're contacted and onboarded, or decline; deleted sooner on request | See *Reviewer interest* below |
 | Reviewer decisions | Content provenance | Indefinite (audit) | Name shown only with consent |
 | Product analytics | Lesson completion etc. | 13 months | No PII; no IP stored |
+
+## Reviewer interest
+
+The Gĩkũyũ cards on the landing page and `/start` say "Speak Gĩkũyũ? Help us build it" and link to `/reviewers/join?lang=ki` (owner decision 2026-11-23: Gĩkũyũ is coming soon until native reviewers have checked it). The form sends `POST /v1/reviewer-interest`.
+
+- **What's stored** (`reviewer_interest`): the email (lower-cased, NFC), the language code, an optional note of up to 500 characters ("which dialect / where you're from"), `created_at`, and `contacted_at` once someone has written to them. Not stored: the learner or guest id, the IP address (used in memory for the rate limit only), or any other profile data. One row per email and language; sending the form again replaces the note.
+- **Why:** only to contact the person about reviewing that language. The form asks for explicit consent (an unticked checkbox, "Tamka may email me about reviewing Gĩkũyũ."), and the API refuses the form without it (`400 consent_required`). It is not a mailing list and isn't shared with anyone; contact is manual.
+- **Retention:** until the person has been contacted and either onboarded as a reviewer (then their account email is the record) or declined; then the row is deleted. Anyone can ask for deletion at any time.
+- **Admin CLI** (no admin UI): `uv run python -m tamka.admin interest [--lang ki]` lists sign-ups; `interest-contacted <id>` marks one contacted; `interest-delete <email>` deletes every row of that email.
+- The API never logs the email or the note (the access log has the path and status only).
 
 ## User rights (implement in M8-03 at the latest)
 

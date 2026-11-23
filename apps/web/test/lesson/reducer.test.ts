@@ -38,6 +38,23 @@ describe("lessonReducer", () => {
     expect(progressOf(s)).toEqual({ value: 0, max: 2 });
   });
 
+  it("resumes an unfinished run: done items are skipped and already count on the progress bar", () => {
+    const items = [chooseMeaning, chooseTarget, listenType, matchPairs];
+    const payload = { ...lesson(items), resume: { done_item_ids: [chooseMeaning.id, chooseTarget.id, "gone.item"] } };
+    let s = lessonReducer(initialLessonState, { type: "loaded", payload, now: T0, skipListening: false });
+    expect(currentItem(s)?.id).toBe(listenType.id);
+    expect(s.queue).toEqual([listenType.id, matchPairs.id]);
+    expect(s.resumed).toBe(2);
+    expect(s.total).toBe(4);
+    expect(progressOf(s)).toEqual({ value: 2, max: 4 });
+    expect(s.lessonSessionId).toBe("session-token-ki"); // the resumed token comes from the server
+    // Everything done already (e.g. completion failed last time): straight to complete.
+    const all = { ...lesson([chooseMeaning]), resume: { done_item_ids: [chooseMeaning.id] } };
+    s = lessonReducer(initialLessonState, { type: "loaded", payload: all, now: T0, skipListening: false });
+    expect(s.phase).toBe("complete");
+    expect(s.finished).toEqual([chooseMeaning.id]);
+  });
+
   it("keeps Check disabled until a choice is made (select ≠ submit)", () => {
     const s = start([chooseMeaning]);
     expect(answerFor(s)).toBeNull();

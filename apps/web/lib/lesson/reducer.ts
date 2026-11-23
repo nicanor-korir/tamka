@@ -42,6 +42,8 @@ export interface LessonState {
   finished: string[];
   /** Items in this run (after skipping unplayable or listening items). */
   total: number;
+  /** Items already finished in an unfinished run the server resumed (GET /lessons → resume). */
+  resumed: number;
   selection: Selection | null;
   feedback: AttemptResult | null;
   /** The answer that produced `feedback`. */
@@ -78,6 +80,7 @@ export const initialLessonState: LessonState = {
   requeued: [],
   finished: [],
   total: 0,
+  resumed: 0,
   selection: null,
   feedback: null,
   submitted: null,
@@ -176,15 +179,21 @@ export function lessonReducer(state: LessonState, action: LessonAction): LessonS
   switch (action.type) {
     case "loaded": {
       const items = Object.fromEntries(action.payload.items.map((i) => [i.id, i]));
-      const queue = action.payload.items
+      const playable = action.payload.items
         .filter((i) => isPlayable(i) && !(action.skipListening && isListeningItem(i)))
         .map((i) => i.id);
+      // Resume (server-driven): items finished in the unfinished run count as done already.
+      const done = new Set(action.payload.resume?.done_item_ids ?? []);
+      const finished = playable.filter((id) => done.has(id));
+      const queue = playable.filter((id) => !done.has(id));
       return nextItem(
         {
           ...initialLessonState,
           lesson: action.payload.lesson,
           items,
-          total: queue.length,
+          finished,
+          resumed: finished.length,
+          total: playable.length,
           listeningSkipped: action.skipListening,
           lessonSessionId: action.payload.lesson_session_id,
           startedAtMs: action.now,

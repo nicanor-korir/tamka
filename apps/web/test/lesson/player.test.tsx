@@ -298,6 +298,22 @@ describe("LessonPlayer: match_pairs", () => {
   });
 });
 
+describe("LessonPlayer: resume (owner decision 2026-11-23)", () => {
+  it("starts after the items the server says are done, and the progress bar counts them", async () => {
+    const payload = { ...lesson([chooseMeaning, chooseTarget, matchPairs]), resume: { done_item_ids: [chooseMeaning.id, chooseTarget.id] } };
+    render(<LessonPlayer source={lessonSource(payload)} />);
+    await waitFor(() => expect(screen.getByRole("progressbar", { name: "Lesson progress" }).getAttribute("aria-valuenow")).toBe("2"));
+    expect(screen.getByRole("progressbar", { name: "Lesson progress" }).getAttribute("aria-valuemax")).toBe("3");
+    expect(screen.getByText("Picking up where you left off: 2 of 3 done.")).toBeTruthy();
+    expect(document.querySelector("main")?.getAttribute("data-item-id")).toBe(matchPairs.id);
+  });
+
+  it("a fresh run shows no resume note", () => {
+    play([chooseMeaning, chooseTarget]);
+    expect(screen.queryByText(/Picking up where you left off/)).toBeNull();
+  });
+});
+
 describe("LessonPlayer: complete", () => {
   it("posts the lesson summary and goes to the done screen", async () => {
     play([chooseTarget]);

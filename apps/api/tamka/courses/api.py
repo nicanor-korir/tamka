@@ -110,10 +110,12 @@ class PathUnit(BaseModel):
 
 
 class PathStats(BaseModel):
-    streak_days: int
+    streak_days: int  # consecutive local days with a completed lesson or review session
     xp_week: int
     reviews_due: int
-    goal_met_today: bool
+    practised_today: bool  # today counts for the streak already
+    minutes_today: int  # whole lesson + review minutes today, for the daily-goal ring
+    goal_met_today: bool  # minutes today >= daily_min (the ring is full)
     daily_min: int
 
 
@@ -190,7 +192,8 @@ def _set_timezone(db: Session, learner: Learner, tz: str) -> None:
 def learner_stats(
     db: Session, learner: Learner, daily_min: int, now: datetime, lang: str
 ) -> PathStats:
-    """Streak and XP across all practice (lessons and reviews, docs/04); reviews due in `lang`."""
+    """Streak, daily minutes and XP across all practice (lessons and reviews, docs/04); reviews
+    due in `lang`."""
     lessons = db.execute(
         select(
             LessonCompletion.completed_at, LessonCompletion.duration_ms, LessonCompletion.xp
@@ -215,6 +218,8 @@ def learner_stats(
         streak_days=s.streak_days,
         xp_week=s.xp_week,
         reviews_due=int(due or 0),
+        practised_today=s.practised_today,
+        minutes_today=int(s.minutes_today),
         goal_met_today=s.goal_met_today,
         daily_min=daily_min,
     )
@@ -321,7 +326,13 @@ def course_path(
         learner_stats(db, learner, daily_min, now, lang)
         if learner is not None
         else PathStats(
-            streak_days=0, xp_week=0, reviews_due=0, goal_met_today=False, daily_min=daily_min
+            streak_days=0,
+            xp_week=0,
+            reviews_due=0,
+            practised_today=False,
+            minutes_today=0,
+            goal_met_today=False,
+            daily_min=daily_min,
         )
     )
     return CoursePath(units=units_out, stats=path_stats)

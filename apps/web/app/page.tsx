@@ -5,6 +5,7 @@ import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { apiGet } from "@/lib/api-server";
 import { BLURB, FALLBACK_LANGUAGES, GREETING, STATUS_LABEL, isAvailable, langColorStyle, langTagFor, orderLanguages, type Language } from "@/lib/languages";
+import { REVIEWERS_WANTED, helpWantedCopy, reviewerJoinHref } from "@/lib/reviewers";
 import styles from "./landing.module.css";
 
 export const metadata: Metadata = {
@@ -193,7 +194,14 @@ export default async function LandingPage() {
                       {inner}
                     </Link>
                   ) : (
-                    <div className={`tk-card ${styles.langCard} ${styles.soon}`}>{inner}</div>
+                    <div className={`tk-card ${styles.langCard} ${styles.soon}`}>
+                      {inner}
+                      {REVIEWERS_WANTED.has(lang.code) ? (
+                        <Link className={`tk-link ${styles.help}`} href={reviewerJoinHref(lang.code)}>
+                          {helpWantedCopy(lang.name)}
+                        </Link>
+                      ) : null}
+                    </div>
                   )}
                 </li>
               );
@@ -256,7 +264,7 @@ export default async function LandingPage() {
               </h2>
               <p className={styles.sub}>Review a few sentences a day from your phone. Your name goes on every item you approve.</p>
             </div>
-            <Link className="tk-btn" href="/save">
+            <Link className="tk-btn" href={reviewerJoinHref()}>
               Become a reviewer
             </Link>
           </div>

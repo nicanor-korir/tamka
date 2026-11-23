@@ -39,29 +39,43 @@ export const hubState = (summary: ReviewSummary): HubState =>
 
 export interface DueCopy {
   title: string;
+  /** "2 fading · 3 still learning": the parts of `due_now` (zero parts left out). Sums to the nav badge. */
+  breakdown: string;
   sub: string;
   /** fading: amber hero · learning: jacaranda hero (nothing is being forgotten). */
   tone: "fading" | "learning";
 }
 
+/** "N fading · M still learning", leaving out a zero part. */
+export function dueBreakdown(summary: Pick<ReviewSummary, "due_fading" | "due_learning">): string {
+  const parts = [];
+  if (summary.due_fading > 0) parts.push(`${summary.due_fading} fading`);
+  if (summary.due_learning > 0) parts.push(`${summary.due_learning} still learning`);
+  return parts.join(" · ");
+}
+
 /**
- * The hero's headline and line for the due state, from the API's counts. Only review-state cards
- * are "fading"; learning ones (due minutes after a lesson) just need another go.
+ * The hero's headline and lines for the due state, from the API's counts. One source of truth:
+ * any number in the headline is `due_now`, the same as the nav badge (owner decision
+ * 2026-11-23); the breakdown line splits it. Only review-state cards are "fading"; learning ones
+ * (due minutes after a lesson) just need another go.
  */
 export function dueCopy(summary: Pick<ReviewSummary, "due_now" | "due_fading" | "due_learning">): DueCopy {
   const { due_now, due_fading: fading, due_learning: learning } = summary;
   const minutes = estimateMinutes(due_now);
+  const breakdown = dueBreakdown(summary);
   if (fading === 0) {
     const one = learning === 1;
     return {
       title: "Still learning: practise again",
+      breakdown,
       sub: `${wordCount(learning)} ${one ? "needs" : "need"} another go before ${one ? "it sticks" : "they stick"}. It takes about ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`,
       tone: "learning",
     };
   }
-  const title = `${wordCount(fading)} ${fading === 1 ? "is" : "are"} fading`;
-  const keeps = `A ${minutes}-minute review now keeps ${due_now === 1 ? "it" : "them"} from slipping away.`;
-  return { title, sub: learning > 0 ? `Plus ${wordCount(learning)} still learning. ${keeps}` : keeps, tone: "fading" };
+  const title = learning === 0 ? `${wordCount(due_now)} ${due_now === 1 ? "is" : "are"} fading` : `${wordCount(due_now)} to review`;
+  const sub = `A ${minutes}-minute review now keeps ${due_now === 1 ? "it" : "them"} from slipping away.`;
+  return { title, breakdown, sub, tone: "fading" };
 }
 
 /**

@@ -57,9 +57,15 @@ export interface Guidebook {
 }
 
 export interface PathStats {
+  /** Consecutive local days with a completed lesson or review session (owner decision 2026-11-23). */
   streak_days: number;
   xp_week: number;
   reviews_due: number;
+  /** Today already counts for the streak (a lesson or review session was completed). */
+  practised_today: boolean;
+  /** Whole lesson + review minutes today: the daily-goal ring, separate from the streak. */
+  minutes_today: number;
+  /** minutes_today >= daily_min. */
   goal_met_today: boolean;
   daily_min: number;
 }

@@ -4,22 +4,37 @@
     uv run python -m tamka.admin grant <email> admin
     uv run python -m tamka.admin revoke <email> reviewer [--lang ki [--dialect standard]] [--lead]
     uv run python -m tamka.admin list
+    uv run python -m tamka.admin interest [--lang ki]
+    uv run python -m tamka.admin interest-contacted <id>
+    uv run python -m tamka.admin interest-delete <email>
 
 The user is created if the email has no account yet; they sign in with a magic link.
 `--lead` makes the reviewer a lead for that language: one approval from a lead counts as two.
 `revoke ... --lead --lang ki` removes only the lead flag.
+
+`interest` lists reviewer sign-ups (POST /v1/reviewer-interest). They are personal data (docs/09 →
+Reviewer interest): mark one contacted once someone wrote to them, and delete a person's rows when
+they decline, have been onboarded (`grant`), or ask for it.
 """
 
 from __future__ import annotations
 
 import argparse
 import sys
+from datetime import UTC, datetime
 
 from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
 from tamka.core.db import get_engine
-from tamka.models import Language, ReviewerLanguage, User, UserRole, UserRoleGrant
+from tamka.models import (
+    Language,
+    ReviewerInterest,
+    ReviewerLanguage,
+    User,
+    UserRole,
+    UserRoleGrant,
+)
 from tamka.text import nfc
 
 
@@ -119,6 +134,37 @@ def listing(db: Session) -> list[str]:
     return lines
 
 
+def interest(db: Session, lang: str | None) -> list[str]:
+    stmt = select(ReviewerInterest).order_by(ReviewerInterest.created_at)
+    if lang is not None:
+        stmt = stmt.where(ReviewerInterest.lang == lang)
+    lines = []
+    for row in db.scalars(stmt):
+        status = f"contacted {row.contacted_at:%Y-%m-%d}" if row.contacted_at else "new"
+        note = f" · {row.note}" if row.note else ""
+        lines.append(f"#{row.id} {row.created_at:%Y-%m-%d} {row.lang} {row.email} ({status}){note}")
+    return lines
+
+
+def interest_contacted(db: Session, row_id: int) -> str:
+    row = db.get(ReviewerInterest, row_id)
+    if row is None:
+        raise SystemExit(f"no reviewer interest #{row_id}")
+    row.contacted_at = datetime.now(UTC)
+    return f"marked #{row_id} ({row.email}) as contacted"
+
+
+def interest_delete(db: Session, email: str) -> str:
+    email = nfc(email).strip().lower()
+    ids = db.scalars(
+        delete(ReviewerInterest)
+        .where(ReviewerInterest.email == email)
+        .returning(ReviewerInterest.id)
+    ).all()
+    n = len(ids)
+    return f"deleted {n} reviewer interest row(s) for {email}"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m tamka.admin", description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -135,12 +181,24 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--dialect")
     r.add_argument("--lead", action="store_true", help="remove only the lead flag")
     sub.add_parser("list")
+    i = sub.add_parser("interest", help="list reviewer sign-ups")
+    i.add_argument("--lang")
+    c = sub.add_parser("interest-contacted", help="mark a sign-up as contacted")
+    c.add_argument("id", type=int)
+    d = sub.add_parser("interest-delete", help="delete every sign-up of an email")
+    d.add_argument("email")
     args = parser.parse_args(argv)
     with Session(get_engine()) as db:
         if args.cmd == "grant":
             print(grant(db, args.email, args.role, args.lang, args.dialect, args.lead))
         elif args.cmd == "revoke":
             print(revoke(db, args.email, args.role, args.lang, args.dialect, args.lead))
+        elif args.cmd == "interest":
+            print("\n".join(interest(db, args.lang)) or "no reviewer sign-ups")
+        elif args.cmd == "interest-contacted":
+            print(interest_contacted(db, args.id))
+        elif args.cmd == "interest-delete":
+            print(interest_delete(db, args.email))
         else:
             print("\n".join(listing(db)) or "no roles granted yet")
         db.commit()

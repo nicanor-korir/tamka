@@ -2,12 +2,21 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import axe from "axe-core";
 import { afterEach, describe, expect, it } from "vitest";
 import { LearnView } from "@/app/learn/LearnView";
-import { flattenPath, lockedReason, lockedUnitReason, pickLanguage, streakMessage, visibleUnits } from "@/lib/learn/path";
+import { dailyGoal, flattenPath, lockedReason, lockedUnitReason, pickLanguage, streakMessage, visibleUnits } from "@/lib/learn/path";
 import type { CoursePath, Enrolment, PathStats } from "@/lib/learn/types";
 
 afterEach(cleanup);
 
-const stats = (over: Partial<PathStats> = {}): PathStats => ({ streak_days: 0, xp_week: 0, reviews_due: 0, goal_met_today: false, daily_min: 10, ...over });
+const stats = (over: Partial<PathStats> = {}): PathStats => ({
+  streak_days: 0,
+  xp_week: 0,
+  reviews_due: 0,
+  practised_today: false,
+  minutes_today: 0,
+  goal_met_today: false,
+  daily_min: 10,
+  ...over,
+});
 
 const course = (over: Partial<PathStats> = {}): CoursePath => ({
   units: [
@@ -74,16 +83,37 @@ describe("path helpers", () => {
     expect(pickLanguage([])).toBeNull();
   });
 
-  it("streak copy celebrates, encourages, and never shames", () => {
-    expect(streakMessage(stats({ goal_met_today: true, streak_days: 4 }))).toMatchObject({ tone: "success", title: "Goal met today" });
-    expect(streakMessage(stats({ streak_days: 3 })).text).toBe("Practise 10 minutes today to keep it going.");
-    const back = streakMessage(stats({ xp_week: 30 }));
-    expect(back.text).toBe("Pick up where you left off. 10 minutes today starts a new streak.");
-    expect(streakMessage(stats({ daily_min: 5 })).title).toBe("Daily goal: 5 minutes");
-    for (const s of [stats(), stats({ xp_week: 5 }), stats({ streak_days: 2 }), stats({ goal_met_today: true, streak_days: 1 })]) {
+  it("streak copy: a lesson or review today counts; it celebrates, encourages, and never shames", () => {
+    expect(streakMessage(stats({ practised_today: true, streak_days: 4 }))).toEqual({
+      tone: "success",
+      title: "Practised today",
+      text: "That's 4 days in a row. See you tomorrow.",
+    });
+    // A short lesson keeps the streak even when the minutes goal isn't met.
+    expect(streakMessage(stats({ practised_today: true, streak_days: 1, minutes_today: 2 })).text).toBe("Nice work. See you tomorrow.");
+    expect(streakMessage(stats({ streak_days: 3 }))).toMatchObject({ title: "3-day streak", text: "Finish a lesson or a review today to keep it going." });
+    expect(streakMessage(stats({ xp_week: 30 })).text).toBe("Pick up where you left off. One lesson today starts a new streak.");
+    expect(streakMessage(stats()).title).toBe("Start your streak");
+    for (const s of [stats(), stats({ xp_week: 5 }), stats({ streak_days: 2 }), stats({ practised_today: true, streak_days: 1 })]) {
       const m = streakMessage(s);
       expect(`${m.title} ${m.text}`).not.toMatch(/lost|broke|failed|oops|shame|!/i);
     }
+  });
+
+  it("daily goal ring: today's minutes against daily_min, with a text equivalent", () => {
+    expect(dailyGoal(stats({ minutes_today: 6 }))).toEqual({
+      value: 6,
+      max: 10,
+      label: "6 of 10 minutes today",
+      title: "Daily goal: 10 minutes",
+      text: "4 minutes to close the ring.",
+      met: false,
+    });
+    expect(dailyGoal(stats({ minutes_today: 9 })).text).toBe("1 minute to close the ring.");
+    expect(dailyGoal(stats()).text).toBe("Lessons and reviews both fill the ring.");
+    const over = dailyGoal(stats({ minutes_today: 14, goal_met_today: true, daily_min: 5 }));
+    expect([over.value, over.max, over.label, over.met]).toEqual([5, 5, "14 of 5 minutes today", true]);
+    expect(over.text).toBe("Ring closed. Anything more is a bonus.");
   });
 });
 
@@ -177,19 +207,22 @@ describe("<LearnView>", () => {
     expect(screen.getByRole("link", { name: "Add a language" }).getAttribute("href")).toBe("/start");
   });
 
-  it("reviews card: 0 says so; due words say they're fading", () => {
+  it("reviews card: 0 says so; due words show the same total as the nav badge", () => {
     const { unmount } = render(<LearnView me={me} lang="sw" path={course()} />);
     expect(screen.getByRole("heading", { name: "No reviews due" })).toBeTruthy();
     unmount();
     render(<LearnView me={me} lang="sw" path={course({ reviews_due: 18 })} />);
-    expect(screen.getByRole("heading", { name: "18 words are fading" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "18 words to review" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "Review now" }).getAttribute("href")).toBe("/review?lang=sw");
   });
 
-  it("goal met today shows the success state", () => {
-    render(<LearnView me={me} lang="sw" path={course({ goal_met_today: true, streak_days: 5 })} />);
-    expect(screen.getByRole("heading", { name: "Goal met today" })).toBeTruthy();
+  it("practised today shows the success state; the minutes ring is its own card", () => {
+    render(<LearnView me={me} lang="sw" path={course({ practised_today: true, streak_days: 5, minutes_today: 6 })} />);
+    expect(screen.getByRole("heading", { name: "Practised today" })).toBeTruthy();
     expect(screen.getByText("That's 5 days in a row. See you tomorrow.")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 2, name: "Daily goal: 10 minutes" })).toBeTruthy();
+    expect(screen.getByRole("img", { name: "6 of 10 minutes today" })).toBeTruthy();
+    expect(screen.getByText("4 minutes to close the ring.")).toBeTruthy();
   });
 
   it("guests with progress are invited to save it; users aren't", () => {

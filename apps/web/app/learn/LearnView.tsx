@@ -4,7 +4,7 @@ import { Logo } from "@/components/Logo";
 import { langColorStyle } from "@/lib/languages";
 import { LIVE_ROUTES, appNav } from "@/lib/learn/nav";
 import type { ReactNode } from "react";
-import { flattenPath, guidebookHref, lockedReason, lockedUnitReason, streakMessage, visibleUnits } from "@/lib/learn/path";
+import { dailyGoal, flattenPath, guidebookHref, lockedReason, lockedUnitReason, streakMessage, visibleUnits, type DailyGoal } from "@/lib/learn/path";
 import type { CoursePath, Me, PathUnit } from "@/lib/learn/types";
 import { languageName } from "@/lib/lesson/language";
 import { reviewHref } from "@/lib/review/api";
@@ -31,6 +31,7 @@ export function LearnView({ me, lang, path, notifications = [] }: LearnViewProps
   const nav = appNav("learn", stats.reviews_due, lang);
   const nodes = flattenPath(path);
   const goal = streakMessage(stats);
+  const ring = dailyGoal(stats);
   const anyDone = nodes.some((n) => n.lesson.state === "done");
   const { units, preview } = visibleUnits(path);
 
@@ -115,13 +116,25 @@ export function LearnView({ me, lang, path, notifications = [] }: LearnViewProps
           <p className={styles.cardText}>{goal.text}</p>
         </section>
 
+        <section className={`tk-card ${styles.card}`} aria-labelledby="minutes-title">
+          <div className={styles.cardHead}>
+            <GoalRing goal={ring} />
+            <div>
+              <h2 id="minutes-title" className={styles.cardTitle}>
+                {ring.title}
+              </h2>
+              <p className={styles.cardText}>{ring.text}</p>
+            </div>
+          </div>
+        </section>
+
         <section className={`tk-card ${styles.card}`} aria-labelledby="reviews-title">
           <div className={styles.cardHead}>
             <span className={styles.cardIcon} data-tone="amber" aria-hidden="true">
               <Icon name="clock" />
             </span>
             <h2 id="reviews-title" className={styles.cardTitle}>
-              {stats.reviews_due > 0 ? `${stats.reviews_due} ${stats.reviews_due === 1 ? "word is" : "words are"} fading` : "No reviews due"}
+              {stats.reviews_due > 0 ? `${stats.reviews_due} ${stats.reviews_due === 1 ? "word" : "words"} to review` : "No reviews due"}
             </h2>
           </div>
           {stats.reviews_due > 0 ? (
@@ -156,6 +169,27 @@ export function LearnView({ me, lang, path, notifications = [] }: LearnViewProps
       <div className={styles.tabbar}>
         <TabBar items={nav.tabs} label="Tabs" />
       </div>
+    </div>
+  );
+}
+
+/**
+ * Today's minutes against the daily goal (owner decision 2026-11-23: separate from the streak).
+ * One image with a text equivalent ("6 of 10 minutes today"); the arc is decorative inside it.
+ */
+function GoalRing({ goal }: { goal: DailyGoal }) {
+  const r = 22;
+  const c = 2 * Math.PI * r;
+  const filled = (goal.value / goal.max) * c;
+  return (
+    <div className={styles.ring} role="img" aria-label={goal.label} data-met={goal.met || undefined}>
+      <svg viewBox="0 0 56 56" width="56" height="56" aria-hidden="true" focusable="false">
+        <circle className={styles.ringTrack} cx="28" cy="28" r={r} />
+        {filled > 0 ? <circle className={styles.ringFill} cx="28" cy="28" r={r} strokeDasharray={`${filled} ${c}`} transform="rotate(-90 28 28)" /> : null}
+      </svg>
+      <span className={styles.ringValue} aria-hidden="true">
+        {goal.value}
+      </span>
     </div>
   );
 }

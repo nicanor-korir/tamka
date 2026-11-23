@@ -67,6 +67,10 @@
   font: 700 30px/36px var(--font-display);
   letter-spacing: -0.02em;
 }
+/* "2 fading · 3 still learning": the parts of the headline / nav count. --ink on the tint. */
+.breakdown {
+  font: 700 16px/22px var(--font-sans);
+}
 .heroSub {
   font-size: 17px;
   line-height: 26px;

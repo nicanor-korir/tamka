@@ -62,29 +62,51 @@ export function lockedReason(previous: PathLesson | null): string {
 export const minutes = (n: number): string => `${n} ${n === 1 ? "minute" : "minutes"}`;
 
 /**
- * The daily-goal line under the streak (M3-05). Warm and never shaming (docs/08 → Copy voice):
- * a lost streak is "pick up where you left off", not a loss.
+ * The streak card (M3-05). A day counts with one completed lesson or review (owner decision
+ * 2026-11-23); minutes are the separate ring (dailyGoal). Warm and never shaming (docs/08 → Copy
+ * voice): a lost streak is "pick up where you left off", not a loss.
  */
 export function streakMessage(stats: PathStats): { tone: "success" | "info"; title: string; text: string } {
-  const goal = minutes(stats.daily_min);
-  if (stats.goal_met_today) {
+  if (stats.practised_today) {
     return {
       tone: "success",
-      title: "Goal met today",
+      title: "Practised today",
       text: stats.streak_days > 1 ? `That's ${stats.streak_days} days in a row. See you tomorrow.` : "Nice work. See you tomorrow.",
     };
   }
   if (stats.streak_days > 0) {
-    return {
-      tone: "info",
-      title: `${stats.streak_days}-day streak`,
-      text: `Practise ${goal} today to keep it going.`,
-    };
+    return { tone: "info", title: `${stats.streak_days}-day streak`, text: "Finish a lesson or a review today to keep it going." };
   }
   if (stats.xp_week > 0) {
-    return { tone: "info", title: "Welcome back", text: `Pick up where you left off. ${goal} today starts a new streak.` };
+    return { tone: "info", title: "Welcome back", text: "Pick up where you left off. One lesson today starts a new streak." };
   }
-  return { tone: "info", title: `Daily goal: ${goal}`, text: "Finish a lesson or two to start your streak." };
+  return { tone: "info", title: "Start your streak", text: "Finish a lesson today. Every day with a lesson or a review counts." };
+}
+
+export interface DailyGoal {
+  /** 0–daily_min, for the ring. */
+  value: number;
+  max: number;
+  /** The ring's text equivalent: "6 of 10 minutes today". */
+  label: string;
+  title: string;
+  text: string;
+  met: boolean;
+}
+
+/** The daily-minutes ring on /learn (lesson + review minutes today vs `daily_min`). */
+export function dailyGoal(stats: PathStats): DailyGoal {
+  const max = Math.max(1, stats.daily_min);
+  const value = Math.min(Math.max(0, stats.minutes_today), max);
+  const left = max - value;
+  return {
+    value,
+    max,
+    label: `${stats.minutes_today} of ${minutes(stats.daily_min)} today`,
+    title: `Daily goal: ${minutes(stats.daily_min)}`,
+    text: stats.goal_met_today ? "Ring closed. Anything more is a bonus." : stats.minutes_today > 0 ? `${minutes(left)} to close the ring.` : "Lessons and reviews both fill the ring.",
+    met: stats.goal_met_today,
+  };
 }
 
 /** The language /learn shows: the requested one if enrolled, else the most recent enrolment. */

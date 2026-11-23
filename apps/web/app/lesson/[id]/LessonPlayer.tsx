@@ -67,6 +67,9 @@ function useAudio(): (url: string, rate?: number) => void {
   }, []);
 }
 
+/** Shown on the first item after the server resumed an unfinished lesson run. */
+export const resumedCopy = (done: number, total: number): string => `Picking up where you left off: ${done} of ${total} done.`;
+
 /** Words that differ between a lesson run and a review run. */
 const COPY = {
   lesson: { noun: "lesson", quit: "Quit lesson", progress: "Lesson progress", finished: "Lesson finished" },
@@ -304,6 +307,11 @@ export function LessonPlayer({ source }: { source: PlayerSource }) {
     <main className={styles.shell} data-item-id={item.id} data-item-type={item.type}>
       {header}
       <div className={styles.body}>
+        {source.kind === "lesson" && state.resumed > 0 && state.finished.length === state.resumed ? (
+          <p role="status" className={styles.resumed}>
+            {resumedCopy(state.resumed, state.total)}
+          </p>
+        ) : null}
         <div className={styles.kickerRow}>
           <p className={styles.kicker}>{kicker}</p>
           <TrustInfo status={item.trust} origin={item.origin} checkedBy={item.checked_by} report={reportTarget(item, lesson.lang, feedback)} />

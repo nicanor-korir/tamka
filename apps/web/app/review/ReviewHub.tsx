@@ -68,6 +68,7 @@ export function ReviewHub({ lang, summary, memory, now, timeZone, notifications 
                 <h1 id="hub-title" className={styles.heroTitle}>
                   {copy.title}
                 </h1>
+                <p className={styles.breakdown}>{copy.breakdown}</p>
                 <p className={styles.heroSub}>{copy.sub}</p>
               </>
             ) : state === "clear" ? (

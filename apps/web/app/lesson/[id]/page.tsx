@@ -13,7 +13,8 @@ export const metadata: Metadata = { title: "Lesson · Tamka" };
 /** /lesson/[id]: fetches the lesson on the server, then hands it to the client player. */
 export default async function LessonPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const res = await apiGet<LessonPayload>(`/v1/lessons/${encodeURIComponent(id)}`);
+  // Session cookies forwarded: an unfinished run of this lesson resumes where the learner left off.
+  const res = await apiGet<LessonPayload>(`/v1/lessons/${encodeURIComponent(id)}`, { session: true });
   if (!res.ok && res.status === 404) notFound();
   if (!res.ok) {
     return (

@@ -117,6 +117,19 @@ button.pick:active {
   box-shadow: none;
   background: var(--surface);
 }
+/* "Speak Gĩkũyũ? Help us build it": a real link, 44 px tall, on a coming-soon card. */
+.help {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.help:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+  border-radius: var(--radius-sm);
+}
 .greeting {
   font: 600 24px/32px var(--font-sans);
 }

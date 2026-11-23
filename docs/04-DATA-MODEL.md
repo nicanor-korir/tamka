@@ -16,6 +16,7 @@ languages 1─* units 1─* lessons 1─* items *─* lexemes 1─* audio_assets
 users 1─* user_roles (reviewer | admin; learner is implicit)
 users 1─* reviewer_languages (lang, dialect)
 guests ─(merge)─► users
+reviewer_interest (email, lang, note?) ─► languages   # sign-ups to review; personal data, docs/09 (migration 0010)
 eval_runs 1─* eval_results ;  model_routes (lang, task → system_id)
 # eval_results: one metric per (run, system, pair, split, task); status 'unsupported' has no value (never 0) — migration 0008
 ```
@@ -74,11 +75,14 @@ The content JSON format, which is the authoring source, is defined in `docs/07-C
   - Strong ≥ 0.85;
   - Fading 0.60–0.85;
   - Weak < 0.60.
-- **Streak:** consecutive local days (user timezone) where the sum of lesson and review minutes ≥ `daily_min`.
+- **Streak:** consecutive local days (user timezone) with at least one completed lesson (`lesson_completions`) or review session (`review_sessions`) (owner decision 2026-11-23).
+- **Daily goal:** today's lesson and review minutes (`duration_ms`) against `enrolments.daily_min`; shown as a ring on /learn, separate from the streak.
+- **Cards:** written when a lesson is completed, one review per lexeme of the run rated by its first attempt; review answers update them one by one. Attempts are logged either way (append-only).
 - **XP:** see M3-05 in the MVP plan.
 
 ## Retention and deletion
 
 - Attempts and review logs are kept for as long as the account exists; on deletion they're anonymised (see `docs/09-DATA-ETHICS-PRIVACY.md`).
 - Magic-link tokens are purged 24 h after they expire.
+- `reviewer_interest` rows are deleted once the person has been contacted and onboarded or has declined, or on request (`python -m tamka.admin interest-delete <email>`; docs/09 → Reviewer interest).
 - No learner audio is stored in the MVP.

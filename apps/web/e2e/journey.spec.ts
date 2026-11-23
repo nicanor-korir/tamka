@@ -117,7 +117,10 @@ test.describe("landing without JavaScript", () => {
     await expect(languages).toHaveCount(5);
     await expect(page.locator('#languages a[href="/start?lang=sw"]')).toBeVisible();
     await expect(page.locator('#languages a[href="/start?lang=kln-nandi"]')).toContainText("Chamgei! Iamunee?");
-    await expect(page.locator("#languages").getByText("Coming soon", { exact: true })).toHaveCount(2);
+    // Gĩkũyũ is coming soon until native reviewers check it (owner decision 2026-11-23); its card recruits them.
+    await expect(page.locator("#languages").getByText("Coming soon", { exact: true })).toHaveCount(3);
+    await expect(page.locator('#languages a[href="/start?lang=ki"]')).toHaveCount(0);
+    await expect(page.locator("#languages").getByRole("link", { name: "Speak Gĩkũyũ? Help us build it", exact: true })).toHaveAttribute("href", "/reviewers/join?lang=ki");
     await expect(page.getByRole("contentinfo").getByText("See you tomorrow.", { exact: false })).toBeVisible();
 
     // In-page navigation works without JS.
@@ -227,6 +230,42 @@ test.describe("M3-06: save progress", () => {
   });
 });
 
+test.describe("Gĩkũyũ is coming soon (owner decision 2026-11-23)", () => {
+  test("it can't be picked on /start; its card leads to the reviewer sign-up, which saves the form", async ({ page }, testInfo) => {
+    await page.goto("/start?lang=ki");
+    await expect(page.getByRole("button", { name: /Gĩkũyũ/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Continue", exact: true })).toBeDisabled();
+    await page.getByRole("link", { name: "Speak Gĩkũyũ? Help us build it", exact: true }).click();
+    await page.waitForURL("**/reviewers/join?lang=ki");
+    await expect(page.getByRole("heading", { level: 1, name: "Help us build Gĩkũyũ" })).toBeVisible();
+    await expect(page.getByLabel("Language", { exact: true })).toHaveValue("ki");
+    await expectNoAxeViolations(page);
+
+    // Consent is required.
+    await page.getByLabel("Email", { exact: true }).fill(`reviewer-${Date.now()}-${testInfo.workerIndex}@example.com`);
+    await page.getByRole("button", { name: "Send", exact: true }).click();
+    await expect(page.getByText("Tick the box so we may email you about reviewing.", { exact: true })).toBeVisible();
+
+    await page.getByLabel(/Which dialect/).fill("Nyeri");
+    await page.getByLabel("Tamka may email me about reviewing Gĩkũyũ.", { exact: true }).check();
+    await page.getByRole("button", { name: "Send", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Thank you!" })).toBeVisible();
+    await expect(page.getByRole("status")).toHaveText("We'll email you about reviewing Gĩkũyũ.");
+    await expectNoAxeViolations(page);
+  });
+
+  test("the API refuses to enrol in it", async ({ page }) => {
+    await page.request.post("/api/v1/session/guest");
+    const csrf = (await page.context().cookies()).find((c) => c.name === "tamka_csrf")?.value ?? "";
+    const res = await page.request.post("/api/v1/enrolments", {
+      headers: { "X-CSRF-Token": csrf },
+      data: { lang: "ki", goal: "family", daily_min: 10, level: "new", timezone: "Africa/Nairobi" },
+    });
+    expect(res.status()).toBe(400);
+    expect(((await res.json()) as { error: { code: string } }).error.code).toBe("language_not_available");
+  });
+});
+
 for (const colorScheme of ["light", "dark"] as const) {
   test.describe(`axe on M3 screens (${colorScheme})`, () => {
     test.use({ colorScheme });
@@ -240,13 +279,13 @@ for (const colorScheme of ["light", "dark"] as const) {
     test("onboarding, every step", async ({ page }) => {
       await page.goto("/start");
       await expectNoAxeViolations(page);
-      await page.getByRole("button", { name: /Gĩkũyũ/ }).click();
+      await page.getByRole("button", { name: /Kiswahili/ }).click();
       await expectNoAxeViolations(page);
       await page.getByRole("button", { name: "Continue", exact: true }).click();
       await page.getByRole("button", { name: /Music & culture/ }).click();
       await expectNoAxeViolations(page);
       await page.getByRole("button", { name: "Continue", exact: true }).click();
-      await expect(page.getByRole("heading", { level: 1, name: "How much Gĩkũyũ do you know?" })).toBeVisible();
+      await expect(page.getByRole("heading", { level: 1, name: "How much Kiswahili do you know?" })).toBeVisible();
       await expectNoAxeViolations(page);
     });
 

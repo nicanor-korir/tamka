@@ -1,7 +1,8 @@
 /**
  * Review e2e (M4-02 session, M4-03 hub and counts) against the real API, database and content.
  *
- * A guest finishes Kiswahili Lesson 1 (which creates cards), then the dev CLI
+ * A guest finishes Kiswahili Lesson 1 (completing it creates the cards; owner decision 2026-11-23:
+ * an unfinished lesson creates none, and reopening it resumes), then the dev CLI
  * `tamka.dev.age_cards` moves the guest's reviews 30 days into the past so the cards fall due (a
  * browser test can't wait days; the CLI refuses to run in staging/production). The test knows the
  * answers from content/ (the source of truth), as in lesson.spec.ts.
@@ -25,18 +26,27 @@ interface Summary {
 
 const words = (n: number) => `${n} ${n === 1 ? "word" : "words"}`;
 
-/** The hero headline for the API's counts (docs/08 → Review hub): only review-state cards fade. */
-const headline = (s: Summary) => (s.due_fading === 0 ? "Still learning: practise again" : `${words(s.due_fading)} ${s.due_fading === 1 ? "is" : "are"} fading`);
+/**
+ * The hero headline for the API's counts (docs/08 → Review hub): only review-state cards fade, and
+ * any number in it is due_now, the nav badge's number (owner decision 2026-11-23).
+ */
+const headline = (s: Summary) =>
+  s.due_fading === 0 ? "Still learning: practise again" : s.due_learning === 0 ? `${words(s.due_now)} ${s.due_now === 1 ? "is" : "are"} fading` : `${words(s.due_now)} to review`;
+
+/** "N fading · M still learning", a zero part left out. */
+const breakdown = (s: Summary) =>
+  [s.due_fading > 0 ? `${s.due_fading} fading` : "", s.due_learning > 0 ? `${s.due_learning} still learning` : ""].filter(Boolean).join(" · ");
 
 /** Due words of one group, weakest first (the API's order). */
 const dueOf = (s: Summary, group: "fading" | "learning") =>
   s.words.filter((w) => Date.parse(w.due) <= Date.now() && (group === "fading") === (w.state === "review"));
 
-/** Every count on the hub equals the API's: headline, nav, each group's list and "+ N more", tiles. */
+/** Every count on the hub equals the API's: headline, breakdown, nav, each group's list and "+ N more", tiles. */
 async function expectHubCounts(page: Page, s: Summary): Promise<void> {
   const n = s.due_now;
   expect(n).toBe(s.due_fading + s.due_learning);
   await expect(page.getByRole("heading", { level: 1, name: headline(s), exact: true })).toBeVisible();
+  await expect(page.locator("#hub-title + p")).toHaveText(breakdown(s));
   const nav = page.getByRole("navigation", { name: "App", exact: true });
   await expect(nav.getByRole("link", { name: `Review, ${n} due`, exact: true })).toBeVisible();
   await expect(nav.getByRole("link", { name: `Review, ${n} due`, exact: true })).toHaveAttribute("aria-current", "page");
@@ -90,7 +100,9 @@ test("a guest's words come due, the hub shows the API's counts, and a review mov
 
   // 1. Learn some words: lesson 1 creates a card per word. e2e answers in under 2 s, which FSRS
   // rates Easy (a new card goes straight to the review state), so item 6 ("Habari ya asubuhi", the
-  // only item with that word) is answered slowly: Good keeps its card in a learning step.
+  // only item with that word) is answered slowly: Good keeps its card in a learning step. Cards are
+  // written when the lesson is completed, rated by each word's first answer in it (owner decision
+  // 2026-11-23), so that word's only answer (Good) decides.
   await enrolGuest(page, "sw");
   await page.goto("/lesson/sw.u01.l01");
   for (let i = 0; i < 9; i++) {
@@ -98,10 +110,11 @@ test("a guest's words come due, the hub shows the API's counts, and a review mov
     await answerByKeyboard(page, SW, { slow: id === "sw.u01.l01.i06" });
   }
   await page.waitForURL("**/lesson/sw.u01.l01/done");
+  const learned = await summary(page);
+  expect(learned.words.length).toBeGreaterThan(0);
 
-  // 2. Half an hour later: words seen once in the lesson are due (a 10-minute learning step) but
-  // nothing is fading; words seen twice graduated and aren't due for days. (The bug was "N words
-  // are fading" here.)
+  // 2. Half an hour later: the slowly answered word is due (a learning step) but nothing is
+  // fading; the words answered fast graduated and aren't due for days. (The bug was "N words are fading".)
   const me = (await (await page.request.get("/api/v1/me")).json()) as { id: string };
   ageCards(me.id, 0.02);
   const soon = await summary(page);
@@ -115,11 +128,12 @@ test("a guest's words come due, the hub shows the API's counts, and a review mov
   await expect(page.getByRole("figure").locator("figcaption")).toContainText("Still learning:");
   await expect(page.getByRole("figure").locator("figcaption")).toContainText("predicts the next review in about");
 
-  // 3. A month later everything is due: graduated words are fading, the rest still learning.
+  // 3. A month later every word is due: graduated words are fading, the slow one still learning.
+  // The headline number is the total (the nav badge's), the breakdown line splits it.
   ageCards(me.id, 30);
   const before = await summary(page);
   const n = before.due_now;
-  expect(n).toBeGreaterThan(0);
+  expect(n).toBe(learned.words.length);
   expect(before.due_fading).toBeGreaterThan(0);
   await page.goto("/review?lang=sw");
   await expectHubCounts(page, before);
@@ -182,6 +196,37 @@ test("a guest's words come due, the hub shows the API's counts, and a review mov
   await expect(page.getByRole("heading", { level: 1, name: "Nothing to review right now", exact: true })).toBeVisible();
   await expect(page.getByRole("navigation", { name: "App", exact: true }).getByRole("link", { name: "Review", exact: true })).toBeVisible();
   await axeInBothThemes(page, () => expect(page.getByRole("heading", { level: 1 })).toBeVisible());
+});
+
+test("leaving a lesson half-way makes nothing due; reopening it picks up at the next item", async ({ page }) => {
+  test.setTimeout(120_000);
+  await enrolGuest(page, "sw");
+  await page.goto("/lesson/sw.u01.l01");
+  const progress = page.getByRole("progressbar", { name: "Lesson progress", exact: true });
+  await expect(progress).toHaveAttribute("aria-valuemax", "9");
+  for (let i = 0; i < 4; i++) await answerByKeyboard(page, SW);
+  const fifth = await current(page);
+
+  // Leave: the answers are logged, but no card exists, so no word is due and the nav has no count.
+  await page.goto("/learn?lang=sw");
+  await expect(page.getByRole("navigation", { name: "App", exact: true }).getByRole("link", { name: "Review", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 2, name: "No reviews due", exact: true })).toBeVisible();
+  const left = await summary(page);
+  expect([left.due_now, left.words.length]).toEqual([0, 0]);
+  await expect(page.getByRole("link", { name: "Saying hello, start lesson", exact: true })).toBeVisible();
+
+  // Reopen: the server resumes the run at item 5, and the progress bar counts the 4 done.
+  await page.goto("/lesson/sw.u01.l01");
+  await expect(page.getByText("Picking up where you left off: 4 of 9 done.", { exact: true })).toBeVisible();
+  await expect(progress).toHaveAttribute("aria-valuenow", "4");
+  expect((await current(page)).id).toBe(fifth.id);
+  await expectNoAxeViolations(page);
+  for (let i = 0; i < 5; i++) await answerByKeyboard(page, SW);
+  await page.waitForURL("**/lesson/sw.u01.l01/done");
+
+  // Completed: now the lesson's words have cards.
+  const done = await summary(page);
+  expect(done.words.length).toBeGreaterThan(0);
 });
 
 test("an empty review session says so and goes back to the hub", async ({ page }) => {
