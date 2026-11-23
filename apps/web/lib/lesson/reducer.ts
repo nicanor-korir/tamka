@@ -121,6 +121,19 @@ export function currentItem(state: LessonState): ItemDTO | null {
   return id === undefined ? null : (state.items[id] ?? null);
 }
 
+/**
+ * Audio to have ready (M7-02): the current item's clip and the next `ahead` items' clips, in queue
+ * order, without duplicates. The player preloads them so Play starts at once.
+ */
+export function upcomingAudioUrls(state: LessonState, ahead = 1): string[] {
+  const urls: string[] = [];
+  for (const id of state.queue.slice(0, ahead + 1)) {
+    const url = state.items[id]?.audio_url;
+    if (url && !urls.includes(url)) urls.push(url);
+  }
+  return urls;
+}
+
 /** The answer to send, or null while Check must stay disabled. */
 export function answerFor(state: LessonState): Answer | null {
   const item = currentItem(state);

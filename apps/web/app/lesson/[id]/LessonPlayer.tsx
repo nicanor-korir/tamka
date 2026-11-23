@@ -28,6 +28,7 @@ import {
   initialLessonState,
   lessonReducer,
   progressOf,
+  upcomingAudioUrls,
   type LessonState,
   type Selection,
 } from "@/lib/lesson/reducer";
@@ -67,6 +68,30 @@ function useAudio(): (url: string, rate?: number) => void {
   }, []);
 }
 
+/**
+ * Preloads clips (M7-02: "audio preloaded per item"): an <audio preload="auto"> per URL, kept for
+ * the run so the browser holds the bytes. Skipped when the learner asked the browser to save data.
+ */
+function usePreloadAudio(urls: string[]): void {
+  const cache = useRef(new Map<string, HTMLAudioElement>());
+  const key = urls.join("\n");
+  useEffect(() => {
+    const connection = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
+    if (connection?.saveData) return;
+    for (const url of key ? key.split("\n") : []) {
+      if (cache.current.has(url)) continue;
+      try {
+        const audio = new Audio();
+        audio.preload = "auto";
+        audio.src = url;
+        cache.current.set(url, audio);
+      } catch {
+        // No audio support (or a test environment): Play will fetch on demand.
+      }
+    }
+  }, [key]);
+}
+
 /** Shown on the first item after the server resumed an unfinished lesson run. */
 export const resumedCopy = (done: number, total: number): string => `Picking up where you left off: ${done} of ${total} done.`;
 
@@ -93,6 +118,7 @@ export function LessonPlayer({ source }: { source: PlayerSource }) {
   const progress = progressOf(state);
   const lang = langTag(lesson.lang);
   const play = useAudio();
+  usePreloadAudio(upcomingAudioUrls(state));
 
   // loading → answering on the client: the clock and the "Can't listen now" skip live in the
   // browser, so the server render (and hydration) stay in the loading state.

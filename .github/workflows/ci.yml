@@ -109,6 +109,10 @@ jobs:
       - name: Lighthouse assert (accessibility ≥ 0.9 error, performance ≥ 0.9 warning)
         working-directory: apps/web
         run: pnpm exec lhci assert
+      # M7-02: lesson route first-load JS ≤ 150 KB gzipped (docs/10 → Quality gates, item 5).
+      - name: JS budget (lesson route ≤ 150 KB gzipped)
+        working-directory: apps/web
+        run: node scripts/route-js-budget.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:

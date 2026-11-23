@@ -7,6 +7,7 @@ import {
   initialLessonState,
   lessonReducer,
   progressOf,
+  upcomingAudioUrls,
   type LessonAction,
   type LessonState,
 } from "@/lib/lesson/reducer";
@@ -231,5 +232,20 @@ describe("lessonReducer", () => {
     const s = run(start([chooseMeaning]), { type: "select", index: 0 }, { type: "check" });
     expect(lessonReducer(s, { type: "select", index: 2 })).toBe(s);
     expect(lessonReducer(s, { type: "continue", now: T0 })).toBe(s);
+  });
+});
+
+describe("upcomingAudioUrls (M7-02 audio preload)", () => {
+  it("is the current and next item's clips, in order, without duplicates or gaps", () => {
+    // chooseTarget has no clip; listenType shares nothing with chooseMeaning's clip.
+    const state = start([chooseMeaning, chooseTarget, listenType]);
+    expect(upcomingAudioUrls(state)).toEqual(["https://audio.example/ni-wega.opus"]);
+    expect(upcomingAudioUrls(state, 2)).toEqual(["https://audio.example/ni-wega.opus", "https://audio.example/wi-mwega.opus"]);
+    const next = answerChoice(state, "correct");
+    expect(upcomingAudioUrls(next)).toEqual(["https://audio.example/wi-mwega.opus"]);
+  });
+
+  it("is empty before the lesson loads", () => {
+    expect(upcomingAudioUrls(initialLessonState)).toEqual([]);
   });
 });

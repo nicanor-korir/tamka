@@ -19,7 +19,7 @@
 2. Content validation passes.
 3. E2E smoke on PRs (journey 1 plus a keyboard-only lesson); the full suite runs nightly.
 4. Axe: 0 critical or serious violations.
-5. Bundle budget: lesson route JS ≤ 150 KB gzipped (`next build` output, checked by script).
+5. Bundle budget: lesson route first-load JS ≤ 150 KB gzipped. `apps/web/scripts/route-js-budget.mjs` (`pnpm --filter web budget`) starts the production build, sums every script the page loads (gzip level 9) and fails over budget; `/` and `/learn` are reported for comparison. It runs in the Web job after Lighthouse.
 6. Migrations upgrade and downgrade on a fresh DB.
 7. Lighthouse (median of 3, mobile, production build): accessibility ≥ 0.9 fails the job; performance ≥ 0.9 is a warning until it is stable (owner, 2026-11-23), then it becomes an error. The median scores are in the job summary, and the HTML/JSON reports are uploaded as the `lighthouse-reports` artifact.
 

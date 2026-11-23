@@ -9,7 +9,8 @@
     "lint": "eslint .",
     "test": "vitest run",
     "e2e": "playwright test",
-    "lighthouse": "lhci autorun"
+    "lighthouse": "lhci autorun",
+    "budget": "node scripts/route-js-budget.mjs"
   },
   "dependencies": {
     "@tamka/ui": "workspace:*",
