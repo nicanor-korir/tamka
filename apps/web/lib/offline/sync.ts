@@ -14,7 +14,9 @@ import type { CompleteResult } from "@/lib/lesson/types";
 import { defaultStore, flushQueue, type FlushResult, type QueueStore, type QueuedEntry } from "./queue";
 
 /** Fired on window when a queued completion has synced (or was rejected: `result` null). */
-export const LESSON_SYNCED_EVENT = "tamka:lesson-synced";
+import { LESSON_SYNCED_EVENT } from "./flags";
+
+export { LESSON_SYNCED_EVENT };
 
 export interface LessonSyncedDetail {
   lessonId: string;

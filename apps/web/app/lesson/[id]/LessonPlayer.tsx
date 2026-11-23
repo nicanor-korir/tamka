@@ -33,10 +33,16 @@ import {
   type Selection,
 } from "@/lib/lesson/reducer";
 import { saveResult } from "@/lib/lesson/result";
-import { cacheLessonOffline, fetchOfflineLesson } from "@/lib/offline/cache";
-import { gradeProvisionally, type AnswerKeys } from "@/lib/offline/provisional";
-import { defaultStore } from "@/lib/offline/queue";
-import { LESSON_SYNCED_EVENT, syncNow, type LessonSyncedDetail } from "@/lib/offline/sync";
+// Offline code loads on demand (M7-02 JS budget: it isn't in the lesson's first load).
+import { LESSON_SYNCED_EVENT } from "@/lib/offline/flags";
+import type { AnswerKeys } from "@/lib/offline/provisional";
+import type { LessonSyncedDetail } from "@/lib/offline/sync";
+
+const loadOffline = () =>
+  Promise.all([import("@/lib/offline/provisional"), import("@/lib/offline/queue"), import("@/lib/offline/sync")]).then(
+    ([provisional, queue, sync]) => ({ gradeProvisionally: provisional.gradeProvisionally, defaultStore: queue.defaultStore, syncNow: sync.syncNow }),
+  );
+const syncNow = () => import("@/lib/offline/sync").then((m) => m.syncNow());
 import { exitHref, runPayload, type PlayerSource } from "@/lib/lesson/source";
 import { isListeningSkipped, skipListening } from "@/lib/lesson/skipListening";
 import { SPECIAL_LETTERS, insertAtCaret, markDiff, nfc, nfcCaret } from "@/lib/lesson/text";
@@ -120,9 +126,13 @@ function useOfflineLesson(enabled: boolean, lessonId: string, audio: string[]): 
     let cancelled = false;
     const start = () => {
       void (async () => {
+        const { fetchOfflineLesson, cacheLessonOffline } = await import("@/lib/offline/cache");
         const offline = await fetchOfflineLesson(lessonId);
         if (cancelled || !offline) return;
         keys.current = offline.keys;
+        // Load the offline modules while still online: in memory for this run, and in the service
+        // worker's static cache for an offline reload.
+        await loadOffline().catch(() => undefined);
         if (navigator.onLine === false) return;
         const cached = await cacheLessonOffline(lessonId, offline.body, audioKey ? audioKey.split("\n") : []);
         if (!cancelled && cached) setReady(true);
@@ -204,10 +214,12 @@ export function LessonPlayer({ source }: { source: PlayerSource }) {
     // server re-grades it when it syncs and logs only its own verdict (CLAUDE.md rule 8).
     const answerOffline = async (): Promise<boolean> => {
       if (source.kind !== "lesson") return false;
-      const provisional = gradeProvisionally(item, answer, offline.keys.current?.get(item.id), attempt.hints_used);
+      const mods = await loadOffline().catch(() => null);
+      if (!mods) return false;
+      const provisional = mods.gradeProvisionally(item, answer, offline.keys.current?.get(item.id), attempt.hints_used);
       if (!provisional) return false;
       try {
-        await defaultStore().add({ kind: "attempt", body: { ...attempt, context: source.kind }, queuedAt: Date.now() });
+        await mods.defaultStore().add({ kind: "attempt", body: { ...attempt, context: source.kind }, queuedAt: Date.now() });
       } catch {
         return false; // no IndexedDB (e.g. a locked-down private window): report the network error
       }
@@ -320,7 +332,7 @@ export function LessonPlayer({ source }: { source: PlayerSource }) {
     const duration_ms = Math.max(0, Date.now() - state.startedAtMs);
     // Offline (M7-02): the completion waits in the queue behind its attempts.
     const queueCompletion = async () => {
-      await defaultStore().add({ kind: "complete", body: { lesson_id: lesson.id, duration_ms, lesson_session_id: sessionId }, queuedAt: Date.now() });
+      await (await loadOffline()).defaultStore().add({ kind: "complete", body: { lesson_id: lesson.id, duration_ms, lesson_session_id: sessionId }, queuedAt: Date.now() });
       setSyncState("pending");
     };
     const finishLesson = async () => {
