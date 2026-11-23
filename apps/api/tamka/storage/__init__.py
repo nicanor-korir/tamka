@@ -6,6 +6,7 @@ short-lived signed URLs (docs/03-ARCHITECTURE.md → Object storage, docs/05-API
 
 from tamka.storage.base import (
     AUDIO_CONTENT_TYPE,
+    AUDIO_EXTENSIONS,
     IMMUTABLE_CACHE_CONTROL,
     SIGNED_URL_TTL_S,
     ObjectStore,
@@ -17,6 +18,7 @@ from tamka.storage.s3 import S3ObjectStore, get_object_store
 
 __all__ = [
     "AUDIO_CONTENT_TYPE",
+    "AUDIO_EXTENSIONS",
     "IMMUTABLE_CACHE_CONTROL",
     "SIGNED_URL_TTL_S",
     "InMemoryObjectStore",

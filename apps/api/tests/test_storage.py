@@ -3,6 +3,7 @@
 from urllib.parse import parse_qs, urlparse
 
 import pytest
+from botocore.stub import Stubber
 
 from tamka.core.settings import Settings
 from tamka.storage import InMemoryObjectStore, ObjectStore, S3ObjectStore, audio_key
@@ -68,3 +69,34 @@ def test_signed_urls_use_the_public_endpoint_when_set() -> None:
     url = public.presigned_get_url("a/b.opus")
     assert url.startswith("https://media.staging.example.com/tamka-staging/a/b.opus?")
     assert public.client.meta.endpoint_url == "http://storage:9000"
+
+
+def test_audio_key_carries_the_recording_extension() -> None:
+    """Browser recordings are stored as recorded (M7-08): the key says what the file is."""
+    assert audio_key("sw", "sw.u01.l01.i01", "native", SHA, "webm") == (
+        "audio/sw/sw.u01.l01.i01/native-ab12cd34ef56.webm"
+    )
+    assert audio_key("sw", "x", "native", SHA, "m4a").endswith(".m4a")
+    with pytest.raises(ValueError, match="extension"):
+        audio_key("sw", "x", "native", SHA, "exe")
+
+
+def test_in_memory_store_delete_is_idempotent() -> None:
+    store = InMemoryObjectStore()
+    store.put("k", b"x", content_type="audio/webm")
+    store.delete("k")
+    assert store.head_metadata("k") is None
+    store.delete("k")  # a missing key is not an error
+    assert store.deletes == 2
+
+
+def test_s3_delete_calls_delete_object() -> None:
+    store = S3ObjectStore.from_settings(
+        Settings(s3_endpoint_url="http://localhost:9000", s3_bucket="tamka-local")
+    )
+    with Stubber(store.client) as stub:
+        stub.add_response(
+            "delete_object", {}, {"Bucket": "tamka-local", "Key": "audio/sw/x/native-a.webm"}
+        )
+        store.delete("audio/sw/x/native-a.webm")
+        stub.assert_no_pending_responses()

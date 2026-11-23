@@ -66,6 +66,10 @@ class S3ObjectStore:
             raise
         return dict(head.get("Metadata", {}))
 
+    def delete(self, key: str) -> None:
+        # S3 (and R2, SeaweedFS) answer 204 for a missing key too, so this is idempotent.
+        self.client.delete_object(Bucket=self.bucket, Key=key)
+
     def presigned_get_url(self, key: str, expires_in: int = SIGNED_URL_TTL_S) -> str:
         return self.signer.generate_presigned_url(
             "get_object", Params={"Bucket": self.bucket, "Key": key}, ExpiresIn=expires_in

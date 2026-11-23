@@ -10,6 +10,7 @@ class InMemoryObjectStore:
         self.bucket = bucket
         self.objects: dict[str, StoredObject] = {}
         self.puts = 0
+        self.deletes = 0
 
     def put(
         self,
@@ -26,6 +27,10 @@ class InMemoryObjectStore:
     def head_metadata(self, key: str) -> dict[str, str] | None:
         obj = self.objects.get(key)
         return None if obj is None else dict(obj.metadata)
+
+    def delete(self, key: str) -> None:
+        self.objects.pop(key, None)
+        self.deletes += 1
 
     def presigned_get_url(self, key: str, expires_in: int = SIGNED_URL_TTL_S) -> str:
         return f"memory://{self.bucket}/{quote(key)}?expires_in={expires_in}"

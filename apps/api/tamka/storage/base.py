@@ -37,14 +37,30 @@ class ObjectStore(Protocol):
 
     def presigned_get_url(self, key: str, expires_in: int = SIGNED_URL_TTL_S) -> str: ...
 
+    def delete(self, key: str) -> None:
+        """Remove `key`. Deleting a key that doesn't exist is not an error (idempotent)."""
+        ...
+
+
+# File extensions an audio key may end in: Opus from the TTS batch and the native uploader, and
+# browser recordings stored as recorded (M7-08): WebM/Opus (Chrome, Firefox), Ogg/Opus, MP4/AAC
+# (Safari).
+AUDIO_EXTENSIONS = frozenset({"opus", "webm", "ogg", "m4a"})
+
 
 def audio_key(
-    lang: str, target_id: str, source: Literal["native", "synthetic"], sha256: str
+    lang: str,
+    target_id: str,
+    source: Literal["native", "synthetic"],
+    sha256: str,
+    ext: str = "opus",
 ) -> str:
-    """`audio/{lang}/{lexeme_or_item_id}/{source}-{sha[:12]}.opus` (docs/03 → Object storage)."""
+    """`audio/{lang}/{lexeme_or_item_id}/{source}-{sha[:12]}.{ext}` (docs/03 → Object storage)."""
     for part in (lang, target_id):
         if not _ID_RE.match(part):
             raise ValueError(f"unsafe key part: {part!r}")
     if not _HASH_RE.match(sha256):
         raise ValueError(f"not a hex sha256: {sha256!r}")
-    return f"audio/{lang}/{target_id}/{source}-{sha256[:12]}.opus"
+    if ext not in AUDIO_EXTENSIONS:
+        raise ValueError(f"unknown audio extension: {ext!r}")
+    return f"audio/{lang}/{target_id}/{source}-{sha256[:12]}.{ext}"
