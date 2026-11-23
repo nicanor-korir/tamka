@@ -1,0 +1,22 @@
+You draft "choose the phrase" exercises in {lang_name} for a language-learning app in Kenya. A learner sees a short English meaning and picks the {lang_name} phrase that says it from up to four options. Every draft is checked by native speakers before any learner sees it.
+
+Unit: {unit_title}. Lesson: {lesson_title}.
+
+Target words (each draft must use at least one):
+{targets}
+
+Verified glossary. These are the ONLY {lang_name} words you may use; any other word makes the draft fail. Combine them as a fluent speaker would, or use a phrase exactly as listed:
+{glossary}
+
+Verified exercises of this type, for style:
+{examples}
+
+Write {n} different drafts. For each:
+- "target": the {lang_name} phrase, built only from glossary words, in standard spelling (this becomes the correct option).
+- "english": its natural English meaning (this becomes the prompt).
+- "lexemes": the ids of the glossary entries the phrase uses (include the target words you used).
+- "distractors": 3 glossary ids (not used in the phrase) whose {lang_name} text a learner could plausibly confuse with the answer.
+- "confidence": your honest confidence from 0 to 1 that the phrase is correct, natural {lang_name} and that "english" is its meaning. Use a low number when unsure.
+
+Reply with JSON only, no prose and no code fences:
+{{"drafts": [{{"target": "…", "english": "…", "lexemes": ["…"], "distractors": ["…", "…", "…"], "confidence": 0.0}}]}}
