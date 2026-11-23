@@ -152,6 +152,71 @@ def test_kpi_null_until_measured(engine: Engine, db: Session) -> None:
     assert kpi(engine) is None
 
 
+def misses(engine: Engine) -> Any:
+    return client(engine).get("/v1/quality").json()["auto_check_misses"]
+
+
+def reviewer_reasons(reasons: dict[str, int], **counts: int) -> dict[str, Any]:
+    base = {"reviewed": 40, "rejected": 3, "edited": 1, "rejected_without_reason": 0}
+    return {**base, **counts, "reasons": reasons}
+
+
+def test_auto_check_misses_null_until_measured(engine: Engine, db: Session) -> None:
+    """M8-06: reviewer reasons on drafts that passed every check, behind the same bar."""
+    assert misses(engine) is None
+    small = calibration("calib-000000000011", n_reviewed=12, caught=None)
+    small["overall"]["reviewer_reasons"] = reviewer_reasons({"agreement_grammar": 2})
+    import_calibration(db, small)
+    db.commit()
+    assert misses(engine) is None  # not measured: "Not measured yet", no numbers
+
+    m8_01 = calibration(
+        "calib-000000000012", n_reviewed=60, caught=0.8, created_at="2026-11-24T12:00:00+00:00"
+    )  # no reviewer_reasons: a report from before the breakdown
+    import_calibration(db, m8_01)
+    db.commit()
+    assert misses(engine) is None
+
+    measured = calibration(
+        "calib-000000000013", n_reviewed=60, caught=0.8, created_at="2026-11-25T12:00:00+00:00"
+    )
+    measured["overall"]["reviewer_reasons"] = reviewer_reasons(
+        {"spelling": 1, "agreement_grammar": 3}, rejected=3, edited=2
+    )
+    import_calibration(db, measured)
+    db.commit()
+    got = misses(engine)
+    assert {k: got[k] for k in ("report_id", "reviewed", "rejected", "edited")} == {
+        "report_id": "calib-000000000013",
+        "reviewed": 40,
+        "rejected": 3,
+        "edited": 2,
+    }
+    assert got["reasons"] == [
+        {"reason": "agreement_grammar", "drafts": 3, "share": 0.075, "reviewer_only": True},
+        {"reason": "spelling", "drafts": 1, "share": 0.025, "reviewer_only": False},
+    ]
+
+
+def test_malformed_reviewer_reasons_are_refused(db: Session) -> None:
+    report = calibration("calib-000000000021", n_reviewed=60, caught=0.8)
+    report["overall"]["reviewer_reasons"] = {"reviewed": "many", "reasons": {}}
+    with pytest.raises(CalibrationLoadError, match="malformed reviewer_reasons"):
+        import_calibration(db, report)
+
+
+def test_export_keeps_the_reviewer_only_reason(engine: Engine, db: Session) -> None:
+    lead = as_user(engine, db, "lead@example.com", reviewer=["sw"])
+    db.commit()
+    task = queue(lead).json()["tasks"][0]
+    _mark_generated(db, task["item_id"])
+    decide(lead, task["id"], "reject", reasons=["agreement_grammar", "unnatural"])
+    db.expire_all()
+    (line,) = outcomes(db)
+    assert line["trust"] == "rejected"
+    assert line["decisions"][0]["reasons"] == ["agreement_grammar", "unnatural"]
+
+
 def test_reports_are_immutable_and_checked(db: Session) -> None:
     report = calibration("calib-000000000001", n_reviewed=60, caught=0.8)
     assert import_calibration(db, report) is True

@@ -43,14 +43,13 @@ from tamka.trust.provenance import (
     language_names,
     lexeme_origin,
 )
+from tamka.trust.reasons import REASONS, REPORT_REASONS
 from tamka.trust.service import DecisionError
 from tamka.voice.api import VoiceInfo, voice_info
 
 router = APIRouter(prefix="/v1", tags=["trust"])
 Store = Annotated[ObjectStore, Depends(get_object_store)]
 
-REASONS = ("wrong_word", "unnatural", "wrong_dialect", "spelling", "offensive", "audio")
-REPORT_REASONS = (*REASONS, "other")
 report_limiter = RateLimiter(limit=20, window_s=24 * 3600)
 suggest_limiter = RateLimiter(limit=30, window_s=24 * 3600)
 
@@ -214,7 +213,7 @@ class DecisionIn(BaseModel):
     decision: Literal["approve", "edit", "reject", "skip"]
     dialect: str | None = Field(default=None, max_length=32)
     correction: dict[str, Any] | None = None
-    reasons: list[str] = Field(default_factory=list, max_length=6)
+    reasons: list[str] = Field(default_factory=list, max_length=len(REASONS))
 
     @field_validator("reasons")
     @classmethod

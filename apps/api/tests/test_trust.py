@@ -16,6 +16,7 @@ from tamka.models import (
     Item,
     ItemRevision,
     Report,
+    ReviewDecision,
     ReviewTask,
     TaskKind,
     TrustStatus,
@@ -267,6 +268,21 @@ def test_reject_needs_a_reason_and_removes_the_item(engine: Engine, db: Session)
     assert task["item_id"] not in {
         i["id"] for i in dev.get(f"/v1/lessons/{lesson}").json()["items"]
     }
+
+
+def test_agreement_grammar_is_for_reviewers_only(engine: Engine, db: Session) -> None:
+    """M8-06: reviewers can reject for agreement/grammar; a learner report can't use it."""
+    a = as_user(engine, db, "a@example.com", reviewer=["sw"])
+    task = queue(a).json()["tasks"][0]
+    res = decide(a, task["id"], "reject", reasons=["agreement_grammar"])
+    assert res.status_code == 200 and res.json()["item_trust"] == "rejected"
+    decision = db.scalars(select(ReviewDecision).order_by(ReviewDecision.created_at.desc())).first()
+    assert decision is not None and decision.reasons == ["agreement_grammar"]
+    verified = db.scalars(select(Item).where(Item.lesson_id == "sw.u01.l01")).first()
+    assert verified is not None
+    res = report(as_guest(engine), verified.id, "agreement_grammar")
+    assert (res.status_code, res.json()["error"]["code"]) == (400, "validation_error")
+    assert db.scalar(select(func.count()).select_from(Report)) == 0
 
 
 def test_skip_keeps_the_task_for_others(engine: Engine, db: Session) -> None:
