@@ -87,9 +87,9 @@ Rough effort for one developer working with Claude Code: M0–M2 in about 2 week
 
 ## M3 — Learner journey
 
-- [ ] **M3-01 Landing page.** Per the Main artboard: Nandi hero card (Iamunee?), how it works, language cards, AI-you-can-check, reviewer CTA, footer (Saisere!).
+- [x] **M3-01 Landing page.** Per the Main artboard: Nandi hero card (Iamunee?), how it works, language cards, AI-you-can-check, reviewer CTA, footer (Saisere!).
   - AC: Lighthouse ≥ 90 for performance and accessibility on mobile. Works without JavaScript except the theme toggle.
-  - Status: built. The no-JS e2e hit a strict-mode ambiguity ("Iamunee?" is on the hero card and the Nandi language card); the hero card is now a `Sample lesson` region and the assertions are scoped (unit mirror in `apps/web/test/landing.test.tsx`). Tick after a green Web job and the owner's Lighthouse run on the production build.
+  - Status: built. The no-JS e2e hit a strict-mode ambiguity ("Iamunee?" is on the hero card and the Nandi language card); the hero card is now a `Sample lesson` region and the assertions are scoped (unit mirror in `apps/web/test/landing.test.tsx`). Ticked 2026-11-23: Lighthouse in CI (production build, mobile, median of 3, run 45107875509 on aaa4ad3). `/`: performance 100, accessibility 100, best practices 96, SEO 100. `/lesson/sw.u01.l01`: performance 91, accessibility 100, best practices 96, SEO 100. Accessibility ≥ 0.9 fails the job; performance ≥ 0.9 is a warning until the owner promotes it.
 - [x] **M3-02 Onboarding.** Steps: language, goal and daily minutes, then level. Nandi shows "beta"; Gĩkũyũ and Kiswahili are core. A choice is required before Continue. The result is a guest session plus the course enrolment.
   - AC: e2e goes from landing to the first lesson in ≤ 6 clicks.
   - Notes: `/start` (API: `GET /v1/languages`, `POST /v1/enrolments`, `GET /v1/me`). Level defaults to "I'm new" (as in the artboard), so the e2e path is 6 clicks. Green CI on ad465d3.
