@@ -1,4 +1,5 @@
 import { CHART, buildChart, chartSummary, formatDay } from "@/lib/review/chart";
+import { formatInterval } from "@/lib/review/summary";
 import type { LexemeMemory } from "@/lib/review/types";
 import styles from "./review.module.css";
 
@@ -20,6 +21,7 @@ export function MemoryChart({ memory, now, timeZone, lang }: MemoryChartProps) {
   const summary = chartSummary(memory, now, timeZone);
   const { left, right, top, bottom, width, height } = CHART;
   const id = `chart-${memory.lexeme.id.replace(/[^a-zA-Z0-9_-]/g, "_")}`;
+  const learning = model.mode === "learning";
 
   return (
     <figure className={styles.figure}>
@@ -55,13 +57,19 @@ export function MemoryChart({ memory, now, timeZone, lang }: MemoryChartProps) {
           <span className={styles.keyLine} />
           Chance you&apos;d recall it
         </li>
+        {learning ? (
+          <li>
+            <span className={styles.keyDash} />
+            After your next practice
+          </li>
+        ) : null}
         <li>
           <span className={styles.keyDot} data-tone="leaf" />
           Past reviews
         </li>
         <li>
           <span className={styles.keyDot} data-tone="murram" />
-          Due
+          {learning ? "Next review" : "Due"}
         </li>
       </ul>
 
@@ -95,6 +103,30 @@ export function MemoryChart({ memory, now, timeZone, lang }: MemoryChartProps) {
           <p>Past reviews: {memory.reviews.map((r) => formatDay(r.at, timeZone)).join(", ")}.</p>
         ) : null}
         <p>Due: {formatDay(memory.due, timeZone)}.</p>
+        {memory.forecast ? (
+          <>
+            <table>
+              <caption>After your next practice (predicted)</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Chance you&apos;d recall it</th>
+                </tr>
+              </thead>
+              <tbody>
+                {memory.forecast.curve.map((p) => (
+                  <tr key={p.t}>
+                    <td>{formatDay(p.t, timeZone)}</td>
+                    <td>{Math.round(p.r * 100)}%</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p>
+              Next review after that practice: in about {formatInterval(memory.forecast.interval_days)} ({formatDay(memory.forecast.due, timeZone)}).
+            </p>
+          </>
+        ) : null}
       </details>
     </figure>
   );

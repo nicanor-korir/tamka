@@ -16,12 +16,48 @@ const SW_ALL = new Map([...SW, ...itemsOf("sw/unit-02-market.json")]);
 
 interface Summary {
   due_now: number;
+  due_fading: number;
+  due_learning: number;
   due_tomorrow: number;
   due_week: number;
-  words: Array<{ lexeme: { id: string; text: string; gloss_en: string }; retrievability: number; strength: string; due: string }>;
+  words: Array<{ lexeme: { id: string; text: string; gloss_en: string }; retrievability: number; strength: string; state: string; due: string }>;
 }
 
 const words = (n: number) => `${n} ${n === 1 ? "word" : "words"}`;
+
+/** The hero headline for the API's counts (docs/08 → Review hub): only review-state cards fade. */
+const headline = (s: Summary) => (s.due_fading === 0 ? "Still learning: practise again" : `${words(s.due_fading)} ${s.due_fading === 1 ? "is" : "are"} fading`);
+
+/** Due words of one group, weakest first (the API's order). */
+const dueOf = (s: Summary, group: "fading" | "learning") =>
+  s.words.filter((w) => Date.parse(w.due) <= Date.now() && (group === "fading") === (w.state === "review"));
+
+/** Every count on the hub equals the API's: headline, nav, each group's list and "+ N more", tiles. */
+async function expectHubCounts(page: Page, s: Summary): Promise<void> {
+  const n = s.due_now;
+  expect(n).toBe(s.due_fading + s.due_learning);
+  await expect(page.getByRole("heading", { level: 1, name: headline(s), exact: true })).toBeVisible();
+  const nav = page.getByRole("navigation", { name: "App", exact: true });
+  await expect(nav.getByRole("link", { name: `Review, ${n} due`, exact: true })).toBeVisible();
+  await expect(nav.getByRole("link", { name: `Review, ${n} due`, exact: true })).toHaveAttribute("aria-current", "page");
+  for (const [group, title, count] of [
+    ["fading", "Fading", s.due_fading],
+    ["learning", "Still learning", s.due_learning],
+  ] as const) {
+    const list = page.getByRole("list", { name: `${title} (${count})`, exact: true });
+    if (count === 0) {
+      await expect(page.getByRole("list", { name: new RegExp(`^${title} \\(`) })).toHaveCount(0);
+      continue;
+    }
+    await expect(list.getByRole("listitem")).toHaveCount(Math.min(count, 5));
+    await expect(list.getByRole("listitem").first()).toContainText(dueOf(s, group)[0]!.lexeme.text);
+    const more = `+ ${count - 5} more ${group === "fading" ? "fading" : "still learning"}`;
+    if (count > 5) await expect(page.getByText(more, { exact: true })).toBeVisible();
+  }
+  const tiles = page.locator("dl").filter({ hasText: "Tomorrow" });
+  await expect(tiles).toContainText(`Tomorrow${words(s.due_tomorrow)}`);
+  await expect(tiles).toContainText(`This week${words(s.due_week)}`);
+}
 
 async function summary(page: Page): Promise<Summary> {
   const res = await page.request.get("/api/v1/reviews/summary?lang=sw");
@@ -58,29 +94,34 @@ test("a guest's words come due, the hub shows the API's counts, and a review mov
   for (let i = 0; i < 9; i++) await answerByKeyboard(page, SW);
   await page.waitForURL("**/lesson/sw.u01.l01/done");
 
-  // 2. Make them due.
+  // 2. Half an hour later: words seen once in the lesson are due (a 10-minute learning step) but
+  // nothing is fading; words seen twice graduated and aren't due for days. (The bug was "N words
+  // are fading" here.)
   const me = (await (await page.request.get("/api/v1/me")).json()) as { id: string };
+  ageCards(me.id, 0.02);
+  const soon = await summary(page);
+  expect(soon.due_fading).toBe(0);
+  expect(soon.due_learning).toBeGreaterThan(0);
+  await page.goto("/review?lang=sw");
+  await expectHubCounts(page, soon);
+  await expect(page.getByText(/fading/)).toHaveCount(0);
+  const learningWord = dueOf(soon, "learning")[0]!.lexeme.text;
+  await expect(page.getByRole("heading", { level: 2, name: `Why now? Your memory of “${learningWord}”`, exact: true })).toBeVisible();
+  await expect(page.getByRole("figure").locator("figcaption")).toContainText("Still learning:");
+  await expect(page.getByRole("figure").locator("figcaption")).toContainText("predicts the next review in about");
+
+  // 3. A month later everything is due: graduated words are fading, the rest still learning.
   ageCards(me.id, 30);
   const before = await summary(page);
   const n = before.due_now;
   expect(n).toBeGreaterThan(0);
-
-  // 3. The hub: counts equal the API's.
+  expect(before.due_fading).toBeGreaterThan(0);
   await page.goto("/review?lang=sw");
-  await expect(page.getByRole("heading", { level: 1, name: `${words(n)} ${n === 1 ? "is" : "are"} fading`, exact: true })).toBeVisible();
-  const nav = page.getByRole("navigation", { name: "App", exact: true });
-  await expect(nav.getByRole("link", { name: `Review, ${n} due`, exact: true })).toBeVisible();
-  await expect(nav.getByRole("link", { name: `Review, ${n} due`, exact: true })).toHaveAttribute("aria-current", "page");
-  const list = page.getByRole("list", { name: "Words due now", exact: true });
-  await expect(list.getByRole("listitem")).toHaveCount(Math.min(n, 5));
-  await expect(list.getByRole("listitem").first()).toContainText(before.words[0]!.lexeme.text);
-  if (n > 5) await expect(page.getByText(`+ ${n - 5} more`, { exact: true })).toBeVisible();
-  const tiles = page.locator("dl").filter({ hasText: "Tomorrow" });
-  await expect(tiles).toContainText(`Tomorrow${words(before.due_tomorrow)}`);
-  await expect(tiles).toContainText(`This week${words(before.due_week)}`);
+  await expectHubCounts(page, before);
 
-  // "Why now?": the chart for the weakest due word, with its text alternative.
-  await expect(page.getByRole("heading", { level: 2, name: `Why now? Your memory of “${before.words[0]!.lexeme.text}”`, exact: true })).toBeVisible();
+  // "Why now?": the chart for the weakest fading word, with its text alternative.
+  const first = dueOf(before, "fading")[0]!.lexeme.text;
+  await expect(page.getByRole("heading", { level: 2, name: `Why now? Your memory of “${first}”`, exact: true })).toBeVisible();
   const figure = page.getByRole("figure");
   await expect(figure.getByRole("img")).toBeVisible();
   await expect(figure.locator("figcaption")).toContainText("chance you'd recall it now");

@@ -1,11 +1,17 @@
 /** Pure helpers for the review hub (M4-03). */
-import type { ReviewSummary, Strength, WordMemory } from "./types";
+import type { CardState, ReviewSummary, Strength, WordMemory } from "./types";
 
 /** docs/04 → Derived values. The API decides the band (`strength`); this is how it reads. */
 export const STRENGTH_LABEL: Record<Strength, string> = { strong: "Strong", fading: "Fading", weak: "Weak" };
 
 /** Bar and label colour tokens: leaf / amber / clay. Always paired with the text label. */
 export const STRENGTH_TONE: Record<Strength, "leaf" | "amber" | "clay"> = { strong: "leaf", fading: "amber", weak: "clay" };
+
+/** Learning-state words read by their state, not a strength band (they aren't forgetting). */
+export const STATE_LABEL: Record<Exclude<CardState, "review">, string> = { learning: "Learning", relearning: "Relearning" };
+export const LEARNING_TONE = "jacaranda";
+
+export const isLearning = (w: { state: CardState }): boolean => w.state !== "review";
 
 export const wordCount = (n: number): string => `${n} ${n === 1 ? "word" : "words"}`;
 
@@ -14,6 +20,12 @@ export const percent = (r: number): string => `${Math.round(Math.min(Math.max(r,
 /** Words due at `now`, weakest first (the API already sorts them weakest first). */
 export const dueWords = (summary: ReviewSummary, now: Date): WordMemory[] =>
   summary.words.filter((w) => new Date(w.due).getTime() <= now.getTime());
+
+/** Due words split into fading (review state) and still learning (learning / relearning). */
+export const dueGroups = (summary: ReviewSummary, now: Date): { fading: WordMemory[]; learning: WordMemory[] } => {
+  const due = dueWords(summary, now);
+  return { fading: due.filter((w) => !isLearning(w)), learning: due.filter(isLearning) };
+};
 
 /** A session holds at most 20 items (docs/05); about 12 s per item, rounded up to whole minutes. */
 export const SESSION_MAX = 20;
@@ -25,5 +37,46 @@ export type HubState = "due" | "clear" | "empty";
 export const hubState = (summary: ReviewSummary): HubState =>
   summary.due_now > 0 ? "due" : summary.words.length > 0 ? "clear" : "empty";
 
-/** The word the "Why now?" chart opens on: the weakest due word, else the weakest word. */
-export const defaultWord = (summary: ReviewSummary, now: Date): WordMemory | null => dueWords(summary, now)[0] ?? summary.words[0] ?? null;
+export interface DueCopy {
+  title: string;
+  sub: string;
+  /** fading: amber hero · learning: jacaranda hero (nothing is being forgotten). */
+  tone: "fading" | "learning";
+}
+
+/**
+ * The hero's headline and line for the due state, from the API's counts. Only review-state cards
+ * are "fading"; learning ones (due minutes after a lesson) just need another go.
+ */
+export function dueCopy(summary: Pick<ReviewSummary, "due_now" | "due_fading" | "due_learning">): DueCopy {
+  const { due_now, due_fading: fading, due_learning: learning } = summary;
+  const minutes = estimateMinutes(due_now);
+  if (fading === 0) {
+    const one = learning === 1;
+    return {
+      title: "Still learning: practise again",
+      sub: `${wordCount(learning)} ${one ? "needs" : "need"} another go before ${one ? "it sticks" : "they stick"}. It takes about ${minutes} ${minutes === 1 ? "minute" : "minutes"}.`,
+      tone: "learning",
+    };
+  }
+  const title = `${wordCount(fading)} ${fading === 1 ? "is" : "are"} fading`;
+  const keeps = `A ${minutes}-minute review now keeps ${due_now === 1 ? "it" : "them"} from slipping away.`;
+  return { title, sub: learning > 0 ? `Plus ${wordCount(learning)} still learning. ${keeps}` : keeps, tone: "fading" };
+}
+
+/**
+ * The word the "Why now?" chart opens on: the weakest fading word, else the weakest due word, else
+ * the weakest word.
+ */
+export const defaultWord = (summary: ReviewSummary, now: Date): WordMemory | null => {
+  const { fading, learning } = dueGroups(summary, now);
+  return fading[0] ?? learning[0] ?? summary.words[0] ?? null;
+};
+
+/** "10 minutes", "3 hours", "1 day", "4 days" (rounded; at least 1 of the unit). */
+export function formatInterval(days: number): string {
+  const unit = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
+  if (Math.round(days * 1440) < 60) return unit(Math.max(1, Math.round(days * 1440)), "minute");
+  if (Math.round(days * 24) < 24) return unit(Math.round(days * 24), "hour");
+  return unit(Math.max(1, Math.round(days)), "day");
+}

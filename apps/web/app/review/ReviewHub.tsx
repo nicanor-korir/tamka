@@ -3,8 +3,19 @@ import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { appNav } from "@/lib/learn/nav";
 import { langTag, languageName } from "@/lib/lesson/language";
-import { STRENGTH_LABEL, STRENGTH_TONE, dueWords, estimateMinutes, hubState, percent, wordCount } from "@/lib/review/summary";
-import type { LexemeMemory, ReviewSummary } from "@/lib/review/types";
+import {
+  LEARNING_TONE,
+  STATE_LABEL,
+  STRENGTH_LABEL,
+  STRENGTH_TONE,
+  dueCopy,
+  dueGroups,
+  estimateMinutes,
+  hubState,
+  percent,
+  wordCount,
+} from "@/lib/review/summary";
+import type { LexemeMemory, ReviewSummary, WordMemory } from "@/lib/review/types";
 import { Notes } from "@/components/trust/Notes";
 import type { Notification } from "@/lib/trust/types";
 import { ModeStart } from "./ModeStart";
@@ -14,7 +25,7 @@ import styles from "./review.module.css";
 export interface ReviewHubProps {
   lang: string;
   summary: ReviewSummary;
-  /** The "Why now?" chart for the weakest due word (or the weakest word). */
+  /** The "Why now?" chart for the weakest fading word (else the weakest due word, else the weakest word). */
   memory: LexemeMemory | null;
   /** ISO time of this render. */
   now: string;
@@ -23,21 +34,22 @@ export interface ReviewHubProps {
   notifications?: Notification[];
 }
 
-/** Due words shown in the list before "+ N more" (ReviewHub artboard). */
+/** Due words shown per group before "+ N more" (ReviewHub artboard). */
 const LIST_MAX = 5;
 
 /**
  * Review hub (design/SCREENS.md → Review hub, M4-03). Server-rendered; only the mode toggle and the
- * chart's word picker hydrate. Counts are the API's (GET /reviews/summary).
+ * chart's word picker hydrate. Counts are the API's (GET /reviews/summary). Due words come in two
+ * groups: fading (FSRS review state, recall has dropped to the target) and still learning
+ * (learning / relearning state: short steps, not forgetting).
  */
 export function ReviewHub({ lang, summary, memory, now, timeZone, notifications = [] }: ReviewHubProps) {
   const name = languageName(lang);
   const tag = langTag(lang);
   const nav = appNav("review", summary.due_now, lang);
   const state = hubState(summary);
-  const due = dueWords(summary, new Date(now));
-  const shown = due.slice(0, LIST_MAX);
-  const more = Math.max(0, summary.due_now - shown.length);
+  const groups = dueGroups(summary, new Date(now));
+  const copy = state === "due" ? dueCopy(summary) : null;
 
   return (
     <div className={styles.layout}>
@@ -48,15 +60,15 @@ export function ReviewHub({ lang, summary, memory, now, timeZone, notifications 
 
       <main className={styles.main}>
         <Notes notifications={notifications} />
-        <section className={styles.hero} data-state={state} aria-labelledby="hub-title">
+        <section className={styles.hero} data-state={copy?.tone ?? state} aria-labelledby="hub-title">
           <div className={styles.heroText}>
             <p className={styles.eyebrow}>Review · {name}</p>
-            {state === "due" ? (
+            {copy ? (
               <>
                 <h1 id="hub-title" className={styles.heroTitle}>
-                  {wordCount(summary.due_now)} {summary.due_now === 1 ? "is" : "are"} fading
+                  {copy.title}
                 </h1>
-                <p className={styles.heroSub}>A {estimateMinutes(summary.due_now)}-minute review now keeps them from slipping away.</p>
+                <p className={styles.heroSub}>{copy.sub}</p>
               </>
             ) : state === "clear" ? (
               <>
@@ -92,30 +104,22 @@ export function ReviewHub({ lang, summary, memory, now, timeZone, notifications 
                 <h2 id="due-title" className={styles.panelTitle}>
                   Due now
                 </h2>
-                {shown.length > 1 ? <span className={styles.muted}>Weakest first</span> : null}
               </div>
-              {shown.length > 0 ? (
-                <ul className={styles.words} aria-label="Words due now">
-                  {shown.map((w) => (
-                    <li key={w.lexeme.id} className={styles.word} data-strength={w.strength}>
-                      <span className={styles.term} lang={tag}>
-                        {w.lexeme.text}
-                      </span>
-                      <span className={styles.gloss}>{w.lexeme.gloss_en}</span>
-                      <span className="tk-bar" aria-hidden="true">
-                        <span className={styles.fill} data-tone={STRENGTH_TONE[w.strength]} style={{ width: percent(w.retrievability) }} />
-                      </span>
-                      <span className={styles.strength} data-tone={STRENGTH_TONE[w.strength]}>
-                        {STRENGTH_LABEL[w.strength]}
-                        <span className="visually-hidden">, {percent(w.retrievability)} chance you&apos;d recall it</span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-              ) : (
-                <p className={styles.muted}>Nothing is due. Nice and steady.</p>
-              )}
-              {more > 0 ? <p className={styles.muted}>+ {more} more</p> : null}
+              {groups.fading.length > 0 ? (
+                <DueGroup id="due-fading" title="Fading" note="Weakest first" words={groups.fading} total={summary.due_fading} more="more fading" lang={tag} />
+              ) : null}
+              {groups.learning.length > 0 ? (
+                <DueGroup
+                  id="due-learning"
+                  title="Still learning"
+                  note="Practise again"
+                  words={groups.learning}
+                  total={summary.due_learning}
+                  more="more still learning"
+                  lang={tag}
+                />
+              ) : null}
+              {groups.fading.length + groups.learning.length === 0 ? <p className={styles.muted}>Nothing is due. Nice and steady.</p> : null}
               <dl className={styles.tiles}>
                 <div className={styles.tile}>
                   <dt>Tomorrow</dt>
@@ -134,6 +138,59 @@ export function ReviewHub({ lang, summary, memory, now, timeZone, notifications 
       <div className={styles.tabbar}>
         <TabBar items={nav.tabs} label="Tabs" />
       </div>
+    </div>
+  );
+}
+
+interface DueGroupProps {
+  id: string;
+  title: string;
+  note: string;
+  words: WordMemory[];
+  /** The API's count for this group (the list shows at most LIST_MAX). */
+  total: number;
+  more: string;
+  lang?: string;
+}
+
+/** One group of due words with strength bars: fading words by strength band, learning ones by state. */
+function DueGroup({ id, title, note, words, total, more, lang }: DueGroupProps) {
+  const shown = words.slice(0, LIST_MAX);
+  const extra = Math.max(0, total - shown.length);
+  return (
+    <div className={styles.group}>
+      <div className={styles.panelHead}>
+        <h3 id={id} className={styles.groupTitle}>
+          {title} <span className={styles.groupCount}>({total})</span>
+        </h3>
+        {shown.length > 1 ? <span className={styles.muted}>{note}</span> : null}
+      </div>
+      <ul className={styles.words} aria-labelledby={id}>
+        {shown.map((w) => {
+          const tone = w.state === "review" ? STRENGTH_TONE[w.strength] : LEARNING_TONE;
+          const label = w.state === "review" ? STRENGTH_LABEL[w.strength] : STATE_LABEL[w.state];
+          return (
+            <li key={w.lexeme.id} className={styles.word} data-strength={w.strength} data-state={w.state}>
+              <span className={styles.term} lang={lang}>
+                {w.lexeme.text}
+              </span>
+              <span className={styles.gloss}>{w.lexeme.gloss_en}</span>
+              <span className="tk-bar" aria-hidden="true">
+                <span className={styles.fill} data-tone={tone} style={{ width: percent(w.retrievability) }} />
+              </span>
+              <span className={styles.strength} data-tone={tone}>
+                {label}
+                <span className="visually-hidden">, {percent(w.retrievability)} chance you&apos;d recall it</span>
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      {extra > 0 ? (
+        <p className={styles.muted}>
+          + {extra} {more}
+        </p>
+      ) : null}
     </div>
   );
 }

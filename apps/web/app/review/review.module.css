@@ -39,6 +39,13 @@
 .hero[data-state="empty"] {
   background: var(--surface-sunken);
 }
+/* Only learning-state words due: nothing is fading, so no amber warning. */
+.hero[data-state="learning"] {
+  background: var(--jacaranda-soft);
+}
+.hero[data-state="learning"] .eyebrow {
+  color: var(--jacaranda);
+}
 .heroText {
   display: flex;
   flex-direction: column;
@@ -251,6 +258,11 @@
   border-radius: 2px;
   background: var(--jacaranda);
 }
+.keyDash {
+  width: 18px;
+  height: 0;
+  border-top: 3px dashed var(--jacaranda);
+}
 .keyDot {
   width: 10px;
   height: 10px;
@@ -288,6 +300,11 @@
   text-align: left;
   padding: 4px 8px;
   border-bottom: 1px solid var(--line);
+}
+.data caption {
+  text-align: left;
+  font-weight: 700;
+  padding: 12px 0 4px;
 }
 .data p {
   margin-top: 8px;
@@ -351,6 +368,26 @@
 }
 .strength[data-tone="clay"] {
   color: var(--clay);
+}
+.fill[data-tone="jacaranda"] {
+  background: var(--jacaranda);
+}
+.strength[data-tone="jacaranda"] {
+  color: var(--jacaranda);
+}
+
+/* Due groups: Fading, then Still learning. */
+.group {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.groupTitle {
+  font: 700 17px/24px var(--font-sans);
+}
+.groupCount {
+  color: var(--ink-muted);
+  font-weight: 600;
 }
 
 .tiles {
@@ -422,7 +459,7 @@
     padding: 24px;
   }
   .word {
-    grid-template-columns: minmax(100px, 1.2fr) minmax(80px, 1fr) 120px 64px;
+    grid-template-columns: minmax(100px, 1.2fr) minmax(80px, 1fr) 120px 84px;
     grid-template-areas: "term gloss bar label";
     gap: 16px;
   }
