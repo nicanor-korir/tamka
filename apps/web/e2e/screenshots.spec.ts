@@ -24,7 +24,8 @@ interface Shot {
 const SHOTS: Shot[] = [
   { name: "landing", url: "/", ready: (p) => expect(p.getByRole("heading", { level: 1 })).toBeVisible() },
   { name: "start", url: "/start", ready: (p) => expect(p.getByRole("heading", { level: 1 })).toBeVisible() },
-  { name: "learn", url: "/learn", guest: true, ready: (p) => expect(p.getByRole("navigation", { name: "App", exact: true })).toBeAttached() },
+  // Not the sidebar: it's hidden below 768 px (the tab bar replaces it), so role queries skip it.
+  { name: "learn", url: "/learn", guest: true, ready: (p) => expect(p.locator("main").first()).toBeVisible() },
   { name: "lesson", url: "/lesson/sw.u01.l01", ready: (p) => expect(p.locator("main[data-item-id]")).toBeVisible() },
   { name: "review", url: "/review?lang=sw", guest: true, ready: (p) => expect(p.getByRole("heading", { level: 1 })).toBeVisible() },
   { name: "lexicon", url: "/lexicon", ready: (p) => expect(p.getByRole("heading", { level: 1, name: "Lexicon" })).toBeVisible() },
