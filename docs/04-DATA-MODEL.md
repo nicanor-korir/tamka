@@ -11,7 +11,7 @@ languages 1─* units 1─* lessons 1─* items *─* lexemes 1─* audio_assets
                                         ├─* item_revisions (immutable content history)
                                         │            │
                                         │            └─* cards (per learner) 1─* review_logs
-                                        ├─* attempts (append-only event log, per learner)
+                                        ├─* attempts (append-only event log, per learner; idempotency_key unique per learner, migration 0014)
                                         ├─* review_tasks 1─* review_decisions (reviewers)
                                         └─* reports (learners) ─► review_tasks
 
@@ -25,9 +25,9 @@ eval_runs 1─* eval_results ;  model_routes (lang, task → system_id)
 # eval_results: one metric per (run, system, pair, split, task); status 'unsupported' has no value (never 0) — migration 0008
 ```
 
-**Learner identity:** progress tables hold either `user_id` or `guest_id` (a CHECK constraint requires exactly one). Where a table holds one row per learner (`cards` per lexeme, `enrolments` per language), uniqueness uses two partial unique indexes, one per id column, because a plain `UNIQUE` treats NULLs as distinct. On sign-up, a merge transaction moves guest rows to the user:
+**Learner identity:** progress tables hold either `user_id` or `guest_id` (a CHECK constraint requires exactly one). Where a table holds one row per learner (`cards` per lexeme, `enrolments` per language, `attempts` per `idempotency_key`), uniqueness uses two partial unique indexes, one per id column, because a plain `UNIQUE` treats NULLs as distinct. On sign-up, a merge transaction moves guest rows to the user:
 
-- attempts, cards, enrolments and lesson_completions are re-owned;
+- attempts, cards, enrolments and lesson_completions are re-owned (an attempt keeps its `idempotency_key`, so a retry from the same device after signing in is still a replay; keys are random UUIDs, so a guest key colliding with one of the user's doesn't happen in practice);
 - duplicate cards are resolved by keeping the one with the later `last_review`;
 - duplicate enrolments (same language) keep the user's existing row;
 - then `guests.merged_into` is set.

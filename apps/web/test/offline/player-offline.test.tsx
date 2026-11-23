@@ -9,6 +9,7 @@ import { LessonPlayer, OFFLINE_DONE_COPY, OFFLINE_NOTE, SYNCED_COPY } from "@/ap
 import { lessonSource } from "@/lib/lesson/source";
 import type { ItemDTO } from "@/lib/lesson/types";
 import { memoryStore, type QueueStore } from "@/lib/offline/queue";
+import { syncNow } from "@/lib/offline/sync";
 import { chooseMeaning, chooseTarget, lesson, result } from "../lesson/fixtures";
 
 const router = { push: vi.fn(), replace: vi.fn() };
@@ -83,6 +84,7 @@ afterEach(() => {
 });
 
 const key = (k: string) => act(() => void fireEvent.keyDown(window, { key: k }));
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
 const status = () => screen.getByRole("status");
 
 /** Renders the lesson and waits until the background fetch has the answer key. */
@@ -109,8 +111,10 @@ describe("LessonPlayer offline (M7-02)", () => {
     const first = queued[0]!.entry;
     expect(first.kind).toBe("attempt");
     // The raw answer only: the provisional verdict is never stored or sent.
-    expect(Object.keys(first.body).sort()).toEqual(["answer", "client_ts", "context", "hints_used", "item_id", "item_revision", "latency_ms"]);
+    expect(Object.keys(first.body).sort()).toEqual(["answer", "client_ts", "context", "hints_used", "idempotency_key", "item_id", "item_revision", "latency_ms"]);
     expect(first.body).toMatchObject({ item_id: chooseMeaning.id, answer: { choice: 1 }, context: "lesson" });
+    const firstKey = first.kind === "attempt" ? first.body.idempotency_key : undefined;
+    expect(firstKey).toMatch(UUID);
 
     key("Enter"); // continue
     key("1"); // "Nĩ wega": wrong
@@ -139,10 +143,51 @@ describe("LessonPlayer offline (M7-02)", () => {
     expect(posted.map((p) => p.url)).toEqual(["/api/v1/attempts", "/api/v1/attempts", "/api/v1/attempts", "/api/v1/lessons/ki.u01.l01/complete"]);
     expect(posted.map((p) => p.body.item_id).slice(0, 3)).toEqual([chooseMeaning.id, chooseTarget.id, chooseTarget.id]);
     expect(posted[3]!.body).toMatchObject({ lesson_session_id: "session-token-ki" });
+    // Each answer went with the key it was queued with; three answers, three different keys.
+    const keys = posted.slice(0, 3).map((p) => p.body.idempotency_key);
+    expect(keys[0]).toBe(firstKey);
+    expect(new Set(keys).size).toBe(3);
     expect(await mem.store!.list()).toEqual([]);
     // The done page reads the server's numbers.
     expect(JSON.parse(sessionStorage.getItem("tamka.lessonResult.ki.u01.l01") ?? "{}").result.xp).toBe(13);
     expect(screen.getByRole("link", { name: "See your results" }).getAttribute("href")).toBe("/lesson/ki.u01.l01/done");
+  });
+
+  it("sends the same idempotency key when a sync is retried", async () => {
+    await playOfflineReady();
+    online = false;
+    key("2");
+    key("Enter");
+    await waitFor(() => expect(status().textContent).toContain(OFFLINE_NOTE));
+    const entry = (await mem.store!.list())[0]!.entry;
+    const queuedKey = entry.kind === "attempt" ? entry.body.idempotency_key : undefined;
+    expect(queuedKey).toMatch(UUID);
+
+    // The first sync reaches the server, which stores the answer, but the response is lost (502 from
+    // a proxy): the entry stays queued. The retry carries the same key, so the server replays it.
+    online = true;
+    attemptStatus = 502;
+    expect(await syncNow(mem.store!)).toMatchObject({ sent: 0, remaining: 1 });
+    attemptStatus = 200;
+    expect(await syncNow(mem.store!)).toMatchObject({ sent: 1, remaining: 0 });
+    expect(posted.map((p) => p.body.idempotency_key)).toEqual([queuedKey, queuedKey]);
+  });
+
+  it("keeps the key when the same answer is checked again after an error, and not otherwise", async () => {
+    await playOfflineReady();
+    attemptStatus = 503;
+    key("2");
+    key("Enter");
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toContain("We couldn't reach Tamka"));
+    attemptStatus = 200;
+    key("Enter"); // check the same answer again
+    await waitFor(() => expect(posted).toHaveLength(2));
+    expect(posted[1]!.body.idempotency_key).toBe(posted[0]!.body.idempotency_key);
+    key("Enter"); // continue
+    key("2");
+    key("Enter");
+    await waitFor(() => expect(posted).toHaveLength(3));
+    expect(posted[2]!.body.idempotency_key).not.toBe(posted[0]!.body.idempotency_key);
   });
 
   it("treats an HTTP error as an error, not as offline", async () => {

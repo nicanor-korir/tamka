@@ -232,4 +232,15 @@ describe("<LearnView>", () => {
     render(<LearnView me={{ ...me, kind: "user" }} lang="sw" path={course()} />);
     expect(screen.queryByRole("link", { name: "Save progress" })).toBeNull();
   });
+
+  it("signed-in learners can sign out (shared devices); guests have nothing to sign out of", () => {
+    const { unmount } = render(<LearnView me={me} lang="sw" path={course()} />);
+    expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
+    unmount();
+    render(<LearnView me={{ ...me, kind: "user", email: "learner@example.com" }} lang="sw" path={course()} />);
+    const account = screen.getByRole("region", { name: "Account" });
+    expect(within(account).getByText("Signed in as learner@example.com")).toBeTruthy();
+    expect(within(account).getByRole("button", { name: "Sign out" })).toBeTruthy();
+    expect(within(account).getByRole("status")).toBeTruthy();
+  });
 });

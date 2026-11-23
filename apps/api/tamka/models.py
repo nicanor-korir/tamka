@@ -509,7 +509,24 @@ class Attempt(Base):
     """Append-only event log (a trigger rejects UPDATE and DELETE)."""
 
     __tablename__ = "attempts"
-    __table_args__ = (CheckConstraint(ONE_LEARNER, name="attempts_learner_check"),)
+    __table_args__ = (
+        CheckConstraint(ONE_LEARNER, name="attempts_learner_check"),
+        # A retried POST /attempts with the same key is a replay, per learner (owner, 2026-11-23).
+        Index(
+            "attempts_user_idempotency_key",
+            "user_id",
+            "idempotency_key",
+            unique=True,
+            postgresql_where=sql("user_id IS NOT NULL AND idempotency_key IS NOT NULL"),
+        ),
+        Index(
+            "attempts_guest_idempotency_key",
+            "guest_id",
+            "idempotency_key",
+            unique=True,
+            postgresql_where=sql("guest_id IS NOT NULL AND idempotency_key IS NOT NULL"),
+        ),
+    )
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     guest_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("guests.id"))
@@ -522,6 +539,8 @@ class Attempt(Base):
     hints_used: Mapped[int] = mapped_column(Integer, nullable=False, server_default=sql("0"))
     client_ts: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     app_version: Mapped[str | None] = mapped_column(Text)
+    # Client-generated, one per answer; NULL for older clients (docs/05-API.md → Attempts).
+    idempotency_key: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     created_at: Mapped[datetime] = _created()
 
 

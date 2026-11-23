@@ -12,7 +12,20 @@ export interface AttemptIn {
   latency_ms: number;
   hints_used: number;
   client_ts: string;
+  /**
+   * One UUID per answer, the same on every retry of it (the offline queue stores it in the body):
+   * the server logs the answer once and replays its verdict to a retry (docs/05-API.md → Attempts).
+   * Optional on the wire; the player always sends one.
+   */
+  idempotency_key?: string;
 }
+
+/**
+ * A random (v4) UUID. `crypto.randomUUID` exists only in secure contexts (HTTPS, localhost); on
+ * plain HTTP (a dev server opened by LAN address) there's no key and the server logs every send.
+ * Kept this small on purpose: the lesson route is at its JS budget.
+ */
+export const newIdempotencyKey = (): string | undefined => globalThis.crypto?.randomUUID?.();
 
 /** `context: "review"` for review sessions (M4-02): the server updates the card as a review. */
 export const postAttempt = (attempt: AttemptIn, context: AttemptContext = "lesson"): Promise<AttemptResult> =>

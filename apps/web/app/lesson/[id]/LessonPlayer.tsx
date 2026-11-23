@@ -18,7 +18,7 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ReportButton, TrustInfo } from "@/components/trust/TrustInfo";
-import { ApiError, completeLesson, postAttempt } from "@/lib/lesson/api";
+import { ApiError, completeLesson, newIdempotencyKey, postAttempt } from "@/lib/lesson/api";
 import { langTag, languageName, praiseFor, usesTildeVowels } from "@/lib/lesson/language";
 import {
   answerFor,
@@ -193,6 +193,9 @@ export function LessonPlayer({ source }: { source: PlayerSource }) {
   }, [payload]);
 
   const inFlight = useRef(false);
+  // The idempotency key of the answer being checked: kept when the same answer to the same showing
+  // of an item is checked again (e.g. after a network error), new for anything else.
+  const retryKey = useRef<{ sig: string; key?: string }>({ sig: "" });
   const promptRef = useRef<HTMLHeadingElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
@@ -203,6 +206,8 @@ export function LessonPlayer({ source }: { source: PlayerSource }) {
     if (state.phase !== "answering" || state.quitOpen || !item || !answer || inFlight.current) return;
     inFlight.current = true;
     dispatch({ type: "check" });
+    const sig = `${item.id}\n${state.itemShownAt}\n${JSON.stringify(answer)}`;
+    if (retryKey.current.sig !== sig) retryKey.current = { sig, key: newIdempotencyKey() };
     const attempt = {
       item_id: item.id,
       item_revision: item.revision,
@@ -211,6 +216,8 @@ export function LessonPlayer({ source }: { source: PlayerSource }) {
       // Wrong match_pairs taps; the server recounts from the tap log (CLAUDE.md rule 8).
       hints_used: hintsOf(state),
       client_ts: new Date().toISOString(),
+      // The server logs this answer once, however often it's sent (a queued retry included).
+      idempotency_key: retryKey.current.key,
     };
     // Offline (M7-02): grade on the device against the cached key and queue the raw attempt; the
     // server re-grades it when it syncs and logs only its own verdict (CLAUDE.md rule 8).

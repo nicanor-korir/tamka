@@ -1,6 +1,7 @@
 """M3-06: magic links, verification, guest → user merge, logout, email providers."""
 
 import json
+import uuid
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -28,10 +29,10 @@ from tamka.content.load import load_content
 from tamka.core.db import get_session
 from tamka.core.settings import Settings, get_settings
 from tamka.main import create_app
-from tamka.models import Attempt, Guest, MagicLink, User
+from tamka.models import Attempt, Guest, Item, MagicLink, User
 from tamka.storage import InMemoryObjectStore, get_object_store
 from tests.dbutil import FIXTURE_CONTENT, alembic_config, scratch_database
-from tests.test_lessons_api import SECRET, play
+from tests.test_lessons_api import SECRET, attempt, play, right_answer
 
 pytestmark = pytest.mark.usefixtures("require_db")
 
@@ -252,6 +253,31 @@ def test_signing_in_again_merges_the_new_browsers_guest(
     assert g is not None and g.merged_into == user.id
     owned = db.scalar(select(func.count()).select_from(Attempt).where(Attempt.user_id == user.id))
     assert (owned or 0) > 0
+
+
+def test_a_merged_guests_attempt_keys_still_replay(
+    new_client: Any, outbox: Path, db: Session
+) -> None:
+    """An answer queued offline as a guest and retried after signing in on the same device is a
+    replay: the merge moves the keyed attempt to the user unchanged (idempotency key, 2026-11-23).
+    """
+    client = as_guest(new_client())
+    dto = client.get("/v1/lessons/sw.u01.l01").json()["items"][0]
+    item = db.get(Item, dto["id"])
+    assert item is not None
+    key = str(uuid.uuid4())
+    first = attempt(client, dto, right_answer(dto, item), idempotency_key=key)
+    assert first.status_code == 200, first.text
+    request_link(client, "replay@example.com")
+    res = client.post("/v1/auth/verify", json={"token": token_of(latest_link(outbox))})
+    assert res.status_code == 200, res.text
+    client.headers["X-CSRF-Token"] = client.cookies["tamka_csrf"]
+    again = attempt(client, dto, right_answer(dto, item), idempotency_key=key)
+    assert again.status_code == 200, again.text
+    assert again.json() == first.json()
+    db.expire_all()
+    rows = db.scalars(select(Attempt).where(Attempt.idempotency_key == uuid.UUID(key))).all()
+    assert len(rows) == 1 and rows[0].user_id is not None and rows[0].guest_id is None
 
 
 def test_merge_conflicts_keep_later_card_and_users_enrolment(

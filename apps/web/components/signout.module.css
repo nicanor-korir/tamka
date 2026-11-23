@@ -1,0 +1,45 @@
+/* Sign out and its confirm dialog (components/SignOut.tsx). Tokens only. */
+
+.signOut {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+/* Always rendered (an empty live region that later gets text is announced reliably). */
+.status {
+  color: var(--ink-muted);
+  font-size: 15px;
+  line-height: 22px;
+}
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: color-mix(in srgb, var(--ink) 45%, transparent);
+  z-index: 10;
+}
+.dialog {
+  width: min(100%, 420px);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  padding: var(--space-6);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  color: var(--ink);
+  box-shadow: var(--shadow-sheet);
+}
+.dialog h2 {
+  font: var(--text-title);
+}
+.dialog p {
+  color: var(--ink-muted);
+}
+.actions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}

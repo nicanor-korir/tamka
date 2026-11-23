@@ -68,6 +68,7 @@ def test_attempts_are_append_only(migrated: tuple[str, Engine]) -> None:
         )
     for stmt in (
         "UPDATE attempts SET verdict = 'incorrect'",
+        "UPDATE attempts SET idempotency_key = gen_random_uuid()",  # the replay key is immutable
         "DELETE FROM attempts",
         "TRUNCATE attempts CASCADE",
     ):
