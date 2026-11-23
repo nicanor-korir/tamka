@@ -7,55 +7,122 @@
       "repo_id": "KalenjinAI/kakara",
       "revision": "0d9262cc95ff79e3c97641b274863fccf64b12ca",
       "role": "tts",
-      "langs": ["kln-nandi"],
+      "langs": [
+        "kln-nandi"
+      ],
       "licence": "Apache-2.0",
       "card_licence": "apache-2.0",
       "base_model": "hexgrad/Kokoro-82M (Apache-2.0)",
       "attribution": "Kakara by KalenjinAI (Apache-2.0), a fine-tune of Kokoro-82M by hexgrad (Apache-2.0), trained on the ANV Kalenjin dataset (Anv-ke/Kalenjin, CC BY 4.0).",
       "status": "approved",
       "reason": "",
-      "allow_patterns": ["README.md", "config.json", "kakara.onnx", "kakara.py", "kln_g2p.py", "kln_english.py", "resources/*", "voices/*"],
-      "files": {},
-      "fetched_at": null
+      "allow_patterns": [
+        "README.md",
+        "config.json",
+        "kakara.onnx",
+        "kakara.py",
+        "kln_g2p.py",
+        "kln_english.py",
+        "resources/*",
+        "voices/*"
+      ],
+      "files": {
+        "README.md": "60324d9854d6db24e2aa5309785746e37e5a7b373cf5d5a72cb076a9af017793",
+        "config.json": "5abb01e2403b072bf03d04fde160443e209d7a0dad49a423be15196b9b43c17f",
+        "kakara.onnx": "d817f1b88fee01c2bd702b4cc08dd025ad91411eaabe42100e5934f8b89e92f2",
+        "kakara.py": "4c2bc06a21879d98d3513859c6d1de60b0a2806f4d90bf74af9814b9a67be720",
+        "kln_english.py": "b78c3e083f80d0254ddd121657baeac1f9e1612379cd9a3eea380c69202f32f8",
+        "kln_g2p.py": "b9ba208059e05a6838c24eff83ba5aefe87be489f0379314b2bce05049fc8ff1",
+        "resources/en_lexicon.json": "f62d288bdb75717d83911b8bfc5775eefc1c4a5d58af52f925f17831cc4276d4",
+        "resources/kln_words.txt": "0201652ae4e8e7f63d3c46425f66e843a940609661a1a18051a498bc40d3c238",
+        "resources/not_english.txt": "72ee36712e1d32cc52f6e11712950a6a715caf8646eb854e9c2cd85753086cb2",
+        "voices/blend.npy": "f31115ccb2a8cdc034f42a336c580ffc2589822f8d6eec8b939d397e7df755c1",
+        "voices/female.npy": "bddea2691017606a2b3753dfce8112de77f36056e88842ab5089967c7a574cd4",
+        "voices/male.npy": "06eac87707a9a8377ed458220887fa2a0e453c423fab85c115f131d0ae6a10e9"
+      },
+      "fetched_at": "2026-11-23T23:00:41+00:00"
     },
     {
       "name": "sauti-tts",
       "repo_id": "msingiai/dia",
       "revision": "c4b95b2417257cc2ac9bc6f956b96f01e390c2cc",
       "role": "tts",
-      "langs": ["sw"],
+      "langs": [
+        "sw"
+      ],
       "licence": "CC-BY-4.0",
       "card_licence": "cc-by-4.0",
       "base_model": "nari-labs/Dia-1.6B (Apache-2.0)",
       "attribution": "Sauti TTS (msingiai/dia) by Msingi-AI, CC BY 4.0, a fine-tune of Dia-1.6B by Nari Labs (Apache-2.0). Training data credited in the model card's LICENSING.md: WAXAL, FLEURS, AfriVoice Swahili, Swahili Speech 400h, YodaLingua Swahili, Bateesa and jacksonwambali Swahili TTS, CDLI Kenyan Swahili (all CC BY 4.0), STEM Swahili speech and OpenSLR-25 (MIT), Common Voice 17 Swahili (CC0 at corpus build).",
       "status": "approved",
       "reason": "",
-      "allow_patterns": ["README.md", "LICENSING.md", "config.json", "model.pth"],
-      "files": {},
-      "fetched_at": null
+      "allow_patterns": [
+        "README.md",
+        "LICENSING.md",
+        "config.json",
+        "model.pth"
+      ],
+      "files": {
+        "LICENSING.md": "74dcfc397eac9cc8f3c5992b6c0fa994897aec759269e9d12a6b065e16bc9407",
+        "README.md": "7ae8091a033d72b2dda8cf73a5e46f848e96b379ad00812cdbc03829584dc7f0",
+        "config.json": "696bcd288d4b2079db4c2f29518d53583d56b7028d6706a1f3f948d9add07a0d",
+        "model.pth": "d0004eaa5804043bb8f4384b6c0ea45a70e51b4f0d3279c0474bc80e9f7284d3"
+      },
+      "fetched_at": "2026-11-23T23:00:41+00:00"
     },
     {
       "name": "whisper-large-v3",
       "repo_id": "openai/whisper-large-v3",
       "revision": "06f233fe06e710322aca913c1bc4249a0d71fce1",
       "role": "asr",
-      "langs": ["sw", "kln-nandi"],
+      "langs": [
+        "sw",
+        "kln-nandi"
+      ],
       "licence": "Apache-2.0",
       "card_licence": "apache-2.0",
       "base_model": "none (OpenAI Whisper large-v3)",
       "attribution": "Whisper large-v3 by OpenAI (Apache-2.0 on the Hugging Face model card).",
       "status": "approved",
       "reason": "",
-      "allow_patterns": ["README.md", "config.json", "generation_config.json", "preprocessor_config.json", "tokenizer.json", "tokenizer_config.json", "vocab.json", "merges.txt", "normalizer.json", "added_tokens.json", "special_tokens_map.json", "model.safetensors"],
-      "files": {},
-      "fetched_at": null
+      "allow_patterns": [
+        "README.md",
+        "config.json",
+        "generation_config.json",
+        "preprocessor_config.json",
+        "tokenizer.json",
+        "tokenizer_config.json",
+        "vocab.json",
+        "merges.txt",
+        "normalizer.json",
+        "added_tokens.json",
+        "special_tokens_map.json",
+        "model.safetensors"
+      ],
+      "files": {
+        "README.md": "b05416eb578e9fc65ce137f3401bafdf3bc2feac7448e7dd180dcd367b8cfb52",
+        "added_tokens.json": "3c51f66c4c21f9e126970078f11ae77a78c74aee8df606ee9daba86e467108e0",
+        "config.json": "ad0e8d1e46f4d01f7861a21509e5d0f977d6cc1f367a370603c92541d819807b",
+        "generation_config.json": "fbdfa70135de9b1d31553393f14e80aaeb1936ea36576b2ba864055943c09d23",
+        "merges.txt": "2df2990a395e35e8dfbc7511e08c12d56018d8d04691e0133e5d63b21e154dc6",
+        "model.safetensors": "a8e94b85976e5864ba3e9525c7e6c83b2a1eca42d4b797a0c7c24d778e40fd95",
+        "normalizer.json": "bf1c507dc8724ca9cf9903640dacfb69dae2f00edee4f21ceba106a7392f26dd",
+        "preprocessor_config.json": "7ccc62c6f2765af1f3b46c00c9b5894426835a05021c8b9c01eecb6dfb542711",
+        "special_tokens_map.json": "1c70773c078cb2ca96e0fcff113102f1d3e2b1504272c3bb63b035d4a6700d87",
+        "tokenizer.json": "6d8cbd7cd0d8d5815e478dac67b85a26bbe77c1f5e0c6d76d1ce2abc0e5f21ca",
+        "tokenizer_config.json": "844b642c73a91359722f47b35705f7174686df33d252695d8572cf9ac03a6389",
+        "vocab.json": "e2aa043ef015641d363d8288e7c241c85e36a5c761fb303598e0710233344387"
+      },
+      "fetched_at": "2026-11-23T23:00:41+00:00"
     },
     {
       "name": "sauti-asr",
       "repo_id": "msingiai/sauti-asr",
       "revision": "84af696e0f2f797cee942960a0cf3a6661276004",
       "role": "asr",
-      "langs": ["sw"],
+      "langs": [
+        "sw"
+      ],
       "licence": "other (no licence text published)",
       "card_licence": "other",
       "base_model": "microsoft/paza-whisper-large-v3-turbo (MIT)",
@@ -72,14 +139,18 @@
       "name": "dac-44khz",
       "what": "Descript Audio Codec 44 kHz (8 kbps) weights. Dia decodes its audio tokens with it; dia-infer downloads it on load via dac.utils.download().",
       "url": "https://github.com/descriptinc/descript-audio-codec/releases/download/0.0.1/weights.pth",
-      "dac_args": {"model_type": "44khz", "model_bitrate": "8kbps", "tag": "0.0.1"},
+      "dac_args": {
+        "model_type": "44khz",
+        "model_bitrate": "8kbps",
+        "tag": "0.0.1"
+      },
       "licence": "MIT",
       "attribution": "Descript Audio Codec by Descript, Inc. (MIT; weights released under MIT per the repository README).",
       "used_by": "sauti-tts",
       "status": "approved",
       "reason": "Approved by the owner 2026-11-23 (MIT). Needed to run Sauti TTS.",
-      "sha256": null,
-      "fetched_at": null
+      "sha256": "a88eed82a7024ccc1facdb1e605c4c2f99281c8118c22c9895ffa846d8fb61aa",
+      "fetched_at": "2026-11-23T23:00:41+00:00"
     }
   ],
   "code": [
