@@ -37,7 +37,8 @@ describe("/styleguide", () => {
     const { container } = render(<StyleguidePage />);
     const results = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
     expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
-  });
+    // A full-page axe scan in jsdom takes several seconds when the whole suite runs in parallel.
+  }, 30_000);
 });
 
 describe("ThemeToggle", () => {
