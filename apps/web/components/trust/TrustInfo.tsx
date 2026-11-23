@@ -2,7 +2,7 @@
 
 import { Button, TRUST_EXPLAINER, TrustBadge, type BadgeTrustStatus } from "@tamka/ui";
 import { useId, useRef, useState } from "react";
-import { provenanceText, type Origin } from "@/lib/trust/provenance";
+import { checkedByText, provenanceText, type CheckedBy, type Origin } from "@/lib/trust/provenance";
 import type { ReportTarget } from "@/lib/trust/types";
 import { ReportSheet } from "./ReportSheet";
 import { Sheet } from "./Sheet";
@@ -18,16 +18,20 @@ export interface TrustInfoProps {
   noReportNote?: string;
   /** Where the content came from; missing reads "Source not recorded." (lib/trust/provenance.ts). */
   origin?: Origin | null;
+  /** Verified content: how many reviewers signed it, and the language they speak. Counts only. */
+  checkedBy?: CheckedBy | null;
 }
 
 /**
  * A trust badge that explains itself (M5-01): tapping it opens a sheet saying what Native-verified,
  * Pending review or AI-generated means, with "Report a problem" for the item (M5-04).
  */
-export function TrustInfo({ status, label, report, noReportNote, origin }: TrustInfoProps) {
+export function TrustInfo({ status, label, report, noReportNote, origin, checkedBy }: TrustInfoProps) {
   const id = useId();
   const [open, setOpen] = useState<"explainer" | "report" | null>(null);
   const explainer = TRUST_EXPLAINER[status];
+  // Only verified content says who checked it; pending items keep their explainer as it is.
+  const checked = status === "verified" ? checkedByText(checkedBy) : null;
   const titleId = `${id}-title`;
   const badgeRef = useRef<HTMLButtonElement>(null);
 
@@ -40,6 +44,11 @@ export function TrustInfo({ status, label, report, noReportNote, origin }: Trust
             {explainer.title}
           </h2>
           <p className={styles.explainText}>{explainer.text}</p>
+          {checked ? (
+            <p className={styles.explainText} data-checked-by>
+              <b>{checked}</b>
+            </p>
+          ) : null}
           <p className={styles.explainText} data-provenance>
             <b>Where it came from:</b> {provenanceText(origin, status)}
           </p>

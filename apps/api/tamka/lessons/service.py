@@ -43,6 +43,7 @@ from tamka.models import (
 )
 from tamka.srs.scheduler import Review, rating_for, replay
 from tamka.storage import ObjectStore
+from tamka.trust.provenance import CheckedBy
 
 CHOICE_TYPES = (ExerciseType.choose_meaning, ExerciseType.choose_target)
 ACCEPTED = (Verdict.correct, Verdict.almost)
@@ -181,6 +182,7 @@ def item_dto(
     store: ObjectStore,
     secret: str,
     origin: str = "unknown",
+    checked: CheckedBy | None = None,
 ) -> dict[str, Any]:
     content = ItemContent(item.id, item.revision, item.type, item.prompt, item.answer)
     dto: dict[str, Any] = {
@@ -200,6 +202,8 @@ def item_dto(
     if audio is not None:
         dto["audio_url"] = store.presigned_get_url(audio.storage_key)
         dto["audio_source"] = audio.source.value
+    if checked is not None:
+        dto["checked_by"] = checked.model_dump()
     return dto
 
 

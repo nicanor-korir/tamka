@@ -31,7 +31,14 @@ from tamka.models import (
 )
 from tamka.storage import ObjectStore, get_object_store
 from tamka.trust import service
-from tamka.trust.provenance import Origin, item_origins, lexeme_origin
+from tamka.trust.provenance import (
+    CheckedBy,
+    Origin,
+    checked_by,
+    item_origins,
+    language_names,
+    lexeme_origin,
+)
 from tamka.trust.service import DecisionError
 
 router = APIRouter(prefix="/v1", tags=["trust"])
@@ -115,6 +122,7 @@ class LexemeFull(BaseModel):
     sources: list[str]
     origin: Origin
     trust: str
+    checked_by: CheckedBy | None = None
 
 
 class ItemFull(BaseModel):
@@ -126,6 +134,7 @@ class ItemFull(BaseModel):
     explanation: str | None
     trust: str
     origin: Origin
+    checked_by: CheckedBy | None = None
     audio_url: str | None = None
     audio_source: str | None = None
 
@@ -319,6 +328,7 @@ def reviewer_task(
     reports = db.scalars(
         select(Report).where(Report.item_id == item.id).order_by(Report.created_at.desc())
     ).all()
+    names = language_names(db)
     return TaskDetail(
         task=_summary(db, task),
         item=ItemFull(
@@ -330,6 +340,9 @@ def reviewer_task(
             explanation=item.explanation,
             trust=item.trust.value,
             origin=item_origins(db, [item.id])[item.id],
+            checked_by=checked_by(
+                item.trust, item.reviewed_by, task.lang, names.get(task.lang, task.lang)
+            ),
             audio_url=store.presigned_get_url(audio.storage_key) if audio else None,
             audio_source=audio.source.value if audio else None,
         ),
@@ -342,6 +355,9 @@ def reviewer_task(
                 sources=lx.sources,
                 origin=lexeme_origin(lx.sources),
                 trust=lx.trust.value,
+                checked_by=checked_by(
+                    lx.trust, lx.reviewed_by, lx.lang, names.get(lx.lang, lx.lang)
+                ),
             )
             for lx in lexemes
         ],

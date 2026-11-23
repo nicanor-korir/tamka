@@ -1,7 +1,7 @@
 /** Wire types for the trust loop (docs/05-API.md → Trust loop). */
 import type { BadgeTrustStatus } from "@tamka/ui";
 import type { ExerciseType } from "@/lib/lesson/types";
-import type { Origin } from "./provenance";
+import type { CheckedBy, Origin } from "./provenance";
 
 export type ReportReason = "wrong_word" | "unnatural" | "wrong_dialect" | "spelling" | "offensive" | "audio" | "other";
 
@@ -102,6 +102,8 @@ export interface ReviewItem {
   audio_url?: string | null;
   audio_source?: "native" | "synthetic" | null;
   origin?: Origin;
+  /** Verified items only (lib/trust/provenance.ts). */
+  checked_by?: CheckedBy | null;
 }
 
 export interface TaskDetail {

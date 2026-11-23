@@ -186,6 +186,27 @@ def test_two_approvals_verify_and_the_item_reaches_lessons(engine: Engine, db: S
     assert item_id in {i["id"] for i in learner.get(f"/v1/lessons/{lesson}").json()["items"]}
 
 
+def test_checked_by_counts_the_signers_never_names(engine: Engine, db: Session) -> None:
+    a = as_user(engine, db, "a@example.com", reviewer=["sw"])
+    b = as_user(engine, db, "b@example.com", reviewer=["sw"])
+    task = queue(a).json()["tasks"][0]
+    item_id, lesson = task["item_id"], task["item_id"].rsplit(".", 1)[0]
+    assert a.get(f"/v1/reviewer/tasks/{task['id']}").json()["item"]["checked_by"] is None
+
+    decide(a, task["id"], "approve")
+    decide(b, task["id"], "approve")
+    signed = {"count": 2, "lang": "sw", "lang_name": "Kiswahili"}
+    detail = a.get(f"/v1/reviewer/tasks/{task['id']}").json()
+    assert detail["item"]["checked_by"] == signed
+    items = {i["id"]: i for i in client(engine).get(f"/v1/lessons/{lesson}").json()["items"]}
+    assert items[item_id]["checked_by"] == signed
+    assert "example.com" not in str(items[item_id]) and "user:" not in str(items[item_id])
+    # Verified items that nobody signed (none recorded) say nothing about who checked them.
+    db.expire_all()
+    unsigned = [i for i in items.values() if not (db.get(Item, i["id"]) or Item()).reviewed_by]
+    assert all("checked_by" not in i for i in unsigned)
+
+
 def test_edit_creates_a_revision_and_needs_another_approval(engine: Engine, db: Session) -> None:
     a = as_user(engine, db, "a@example.com", reviewer=["sw"])
     b = as_user(engine, db, "b@example.com", reviewer=["sw"])

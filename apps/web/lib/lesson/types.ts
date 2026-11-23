@@ -1,5 +1,5 @@
 /** Wire types for the lesson API (docs/05-API.md → Courses and lessons, Attempts). */
-import type { Origin } from "@/lib/trust/provenance";
+import type { CheckedBy, Origin } from "@/lib/trust/provenance";
 
 export type ExerciseType = "choose_meaning" | "choose_target" | "listen_type" | "match_pairs" | "speak_compare";
 
@@ -39,6 +39,8 @@ export interface ItemDTO {
   trust: ItemTrust;
   /** Where the item came from (lib/trust/provenance.ts). Missing = "unknown". */
   origin?: Origin;
+  /** Verified items only: how many reviewers signed this revision (lib/trust/provenance.ts). */
+  checked_by?: CheckedBy | null;
   lexemes: Array<{ id: string }>;
 }
 

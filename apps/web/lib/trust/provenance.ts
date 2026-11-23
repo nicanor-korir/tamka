@@ -28,3 +28,19 @@ export function provenanceText(origin: Origin | null | undefined, trust?: string
       return "Source not recorded.";
   }
 }
+
+/**
+ * Who signed a verified item or word, as counts only (owner review 2026-11-23; docs/05-API.md →
+ * Trust loop → Checked by). Reviewers are never named: there is no opt-in to being named.
+ */
+export interface CheckedBy {
+  count: number;
+  lang: string;
+  lang_name: string;
+}
+
+/** "Checked by 2 reviewers · Kiswahili speaker"; null when there's nothing to say. */
+export function checkedByText(checked: CheckedBy | null | undefined): string | null {
+  if (!checked || !(checked.count >= 1)) return null;
+  return `Checked by ${checked.count} ${checked.count === 1 ? "reviewer" : "reviewers"} · ${checked.lang_name} speaker`;
+}

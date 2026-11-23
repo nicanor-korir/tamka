@@ -38,7 +38,7 @@ pytestmark = pytest.mark.usefixtures("require_db")
 SECRET = "test-secret-at-least-16"
 ITEM_KEYS = {
     "id", "revision", "type", "prompt", "options", "pairs", "audio_url", "audio_source",
-    "audio_status", "trust", "origin", "lexemes",
+    "audio_status", "trust", "origin", "checked_by", "lexemes",
 }  # fmt: skip
 
 

@@ -122,7 +122,7 @@ export function TaskCard({ detail, busy, onDecide, focusOnMount = false, lead = 
         </h2>
         <div className={styles.badges}>
           <Tag>{KIND_LABEL[task.kind]}</Tag>
-          <TrustInfo status={badgeStatus(item.trust)} origin={item.origin} noReportNote="You're the reviewer: approve, correct or reject it below." />
+          <TrustInfo status={badgeStatus(item.trust)} origin={item.origin} checkedBy={item.checked_by} noReportNote="You're the reviewer: approve, correct or reject it below." />
         </div>
       </div>
 

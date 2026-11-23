@@ -1,7 +1,7 @@
 import { act, cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { TrustInfo } from "@/components/trust/TrustInfo";
-import { asOrigin, provenanceText, type Origin } from "@/lib/trust/provenance";
+import { asOrigin, checkedByText, provenanceText, type Origin } from "@/lib/trust/provenance";
 
 afterEach(cleanup);
 
@@ -58,5 +58,30 @@ describe("TrustInfo explainer shows the mapped provenance", () => {
     render(<TrustInfo status="verified" origin="person" />);
     open("Native-verified: what does this mean?");
     expect(within(screen.getByRole("dialog")).getByText("Hand-written course content.")).toBeTruthy();
+  });
+});
+
+describe("Checked by N reviewers · <language> speaker (counts only)", () => {
+  const open = (name: string) => act(() => screen.getByRole("button", { name }).click());
+  const sw = { count: 2, lang: "sw", lang_name: "Kiswahili" };
+
+  it("words the count", () => {
+    expect(checkedByText(sw)).toBe("Checked by 2 reviewers · Kiswahili speaker");
+    expect(checkedByText({ ...sw, count: 1 })).toBe("Checked by 1 reviewer · Kiswahili speaker");
+    expect(checkedByText({ ...sw, count: 0 })).toBeNull();
+    expect(checkedByText(null)).toBeNull();
+    expect(checkedByText(undefined)).toBeNull();
+  });
+
+  it("the verified explainer says how many reviewers signed it", () => {
+    render(<TrustInfo status="verified" origin="ai_assisted" checkedBy={sw} />);
+    open("Native-verified: what does this mean?");
+    expect(within(screen.getByRole("dialog")).getByText("Checked by 2 reviewers · Kiswahili speaker")).toBeTruthy();
+  });
+
+  it("pending items keep their explainer as it is", () => {
+    render(<TrustInfo status="pending_review" origin="ai_assisted" checkedBy={sw} />);
+    open("Pending review: what does this mean?");
+    expect(within(screen.getByRole("dialog")).queryByText(/^Checked by/)).toBeNull();
   });
 });

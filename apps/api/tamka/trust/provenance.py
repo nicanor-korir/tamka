@@ -15,10 +15,11 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping
 from typing import Any, Literal
 
+from pydantic import BaseModel
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from tamka.models import Item, ItemLexeme, Lexeme
+from tamka.models import Item, ItemLexeme, Language, Lexeme, TrustStatus
 
 Origin = Literal["person", "ai_assisted", "ai_generated", "unknown"]
 PERSON_SOURCES = frozenset({"owner", "contributor"})
@@ -59,3 +60,28 @@ def item_origins(db: Session, item_ids: list[str]) -> dict[str, Origin]:
         for row in db.execute(select(Item.id, Item.provenance).where(Item.id.in_(item_ids)))
     }
     return {i: origin_of(sources[i], provenance.get(i)) for i in item_ids}
+
+
+class CheckedBy(BaseModel):
+    """Who signed the current revision, as counts only (owner review 2026-11-23): "Checked by 2
+    reviewers · Kiswahili speaker". No names: reviewers have no way to opt in to being named."""
+
+    count: int  # distinct reviewers who signed the current revision (`reviewed_by`)
+    lang: str  # language code of the item or lexeme
+    lang_name: str  # its display name ("Kiswahili"), for "<name> speaker"
+
+
+def checked_by(
+    trust: TrustStatus | str, reviewed_by: Iterable[str], lang: str, lang_name: str
+) -> CheckedBy | None:
+    """Only verified content with at least one recorded signature says who checked it."""
+    if TrustStatus(trust) is not TrustStatus.verified:
+        return None
+    count = len(set(reviewed_by))
+    if count == 0:
+        return None
+    return CheckedBy(count=count, lang=lang, lang_name=lang_name)
+
+
+def language_names(db: Session) -> dict[str, str]:
+    return {code: name for code, name in db.execute(select(Language.code, Language.name))}
