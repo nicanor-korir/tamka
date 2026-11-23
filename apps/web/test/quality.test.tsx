@@ -149,6 +149,15 @@ describe("<QualityView>", () => {
     expect(document.body.textContent).not.toMatch(/\[(0\.00|%|0\.0)\]/);
   });
 
+  it("shows the calibration's share of bad drafts caught once it is measured", () => {
+    const kpis = { ...quality().kpis, auto_check_reject_share: 0.8333 };
+    render(<QualityView quality={quality({ kpis })} run={RUN} />);
+    const tiles = screen.getByRole("region", { name: "Content quality" });
+    expect(within(tiles).getByText("83%")).toBeTruthy();
+    expect(within(tiles).getByText("of bad drafts, caught before review")).toBeTruthy();
+    expect(within(tiles).getAllByText("Not measured yet")).toHaveLength(1);
+  });
+
   it("lists lead and regular reviewers and verified items per language, counts only", () => {
     render(<QualityView quality={quality()} run={RUN} />);
     const section = screen.getByRole("region", { name: "Native reviewers" });

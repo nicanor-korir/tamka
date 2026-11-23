@@ -66,7 +66,7 @@ export function QualityView({ quality, run }: { quality: Quality; run: FullRun |
         <section aria-label="Content quality" className={styles.kpis}>
           <Kpi label="Items native-verified" value={String(kpis.verified_items)} note={`across ${kpis.verified_languages} ${kpis.verified_languages === 1 ? "language" : "languages"}`} />
           <Kpi label="Reviewer agreement" value={kpis.reviewer_agreement_kappa === null ? null : `κ ${kpis.reviewer_agreement_kappa.toFixed(2)}`} note="two reviewers, same item" />
-          <Kpi label="Caught by auto-checks" value={percent(kpis.auto_check_reject_share)} note="drafts rejected before review" />
+          <Kpi label="Caught by auto-checks" value={percent(kpis.auto_check_reject_share)} note="of bad drafts, caught before review" />
           <Kpi label="Reported by learners" value={percent(kpis.reported_share_30d)} note="of verified items, last 30 days" />
         </section>
 
