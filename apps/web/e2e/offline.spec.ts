@@ -139,7 +139,8 @@ test.describe("offline lesson (M7-02)", () => {
     const first = attemptPosts[0]!;
     const changed = await page.request.post("/api/v1/attempts", {
       headers: { "X-CSRF-Token": csrf },
-      data: { ...first, answer: "choice" in (first.answer as object) ? { choice: 99 } : { text: "x" } },
+      // A valid answer, just not the one logged under this key.
+      data: { ...first, answer: "choice" in (first.answer as object) ? { choice: (first.answer as { choice: number }).choice === 0 ? 1 : 0 } : { text: "x" } },
     });
     expect(changed.status()).toBe(409);
     expect(((await changed.json()) as { error: { code: string } }).error.code).toBe("idempotency_key_reused");
