@@ -25,7 +25,7 @@ export const KIND_LABEL: Record<TaskKind, string> = {
   new_lexeme: "Suggested word",
 };
 
-export const DECISION_LABEL: Record<string, string> = { approve: "approved", edit: "corrected", reject: "rejected", skip: "skipped" };
+export const DECISION_LABEL: Record<string, string> = { approve: "approved", edit: "corrected", reject: "rejected", skip: "skipped", revoke: "sent back to review" };
 
 export const humanize = (key: string): string => {
   const s = key.replace(/[_-]+/g, " ").trim();

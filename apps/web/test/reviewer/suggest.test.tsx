@@ -49,6 +49,18 @@ describe("SuggestWordForm (design: Suggest a word)", () => {
     expect(screen.getByLabelText("Word or phrase").getAttribute("lang")).toBe("kln");
   });
 
+  it("a lead for the language may approve their own word (owner decision 2026-11-23)", async () => {
+    render(<SuggestWordForm languages={LANGS} leads={["sw"]} />);
+    expect(screen.getByText(/You're a Kiswahili lead, so you can approve your own word/)).toBeTruthy();
+    act(() => screen.getByRole("button", { name: "Nandi" }).click());
+    expect(screen.getByText(/You can't approve your own word/)).toBeTruthy();
+    act(() => screen.getByRole("button", { name: "Kiswahili" }).click());
+    type("Word or phrase", "[new word]");
+    type("What it means", "a placeholder meaning");
+    await send();
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("as a lead you can approve it yourself"));
+  });
+
   it("required fields: errors next to the field, announced, focus moves to the first one; nothing is sent", async () => {
     render(<SuggestWordForm languages={LANGS} />);
     await send();

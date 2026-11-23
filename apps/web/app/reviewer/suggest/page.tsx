@@ -54,7 +54,7 @@ export default async function SuggestPage({ searchParams }: { searchParams: Prom
           <h1 className={styles.suggestTitle}>Suggest a word</h1>
           <p>Heard something we&apos;re missing? Another reviewer checks every suggestion before it reaches the lexicon or a lesson.</p>
         </div>
-        <SuggestWordForm languages={queue.data.languages} initialLang={lang} />
+        <SuggestWordForm languages={queue.data.languages} leads={queue.data.leads} initialLang={lang} />
       </main>
     </div>
   );

@@ -25,9 +25,12 @@ from tamka.content.load import load_content
 from tamka.core.settings import Settings
 from tamka.models import (
     DecisionKind,
+    Item,
     ItemLexeme,
     Lexeme,
     LexemeRevision,
+    Report,
+    ReviewDecision,
     ReviewTask,
     TaskKind,
     TrustStatus,
@@ -41,7 +44,7 @@ from tamka.trust.lexemes import (
     lexeme_slug,
     open_lexeme_task,
 )
-from tamka.trust.service import DecisionError
+from tamka.trust.service import DecisionError, file_report, open_task
 from tamka.trust.service import decide as service_decide
 from tests.dbutil import FIXTURE_CONTENT, loaded_template, scratch_database
 from tests.test_lessons_api import SECRET, make_client
@@ -450,3 +453,107 @@ def test_the_desk_cant_revoke_a_word(db: Session) -> None:
     assert task is not None
     with pytest.raises(DecisionError, match=r"tamka\.trust\.revoke"):
         service_decide(db, task, task.id, DecisionKind.revoke, None, [], None)
+
+
+# ───────────── owner decisions 2026-11-23 ─────────────
+
+
+@db_only
+def test_a_lead_may_approve_their_own_suggestion(engine: Engine, db: Session) -> None:
+    """ "Suggester can't review their own word: keep, except a lead." Non-leads: unchanged."""
+    lead = as_user(engine, db, "lead@example.com", "sw", lead=True)
+    other = as_user(engine, db, "other@example.com", "sw")
+    mine = suggest(lead, text="[placeholder]").json()
+    theirs = suggest(other, text="[other placeholder]").json()
+    assert mine["task_id"] in queue_ids(lead)  # a lead's own suggestion stays in their queue
+    assert theirs["task_id"] not in queue_ids(other)  # a non-lead's doesn't
+    own = decide(other, theirs["task_id"], "approve")
+    assert (own.status_code, own.json()["error"]["code"]) == (403, "own_suggestion")
+
+    res = decide(lead, mine["task_id"], "approve").json()
+    assert (res["item_trust"], res["approvals"], res["task_status"]) == ("verified", 2, "resolved")
+    db.expire_all()
+    lexeme = db.get(Lexeme, mine["lexeme_id"])
+    assert lexeme is not None and len(lexeme.reviewed_by) == 1
+
+
+def trust_of(db: Session, item_ids: set[str]) -> set[TrustStatus]:
+    db.expire_all()
+    return {row.trust for i in item_ids if (row := db.get(Item, i)) is not None}
+
+
+@db_only
+def test_a_spelling_correction_sends_the_words_verified_items_back_to_review(
+    engine: Engine, db: Session, tmp_path: Path
+) -> None:
+    a = as_user(engine, db, "a@example.com", "sw")
+    b = as_user(engine, db, "b@example.com", "sw")
+    verified = {"sw.u01.l01.i03", "sw.u01.l01.i08", "sw.u01.l01.i09"}
+    assert items_of(db, WORD) == verified and trust_of(db, verified) == {TrustStatus.verified}
+    # A learner report on one of them opened a task: it must not be doubled.
+    reported = "sw.u01.l01.i03"
+    item = db.get(Item, reported)
+    reporter = User(email="learner@example.com")
+    db.add(reporter)
+    db.flush()
+    assert item is not None
+    report, report_task, _ = file_report(db, item, "user_id", reporter.id, "spelling", None)
+    report_id, report_task_id = report.id, report_task.id
+    db.commit()
+
+    # A meaning-only correction leaves the items alone.
+    task_id = make_pending(db, WORD)
+    res = decide(a, task_id, "edit", correction={"gloss_en": "thank you [corrected]"}).json()
+    assert decide(b, res["new_task_id"], "approve").json()["item_trust"] == "verified"
+    assert trust_of(db, verified) == {TrustStatus.verified}
+
+    # A spelling correction sends every verified item that uses the word back to review.
+    task_id = make_pending(db, WORD)
+    res = decide(a, task_id, "edit", correction={"text": "[Asante corrected]"}).json()
+    assert res["item_trust"] == "pending_review"
+    assert trust_of(db, verified) == {TrustStatus.pending_review}
+    reason = "word spelling changed: Asante → [Asante corrected]"
+    for item_id in verified:
+        row = db.get(Item, item_id)
+        assert row is not None and (row.reviewed_by, row.revision) == ([], 1)  # text unchanged
+        tasks = db.scalars(select(ReviewTask).where(ReviewTask.item_id == item_id)).all()
+        open_ = [t for t in tasks if t.status == "open"]
+        assert len(open_) == 1 and open_[0].kind is TaskKind.revision  # one open task per item
+        revokes = db.scalars(
+            select(ReviewDecision)
+            .join(ReviewTask, ReviewTask.id == ReviewDecision.task_id)
+            .where(ReviewTask.item_id == item_id, ReviewDecision.decision == DecisionKind.revoke)
+        ).all()
+        assert [d.reasons for d in revokes] == [[reason]]
+        # Nobody has decided the new task, so the editor can check the item too.
+        assert str(open_[0].id) in queue_ids(a)
+        history = a.get(f"/v1/reviewer/tasks/{open_[0].id}").json()["history"]
+        logged = next(h for h in history if h["decision"] == "revoke")
+        assert (logged["reviewer"], logged["reasons"]) == ("you", [reason])
+    # The learner report moved to the item's new task and is still open.
+    db.expire_all()
+    moved = db.get(Report, report_id)
+    old_task = db.get(ReviewTask, report_task_id)
+    new_task = open_task(db, reported)
+    assert moved is not None and old_task is not None and new_task is not None
+    assert old_task.status == "resolved" and moved.resolved_at is None
+    assert (moved.task_id, new_task.priority) == (new_task.id, old_task.priority)
+    assert not verified & lesson_items(learner(engine))  # learners don't get them meanwhile
+
+    # Export writes the items back as pending (no signature); loading it changes nothing.
+    root = copy_content(tmp_path)
+    out = export_content(db, root)
+    assert verified <= set(out.items)
+    entries = {
+        i["id"]: i
+        for path in root.glob("sw/unit-*.json")
+        for lesson in json.loads(path.read_text(encoding="utf-8"))["lessons"]
+        for i in lesson["items"]
+    }
+    for item_id in verified:
+        assert entries[item_id]["trust"] == "pending_review"
+        assert "reviewed_by" not in entries[item_id]
+    again = load_content(db, root)
+    db.commit()
+    assert again.changed == 0, again.summary()
+    assert trust_of(db, verified) == {TrustStatus.pending_review}

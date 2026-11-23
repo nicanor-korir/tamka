@@ -12,6 +12,8 @@ import styles from "../reviewer.module.css";
 export interface SuggestWordFormProps {
   /** The reviewer's languages and their dialects (GET /reviewer/queue → `languages`). */
   languages: Record<string, string[]>;
+  /** Languages where you're a lead (GET /reviewer/queue → `leads`): you may approve your own word. */
+  leads?: string[];
   initialLang?: string;
 }
 
@@ -36,10 +38,11 @@ export function validateSuggestion(text: string, gloss: string): Errors {
 
 /**
  * "Suggest a word" (M7-07; design: Suggest a word). Reviewers add a word in one of their
- * languages; it's stored as `pending_review` and goes to the queue for *another* reviewer.
+ * languages; it's stored as `pending_review` and goes to the queue for *another* reviewer, or
+ * stays in yours if you're a lead for the language (owner decision 2026-11-23).
  * The optional recording on the artboard waits for the voice-donation consent flow (M7-08).
  */
-export function SuggestWordForm({ languages, initialLang }: SuggestWordFormProps) {
+export function SuggestWordForm({ languages, leads = [], initialLang }: SuggestWordFormProps) {
   const id = useId();
   const codes = Object.keys(languages);
   const [lang, setLang] = useState(initialLang && codes.includes(initialLang) ? initialLang : (codes[0] ?? ""));
@@ -128,8 +131,11 @@ export function SuggestWordForm({ languages, initialLang }: SuggestWordFormProps
               Thank you! Your word is waiting for review
             </h2>
             <p role="status">
-              <b lang={langTag(done.lang)}>{done.text}</b> was added as <span className={styles.mono}>{done.lexeme_id}</span>. Another {languageName(done.lang)}{" "}
-              reviewer checks it next; learners won&apos;t see it until it&apos;s verified.
+              <b lang={langTag(done.lang)}>{done.text}</b> was added as <span className={styles.mono}>{done.lexeme_id}</span>.{" "}
+              {leads.includes(done.lang)
+                ? "It's in your queue: as a lead you can approve it yourself, or leave it for another reviewer."
+                : `Another ${languageName(done.lang)} reviewer checks it next.`}{" "}
+              Learners won&apos;t see it until it&apos;s verified.
             </p>
             <div className={styles.actions}>
               <Button variant="primary" onClick={again}>
@@ -309,7 +315,11 @@ export function SuggestWordForm({ languages, initialLang }: SuggestWordFormProps
           </h2>
           <ol className={styles.nextList}>
             <li>Two {name} reviewers check it. A lead reviewer&apos;s approval counts as two.</li>
-            <li>You can&apos;t approve your own word: it goes to someone else&apos;s queue.</li>
+            <li>
+              {leads.includes(lang)
+                ? `You're a ${name} lead, so you can approve your own word; your approval verifies it.`
+                : "You can't approve your own word: it goes to someone else's queue."}
+            </li>
             <li>Once it&apos;s verified, it joins the lexicon. Until then, learners never see it.</li>
           </ol>
         </section>

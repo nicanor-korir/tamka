@@ -11,8 +11,12 @@ docs/05-API.md → Trust loop → Lexeme tasks. The rules are the item rules (ta
 - reject: `rejected` (never shown to learners); the task resolves.
 - skip: nothing changes.
 
-A word suggested in the app (`new_lexeme` task) is never decided by the reviewer who suggested
-it: their approval would be a self-review, so someone else must check it (`403 own_suggestion`).
+A word suggested in the app (`new_lexeme` task) is not decided by the reviewer who suggested it:
+their approval would be a self-review, so someone else must check it (`403 own_suggestion`). The
+exception is a lead reviewer for the word's language (owner decision 2026-11-23): a lead may decide
+their own suggestion, and their approval counts like any lead approval (it verifies the word).
+A correction that changes a word's spelling sends the verified items that use it back to review
+(`resend_items_for_word`, owner decision 2026-11-23).
 Items practising a word that isn't verified are not served (tamka.lessons.service.servable_item).
 """
 
@@ -29,7 +33,10 @@ from sqlalchemy.orm import Session
 from tamka.content.load import LEXEME_CONTENT_FIELDS, content_hash, lexeme_entry, snapshot_lexeme
 from tamka.models import (
     DecisionKind,
+    Item,
+    ItemLexeme,
     Lexeme,
+    Report,
     ReviewDecision,
     ReviewTask,
     TaskKind,
@@ -40,6 +47,9 @@ from tamka.trust.service import (
     DecisionError,
     DecisionResult,
     approvals,
+    item_lang,
+    lead_reviewers,
+    open_task,
     resolve_task,
 )
 
@@ -197,7 +207,7 @@ def decide_lexeme(
     lexeme = db.get(Lexeme, task.lexeme_id, with_for_update=True)
     if lexeme is None:
         raise DecisionError(404, "lexeme_not_found", "The task's word no longer exists.")
-    if lexeme.suggested_by == reviewer_id:
+    if lexeme.suggested_by == reviewer_id and reviewer_id not in lead_reviewers(db, task.lang):
         raise DecisionError(
             403, "own_suggestion", "You suggested this word, so another reviewer checks it."
         )
@@ -236,7 +246,10 @@ def decide_lexeme(
     if decision is DecisionKind.edit:
         if not correction:
             raise DecisionError(400, "invalid_correction", "An edit needs a correction.")
+        old_text = lexeme.text
         revise_lexeme(db, lexeme, correction)
+        if lexeme.text != old_text:
+            resend_items_for_word(db, lexeme, old_text, reviewer_id)
         resolve_task(db, task, "corrected")
         new_task = ReviewTask(
             kind=TaskKind.lexeme, lexeme_id=lexeme.id, lang=task.lang, priority=task.priority
@@ -304,6 +317,87 @@ def revise_lexeme(db: Session, lexeme: Lexeme, correction: dict[str, Any]) -> No
     lexeme.updated_at = datetime.now(UTC)
     db.flush()
     snapshot_lexeme(db, lexeme)
+
+
+def spelling_reason(old_text: str, new_text: str) -> str:
+    return f"word spelling changed: {old_text} → {new_text}"
+
+
+def resend_items_for_word(
+    db: Session, lexeme: Lexeme, old_text: str, editor_id: uuid.UUID
+) -> list[str]:
+    """A correction changed the word's spelling: every verified item that uses it goes back to
+    `pending_review`, so a reviewer checks the item's text against the new spelling (owner
+    decision 2026-11-23). Returns the item ids.
+
+    Per item, through the usual task and decision records (nothing in the item's JSON changes):
+    - a `revoke` decision by the editor, reason "word spelling changed: <old> → <new>", logged on
+      a resolved task of the item: the item's open task if it had one the editor hasn't decided
+      (approvals given there were for the old spelling, so that task is closed), else a new
+      `revision` task that is resolved at once and only carries this record;
+    - then one new open `revision` task (same priority; the closed task's unresolved learner
+      reports move to it), so the item still has exactly one open task, nobody has decided it
+      yet, and the editor may review the item too.
+    """
+    reason = spelling_reason(old_text, lexeme.text)
+    items = db.scalars(
+        select(Item)
+        .join(ItemLexeme, ItemLexeme.item_id == Item.id)
+        .where(ItemLexeme.lexeme_id == lexeme.id, Item.trust == TrustStatus.verified)
+        .order_by(Item.id)
+        .with_for_update(of=Item)
+    ).all()
+    now = datetime.now(UTC)
+    for item in items:
+        lang = item_lang(db, item.id)
+        old = open_task(db, item.id, lock=True)
+        priority = old.priority if old is not None else 0
+        record = old
+        if old is not None and db.scalar(
+            select(ReviewDecision.id).where(
+                ReviewDecision.task_id == old.id, ReviewDecision.reviewer_id == editor_id
+            )
+        ):
+            record = None  # one decision per reviewer and task: log on a task of its own
+        if record is None:
+            record = ReviewTask(
+                kind=TaskKind.revision,
+                item_id=item.id,
+                lang=lang,
+                priority=priority,
+                status="resolved",
+                resolved_at=now,
+            )
+            db.add(record)
+            db.flush()
+        db.add(
+            ReviewDecision(
+                task_id=record.id,
+                reviewer_id=editor_id,
+                decision=DecisionKind.revoke,
+                reasons=[reason],
+                item_revision=item.revision,
+            )
+        )
+        reports: list[Report] = []
+        if old is not None:
+            reports = list(
+                db.scalars(
+                    select(Report).where(Report.task_id == old.id, Report.resolved_at.is_(None))
+                )
+            )
+            old.status, old.resolved_at = "resolved", now
+        db.flush()  # the old task is closed before the new one opens (one open task per item)
+        fresh = ReviewTask(kind=TaskKind.revision, item_id=item.id, lang=lang, priority=priority)
+        db.add(fresh)
+        db.flush()
+        for report in reports:
+            report.task_id = fresh.id
+        item.trust = TrustStatus.pending_review
+        item.reviewed_by = []
+        item.updated_at = now
+    db.flush()
+    return [item.id for item in items]
 
 
 # ───────────── suggest a word ─────────────
