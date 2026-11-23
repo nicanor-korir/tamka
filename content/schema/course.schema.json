@@ -50,6 +50,7 @@
           }
         },
         "checks": { "type": "object" },
+        "needs_lead": { "const": true, "description": "No back-translation was possible (owner 2026-11-23, Nandi): only a lead reviewer's approval can verify this item." },
         "seed": { "type": "integer" },
         "run_id": { "type": "string", "pattern": "-[0-9a-f]{6}$" }
       },

@@ -107,6 +107,26 @@ describe("TaskCard: the item per type", () => {
     expect(select.value).toBe("standard");
   });
 
+  it("says back-translation is unavailable (not failed) and that a lead must approve (Nandi)", () => {
+    const base = detail("choose_meaning");
+    render(
+      <TaskCard
+        detail={{
+          ...base,
+          task: { ...base.task, lang: "kln-nandi" },
+          provenance: { source: "gen", needs_lead: true },
+          checks: { lexicon_coverage: { passed: true }, back_translation: { passed: null, status: "unavailable" } },
+        }}
+        busy={false}
+        onDecide={onDecide}
+      />,
+    );
+    expect(screen.getByText("Back-translation: unavailable for Nandi")).toBeTruthy();
+    expect(screen.queryByText(/Back translation: failed/)).toBeNull();
+    expect(screen.getByText(/also needs a lead reviewer's approval/)).toBeTruthy();
+    expect(screen.queryByText("Needs lead")).toBeNull(); // not repeated as a provenance row
+  });
+
   it("has no axe violations, with the correction open and as a lead", async () => {
     const { container } = render(<TaskCard detail={detail("choose_meaning")} busy={false} onDecide={onDecide} lead />);
     let results = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });

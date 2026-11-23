@@ -3,6 +3,8 @@
 Decision rules:
 - approve: when approvals for the item's current revision reach the required count (2, or 1 for
   owner-seeded content) and there are no rejects, the item becomes verified; the task resolves.
+  A generated draft marked `needs_lead` (no back-translation possible, e.g. Nandi) also needs one
+  of those approvals to come from a lead reviewer for the language.
 - edit: a new item revision with the correction, trust back to pending_review, a new `revision`
   task, and the editor's approval counts as one on it.
 - reject: the item becomes rejected (out of lessons); the task resolves.
@@ -244,6 +246,12 @@ def decide(
     return DecisionResult(task.status, item.trust, item.revision, got, needed)
 
 
+def needs_lead(item: Item) -> bool:
+    """A generated draft with no back-translation check (Nandi: no second system). Only a lead
+    reviewer's approval can verify it (owner decision 2026-11-23)."""
+    return bool((item.provenance or {}).get("needs_lead"))
+
+
 def _verify_if_enough(db: Session, task: ReviewTask, item: Item, needed: int) -> bool:
     got, rejects = approvals(db, task, item.revision)
     if got < needed or rejects:
@@ -255,6 +263,8 @@ def _verify_if_enough(db: Session, task: ReviewTask, item: Item, needed: int) ->
             ReviewDecision.decision == DecisionKind.approve,
         )
     ).all()
+    if needs_lead(item) and not set(reviewers) & lead_reviewers(db, task.lang):
+        return False
     item.trust = TrustStatus.verified
     item.reviewed_by = [_reviewer_tag(r) for r in reviewers]
     resolve_task(db, task, "kept")

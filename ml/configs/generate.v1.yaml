@@ -34,14 +34,16 @@ drafter:
     claude-sonnet-5-5: {input: 2.0, output: 10.0}
     claude-haiku-5-5: {input: 0.10, output: 0.50}
 
-# Check (b): a different system from the drafter. NLLB has no Kalenjin: kln-nandi drafts fail
-# with "back-translation unavailable" (owner decision pending). Needs `uv sync --extra nllb`.
+# Check (b): a different system from the drafter. Needs `uv sync --extra nllb`. NLLB has no
+# Kalenjin. Owner 2026-11-23: languages in `unavailable_needs_lead` go to review with the check
+# recorded as "unavailable" (not passed), and only a lead reviewer's approval verifies them.
 backtranslation:
   kind: nllb
   system_id: nllb-600m-zs
   model: facebook/nllb-200-distilled-600M
   revision: f8d333a098d19b4fd9a8b18f94170487ad3f821d
   langs: [sw]
+  unavailable_needs_lead: [kln-nandi]
   batch_size: 16
   num_beams: 4
   max_new_tokens: 64

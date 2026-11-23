@@ -65,6 +65,7 @@ def finalize(
                 **provenance_base,
                 "scores": outcome.scores,
                 "checks": outcome.checks,
+                **({"needs_lead": True} if outcome.needs_lead else {}),
             },
         }
         outcome.item = item

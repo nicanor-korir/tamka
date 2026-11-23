@@ -177,7 +177,14 @@ export function TaskCard({ detail, busy, onDecide, focusOnMount = false, lead = 
       </Section>
 
       <Section title="Automatic checks">
-        <Checks checks={detail.checks} />
+        <Checks checks={detail.checks} langName={name} />
+        {detail.provenance.needs_lead === true ? (
+          <p className={styles.muted} data-needs-lead>
+            {lead
+              ? "No back-translation was possible, so only a lead reviewer's approval can verify this draft. You're a lead for " + name + "."
+              : "No back-translation was possible, so this draft also needs a lead reviewer's approval before learners see it."}
+          </p>
+        ) : null}
       </Section>
 
       {detail.reports.length > 0 ? (
@@ -406,7 +413,7 @@ function AudioButton({ url, text, source }: { url: string; text: string; source?
 
 /** The one provenance sentence (lib/trust/provenance.ts), then any recorded details. */
 function Provenance({ origin, trust, provenance }: { origin: Origin | undefined; trust: string; provenance: Record<string, unknown> }) {
-  const entries = Object.entries(provenance).filter(([k, v]) => k !== "checks" && v != null && typeof v !== "object");
+  const entries = Object.entries(provenance).filter(([k, v]) => k !== "checks" && k !== "needs_lead" && v != null && typeof v !== "object");
   return (
     <>
       <p data-provenance>{provenanceText(origin, trust)}</p>
@@ -425,12 +432,21 @@ function Provenance({ origin, trust, provenance }: { origin: Origin | undefined;
 }
 
 /** `checks` values: booleans are Passed/Failed (icon + word), anything else is shown as text. */
-export function Checks({ checks }: { checks: Record<string, unknown> }) {
+export function Checks({ checks, langName }: { checks: Record<string, unknown>; langName?: string }) {
   const entries = Object.entries(checks);
   if (entries.length === 0) return <p className={styles.muted}>No automatic checks recorded.</p>;
   return (
     <ul className={styles.checks}>
       {entries.map(([k, v]) => {
+        if (k === "back_translation" && typeof v === "object" && v !== null && (v as { status?: unknown }).status === "unavailable") {
+          // Not passed and not failed: there's no second system for this language (owner 2026-11-23).
+          return (
+            <li key={k} className={styles.check} data-tone="info">
+              <Icon name="info" />
+              Back-translation: unavailable{langName ? ` for ${langName}` : ""}
+            </li>
+          );
+        }
         const passed = v === true || (typeof v === "object" && v !== null && (v as { passed?: unknown }).passed === true);
         const failed = v === false || (typeof v === "object" && v !== null && (v as { passed?: unknown }).passed === false);
         const tone = passed ? "pass" : failed ? "fail" : "info";

@@ -116,7 +116,8 @@ def _print_outcome(o: Outcome) -> None:
         print(f"    options: {o.item['answer']['options']} correct={o.item['answer']['correct']}")
     for name, check in o.checks.items():
         detail = {k: v for k, v in check.items() if k != "passed"}
-        print(f"    {'pass' if check.get('passed') else 'FAIL'} {name} {detail if detail else ''}")
+        mark = {True: "pass", None: "n/a "}.get(check.get("passed"), "FAIL")
+        print(f"    {mark} {name} {detail if detail else ''}")
     for reason in o.reasons:
         print(f"    - {reason}")
 
@@ -206,6 +207,9 @@ def _run(args: argparse.Namespace, *, client: Any, backtranslator: BackTranslato
         thresholds=thresholds,
         backtranslator=backtranslator,
         audio=bool((config.get("audio") or {}).get(spec.lang, False)),
+        bt_unavailable_ok=frozenset(
+            (config.get("backtranslation") or {}).get("unavailable_needs_lead", [])
+        ),
         seed=seed,
         run_id=run_id,
     )

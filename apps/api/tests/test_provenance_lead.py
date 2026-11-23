@@ -127,6 +127,36 @@ def test_lead_only_for_their_language(engine: Engine, db: Session) -> None:
     assert (res["item_trust"], res["approvals"]) == ("pending_review", 1)
 
 
+def _mark_needs_lead(db: Session, item_id: str) -> None:
+    item = db.get(Item, item_id)
+    assert item is not None
+    item.provenance = {**(item.provenance or {}), "source": "gen", "needs_lead": True}
+    db.commit()
+
+
+def test_needs_lead_item_waits_for_a_lead(engine: Engine, db: Session) -> None:
+    """Owner 2026-11-23: a draft without back-translation (Nandi) needs a lead's approval."""
+    a = as_user(engine, db, "a@example.com", reviewer=["sw"])
+    b = as_user(engine, db, "b@example.com", reviewer=["sw"])
+    lead = as_user(engine, db, "lead@example.com", reviewer=["sw"])
+    grant(db, "lead@example.com", "reviewer", "sw", "standard", lead=True)
+    db.commit()
+    task = queue(a).json()["tasks"][0]
+    _mark_needs_lead(db, task["item_id"])
+    assert decide(a, task["id"], "approve").json()["item_trust"] == "pending_review"
+    assert decide(b, task["id"], "approve").json()["item_trust"] == "pending_review"
+    assert decide(lead, task["id"], "approve").json()["item_trust"] == "verified"
+
+
+def test_needs_lead_item_one_lead_approval_is_enough(engine: Engine, db: Session) -> None:
+    lead = as_user(engine, db, "lead@example.com", reviewer=["sw"])
+    grant(db, "lead@example.com", "reviewer", "sw", "standard", lead=True)
+    db.commit()
+    task = queue(lead).json()["tasks"][0]
+    _mark_needs_lead(db, task["item_id"])
+    assert decide(lead, task["id"], "approve").json()["item_trust"] == "verified"
+
+
 def test_two_regular_approvals_still_verify(engine: Engine, db: Session) -> None:
     a = as_user(engine, db, "a@example.com", reviewer=["sw"])
     b = as_user(engine, db, "b@example.com", reviewer=["sw"])

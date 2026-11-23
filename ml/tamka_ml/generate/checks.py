@@ -75,6 +75,11 @@ class Outcome:
         return self.item is not None and not self.reasons
 
     @property
+    def needs_lead(self) -> bool:
+        """No back-translation was possible: only a lead reviewer's approval can verify it."""
+        return self.checks.get("back_translation", {}).get("status") == "unavailable"
+
+    @property
     def scores(self) -> dict[str, float | None]:
         return {
             "coverage": self.checks.get("lexicon_coverage", {}).get("value"),
@@ -174,6 +179,7 @@ def run_checks(
     thresholds: Thresholds,
     backtranslator: BackTranslator | None,
     audio: bool,
+    bt_unavailable_ok: frozenset[str] = frozenset(),
     seed: int,
     run_id: str,
 ) -> list[Outcome]:
@@ -203,7 +209,11 @@ def run_checks(
         elif not passed:
             reasons.append("lexicon coverage below threshold")
 
-        if not bt_available:
+        if not bt_available and spec.lang in bt_unavailable_ok:
+            # Owner 2026-11-23: no second system for this language. Recorded as unavailable
+            # (not passed); the draft goes to review but needs a lead reviewer's approval.
+            checks["back_translation"] = {"passed": None, "status": "unavailable"}
+        elif not bt_available:
             checks["back_translation"] = {"passed": False, "status": "unavailable"}
             reasons.append(f"back-translation unavailable for {spec.lang}")
         elif i in bt_texts and d.english:

@@ -27,7 +27,7 @@ from tamka_ml.generate.checks import (
 from tamka_ml.generate.cli import main
 from tamka_ml.generate.content import Spec, SpecError, check_spec, load_tree, retrieve
 from tamka_ml.generate.drafting import DraftError, parse_drafts
-from tamka_ml.generate.export import append_items, item_id
+from tamka_ml.generate.export import append_items, finalize, item_id
 
 REPO = Path(__file__).resolve().parents[2]
 FIXTURE = REPO / "apps" / "api" / "tests" / "fixtures" / "content"
@@ -233,7 +233,12 @@ def test_other_types_are_not_supported_yet(content: Path, kind: str) -> None:
 # ── checks ────────────────────────────────────────────────────────────────────────────────
 
 
-def outcomes(content: Path, rows: list[dict[str, Any]], bt: FakeBackTranslator | None = BT) -> Any:
+def outcomes(
+    content: Path,
+    rows: list[dict[str, Any]],
+    bt: FakeBackTranslator | None = BT,
+    bt_unavailable_ok: frozenset[str] = frozenset(),
+) -> Any:
     tree = load_tree(content)
     spec = Spec("sw", "sw.u01.l01", "choose_meaning", tuple(TARGETS.split(",")), len(rows))
     drafts = parse_drafts(reply(rows))
@@ -244,6 +249,7 @@ def outcomes(content: Path, rows: list[dict[str, Any]], bt: FakeBackTranslator |
         thresholds=Thresholds(),
         backtranslator=bt,
         audio=True,
+        bt_unavailable_ok=bt_unavailable_ok,
         seed=13,
         run_id=RUN_ID,
     )
@@ -284,6 +290,16 @@ def test_back_translation_unavailable_is_a_failed_check(content: Path) -> None:
     assert ok.reasons == ["back-translation unavailable for sw"]
     assert ok.scores["backtranslation_chrf"] is None
     assert ok.checks["back_translation"] == {"passed": False, "status": "unavailable"}
+
+
+def test_back_translation_unavailable_can_go_to_a_lead(content: Path) -> None:
+    """Owner 2026-11-23 (Nandi): recorded as unavailable, not passed; a lead must approve."""
+    (o,) = outcomes(content, DRAFTS[:1], bt=FakeBackTranslator({}, langs=()),
+                    bt_unavailable_ok=frozenset({"sw"}))  # fmt: skip
+    assert o.accepted and o.reasons == [] and o.needs_lead
+    assert o.checks["back_translation"] == {"passed": None, "status": "unavailable"}
+    (item,) = finalize([o], lesson_id="sw.u01.l01", run_id=RUN_ID, provenance_base={}, taken=set())
+    assert item["provenance"]["needs_lead"] is True and item["trust"] == "pending_review"
 
 
 def test_distractors_must_be_verified_lexemes(content: Path) -> None:
@@ -503,7 +519,9 @@ def test_choose_target_options_are_verified_texts(content: Path, tmp_path: Path)
     assert new["answer"]["options"][new["answer"]["correct"]] == "Asante sana"
 
 
-def test_nandi_drafts_fail_without_a_second_system(content: Path, tmp_path: Path) -> None:
+def test_nandi_drafts_are_not_rejected_for_missing_back_translation(
+    content: Path, tmp_path: Path
+) -> None:
     rows = [draft_row("Kongoi missing", "thank you very much", ["kln-nandi.kongoi_missing"],
                       ["kln-nandi.chamgei", "kln-nandi.saisere"])]  # fmt: skip
     fake = FakeMessages(reply(rows))
@@ -517,6 +535,7 @@ def test_nandi_drafts_fail_without_a_second_system(content: Path, tmp_path: Path
         for x in (tmp_path / "records" / f"{RUN_ID}.jsonl").read_text("utf-8").splitlines()
         if '"kind": "draft"' in x
     ]
-    assert line["status"] == "rejected"
-    assert "back-translation unavailable for kln-nandi" in line["reasons"]
+    assert line["status"] == "rejected"  # only because it repeats an existing item
+    assert line["reasons"] == ["duplicates kln-nandi.u01.l02.i02"]
+    assert line["checks"]["back_translation"] == {"passed": None, "status": "unavailable"}
     assert "prompt" in line["item"] and "audio" not in line["item"]["prompt"]
