@@ -6,6 +6,8 @@ requires-python = ">=3.12,<3.13"
 # Heavy deps (torch, transformers, sacrebleu) live in optional extras so `uv sync` and CI stay light.
 # Models and datasets they load each have a licence-register row in docs/06-ML-AND-EVALS.md.
 dependencies = [
+    "pyyaml>=6",
+    "sacrebleu>=2.5",
     "tamka-api",
 ]
 
@@ -23,6 +25,7 @@ dev = [
     "ruff>=0.8",
     "mypy>=1.13",
     "boto3-stubs[s3]>=1.44.9",
+    "types-pyyaml>=6.0.12.20261122",
 ]
 
 [build-system]

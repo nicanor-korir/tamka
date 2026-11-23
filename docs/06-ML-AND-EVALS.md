@@ -55,8 +55,10 @@ Several key models are **non-commercial (NC)**. That's fine for a portfolio or r
 
 ### Metrics
 
-- **chrF++** (sacrebleu, word order 2), the headline. It's character-based, so it's more robust than BLEU for agglutinative languages and diacritics.
-- **Exact match** after `normalize()`, for short phrases.
+- **chrF++** (sacrebleu `CHRF(word_order=2)`, 0 to 100; a line with several references scores against its best one), the headline. It's character-based, so it's more robust than BLEU for agglutinative languages and diacritics.
+- **Exact match** after `normalize()` (NFC, casefold, punctuation dropped; diacritics kept, so "Ni wega" ≠ "Nĩ wega"), for short phrases.
+- **Unsupported**: a system that can't translate a pair (NLLB has no Kalenjin) gets `status: "unsupported"` and no value. It is never scored 0.
+- **Lookup check**: `dict-baseline` rows carry `ref_in_lexicon`, the share of references that are themselves lexicon entries. At 50% or more the summary says the score is a lookup, not skill.
 - **Lexicon coverage**: the share of output tokens found in the verified lexicon. It's a hallucination proxy for generation.
 - **95% CIs** by bootstrap resampling (1,000 samples). Report n.
 - **Human adequacy (1–5)**: rated by two reviewers on a 50-item sample per system. Report inter-rater agreement (Cohen's κ). Starts with v1.1.

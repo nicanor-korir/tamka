@@ -1,0 +1,286 @@
+"""Eval harness v1 (M6-02; docs/06 → Eval harness v1).
+
+    uv run python -m tamka_ml.evals.run --config configs/eval.v1.yaml \
+        [--systems a,b] [--allow-unfrozen]
+
+Runs the configured systems over the frozen sets and writes `evals/results/{run_id}.json`
+(immutable: git SHA, resolved config, set manifest SHA, hardware, timings, scores and every output)
+plus `{run_id}.md`. A system that can't translate a pair gets status "unsupported" and no score,
+never 0. Paths in the config are relative to the config file.
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import platform
+import subprocess
+import sys
+import time
+from collections.abc import Callable, Sequence
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Any
+
+import yaml
+
+from tamka_ml.evals.metrics import bootstrap_ci, chrf_pp, exact_match
+from tamka_ml.evals.sets import EvalSet, load_sets
+from tamka_ml.evals.systems import System
+from tamka_ml.evals.systems.dictionary import DictBaseline, load_lexicon
+
+TASK = "translate"
+SPLIT_LABELS = {
+    "smoke": "Harness check, not a benchmark",
+    "public-heldout": "Public held-out (contamination risk)",
+    "clean": "Clean (headline)",
+}
+# Share of references that are lexicon entries above which the summary flags a score as lookup.
+CONTAMINATION_WARN = 0.5
+Metric = Callable[[Sequence[str], Sequence[Sequence[str]]], float]
+METRICS: dict[str, Metric] = {"chrf++": chrf_pp, "exact": exact_match}
+
+
+class ConfigError(ValueError):
+    pass
+
+
+def load_config(path: Path) -> dict[str, Any]:
+    config = yaml.safe_load(path.read_text(encoding="utf-8"))
+    if not isinstance(config, dict) or config.get("version") != 1:
+        raise ConfigError(f"{path}: expected an eval config with version: 1")
+    for key in ("seed", "sets_dir", "results_dir", "splits", "bootstrap_samples", "systems"):
+        if key not in config:
+            raise ConfigError(f"{path}: missing {key}")
+    return config
+
+
+def build_system(system_id: str, spec: dict[str, Any], base: Path) -> System:
+    kind = spec.get("kind")
+    if kind == "dict":
+        lexicon = load_lexicon(
+            base / spec["lexicon_dir"], verified_only=spec.get("verified_only", True)
+        )
+        system = DictBaseline(lexicon)
+        system.system_id = system_id
+        return system
+    raise ConfigError(f"system {system_id}: unknown kind {kind!r}")
+
+
+def git_state(cwd: Path) -> tuple[str, bool]:
+    def git(*args: str) -> str:
+        return subprocess.run(
+            ["git", *args], cwd=cwd, capture_output=True, text=True, check=True
+        ).stdout.strip()
+
+    try:
+        return git("rev-parse", "HEAD"), bool(git("status", "--porcelain"))
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown", True
+
+
+def hardware() -> dict[str, Any]:
+    return {
+        "platform": platform.platform(),
+        "machine": platform.machine(),
+        "python": platform.python_version(),
+        "cpus": os.cpu_count(),
+        "ci": os.environ.get("CI") == "true",
+    }
+
+
+def score(
+    system: System, eval_set: EvalSet, *, seed: int, samples: int
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]], float]:
+    """(result rows, per-line outputs, seconds) for one system on one set."""
+    base = {
+        "system_id": system.system_id,
+        "lang_pair": eval_set.lang_pair,
+        "split": eval_set.split,
+        "set": eval_set.name,
+        "task": TASK,
+        "n": len(eval_set.lines),
+    }
+    overlap = getattr(system, "ref_in_lexicon", None)
+    if callable(overlap):
+        base["ref_in_lexicon"] = round(float(overlap(eval_set.lines)), 3)
+    first = eval_set.lines[0]
+    if not system.supports(first.src_lang, first.tgt_lang):
+        rows = [
+            base | {"metric": m, "status": "unsupported", "value": None, "ci": None}
+            for m in METRICS
+        ]
+        return rows, [], 0.0
+    started = time.perf_counter()
+    hyps = system.translate(eval_set.lines)
+    seconds = time.perf_counter() - started
+    refs = [list(line.refs) for line in eval_set.lines]
+    rows = []
+    for name, metric in METRICS.items():
+        low, high = bootstrap_ci(metric, hyps, refs, samples=samples, seed=seed)
+        value = metric(hyps, refs)
+        rows.append(
+            base
+            | {
+                "metric": name,
+                "status": "ok",
+                "value": round(value, 2),
+                "ci": [round(low, 2), round(high, 2)],
+            }
+        )
+    outputs = [
+        {"system_id": system.system_id, "set": eval_set.name, "id": line.id, "hyp": hyp}
+        for line, hyp in zip(eval_set.lines, hyps, strict=True)
+    ]
+    return rows, outputs, seconds
+
+
+def run(
+    config_path: Path,
+    *,
+    systems: Sequence[str] | None = None,
+    allow_unfrozen: bool = False,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    config = load_config(config_path)
+    base = config_path.resolve().parent
+    wanted = list(systems) if systems else list(config["systems"])
+    unknown = [s for s in wanted if s not in config["systems"]]
+    if unknown:
+        raise ConfigError(f"unknown systems: {', '.join(unknown)}")
+
+    bundle = load_sets(base / config["sets_dir"], allow_unfrozen=allow_unfrozen)
+    eval_sets = [s for s in bundle.sets if s.split in config["splits"]]
+    if not eval_sets:
+        raise ConfigError(f"no sets for splits {config['splits']}")
+
+    git_sha, dirty = git_state(base)
+    created = (now or datetime.now(UTC)).astimezone(UTC)
+    run_id = f"{created:%Y-%m-%dT%H%M%SZ}-{git_sha[:7]}"
+    seed, samples = int(config["seed"]), int(config["bootstrap_samples"])
+
+    results: list[dict[str, Any]] = []
+    outputs: list[dict[str, Any]] = []
+    timings: dict[str, float] = {}
+    described: dict[str, Any] = {}
+    for system_id in wanted:
+        spec = config["systems"][system_id]
+        system = build_system(system_id, spec, base)
+        total = 0.0
+        for eval_set in eval_sets:
+            rows, outs, seconds = score(system, eval_set, seed=seed, samples=samples)
+            results += rows
+            outputs += outs
+            total += seconds
+        timings[system_id] = round(total, 3)
+        described[system_id] = spec | system.describe()
+
+    config_text = config_path.read_text(encoding="utf-8")
+    return {
+        "run_id": run_id,
+        "created_at": created.isoformat(),
+        "git_sha": git_sha,
+        "git_dirty": dirty,
+        "sets_manifest_sha": bundle.manifest_sha,
+        "sets_frozen": bundle.frozen,
+        "sets": [
+            {"name": s.name, "split": s.split, "sha256": s.sha256, "n": len(s.lines)}
+            for s in eval_sets
+        ],
+        "config": {
+            "path": config_path.name,
+            "sha256": hashlib.sha256(config_text.encode("utf-8")).hexdigest(),
+            "seed": seed,
+            "bootstrap_samples": samples,
+            "splits": config["splits"],
+            "systems": described,
+        },
+        "hardware": hardware(),
+        "timings_s": timings,
+        "results": results,
+        "outputs": outputs,
+    }
+
+
+def summary_markdown(record: dict[str, Any]) -> str:
+    lines = [
+        f"# Eval run {record['run_id']}",
+        "",
+        f"- git `{record['git_sha'][:12]}`{' (dirty tree)' if record['git_dirty'] else ''}",
+        f"- sets manifest `{record['sets_manifest_sha'][:12]}`"
+        + ("" if record["sets_frozen"] else " **UNFROZEN: not publishable**"),
+        f"- seed {record['config']['seed']}, {record['config']['bootstrap_samples']} bootstrap "
+        "samples (95% CI)",
+        "",
+    ]
+    for split in dict.fromkeys(r["split"] for r in record["results"]):
+        lines += [
+            f"## {split}: {SPLIT_LABELS.get(split, split)}",
+            "",
+            "| System | Pair | n | chrF++ (95% CI) | Exact % |",
+            "| --- | --- | --- | --- | --- |",
+        ]
+        looked_up: list[str] = []
+        rows: dict[tuple[str, str], dict[str, dict[str, Any]]] = {}
+        for r in record["results"]:
+            if r["split"] == split:
+                rows.setdefault((r["system_id"], r["lang_pair"]), {})[r["metric"]] = r
+        for (system_id, pair), metrics in rows.items():
+            chrf, exact = metrics["chrf++"], metrics["exact"]
+            if chrf["status"] == "unsupported":
+                lines.append(f"| {system_id} | {pair} | {chrf['n']} | not supported | n/a |")
+                continue
+            low, high = chrf["ci"]
+            lines.append(
+                f"| {system_id} | {pair} | {chrf['n']} | {chrf['value']:.1f} "
+                f"({low:.1f} to {high:.1f}) | {exact['value']:.0f} |"
+            )
+            if chrf.get("ref_in_lexicon", 0) >= CONTAMINATION_WARN:
+                looked_up.append(f"{system_id} on {pair} ({chrf['ref_in_lexicon']:.0%})")
+        if looked_up:
+            lines += [
+                "",
+                "References found verbatim in the lexicon the system reads (it can look the "
+                "answers up, so these scores say nothing about skill): "
+                + "; ".join(looked_up)
+                + ".",
+            ]
+        lines.append("")
+    return "\n".join(lines)
+
+
+def write_results(record: dict[str, Any], out_dir: Path) -> tuple[Path, Path]:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    json_path = out_dir / f"{record['run_id']}.json"
+    if json_path.exists():
+        raise FileExistsError(f"{json_path} exists; results are immutable")
+    json_path.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    md_path = out_dir / f"{record['run_id']}.md"
+    md_path.write_text(summary_markdown(record), encoding="utf-8")
+    return json_path, md_path
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="python -m tamka_ml.evals.run", description=__doc__)
+    parser.add_argument("--config", type=Path, required=True)
+    parser.add_argument("--systems", help="comma-separated system ids (default: all in config)")
+    parser.add_argument("--out", type=Path, help="results directory (default: from config)")
+    parser.add_argument("--allow-unfrozen", action="store_true")
+    args = parser.parse_args(argv)
+    systems = [s for s in (args.systems or "").split(",") if s] or None
+    try:
+        record = run(args.config, systems=systems, allow_unfrozen=args.allow_unfrozen)
+    except (ConfigError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
+    out = args.out or args.config.resolve().parent / load_config(args.config)["results_dir"]
+    json_path, md_path = write_results(record, out)
+    print(summary_markdown(record))
+    print(f"wrote {json_path} and {md_path.name}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
