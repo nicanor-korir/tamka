@@ -19,6 +19,13 @@ TEMPLATE = (REPO / "ml" / "configs" / "prompts" / "llm-fewshot-rag.v1.txt").read
 PRICES = {"claude-opus-5-5": Price(4.0, 20.0)}
 
 
+@pytest.fixture(autouse=True)
+def _not_a_pull_request(monkeypatch: pytest.MonkeyPatch) -> None:
+    """CI sets GITHUB_EVENT_NAME=pull_request on PR runs, which (rightly) blocks the LLM system.
+    These tests are about the system itself; test_guards sets the variable when it needs it."""
+    monkeypatch.delenv("GITHUB_EVENT_NAME", raising=False)
+
+
 class FakeMessages:
     def __init__(self, replies: list[tuple[str, str]]) -> None:
         self.replies = replies
