@@ -94,7 +94,9 @@ describe("card helpers", () => {
   it("drops default tags and the part of speech (older API responses still sent them)", () => {
     const old = entry({ tags: ["standard", "neutral", "phrase"] });
     expect(cardTags(old, "Gĩkũyũ")).toEqual(["Gĩkũyũ"]);
-    expect(cardTags(kongoi, "Nandi")).toEqual(["Nandi", "nandi"]);
+    // A dialect that just repeats the language name isn't a second tag (design pass item 10).
+    expect(cardTags(kongoi, "Nandi")).toEqual(["Nandi"]);
+    expect(cardTags({ ...kongoi, tags: ["kipsigis"] }, "Nandi")).toEqual(["Nandi", "kipsigis"]);
   });
 
   it("counts words exactly when the API sends a total", () => {
@@ -196,17 +198,52 @@ describe("LexiconResults", () => {
     expect(details.querySelector("summary")!.textContent).toBe("Details for Nĩ wega");
     expect(within(details).getByText("Part of speech")).toBeTruthy();
     expect(within(details).getByText("phrase")).toBeTruthy();
-    expect(within(card).getByText("Checked by 1 reviewer · Gĩkũyũ speaker")).toBeTruthy();
-    expect(within(cards[1]!).getByText("Checked by 2 reviewers · Kiswahili speaker")).toBeTruthy();
-    act(() => within(card).getByRole("button", { name: "Play Nĩ wega (synthetic voice)" }).click());
+    // One line for the badge and who checked it (design pass item 10): counts, never names.
+    expect(within(card).queryByText(/^Checked by/)).toBeNull();
+    expect(within(card).getByRole("button", { name: "Verified · 1 Gĩkũyũ speaker: what does this mean?" })).toBeTruthy();
+    expect(within(cards[1]!).getByRole("button", { name: "Verified · 2 Kiswahili speakers: what does this mean?" })).toBeTruthy();
+    // The term opens the word page (design pass item 11).
+    expect(within(card).getByRole("link", { name: "Nĩ wega" }).getAttribute("href")).toBe("/lexicon/ki.ni_wega");
+    await act(async () => within(card).getByRole("button", { name: "Play Nĩ wega (synthetic voice)" }).click());
     expect(played).toEqual(["https://audio.example/ni-wega.opus"]);
-    // No clip, no speaker.
+    // While it plays: the waveform, and the name says so.
+    expect(within(card).getByRole("button", { name: "Playing Nĩ wega (synthetic voice)" }).className).toContain("is-playing");
+    // No clip: an honest "No audio yet", not a button (design pass item 9).
     expect(within(cards[1]!).queryByRole("button", { name: /Play/ })).toBeNull();
-    act(() => within(card).getByRole("button", { name: "Native-verified: what does this mean?" }).click());
+    expect(within(cards[1]!).getByText("No audio yet")).toBeTruthy();
+    act(() => within(card).getByRole("button", { name: "Verified · 1 Gĩkũyũ speaker: what does this mean?" }).click());
     const dialog = await screen.findByRole("dialog", { name: "Native-verified" });
     expect(within(dialog).queryByRole("button", { name: "Report a problem" })).toBeNull();
     expect(within(dialog).getByText("Checked by 1 reviewer · Gĩkũyũ speaker")).toBeTruthy();
     expect(screen.getByRole("status").textContent).toBe("2 words for “thank”");
+  });
+
+  it("groups All languages by language, with a header and the language's word count", () => {
+    render(
+      <LexiconResults
+        query={{ ...query, q: "" }}
+        names={names}
+        initial={{ items: [asante, kongoi, entry({ id: "sw.asante_sana", lang: "sw", text: "Asante sana" })], next_cursor: null, total: 3, words_by_lang: { sw: 23, "kln-nandi": 5, ki: 0 } }}
+      />,
+    );
+    const headings = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+    expect(headings).toEqual(["Kiswahili 23 words", "Nandi 5 words"]);
+    const sw = screen.getByRole("region", { name: "Kiswahili 23 words" });
+    expect(within(sw).getAllByRole("article")).toHaveLength(2);
+  });
+
+  it("doesn't group when one language is picked", () => {
+    render(<LexiconResults query={{ ...query, lang: "sw" }} names={names} initial={{ items: [asante], next_cursor: null }} />);
+    expect(screen.queryByRole("heading", { level: 2 })).toBeNull();
+  });
+
+  it("shows one verified example of the word in use", () => {
+    const withExample = { ...asante, example: { item_id: "sw.u01.l01.i07", lesson_id: "sw.u01.l01", text: "Asante sana", gloss_en: "Thank you very much" } };
+    render(<LexiconResults query={query} names={names} initial={{ items: [withExample], next_cursor: null }} />);
+    const example = screen.getByText("Asante sana").closest("p")!;
+    expect(example.getAttribute("lang")).toBe("sw");
+    expect(example.textContent).toBe("Asante sana · “Thank you very much”");
+    expect(within(example).getByText(/Thank you very much/).getAttribute("lang")).toBe("en");
   });
 
   it("shows the exact count for the query, not just this page", () => {
@@ -217,6 +254,8 @@ describe("LexiconResults", () => {
   it("unchecked words say nothing about who checked them", () => {
     render(<LexiconResults query={query} names={names} initial={{ items: [kongoi, entry({ id: "ki.x", trust: "pending_review", checked_by: { count: 1, lang: "ki", lang_name: "Gĩkũyũ" } })], next_cursor: null }} />);
     expect(screen.queryByText(/^Checked by/)).toBeNull();
+    expect(screen.getByRole("button", { name: "Verified: what does this mean?" })).toBeTruthy();
+    expect(screen.queryByText(/speaker/)).toBeNull();
   });
 
   it("Load more appends the next page and focuses the first new card", async () => {

@@ -134,15 +134,26 @@
   padding: 0 8px 0 6px;
   font-size: 12px;
 }
-.details {
+/* Results grouped by language ("All languages"): a header with the count, then the grid. */
+.group {
+  width: 100%;
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 12px;
 }
-.checked {
-  margin: 0;
-  font: var(--text-caption);
+.groupTitle {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font: var(--text-title);
+  font-family: var(--font-display);
+}
+.groupCount {
+  font: var(--text-label);
   color: var(--ink-muted);
+}
+.exampleText {
+  font-weight: 600;
 }
 .pos summary {
   display: inline-flex;

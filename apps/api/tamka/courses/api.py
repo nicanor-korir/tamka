@@ -6,7 +6,7 @@ docs/05-API.md → Session and auth, Courses and lessons.
 from __future__ import annotations
 
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends
@@ -23,6 +23,14 @@ from tamka.auth.session import (
     optional_learner,
 )
 from tamka.core.errors import ApiError
+from tamka.courses.phrases import (
+    ServedItem,
+    clips_for,
+    daily_index,
+    key_lexeme,
+    served_items,
+    taught_lexemes,
+)
 from tamka.lessons.service import servable_item, servable_trust
 from tamka.models import (
     Card,
@@ -39,10 +47,12 @@ from tamka.models import (
     User,
     UserRoleGrant,
 )
-from tamka.progress.streaks import Practice, is_valid_timezone, stats
+from tamka.progress.streaks import Practice, is_valid_timezone, stats, zone
+from tamka.storage import ObjectStore, get_object_store
 
 router = APIRouter(prefix="/v1", tags=["courses"])
 MaybeLearner = Annotated[Learner | None, Depends(optional_learner)]
+Store = Annotated[ObjectStore, Depends(get_object_store)]
 
 Goal = Literal["family", "travel", "work", "culture"]
 Level = Literal["new", "some"]
@@ -94,11 +104,24 @@ class EnrolmentResult(BaseModel):
     enrolment: EnrolmentOut
 
 
+class KeyPhrase(BaseModel):
+    """A verified word or phrase from served content, with its clip when there is one
+    (tamka.courses.phrases)."""
+
+    id: str  # lexeme id
+    text: str
+    gloss_en: str
+    trust: Literal["verified", "pending_review", "ai_generated"]  # verified unless dev flag
+    audio_url: str | None = None  # signed (1 h); the lexeme's clip, else an item clip of it
+    audio_source: Literal["native", "synthetic"] | None = None
+
+
 class PathLesson(BaseModel):
     id: str
     title: str
     state: Literal["done", "current", "locked"]
     est_minutes: int
+    key_phrase: KeyPhrase | None  # the lesson's first target phrase (design pass)
 
 
 class PathUnit(BaseModel):
@@ -106,7 +129,15 @@ class PathUnit(BaseModel):
     title: str
     subtitle: str | None
     has_guidebook: bool  # GET /units/{id}/guidebook has something to show
+    word_count: int  # distinct verified words the unit's servable items teach
     lessons: list[PathLesson]
+
+
+class PhraseOfTheDay(BaseModel):
+    date: date  # the learner's local date (UTC without a session)
+    lang: str
+    phrase: KeyPhrase
+    lesson_id: str  # the first lesson that teaches it
 
 
 class PathStats(BaseModel):
@@ -265,15 +296,49 @@ def enrol(
     return EnrolmentResult(enrolment=_enrolment_out(row))
 
 
+def key_phrases(
+    db: Session, store: ObjectStore, ids: list[str], items: list[ServedItem]
+) -> dict[str, KeyPhrase]:
+    """KeyPhrase per lexeme id (servable words only: `items` are servable, so are their words)."""
+    if not ids:
+        return {}
+    rows = {lx.id: lx for lx in db.scalars(select(Lexeme).where(Lexeme.id.in_(ids)))}
+    clips = clips_for(db, {i: rows[i].text for i in ids if i in rows}, items)
+    out: dict[str, KeyPhrase] = {}
+    for i in ids:
+        lx = rows.get(i)
+        if lx is None:
+            continue
+        clip = clips.get(i)
+        out[i] = KeyPhrase(
+            id=lx.id,
+            text=lx.text,
+            gloss_en=lx.gloss_en,
+            trust=lx.trust.value,  # type: ignore[arg-type]
+            audio_url=store.presigned_get_url(clip.storage_key) if clip else None,
+            audio_source=clip.source.value if clip else None,
+        )
+    return out
+
+
 @router.get("/courses/{lang}/path", response_model=CoursePath)
 def course_path(
-    lang: str, db: DbSession, settings: AppSettings, learner: MaybeLearner
+    lang: str, db: DbSession, settings: AppSettings, store: Store, learner: MaybeLearner
 ) -> CoursePath:
     """Units and lessons in order. A lesson unlocks when the previous one is done; exactly one
-    lesson is `current` (the first not done). Lessons with no servable items are hidden."""
+    lesson is `current` (the first not done). Lessons with no servable items are hidden. Each
+    lesson carries its key phrase and each unit its word count (from servable items only)."""
     if db.get(Language, lang) is None:
         raise ApiError(404, "language_not_found", f"Language {lang} does not exist")
-    servable = set(db.scalars(select(Item.lesson_id).where(servable_item(settings)).distinct()))
+    items = served_items(db, settings, [lang])
+    by_lesson: dict[str, list[ServedItem]] = {}
+    by_unit: dict[str, list[ServedItem]] = {}
+    for si in items:
+        by_lesson.setdefault(si.lesson_id, []).append(si)
+        by_unit.setdefault(si.unit_id, []).append(si)
+    keys = {lid: key_lexeme(group) for lid, group in by_lesson.items()}
+    phrases = key_phrases(db, store, [k for k in dict.fromkeys(keys.values()) if k], items)
+    servable = set(by_lesson)
     done: set[str] = set()
     daily_min = 10
     if learner is not None:
@@ -301,9 +366,14 @@ def course_path(
                 state, current_given = "current", True
             else:
                 state = "locked"
+            key = keys.get(lesson.id)
             lessons_out.append(
                 PathLesson(
-                    id=lesson.id, title=lesson.title, state=state, est_minutes=lesson.est_minutes
+                    id=lesson.id,
+                    title=lesson.title,
+                    state=state,
+                    est_minutes=lesson.est_minutes,
+                    key_phrase=phrases.get(key) if key else None,
                 )
             )
         if lessons_out:
@@ -313,6 +383,7 @@ def course_path(
                     title=unit.title,
                     subtitle=unit.subtitle,
                     has_guidebook=bool((unit.guidebook_md or "").strip()),
+                    word_count=len(taught_lexemes(by_unit.get(unit.id, []))),
                     lessons=lessons_out,
                 )
             )
@@ -332,6 +403,29 @@ def course_path(
         )
     )
     return CoursePath(units=units_out, stats=path_stats)
+
+
+@router.get("/courses/{lang}/phrase-of-the-day", response_model=PhraseOfTheDay)
+def phrase_of_the_day(
+    lang: str, db: DbSession, settings: AppSettings, store: Store, learner: MaybeLearner
+) -> PhraseOfTheDay:
+    """One verified word or phrase the course teaches, the same for everyone on a given date and a
+    different one the next day (deterministic: a hash of the language and the date). The date is
+    the learner's local date (their time zone; guests have one since migration 0003), or UTC
+    without a session. `404 no_phrases` when the language has nothing servable yet."""
+    if db.get(Language, lang) is None:
+        raise ApiError(404, "language_not_found", f"Language {lang} does not exist")
+    items = served_items(db, settings, [lang])
+    words = taught_lexemes(items)
+    if not words:
+        raise ApiError(404, "no_phrases", f"Nothing to show for {lang} yet")
+    now = datetime.now(UTC)
+    today = now.astimezone(zone(learner_timezone(db, learner))).date() if learner else now.date()
+    ordered = sorted(words)
+    pick = ordered[daily_index(lang, today, len(ordered))]
+    phrase = key_phrases(db, store, [pick], items)[pick]
+    lesson_id = next(si.lesson_id for si in items if pick in si.lexeme_ids)
+    return PhraseOfTheDay(date=today, lang=lang, phrase=phrase, lesson_id=lesson_id)
 
 
 @router.get("/units/{unit_id}/guidebook", response_model=Guidebook)

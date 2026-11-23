@@ -5,8 +5,8 @@
       and may override --font-display / --font-sans / --font-mono. Non-Next consumers can link:
       https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Source+Sans+3:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap
    2. Adds the --text-* type tokens (from the Tamka design system tokens.css). */
-:root,[data-theme="light"]{--surface:#fbf7f0;--surface-raised:#ffffff;--surface-sunken:#f2ebdf;--line:#e3d9c9;--line-strong:#8e8270;--ink:#1d1a16;--ink-muted:#5e564b;--murram:#b8440f;--murram-deep:#8a300a;--murram-soft:#f8e1d3;--on-murram:#ffffff;--jacaranda:#6b4fbb;--jacaranda-soft:#ece6fa;--leaf:#276b43;--leaf-deep:#1c4f31;--leaf-soft:#ddf1e3;--on-leaf:#ffffff;--clay:#b42318;--clay-deep:#86190f;--clay-soft:#fbe3de;--on-clay:#ffffff;--amber:#8a5a00;--amber-soft:#fbefd3;--focus:var(--jacaranda);--lang-english:#3b4a5c;--lang-swahili:#0f6e74;--lang-sheng:#b0246b;--lang-kikuyu:#3f6b1f;--lang-nandi:#1e5fa8;--shadow-press:0 4px 0 #e3d9c9;--shadow-sheet:0 -8px 24px rgba(29, 26, 22, 0.08);}
-[data-theme="dark"]{--surface:#15120e;--surface-raised:#201c17;--surface-sunken:#0f0d0a;--line:#3a332a;--line-strong:#7a6f5f;--ink:#f4ede2;--ink-muted:#b5aa99;--murram:#f07a3e;--murram-deep:#b3521f;--murram-soft:#3a2216;--on-murram:#1a0f08;--jacaranda:#b39df2;--jacaranda-soft:#2a2240;--leaf:#6ccb8f;--leaf-deep:#4a9e69;--leaf-soft:#17301f;--on-leaf:#0d1f14;--clay:#f2836b;--clay-deep:#c9604a;--clay-soft:#3a1b16;--on-clay:#1f0b07;--amber:#e9b44c;--amber-soft:#33280f;--focus:var(--jacaranda);--lang-english:#9fb3c8;--lang-swahili:#5cc6c9;--lang-sheng:#f17db5;--lang-kikuyu:#9acb6b;--lang-nandi:#7eb3f0;--shadow-press:0 4px 0 #0b0907;--shadow-sheet:0 -8px 24px rgba(0, 0, 0, 0.4);}
+:root,[data-theme="light"]{--surface:#fbf7f0;--surface-raised:#ffffff;--surface-sunken:#f2ebdf;--line:#e3d9c9;--line-strong:#8e8270;--ink:#1d1a16;--ink-muted:#5e564b;--murram:#b8440f;--murram-deep:#8a300a;--murram-soft:#f8e1d3;--on-murram:#ffffff;--jacaranda:#6b4fbb;--jacaranda-soft:#ece6fa;--leaf:#276b43;--leaf-deep:#1c4f31;--leaf-soft:#ddf1e3;--on-leaf:#ffffff;--clay:#b42318;--clay-deep:#86190f;--clay-soft:#fbe3de;--on-clay:#ffffff;--amber:#8a5a00;--amber-soft:#fbefd3;--focus:var(--jacaranda);--lang-english:#3b4a5c;--lang-swahili:#0f6e74;--lang-sheng:#b0246b;--lang-kikuyu:#3f6b1f;--lang-nandi:#1e5fa8;--lang-english-fill:#3b4a5c;--lang-swahili-fill:#0f6e74;--lang-sheng-fill:#b0246b;--lang-kikuyu-fill:#3f6b1f;--lang-nandi-fill:#1e5fa8;--on-lang-fill:#ffffff;--shadow-press:0 4px 0 #e3d9c9;--shadow-sheet:0 -8px 24px rgba(29, 26, 22, 0.08);}
+[data-theme="dark"]{--surface:#15120e;--surface-raised:#201c17;--surface-sunken:#0f0d0a;--line:#3a332a;--line-strong:#7a6f5f;--ink:#f4ede2;--ink-muted:#b5aa99;--murram:#f07a3e;--murram-deep:#b3521f;--murram-soft:#3a2216;--on-murram:#1a0f08;--jacaranda:#b39df2;--jacaranda-soft:#2a2240;--leaf:#6ccb8f;--leaf-deep:#4a9e69;--leaf-soft:#17301f;--on-leaf:#0d1f14;--clay:#f2836b;--clay-deep:#c9604a;--clay-soft:#3a1b16;--on-clay:#1f0b07;--amber:#e9b44c;--amber-soft:#33280f;--focus:var(--jacaranda);--lang-english:#9fb3c8;--lang-swahili:#5cc6c9;--lang-sheng:#f17db5;--lang-kikuyu:#9acb6b;--lang-nandi:#7eb3f0;--lang-english-fill:#34465a;--lang-swahili-fill:#0f5c61;--lang-sheng-fill:#8a2058;--lang-kikuyu-fill:#335a1a;--lang-nandi-fill:#1e5291;--on-lang-fill:#f4ede2;--shadow-press:0 4px 0 #0b0907;--shadow-sheet:0 -8px 24px rgba(0, 0, 0, 0.4);}
 :root{--space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;--space-12:48px;--radius-sm:6px;--radius-md:12px;--radius-lg:20px;--radius-pill:999px;--font-display:"Bricolage Grotesque", "Source Sans 3", system-ui, sans-serif;--font-sans:"Source Sans 3", system-ui, sans-serif;--font-mono:"JetBrains Mono", ui-monospace, monospace;--text-display-xl:700 56px/60px var(--font-display);--text-display-l:700 40px/44px var(--font-display);--text-heading:700 28px/34px var(--font-display);--text-title:600 20px/26px var(--font-display);--text-target:600 24px/34px var(--font-sans);--text-body-l:400 18px/28px var(--font-sans);--text-body:400 16px/24px var(--font-sans);--text-label:600 14px/20px var(--font-sans);--text-caption:400 13px/18px var(--font-sans);--text-data:500 14px/20px var(--font-mono);}
 
 body { margin: 0; -webkit-font-smoothing: antialiased; }
@@ -179,7 +179,7 @@ a.tk-btn { text-decoration: none; }
 /* Path node: link form, zig-zag offset (--x, scaled by --tk-path-scale), "Lesson 3 · 6 min" bubble, lock explanation. */
 .tk-node-wrap { position: relative; transform: translateX(calc(var(--x, 0) * var(--tk-path-scale, 1) * 1px)); }
 a.tk-node { text-decoration: none; }
-.tk-node-bubble { padding: 10px 14px; border: 2px solid var(--line); border-radius: var(--radius-md); background: var(--surface-raised); box-shadow: var(--shadow-press); color: var(--ink); font: 700 15px/20px var(--font-sans); white-space: nowrap; margin-bottom: 6px; }
+.tk-node-bubble { padding: 10px 14px; border: 2px solid var(--line); border-radius: var(--radius-md); background: var(--surface-raised); box-shadow: var(--shadow-press); color: var(--ink); font: 700 15px/20px var(--font-sans); white-space: nowrap; position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%); z-index: 1; }
 .tk-node-wrap:has(.tk-node-explain:not(:empty)) { z-index: 3; }
 .tk-node-explain { position: absolute; top: calc(100% + 4px); left: 50%; transform: translateX(-50%); z-index: 2; width: max-content; max-width: 240px; padding: 10px 14px; border: 2px solid var(--line-strong); border-radius: var(--radius-md); background: var(--surface-raised); color: var(--ink); font: 600 15px/20px var(--font-sans); text-align: center; box-shadow: var(--shadow-press); }
 .tk-node-explain:empty { padding: 0; border: 0; box-shadow: none; }
@@ -209,3 +209,36 @@ button.tk-trust:focus-visible { outline: 3px solid var(--focus); outline-offset:
    sidebar takes over, so every page's tab bar hides here, not in each page's CSS. A specimen
    (styleguide) passes `inline` to stay visible at any width. */
 @media (min-width: 768px) { .tk-tabbar:not(.is-inline) { display: none; } }
+/* Design pass (2026-11-23; see docs/08 → Components). */
+/* Audio-playing waveform: the logo's three bars, drawn by a speaker button while its clip plays
+   (`.is-playing`), in place of the speaker icon. Pure CSS (no JS beyond the class), decorative: the
+   button's name says "Playing …". Static bars (the logo's 40/70/100 %) under reduced motion. */
+@keyframes tk-wave { 0%,100% { background-size: 4px 40%, 4px 70%, 4px 100%; } 50% { background-size: 4px 100%, 4px 45%, 4px 70%; } }
+.tk-icon-btn.is-playing { border-color: var(--jacaranda); background: var(--jacaranda-soft); }
+.tk-icon-btn.is-playing > .tk-ico { display: none; }
+.tk-icon-btn.is-playing::after { content: ""; width: 20px; height: 20px; background: linear-gradient(currentColor, currentColor) 2px 50% / 4px 40% no-repeat, linear-gradient(currentColor, currentColor) 8px 50% / 4px 70% no-repeat, linear-gradient(currentColor, currentColor) 14px 50% / 4px 100% no-repeat; animation: tk-wave .9s ease-in-out infinite; }
+.tk-icon-btn.is-voice.is-playing::after { transform: scale(1.6); }
+@media (prefers-reduced-motion: reduce) { .tk-icon-btn.is-playing::after { animation: none !important; } }
+/* No clip yet: an honest, muted placeholder where the play button would be (not a control). */
+.tk-no-audio { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border: 1px dashed var(--line-strong); border-radius: var(--radius-pill); color: var(--ink-muted); font: 600 13px/1 var(--font-sans); white-space: nowrap; flex: none; }
+.tk-no-audio .tk-ico { width: 16px; height: 16px; }
+/* A language that isn't available yet ("coming soon"): dashed and muted, as on /lexicon. */
+.tk-lang.is-soon { border-style: dashed; color: var(--ink-muted); cursor: default; }
+/* Path (design pass): each node shows its key phrase, and a line joins it to the next one. The
+   line runs from this node's centre to the next node's (rows are a fixed height, so the drop is
+   known: --tk-node-pitch) and sits under both nodes; labels get the page colour so it passes
+   behind the text. The current lesson's bubble floats above its node. */
+.tk-node-detail { font: 600 14px/20px var(--font-sans); color: var(--ink); text-align: center; white-space: nowrap; }
+.tk-node-wrap[data-link]::after { content: ""; position: absolute; z-index: -1; top: 34px; left: 50%; height: 4px; border-radius: var(--radius-pill); background: var(--line-strong); transform-origin: 0 50%;
+  --dx: calc((var(--nx, 0) - var(--x, 0)) * var(--tk-path-scale, 1) * 1px); --dy: var(--tk-node-pitch, 200px);
+  width: hypot(var(--dx), var(--dy)); transform: rotate(atan2(var(--dy), var(--dx))); }
+.tk-node-wrap[data-link] > .tk-node-label, .tk-node-wrap[data-link] > .tk-node-detail { background: var(--surface); padding: 0 6px; border-radius: var(--radius-sm); }
+/* A word card that opens its word page: the term is the link and its hit area covers the card;
+   the card's own controls (play, badge, details) sit above it. */
+.tk-word.is-linked { position: relative; }
+.tk-word.is-linked a.term { color: var(--ink); text-decoration: none; border-radius: var(--radius-sm); }
+.tk-word.is-linked a.term::after { content: ""; position: absolute; inset: 0; border-radius: var(--radius-lg); }
+.tk-word.is-linked a.term:hover { text-decoration: underline; }
+.tk-word.is-linked a.term:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+.tk-word.is-linked button, .tk-word.is-linked summary, .tk-word.is-linked [data-audio], .tk-word.is-linked .tk-no-audio, .tk-word.is-linked a:not(.term) { position: relative; z-index: 1; }
+.tk-word .tk-no-audio { margin-left: auto; }

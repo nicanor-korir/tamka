@@ -94,10 +94,29 @@
   font-size: 18px;
   padding: 0 28px;
 }
+/* Hero language chips: one row for what you can learn now, one for what's on the way, so no chip
+   sits alone on a line. Static chips (not controls), so they can be more compact than 44 px. */
+.chipGroups {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding-top: 8px;
+}
+.chipRow {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.chipLabel {
+  font: 700 12px/16px var(--font-sans);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
 .chips {
   list-style: none;
   margin: 0;
-  padding: 8px 0 0;
+  padding: 0;
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
@@ -105,6 +124,13 @@
 .staticChip {
   cursor: default;
   align-self: flex-start;
+}
+.chips .staticChip {
+  min-height: 36px;
+  padding: 0 12px 0 10px;
+  gap: 6px;
+  font-size: 14px;
+  white-space: nowrap;
 }
 
 .heroArt {
@@ -142,19 +168,28 @@
 .cardTitle {
   font: 700 24px/30px var(--font-display);
 }
+.sampleRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
 .sampleTarget {
   font: 600 30px/38px var(--font-sans);
 }
 .sampleOptions {
-  list-style: none;
-  margin: 0;
-  padding: 0;
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
-.staticOption {
-  cursor: default;
+/* The feedback sheet inside the card: a rounded panel, wrapping on narrow cards. */
+.sheet {
+  flex-wrap: wrap;
+  padding: 16px;
+  border-radius: var(--radius-md);
+  box-shadow: none;
+}
+.sheet > div {
+  flex: 1 1 180px;
 }
 .cardFoot {
   display: flex;
@@ -164,6 +199,18 @@
   gap: 8px;
   font-size: 13px;
   color: var(--ink-muted);
+}
+.footBadge {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.cardFoot :global(.tk-link) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 15px;
 }
 
 /* Sections */

@@ -2,8 +2,8 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import axe from "axe-core";
 import { afterEach, describe, expect, it } from "vitest";
 import { LearnView } from "@/app/learn/LearnView";
-import { dailyGoal, flattenPath, lockedReason, lockedUnitReason, pickLanguage, streakMessage, visibleUnits } from "@/lib/learn/path";
-import type { CoursePath, Enrolment, PathStats } from "@/lib/learn/types";
+import { dailyGoal, flattenPath, isNewLearner, lockedReason, lockedUnitReason, pickLanguage, startHere, streakMessage, unitProgress, visibleUnits } from "@/lib/learn/path";
+import type { CoursePath, Enrolment, KeyPhrase, PathStats, PhraseOfTheDay } from "@/lib/learn/types";
 
 afterEach(cleanup);
 
@@ -18,6 +18,11 @@ const stats = (over: Partial<PathStats> = {}): PathStats => ({
   ...over,
 });
 
+/** Key phrases as the API derives them from content/ (verified lexemes). */
+const phrase = (id: string, text: string, gloss_en: string, over: Partial<KeyPhrase> = {}): KeyPhrase => ({ id, text, gloss_en, trust: "verified", audio_url: null, audio_source: null, ...over });
+const HABARI = phrase("sw.habari_yako", "Habari yako?", "How are you? (lit. your news?)");
+const UNAITWA = phrase("sw.unaitwa_nani", "Unaitwa nani?", "What is your name?");
+
 const course = (over: Partial<PathStats> = {}): CoursePath => ({
   units: [
     {
@@ -25,9 +30,10 @@ const course = (over: Partial<PathStats> = {}): CoursePath => ({
       title: "Greetings",
       subtitle: "Hello, how are you, thank you, goodbye",
       has_guidebook: true,
+      word_count: 11,
       lessons: [
-        { id: "sw.u01.l01", title: "Saying hello", state: "done", est_minutes: 5 },
-        { id: "sw.u01.l02", title: "Names, yes and no", state: "current", est_minutes: 5 },
+        { id: "sw.u01.l01", title: "Saying hello", state: "done", est_minutes: 5, key_phrase: HABARI },
+        { id: "sw.u01.l02", title: "Names, yes and no", state: "current", est_minutes: 5, key_phrase: UNAITWA },
       ],
     },
     {
@@ -35,14 +41,25 @@ const course = (over: Partial<PathStats> = {}): CoursePath => ({
       title: "At the market",
       subtitle: "Numbers, prices and buying",
       has_guidebook: true,
+      word_count: 7,
       lessons: [
-        { id: "sw.u02.l01", title: "Numbers 1–5", state: "locked", est_minutes: 5 },
-        { id: "sw.u02.l02", title: "How much is it?", state: "locked", est_minutes: 5 },
+        { id: "sw.u02.l01", title: "Numbers 1–5", state: "locked", est_minutes: 5, key_phrase: phrase("sw.mbili", "mbili", "two") },
+        { id: "sw.u02.l02", title: "How much is it?", state: "locked", est_minutes: 5, key_phrase: phrase("sw.bei_gani", "Bei gani?", "How much is it?") },
       ],
     },
   ],
   stats: stats(over),
 });
+
+/** A brand-new learner: nothing done, lesson 1 current. */
+const fresh = (): CoursePath => {
+  const c = course();
+  c.units[0]!.lessons = [
+    { ...c.units[0]!.lessons[0]!, state: "current" },
+    { ...c.units[0]!.lessons[1]!, state: "locked" },
+  ];
+  return c;
+};
 
 const enrolment = (lang: string, created_at: string): Enrolment => ({ lang, goal: "family", daily_min: 10, level: "new", created_at });
 
@@ -68,6 +85,17 @@ describe("path helpers", () => {
     const allDone = { ...c, units: [c.units[0]!] };
     expect(visibleUnits(allDone)).toEqual({ units: allDone.units, preview: null });
     expect(lockedUnitReason(null, 1)).toBe("Finish the units before this one to unlock its 1 lesson.");
+  });
+
+  it("unit progress and size for the banner", () => {
+    expect(unitProgress(course().units[0]!).text).toBe("1 of 2 lessons · 11 words");
+    expect(unitProgress({ ...course().units[1]!, word_count: 0 }).text).toBe("0 of 2 lessons");
+  });
+
+  it("a new learner starts with lesson 1 and its first phrase", () => {
+    expect(isNewLearner(course())).toBe(false);
+    expect(isNewLearner(fresh())).toBe(true);
+    expect(startHere(fresh())).toEqual({ lesson: fresh().units[0]!.lessons[0], phrase: HABARI });
   });
 
   it("explains a lock with the previous lesson", () => {
@@ -131,11 +159,20 @@ describe("<LearnView>", () => {
     const current = screen.getByRole("link", { name: "Names, yes and no, start lesson" });
     expect(current.getAttribute("href")).toBe("/lesson/sw.u01.l02");
     expect(screen.getByText("Lesson 2 · 5 min")).toBeTruthy();
-    // The next unit is a locked preview: title and lock, no lesson nodes.
+    // Each node shows its key phrase, in the language (design pass item 6).
+    expect(screen.getByText("Habari yako?").getAttribute("lang")).toBe("sw");
+    expect(screen.getByText("Unaitwa nani?")).toBeTruthy();
+    // Nodes in a unit are joined by a line to the next one; the last has none.
+    const wraps = container.querySelectorAll('[aria-label="Greetings lessons"] > li');
+    expect([...wraps].map((li) => li.hasAttribute("data-link"))).toEqual([true, false]);
+    // The banner says how far through the unit you are and how many words it teaches.
+    expect(screen.getByText("1 of 2 lessons · 11 words")).toBeTruthy();
+    // The next unit is a locked preview: title, lock and its locked lessons (so the page isn't empty).
     expect(screen.getByRole("heading", { level: 2, name: "At the market" })).toBeTruthy();
     expect(screen.getByText("Finish “Greetings” to unlock its 2 lessons.")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "Numbers 1–5, locked" })).toBeNull();
-    expect(screen.queryByRole("list", { name: "At the market lessons" })).toBeNull();
+    expect(screen.getByRole("list", { name: "At the market lessons" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Numbers 1–5, locked" })).toBeTruthy();
+    expect(screen.getByText("Bei gani?")).toBeTruthy();
     // Guidebook links for units with guidebook_md.
     expect(screen.getByRole("link", { name: "Guidebook: Greetings" }).getAttribute("href")).toBe("/learn/unit/sw.u01/guide");
     expect(screen.getByRole("link", { name: "Guidebook: At the market" }).getAttribute("href")).toBe("/learn/unit/sw.u02/guide");
@@ -223,6 +260,44 @@ describe("<LearnView>", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Daily goal: 10 minutes" })).toBeTruthy();
     expect(screen.getByRole("img", { name: "6 of 10 minutes today" })).toBeTruthy();
     expect(screen.getByText("4 minutes to close the ring.")).toBeTruthy();
+  });
+
+  it("a brand-new learner gets one Start here card, not empty stats cards", async () => {
+    const { container } = render(<LearnView me={me} lang="sw" path={fresh()} />);
+    const start = screen.getByRole("region", { name: "Start here" });
+    expect(within(start).getByText("Lesson 1 · Saying hello")).toBeTruthy();
+    expect(within(start).getByText("Habari yako?").getAttribute("lang")).toBe("sw");
+    expect(within(start).getByText("How are you? (lit. your news?)")).toBeTruthy();
+    expect(within(start).getByText("No audio yet")).toBeTruthy();
+    expect(within(start).getByRole("link", { name: "Start lesson · 5 min" }).getAttribute("href")).toBe("/lesson/sw.u01.l01");
+    for (const heading of ["Start your streak", "Daily goal: 10 minutes", "No reviews due", "Save your progress"]) {
+      expect(screen.queryByRole("heading", { name: heading })).toBeNull();
+    }
+    expect(container.querySelector('[data-new]')).not.toBeNull();
+    const results = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
+    expect(results.violations.map((v) => v.id)).toEqual([]);
+  });
+
+  it("Start here plays the phrase when it has a clip", () => {
+    const c = fresh();
+    c.units[0]!.lessons[0]!.key_phrase = { ...HABARI, audio_url: "https://audio.example/habari.opus", audio_source: "synthetic" };
+    render(<LearnView me={me} lang="sw" path={c} />);
+    expect(within(screen.getByRole("region", { name: "Start here" })).getByRole("button", { name: "Play Habari yako? (synthetic voice)" })).toBeTruthy();
+  });
+
+  it("phrase of the day: a verified phrase with its gloss, audio and word page, for everyone", () => {
+    const today: PhraseOfTheDay = { date: "2026-11-23", lang: "sw", phrase: phrase("sw.karibu", "Karibu", "welcome; you're welcome"), lesson_id: "sw.u01.l01" };
+    const { unmount } = render(<LearnView me={me} lang="sw" path={course()} phrase={today} />);
+    const card = screen.getByRole("region", { name: "Phrase of the day" });
+    expect(within(card).getByText("Karibu").getAttribute("lang")).toBe("sw");
+    expect(within(card).getByText("welcome; you're welcome")).toBeTruthy();
+    expect(within(card).getByText("No audio yet")).toBeTruthy();
+    expect(within(card).getByText("Native-verified")).toBeTruthy();
+    expect(within(card).getByRole("link", { name: "Word page: Karibu" }).getAttribute("href")).toBe("/lexicon/sw.karibu");
+    unmount();
+    // On day one it can be the Start here phrase: shown once.
+    render(<LearnView me={me} lang="sw" path={fresh()} phrase={{ ...today, phrase: HABARI }} />);
+    expect(screen.queryByRole("region", { name: "Phrase of the day" })).toBeNull();
   });
 
   it("guests with progress are invited to save it; users aren't", () => {

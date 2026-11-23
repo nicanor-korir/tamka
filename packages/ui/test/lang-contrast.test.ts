@@ -1,7 +1,9 @@
 /**
- * The unit banner fills with a language colour and puts surface-raised text on it (docs/08 →
- * Unit banner). Every lang-* token must keep WCAG AA contrast (≥ 4.5:1) against surface-raised
- * in both themes, so a token change that would break the banner fails here.
+ * The unit banner fills with the language's `lang-*-fill` token and puts `on-lang-fill` text on it
+ * (docs/08 → Unit banner; design pass 2026-11-23: in dark mode the fill is a deeper tint with light
+ * text, not the pastel identity colour). Every fill must keep WCAG AA contrast (≥ 4.5:1) with its
+ * text in both themes, for all five languages, so a token change that would break it fails here.
+ * The identity colours (`lang-*`, the dots) keep their own check against surface-raised.
  */
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -38,7 +40,28 @@ const THEMES = {
   dark: themeTokens('[data-theme="dark"]'),
 };
 
-describe("unit banner: lang-* background with surface-raised text", () => {
+describe("unit banner: lang-*-fill background with on-lang-fill text", () => {
+  for (const [theme, tokens] of Object.entries(THEMES)) {
+    for (const lang of LANGS) {
+      it(`${theme}: lang-${lang}-fill vs on-lang-fill is at least 4.5:1`, () => {
+        const bg = tokens[`--lang-${lang}-fill`] ?? "";
+        const fg = tokens["--on-lang-fill"] ?? "";
+        expect(bg, `--lang-${lang}-fill in ${theme}`).toMatch(/^#[0-9a-f]{6}$/i);
+        expect(fg, `--on-lang-fill in ${theme}`).toMatch(/^#[0-9a-f]{6}$/i);
+        expect(contrast(bg, fg)).toBeGreaterThanOrEqual(4.5);
+      });
+    }
+  }
+
+  it("dark mode fills are deeper than the identity colours (no washed-out pastel)", () => {
+    for (const lang of LANGS) {
+      const dark = THEMES.dark;
+      expect(contrast(dark[`--lang-${lang}-fill`] ?? "", "#000000")).toBeLessThan(contrast(dark[`--lang-${lang}`] ?? "", "#000000"));
+    }
+  });
+});
+
+describe("identity colours: lang-* vs surface-raised", () => {
   it("computes contrast like WCAG", () => {
     expect(contrast("#000000", "#ffffff")).toBeCloseTo(21, 5);
     expect(contrast("#ffffff", "#ffffff")).toBeCloseTo(1, 5);

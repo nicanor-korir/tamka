@@ -32,11 +32,25 @@ export interface Me {
 
 export type LessonState = "done" | "current" | "locked";
 
+/** A verified word or phrase from served content, with its clip when there is one (design pass). */
+export interface KeyPhrase {
+  /** Lexeme id. */
+  id: string;
+  text: string;
+  gloss_en: string;
+  /** Verified, unless SERVE_PENDING_CONTENT (dev). */
+  trust: "verified" | "pending_review" | "ai_generated";
+  audio_url?: string | null;
+  audio_source?: "native" | "synthetic" | null;
+}
+
 export interface PathLesson {
   id: string;
   title: string;
   state: LessonState;
   est_minutes: number;
+  /** The lesson's first target phrase; null when it has none (older API: missing). */
+  key_phrase?: KeyPhrase | null;
 }
 
 export interface PathUnit {
@@ -45,7 +59,19 @@ export interface PathUnit {
   subtitle: string | null;
   /** GET /v1/units/{id}/guidebook has something to show (the unit has `guidebook_md`). */
   has_guidebook: boolean;
+  /** Distinct verified words the unit teaches (older API: missing). */
+  word_count?: number;
   lessons: PathLesson[];
+}
+
+/** GET /v1/courses/{lang}/phrase-of-the-day. */
+export interface PhraseOfTheDay {
+  /** The learner's local date, YYYY-MM-DD. */
+  date: string;
+  lang: string;
+  phrase: KeyPhrase;
+  /** The first lesson that teaches it. */
+  lesson_id: string;
 }
 
 /** GET /v1/units/{id}/guidebook (docs/05-API.md → Courses and lessons). */

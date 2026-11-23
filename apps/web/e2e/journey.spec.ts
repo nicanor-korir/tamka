@@ -101,16 +101,16 @@ test.describe("landing without JavaScript", () => {
   test("renders its content and links", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("heading", { level: 1, name: "Speak Kenya's languages the way people really talk." })).toBeVisible();
-    // The hero card is its own region: "Iamunee?" also appears on the Nandi language card.
+    // The hero card is the API's demo item (a verified choose_meaning item), server-rendered: its
+    // text, its options and a link to the whole lesson work without JavaScript (design pass item 1).
+    const demo = (await (await page.request.get("/api/v1/demo/item")).json()) as { item: { text: string; options: string[] }; lesson: { id: string; lang: string } };
     const sample = page.getByRole("region", { name: "Sample lesson", exact: true });
-    await expect(sample.getByText("Iamunee?", { exact: true })).toBeVisible();
-    await expect(sample.getByText("Iamunee?", { exact: true })).toHaveAttribute("lang", "kln");
-    const correct = sample.getByRole("list", { name: "Answers", exact: true }).getByRole("listitem").filter({ hasText: "How are you doing?" });
-    await expect(correct).toHaveCount(1);
-    await expect(correct).toContainText("Correct");
+    await expect(sample.locator("p", { hasText: demo.item.text }).first()).toBeVisible();
+    await expect(sample.getByRole("group", { name: "Answers", exact: true }).getByRole("button")).toHaveCount(demo.item.options.length);
+    await expect(sample.getByRole("link", { name: /^Try the whole lesson/ })).toHaveAttribute("href", `/lesson/${demo.lesson.id}`);
     await expect(page.getByRole("banner").getByRole("link", { name: "Get started", exact: true })).toHaveAttribute("href", "/start");
     await expect(page.getByRole("banner").getByRole("link", { name: "Log in", exact: true })).toHaveAttribute("href", "/save?intent=login");
-    for (const heading of ["Hear it. Say it. Keep it.", "Five languages to start", "AI you can check.", "Speak Gĩkũyũ, Nandi or Sheng? Help check the course."]) {
+    for (const heading of ["Hear it. Say it. Keep it.", "Two to learn now, three on the way", "AI you can check.", "Speak Gĩkũyũ, Nandi or Sheng? Help check the course."]) {
       await expect(page.getByRole("heading", { level: 2, name: heading })).toBeVisible();
     }
     const languages = page.locator("#languages li");
@@ -161,7 +161,9 @@ test.describe("M3-03/04: progress on /learn", () => {
     const next = page.locator('section[data-state="locked"]');
     await expect(next.getByRole("heading", { level: 2, name: "At the market" })).toBeVisible();
     await expect(next).toContainText("Locked.");
-    await expect(next.locator(".tk-node")).toHaveCount(0);
+    // Design pass item 6: the locked unit shows its lessons too (locked), so the page isn't empty.
+    const servable = (await (await page.request.get("/api/v1/courses/sw/path")).json()) as { units: Array<{ id: string; lessons: unknown[] }> };
+    await expect(next.locator(".tk-node.is-locked")).toHaveCount(servable.units.find((u) => u.id === "sw.u02")?.lessons.length ?? 0);
     await page.getByRole("link", { name: "Guidebook: Greetings", exact: true }).click();
     await page.waitForURL("**/learn/unit/sw.u01/guide");
     await expect(page.getByRole("heading", { level: 1, name: "Greetings" })).toBeVisible();

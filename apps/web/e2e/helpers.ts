@@ -224,3 +224,31 @@ export async function recordableTask(page: Page): Promise<VoiceTaskDetail> {
   }
   throw new Error("no open ki.u01.l02 task with audio");
 }
+
+/**
+ * Finishes a lesson through the API, as this page's guest (design pass screenshots: a returning
+ * learner). Each answer is the content/ answer (the source of truth); the server grades it.
+ */
+export async function completeLessonViaApi(page: Page, lessonId: string, items: Map<string, ContentItem>): Promise<void> {
+  const csrf = (await page.context().cookies()).find((c) => c.name === "tamka_csrf")?.value;
+  expect(csrf).toBeTruthy();
+  const headers = { "X-CSRF-Token": csrf! };
+  const lesson = (await (await page.request.get(`/api/v1/lessons/${lessonId}`)).json()) as {
+    items: Array<{ id: string; revision: number; type: string; options?: string[]; pairs?: { left: Array<{ id: string; text: string }>; right: Array<{ id: string; text: string }> } }>;
+    lesson_session_id: string;
+  };
+  for (const dto of lesson.items) {
+    const { answer } = items.get(dto.id)!;
+    let body: unknown;
+    if (dto.type === "choose_meaning" || dto.type === "choose_target") body = { choice: dto.options!.indexOf(answer.options![answer.correct!]!) };
+    else if (dto.type === "listen_type") body = { text: answer.accepted![0] };
+    else body = { taps: answer.pairs!.map(([l, r]) => [dto.pairs!.left.find((t) => t.text === l)!.id, dto.pairs!.right.find((t) => t.text === r)!.id]) };
+    const res = await page.request.post("/api/v1/attempts", {
+      headers,
+      data: { item_id: dto.id, item_revision: dto.revision, context: "lesson", answer: body, latency_ms: 3000 },
+    });
+    expect(res.ok(), await res.text()).toBe(true);
+  }
+  const done = await page.request.post(`/api/v1/lessons/${lessonId}/complete`, { headers, data: { duration_ms: 240_000, lesson_session_id: lesson.lesson_session_id } });
+  expect(done.ok(), await done.text()).toBe(true);
+}

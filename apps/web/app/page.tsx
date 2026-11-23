@@ -4,21 +4,28 @@ import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { apiGet } from "@/lib/api-server";
-import { BLURB, FALLBACK_LANGUAGES, GREETING, STATUS_LABEL, isAvailable, langColorStyle, langTagFor, orderLanguages, type Language } from "@/lib/languages";
+import type { Demo } from "@/lib/landing/demo";
+import { BLURB, FALLBACK_LANGUAGES, GREETING, STATUS_LABEL, availability, isAvailable, langColorStyle, langTagFor, listOf, orderLanguages, type Language } from "@/lib/languages";
 import { REVIEWERS_WANTED, helpWantedCopy, reviewerJoinHref } from "@/lib/reviewers";
+import { HeroLesson } from "./HeroLesson";
 import styles from "./landing.module.css";
 
-export const metadata: Metadata = {
-  title: "Tamka: speak Kenya's languages",
-  description: "Voice-first lessons in Kiswahili, Gĩkũyũ and Nandi, checked by native speakers before you see them.",
-};
+/** GET /v1/languages, or the fallback list when the API is down. */
+async function languages(): Promise<Language[]> {
+  const res = await apiGet<Language[]>("/v1/languages", { revalidate: 3600 });
+  return orderLanguages(res.ok && res.data.length > 0 ? res.data : FALLBACK_LANGUAGES);
+}
 
-/** The hero card's exercise: kln-nandi.u01.l01.i02 in content/ (verified). */
-const HERO_OPTIONS = [
-  { text: "Hello", correct: false },
-  { text: "How are you doing?", correct: true },
-  { text: "Bye bye", correct: false },
-];
+export async function generateMetadata(): Promise<Metadata> {
+  const { available } = availability(await languages());
+  const names = listOf(available.map((l) => l.name));
+  return {
+    title: "Tamka: speak Kenya's languages",
+    description: names
+      ? `Voice-first lessons in ${names}, checked by native speakers before you see them.`
+      : "Voice-first lessons in Kenya's languages, checked by native speakers before you see them.",
+  };
+}
 
 const PIPELINE = [
   { step: "Draft", text: "A model drafts the exercise from a verified dictionary, not from memory.", tone: "ai" },
@@ -28,13 +35,18 @@ const PIPELINE = [
 ] as const;
 
 /**
- * M3-01 landing (design/SCREENS.md → Landing page `Main`). A Server Component with no client
- * JavaScript of its own except the theme toggle; everything else is links and static markup.
+ * M3-01 landing (design/SCREENS.md → Landing page `Main`). A Server Component; the client parts are
+ * the theme toggle and the playable hero card (design pass: a real verified item from
+ * GET /v1/demo/item, graded in the browser, nothing logged). What's available is derived from
+ * GET /v1/languages, never hard-coded.
  */
 export default async function LandingPage() {
-  const res = await apiGet<Language[]>("/v1/languages", { revalidate: 3600 });
-  const languages = orderLanguages(res.ok && res.data.length > 0 ? res.data : FALLBACK_LANGUAGES);
+  // The demo's clip URL is signed for 1 h, so it's cached for half that.
+  const [all, demoRes] = await Promise.all([languages(), apiGet<Demo>("/v1/demo/item", { revalidate: 1800 })]);
+  const { available, soon, lead, heading } = availability(all);
+  const demo = demoRes.ok ? demoRes.data : null;
   const nandi = langTagFor("kln-nandi");
+  const nandiAvailable = available.some((l) => l.code === "kln-nandi");
 
   return (
     <div className={styles.page}>
@@ -64,10 +76,7 @@ export default async function LandingPage() {
             <h1 id="hero-title" className={styles.heroTitle}>
               Speak Kenya&apos;s languages the way people really talk.
             </h1>
-            <p className={styles.lead}>
-              Five-minute, voice-first lessons in Kiswahili, Gĩkũyũ and Nandi, with Sheng and Kenyan English on the way. Hear it, say it, and remember it with
-              reviews timed to your memory.
-            </p>
+            <p className={styles.lead}>{lead} Hear it, say it, and remember it with reviews timed to your memory.</p>
             <div className={styles.ctas}>
               <Link className={`tk-btn tk-btn-primary ${styles.bigBtn}`} href="/start">
                 Start learning, it&apos;s free
@@ -76,50 +85,25 @@ export default async function LandingPage() {
                 See how the AI is checked
               </a>
             </div>
-            <ul className={styles.chips} aria-label="Languages">
-              {languages.map((lang) => (
-                <li key={lang.code} className={`tk-lang ${styles.staticChip}`} style={langColorStyle(lang.code, lang.color_token)}>
-                  <i aria-hidden="true" />
-                  {lang.name}
-                </li>
-              ))}
-            </ul>
+            <div className={styles.chipGroups}>
+              {available.length > 0 ? <ChipRow label="Learn now" languages={available} /> : null}
+              {soon.length > 0 ? <ChipRow label="On the way" languages={soon} soon /> : null}
+            </div>
           </div>
 
           <div className={styles.heroArt}>
             <div className={styles.heroBackdrop} aria-hidden="true" />
-            <section className={`tk-card ${styles.lessonCard}`} aria-label="Sample lesson">
-              <div className={styles.cardTop} aria-hidden="true">
-                <span className="tk-progress">
-                  <span style={{ width: "45%" }} />
-                </span>
-              </div>
-              <p className={styles.kicker}>Nandi · Greetings · example</p>
-              <h2 id="sample-title" className={styles.cardTitle}>
-                What does this mean?
-              </h2>
-              <p className={styles.sampleTarget} lang={nandi}>
-                Iamunee?
-              </p>
-              <ol className={styles.sampleOptions} aria-label="Answers">
-                {HERO_OPTIONS.map((option, i) => (
-                  <li key={option.text} className={`tk-option ${styles.staticOption} ${option.correct ? "is-correct" : ""}`}>
-                    <kbd aria-hidden="true">{i + 1}</kbd>
-                    {option.text}
-                    {option.correct ? (
-                      <span className="tk-state">
-                        <Icon name="check" />
-                        Correct
-                      </span>
-                    ) : null}
-                  </li>
-                ))}
-              </ol>
-              <div className={styles.cardFoot}>
-                <TrustBadge status="verified" />
-                <span>Approved by a native speaker</span>
-              </div>
-            </section>
+            {demo ? (
+              <HeroLesson demo={demo} lang={langTagFor(demo.lesson.lang)} />
+            ) : (
+              <section className={`tk-card ${styles.lessonCard}`} aria-label="Sample lesson">
+                <h2 className={styles.cardTitle}>Try a lesson</h2>
+                <p className={styles.sub}>Three minutes, no sign-up. Every word in it was checked by a native speaker.</p>
+                <Link className="tk-btn tk-btn-block" href="/start">
+                  Pick a language
+                </Link>
+              </section>
+            )}
           </div>
         </section>
 
@@ -167,10 +151,10 @@ export default async function LandingPage() {
 
         <section id="languages" className={styles.container} aria-labelledby="languages-title">
           <h2 id="languages-title" className={styles.h2}>
-            Five languages to start
+            {heading}
           </h2>
           <ul className={styles.langGrid}>
-            {languages.map((lang) => {
+            {all.map((lang) => {
               const greeting = GREETING[lang.code];
               const inner = (
                 <>
@@ -273,9 +257,15 @@ export default async function LandingPage() {
         <section className={styles.dark} aria-labelledby="cta-title">
           <div className={`${styles.container} ${styles.ctaBand}`}>
             <h2 id="cta-title" className={styles.h2}>
-              Five minutes a day. Start with “<span lang={nandi}>Chamgei</span>”.
+              {nandiAvailable ? (
+                <>
+                  Five minutes a day. Start with “<span lang={nandi}>Chamgei</span>”.
+                </>
+              ) : (
+                "Five minutes a day. Start today."
+              )}
             </h2>
-            <Link className={`tk-btn tk-btn-primary ${styles.bigBtn}`} href="/start?lang=kln-nandi">
+            <Link className={`tk-btn tk-btn-primary ${styles.bigBtn}`} href={nandiAvailable ? "/start?lang=kln-nandi" : "/start"}>
               Start learning
             </Link>
           </div>
@@ -287,6 +277,35 @@ export default async function LandingPage() {
           <b lang={nandi}>Saisere!</b> See you tomorrow. · © Tamka, a portfolio project in low-resource language AI
         </p>
       </footer>
+    </div>
+  );
+}
+
+/**
+ * One row of hero language chips with its label (design pass item 3). Available and coming-soon
+ * languages get their own rows, so no chip sits alone on a line; coming-soon chips are dashed and
+ * muted, as on /lexicon. Static (not links): the cards below are the way in.
+ */
+function ChipRow({ label, languages, soon = false }: { label: string; languages: Language[]; soon?: boolean }) {
+  return (
+    <div className={styles.chipRow}>
+      <p className={styles.chipLabel} aria-hidden="true">
+        {label}
+      </p>
+      <ul className={styles.chips} aria-label={label}>
+        {languages.map((lang) => (
+          <li
+            key={lang.code}
+            className={`tk-lang ${styles.staticChip} ${soon ? "is-soon" : ""}`}
+            style={langColorStyle(lang.code, lang.color_token)}
+            data-status={lang.status}
+          >
+            <i aria-hidden="true" />
+            {lang.name}
+            {lang.status === "beta" ? <small>Beta</small> : null}
+          </li>
+        ))}
+      </ul>
     </div>
   );
 }

@@ -5,7 +5,7 @@
  */
 import path from "node:path";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { enrolGuest, grantReviewer, recordableTask, signIn } from "./helpers";
+import { SW, completeLessonViaApi, enrolGuest, grantReviewer, recordableTask, signIn } from "./helpers";
 
 const OUT = path.resolve(__dirname, "../screenshots");
 
@@ -19,16 +19,27 @@ interface Shot {
   url: string;
   ready: (page: Page) => Promise<unknown>;
   guest?: boolean;
+  /** After enrolling the guest, before the page loads (e.g. finish a lesson). */
+  setup?: (page: Page) => Promise<void>;
 }
 
 const SHOTS: Shot[] = [
   { name: "landing", url: "/", ready: (p) => expect(p.getByRole("heading", { level: 1 })).toBeVisible() },
   { name: "start", url: "/start", ready: (p) => expect(p.getByRole("heading", { level: 1 })).toBeVisible() },
   // Not the sidebar: it's hidden below 768 px (the tab bar replaces it), so role queries skip it.
+  // A brand-new learner ("Start here") and a returning one (lesson 1 done: streak, goal, reviews).
   { name: "learn", url: "/learn", guest: true, ready: (p) => expect(p.locator("main").first()).toBeVisible() },
+  {
+    name: "learn-returning",
+    url: "/learn",
+    guest: true,
+    setup: (p) => completeLessonViaApi(p, "sw.u01.l01", SW),
+    ready: (p) => expect(p.getByRole("link", { name: "Saying hello, completed", exact: true })).toBeVisible(),
+  },
   { name: "lesson", url: "/lesson/sw.u01.l01", ready: (p) => expect(p.locator("main[data-item-id]")).toBeVisible() },
   { name: "review", url: "/review?lang=sw", guest: true, ready: (p) => expect(p.getByRole("heading", { level: 1 })).toBeVisible() },
   { name: "lexicon", url: "/lexicon", ready: (p) => expect(p.getByRole("heading", { level: 1, name: "Lexicon" })).toBeVisible() },
+  { name: "word", url: "/lexicon/sw.asante", ready: (p) => expect(p.getByRole("heading", { level: 1, name: "Asante" })).toBeVisible() },
   { name: "quality", url: "/quality", ready: (p) => expect(p.getByRole("heading", { level: 1 })).toBeVisible() },
 ];
 
@@ -41,11 +52,34 @@ for (const colorScheme of ["light", "dark"] as const) {
         test(shot.name, async ({ page }) => {
           await page.emulateMedia({ reducedMotion: "reduce" });
           if (shot.guest) await enrolGuest(page, "sw");
+          if (shot.setup) await shot.setup(page);
           await page.goto(shot.url);
           await shot.ready(page);
           await page.screenshot({ path: path.join(OUT, `${shot.name}-${viewport.name}-${colorScheme}.png`), fullPage: true });
         });
       }
+    });
+  }
+}
+
+// Design pass: the landing's playable card after a wrong answer (the feedback sheet).
+for (const colorScheme of ["light", "dark"] as const) {
+  for (const viewport of VIEWPORTS) {
+    test(`landing hero feedback (${viewport.name}, ${colorScheme})`, async ({ page }) => {
+      await page.setViewportSize(viewport.size);
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      const demo = (await (await page.request.get("/api/v1/demo/item")).json()) as { item: { options: string[]; correct: number } };
+      await page.goto("/");
+      const sample = page.getByRole("region", { name: "Sample lesson", exact: true });
+      const answers = sample.getByRole("group", { name: "Answers", exact: true }).getByRole("button");
+      const wrong = demo.item.options.findIndex((_, i) => i !== demo.item.correct);
+      await expect(async () => {
+        await answers.nth(wrong).click();
+        await expect(answers.nth(wrong)).toHaveAttribute("aria-pressed", "true", { timeout: 1_000 });
+      }).toPass({ timeout: 20_000 });
+      await sample.getByRole("button", { name: "Check", exact: true }).click();
+      await expect(sample.getByRole("status")).toBeVisible();
+      await sample.screenshot({ path: path.join(OUT, `landing-hero-feedback-${viewport.name}-${colorScheme}.png`) });
     });
   }
 }

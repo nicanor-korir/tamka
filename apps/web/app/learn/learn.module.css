@@ -1,5 +1,5 @@
 /* Learn — home & path, and Mobile home (design/SCREENS.md). Tokens only.
-   Language colours appear only as identity dots (docs/08), so the unit banner is a neutral card. */
+   Language colours appear as identity dots (docs/08); the unit banner is the one fill (below). */
 
 .layout {
   min-height: 100vh;
@@ -12,6 +12,13 @@
   align-items: start;
   /* Room for the fixed tab bar. */
   padding-bottom: 112px;
+}
+/* A brand-new learner: "Start here" comes before the path on phones (design pass). */
+.layout[data-new] {
+  grid-template-areas:
+    "status"
+    "cards"
+    "path";
 }
 
 /* Desktop sidebar (hidden on mobile). */
@@ -96,14 +103,14 @@
   gap: 32px;
 }
 /* The one exception to "language colours are identity dots" (docs/08): the unit banner is
-   filled with the language token, and everything on it uses --surface-raised. The contrast of
-   every lang-* token against --surface-raised is tested in packages/ui/test/lang-contrast.test.ts. */
+   filled with the language's lang-*-fill token (--f; a deeper tint in dark mode, design pass) and
+   everything on it uses --on-lang-fill. Every pair is tested in packages/ui/test/lang-contrast.test.ts. */
 .banner {
   width: 100%;
   padding: 18px 20px;
   border-radius: var(--radius-lg);
-  background: var(--c);
-  color: var(--surface-raised);
+  background: var(--f);
+  color: var(--on-lang-fill);
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -118,7 +125,30 @@
 }
 .banner .kicker,
 .banner .unitSub {
-  color: var(--surface-raised);
+  color: var(--on-lang-fill);
+}
+/* Unit progress: "0 of 2 lessons · 11 words" with a bar in the banner's text colour. */
+.unitProgress {
+  margin-top: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 15px;
+  font-weight: 700;
+}
+.unitBar {
+  width: 120px;
+  height: 10px;
+  border: 2px solid currentColor;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+  flex: none;
+}
+.unitBar > span {
+  display: block;
+  height: 100%;
+  background: currentColor;
 }
 /* Guidebook link (Learn artboard): an outlined button in the banner's text colour. */
 .guideLink {
@@ -191,14 +221,24 @@
   font-size: 16px;
   color: var(--ink-muted);
 }
+/* Fixed-height rows, so the line between two nodes knows its drop (--tk-node-pitch = row + gap).
+   The top padding leaves room for the current lesson's bubble above its node (when there is one). */
 .nodes {
+  --tk-node-pitch: 200px;
   list-style: none;
   margin: 0;
-  padding: 8px 0;
+  padding: 60px 0 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 28px;
+  gap: 64px;
+}
+.nodes > li {
+  height: 136px;
+}
+/* Only the list with the current lesson needs room for its bubble. */
+.nodes:not(:has(:global(.tk-node-bubble))) {
+  padding-top: 8px;
 }
 .empty {
   color: var(--ink-muted);
@@ -241,6 +281,41 @@
 .cardIcon[data-tone="leaf"] {
   background: var(--leaf-soft);
   color: var(--leaf);
+}
+.cardIcon[data-tone="voice"] {
+  background: var(--jacaranda-soft);
+  color: var(--jacaranda);
+}
+.cardKicker {
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.startCard {
+  border-width: 2px;
+  border-color: var(--murram);
+}
+.phraseRow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.phrase {
+  font: var(--text-target);
+}
+.cardFoot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cardFoot :global(.tk-link) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
 }
 .cardTitle {
   font: 600 20px/26px var(--font-display);
@@ -312,6 +387,12 @@
       "nav cards";
     padding-bottom: 0;
   }
+  .layout[data-new] {
+    grid-template-areas:
+      "nav status"
+      "nav cards"
+      "nav path";
+  }
   .sidebar {
     display: flex;
     flex-direction: column;
@@ -343,7 +424,8 @@
 }
 
 @media (min-width: 1100px) {
-  .layout {
+  .layout,
+  .layout[data-new] {
     grid-template-columns: 260px minmax(0, 1fr) 360px;
     grid-template-rows: auto 1fr;
     grid-template-areas:
