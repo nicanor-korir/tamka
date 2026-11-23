@@ -297,8 +297,9 @@ Each lettered step ends with CI green on main and a report to the owner.
 - [ ] **M8-02 Progress page** (per the Progress artboard).
 - [ ] **M8-03 Settings** (daily goal, strict tildes, playback speed, theme, reduce motion, export and delete data).
 - ~~M8-04 Speak (self-compare)~~ moved into the MVP as **M7-06** (owner, 2026-11-23).
-- [ ] **M8-06 Generator v2** (owner, 2026-11-23; before M7-01/03/05/06). Short sentence items: choose_meaning and choose_target with 2–5-word sentences built only from verified lexemes. Each rejection reason is tagged, and an "agreement/grammar" reason category that only reviewers can assign, so `/quality` can show what the auto-checks miss.
+- [x] **M8-06 Generator v2** (owner, 2026-11-23; before M7-01/03/05/06). Short sentence items: choose_meaning and choose_target with 2–5-word sentences built only from verified lexemes. Each rejection reason is tagged, and an "agreement/grammar" reason category that only reviewers can assign, so `/quality` can show what the auto-checks miss.
   - AC: sentence drafts pass the same checks plus a length check; every auto-rejection carries a reason tag; reviewers can reject with "agreement/grammar"; `/quality` shows reviewer-only reasons on drafts that passed the auto-checks.
+  - Done 2026-11-23 (main CI run 45270351796 on 1548b82): `--mode sentence` with `ml/configs/generate.v2.yaml` (2–5 words; every token must split into whole verified entries, exact NFC/casefold match, no morphology), tagged auto-rejections (`checks.RejectionTag`, 13 tags, docs/06 §4), reviewer-only `agreement_grammar` (learner reports get 400), /quality "What the auto-checks miss" (null until ≥ 50 reviewed drafts). No LLM call made. Owner decisions pending: exact token matching vs adding verified word forms; length bounds; sentence distractors; agreement/grammar on multi-word lexemes; calibration report version.
 - [ ] **M8-05 Phone number + SMS code sign-in** behind a provider interface (Africa's Talking or Twilio).
 
 ## After that (v2): see `docs/01-PRD.md` §4 and `docs/06-ML-AND-EVALS.md` §6.
