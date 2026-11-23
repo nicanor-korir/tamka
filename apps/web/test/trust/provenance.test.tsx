@@ -42,22 +42,22 @@ describe("provenanceText: every origin × verified / not verified", () => {
 describe("TrustInfo explainer shows the mapped provenance", () => {
   const open = (name: string) => act(() => screen.getByRole("button", { name }).click());
 
-  it("seed-kit pending item (lesson extras, reviews): the owner's sentence", () => {
+  it("seed-kit pending item (lesson extras, reviews): the owner's sentence", async () => {
     render(<TrustInfo status="pending_review" origin="ai_assisted" />);
     open("Pending review: what does this mean?");
-    expect(within(screen.getByRole("dialog")).getByText("Starter-kit draft, written with AI assistance. Not yet checked by a speaker.")).toBeTruthy();
+    expect(within(await screen.findByRole("dialog")).getByText("Starter-kit draft, written with AI assistance. Not yet checked by a speaker.")).toBeTruthy();
   });
 
-  it("verified seed-kit item: checked by a native speaker", () => {
+  it("verified seed-kit item: checked by a native speaker", async () => {
     render(<TrustInfo status="verified" origin="ai_assisted" />);
     open("Native-verified: what does this mean?");
-    expect(within(screen.getByRole("dialog")).getByText("Starter-kit draft, written with AI assistance. Checked by a native speaker.")).toBeTruthy();
+    expect(within(await screen.findByRole("dialog")).getByText("Starter-kit draft, written with AI assistance. Checked by a native speaker.")).toBeTruthy();
   });
 
-  it("owner-sourced: hand-written", () => {
+  it("owner-sourced: hand-written", async () => {
     render(<TrustInfo status="verified" origin="person" />);
     open("Native-verified: what does this mean?");
-    expect(within(screen.getByRole("dialog")).getByText("Hand-written course content.")).toBeTruthy();
+    expect(within(await screen.findByRole("dialog")).getByText("Hand-written course content.")).toBeTruthy();
   });
 });
 
@@ -73,15 +73,15 @@ describe("Checked by N reviewers · <language> speaker (counts only)", () => {
     expect(checkedByText(undefined)).toBeNull();
   });
 
-  it("the verified explainer says how many reviewers signed it", () => {
+  it("the verified explainer says how many reviewers signed it", async () => {
     render(<TrustInfo status="verified" origin="ai_assisted" checkedBy={sw} />);
     open("Native-verified: what does this mean?");
-    expect(within(screen.getByRole("dialog")).getByText("Checked by 2 reviewers · Kiswahili speaker")).toBeTruthy();
+    expect(within(await screen.findByRole("dialog")).getByText("Checked by 2 reviewers · Kiswahili speaker")).toBeTruthy();
   });
 
-  it("pending items keep their explainer as it is", () => {
+  it("pending items keep their explainer as it is", async () => {
     render(<TrustInfo status="pending_review" origin="ai_assisted" checkedBy={sw} />);
     open("Pending review: what does this mean?");
-    expect(within(screen.getByRole("dialog")).queryByText(/^Checked by/)).toBeNull();
+    expect(within(await screen.findByRole("dialog")).queryByText(/^Checked by/)).toBeNull();
   });
 });

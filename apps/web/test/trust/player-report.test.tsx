@@ -55,7 +55,7 @@ describe("Report a problem from the player (M5-01/04)", () => {
     render(<LessonPlayer source={lessonSource(lesson([chooseMeaning, chooseTarget]))} />);
     const badge = await screen.findByRole("button", { name: "Native-verified: what does this mean?" });
     act(() => badge.click());
-    expect(screen.getByRole("dialog", { name: "Native-verified" })).toBeTruthy();
+    expect(await screen.findByRole("dialog", { name: "Native-verified" })).toBeTruthy();
     // Escape closes the explainer, not the lesson.
     act(() => void fireEvent.keyDown(screen.getByRole("dialog"), { key: "Escape" }));
     expect(screen.queryByRole("alertdialog")).toBeNull();
@@ -70,7 +70,7 @@ describe("Report a problem from the player (M5-01/04)", () => {
     report.focus();
     act(() => report.click());
 
-    const dialog = screen.getByRole("dialog", { name: "Report a problem" });
+    const dialog = await screen.findByRole("dialog", { name: "Report a problem" });
     expect(within(dialog).getByText("Nĩ wega").getAttribute("lang")).toBe("ki");
     expect(within(dialog).getByText("= thank you")).toBeTruthy();
     // Number keys pick reasons here, not lesson options; Enter doesn't continue the lesson.

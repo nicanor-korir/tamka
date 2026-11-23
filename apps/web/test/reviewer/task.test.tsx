@@ -120,7 +120,7 @@ describe("TaskCard: the item per type", () => {
 describe("TaskCard: provenance (one mapping, lib/trust/provenance.ts)", () => {
   const whereItCameFrom = () => screen.getByRole("heading", { name: "Where it came from" }).parentElement!;
 
-  it("a pending seed-kit item says it's an AI-assisted draft nobody has checked", () => {
+  it("a pending seed-kit item says it's an AI-assisted draft nobody has checked", async () => {
     render(<TaskCard detail={detail("choose_meaning")} busy={false} onDecide={onDecide} />);
     expect(within(whereItCameFrom()).getByText(SEED_PENDING)).toBeTruthy();
     // The word row says where the word came from, without claiming a check the API didn't report.
@@ -128,7 +128,7 @@ describe("TaskCard: provenance (one mapping, lib/trust/provenance.ts)", () => {
     expect(within(words).getByText("Starter-kit draft, written with AI assistance.")).toBeTruthy();
     // The badge explainer uses the same sentence.
     act(() => screen.getByRole("button", { name: "Pending review: what does this mean?" }).click());
-    expect(within(screen.getByRole("dialog")).getByText(SEED_PENDING)).toBeTruthy();
+    expect(within(await screen.findByRole("dialog")).getByText(SEED_PENDING)).toBeTruthy();
   });
 
   it("owner-sourced content is the only thing called hand-written", () => {

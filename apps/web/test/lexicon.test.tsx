@@ -170,7 +170,7 @@ describe("/lexicon page", () => {
 });
 
 describe("LexiconResults", () => {
-  it("word cards: term with lang, audio with the synthetic label, gloss, tags and an explainable badge", () => {
+  it("word cards: term with lang, audio with the synthetic label, gloss, tags and an explainable badge", async () => {
     // (Default tags are hidden; the part of speech is behind Details.)
     render(
       <LexiconResults
@@ -203,7 +203,7 @@ describe("LexiconResults", () => {
     // No clip, no speaker.
     expect(within(cards[1]!).queryByRole("button", { name: /Play/ })).toBeNull();
     act(() => within(card).getByRole("button", { name: "Native-verified: what does this mean?" }).click());
-    const dialog = screen.getByRole("dialog", { name: "Native-verified" });
+    const dialog = await screen.findByRole("dialog", { name: "Native-verified" });
     expect(within(dialog).queryByRole("button", { name: "Report a problem" })).toBeNull();
     expect(within(dialog).getByText("Checked by 1 reviewer · Gĩkũyũ speaker")).toBeTruthy();
     expect(screen.getByRole("status").textContent).toBe("2 words for “thank”");
