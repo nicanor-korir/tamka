@@ -182,8 +182,7 @@ export interface VoiceInfo {
   recording: Recording | null;
 }
 
-export const AGE_RANGES = ["18-24", "25-34", "35-44", "45-54", "55-64", "65+"] as const;
-export type AgeRange = (typeof AGE_RANGES)[number];
+export type AgeRange = "18-24" | "25-34" | "35-44" | "45-54" | "55-64" | "65+";
 
 export interface ConsentIn {
   adult: boolean;

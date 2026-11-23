@@ -85,18 +85,6 @@ export async function postJson<T>(path: string, payload: unknown): Promise<T> {
   }
 }
 
-/**
- * A signed-in request with the CSRF header and any body (no guest fallback): reviewer DELETEs and
- * raw uploads such as a recording (M7-08), where `contentType` is the body's type.
- */
-export async function sendWithCsrf<T>(method: "POST" | "DELETE", path: string, payload?: Blob, contentType?: string): Promise<T> {
-  const headers: Record<string, string> = { "X-CSRF-Token": readCookie(CSRF_COOKIE) ?? "", "X-App-Version": APP_VERSION_HEADER };
-  if (contentType) headers["Content-Type"] = contentType;
-  const res = await fetch(`${API_BASE}${path}`, { method, credentials: "same-origin", headers, body: payload });
-  if (!res.ok) throw await asApiError(res);
-  return body<T>(res);
-}
-
 /** POST without a session or CSRF header (only `/auth/verify`: the one-time token is the credential). */
 export async function postPublic<T>(path: string, payload: unknown): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {

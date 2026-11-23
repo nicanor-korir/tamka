@@ -4,8 +4,8 @@ import { Button, Icon, cx } from "@tamka/ui";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import { Sheet } from "@/components/trust/Sheet";
 import { ApiError } from "@/lib/api/client";
-import { giveVoiceConsent } from "@/lib/voice/api";
-import { AGE_RANGES, type AgeRange, type ConsentIn } from "@/lib/trust/types";
+import { AGE_RANGES, giveVoiceConsent } from "@/lib/voice/api";
+import type { AgeRange, ConsentIn } from "@/lib/trust/types";
 import styles from "./voice.module.css";
 
 export interface ConsentDialogProps {
