@@ -29,6 +29,7 @@ from tamka.models import (
     Enrolment,
     Guest,
     Item,
+    ItemLexeme,
     Language,
     Lesson,
     LessonCompletion,
@@ -104,6 +105,7 @@ class PathUnit(BaseModel):
     id: str
     title: str
     subtitle: str | None
+    has_guidebook: bool  # GET /units/{id}/guidebook has something to show
     lessons: list[PathLesson]
 
 
@@ -118,6 +120,27 @@ class PathStats(BaseModel):
 class CoursePath(BaseModel):
     units: list[PathUnit]
     stats: PathStats
+
+
+class GuidebookUnit(BaseModel):
+    id: str
+    lang: str
+    position: int
+    title: str
+    subtitle: str | None
+
+
+class Phrase(BaseModel):
+    id: str
+    text: str
+    gloss_en: str
+    trust: Literal["verified", "pending_review", "ai_generated"]
+
+
+class Guidebook(BaseModel):
+    unit: GuidebookUnit
+    markdown: str
+    phrases: list[Phrase]
 
 
 class Me(BaseModel):
@@ -284,7 +307,13 @@ def course_path(
             )
         if lessons_out:
             units_out.append(
-                PathUnit(id=unit.id, title=unit.title, subtitle=unit.subtitle, lessons=lessons_out)
+                PathUnit(
+                    id=unit.id,
+                    title=unit.title,
+                    subtitle=unit.subtitle,
+                    has_guidebook=bool((unit.guidebook_md or "").strip()),
+                    lessons=lessons_out,
+                )
             )
 
     now = datetime.now(UTC)
@@ -296,6 +325,47 @@ def course_path(
         )
     )
     return CoursePath(units=units_out, stats=path_stats)
+
+
+@router.get("/units/{unit_id}/guidebook", response_model=Guidebook)
+def unit_guidebook(unit_id: str, db: DbSession, settings: AppSettings) -> Guidebook:
+    """The unit's guidebook (content/ `guidebook_md`, rendered by the client) and the phrases its
+    servable items practise, in course order. `404 guidebook_not_found` when the unit has none."""
+    unit = db.get(Unit, unit_id)
+    if unit is None:
+        raise ApiError(404, "unit_not_found", f"Unit {unit_id} does not exist")
+    markdown = (unit.guidebook_md or "").strip()
+    if not markdown:
+        raise ApiError(404, "guidebook_not_found", f"Unit {unit_id} has no guidebook")
+    trust = servable_trust(settings)
+    rows = db.execute(
+        select(Lexeme)
+        .join(ItemLexeme, ItemLexeme.lexeme_id == Lexeme.id)
+        .join(Item, Item.id == ItemLexeme.item_id)
+        .join(Lesson, Lesson.id == Item.lesson_id)
+        .where(Lesson.unit_id == unit.id, Item.trust.in_(trust), Lexeme.trust.in_(trust))
+        .order_by(Lesson.position, Item.position, Lexeme.id)
+    ).scalars()
+    phrases: dict[str, Phrase] = {}
+    for lx in rows:
+        if lx.id not in phrases:
+            phrases[lx.id] = Phrase(
+                id=lx.id,
+                text=lx.text,
+                gloss_en=lx.gloss_en,
+                trust=lx.trust.value,  # type: ignore[arg-type]
+            )
+    return Guidebook(
+        unit=GuidebookUnit(
+            id=unit.id,
+            lang=unit.lang,
+            position=unit.position,
+            title=unit.title,
+            subtitle=unit.subtitle,
+        ),
+        markdown=markdown,
+        phrases=list(phrases.values()),
+    )
 
 
 @router.get("/me", response_model=Me, response_model_exclude_none=True)

@@ -1,5 +1,6 @@
 """M3-02 / M3-03 / M3-04 / M3-05 API: languages, enrolments, /me, the learning path and stats."""
 
+import uuid
 from collections.abc import Iterator
 
 import pytest
@@ -9,10 +10,11 @@ from sqlalchemy.orm import Session
 
 from alembic import command
 from tamka.content.load import load_content
-from tamka.models import Enrolment, Guest
+from tamka.dev.age_cards import age_cards
+from tamka.models import Enrolment, Guest, Item, LessonCompletion
 from tamka.storage import InMemoryObjectStore
 from tests.dbutil import FIXTURE_CONTENT, alembic_config, scratch_database
-from tests.test_lessons_api import make_client, play
+from tests.test_lessons_api import attempt, make_client, play, right_answer
 
 pytestmark = pytest.mark.usefixtures("require_db")
 
@@ -173,7 +175,8 @@ def test_path_without_session(client: TestClient) -> None:
         "goal_met_today": False,
         "daily_min": 10,
     }
-    assert set(path["units"][0]) == {"id", "title", "subtitle", "lessons"}
+    assert set(path["units"][0]) == {"id", "title", "subtitle", "has_guidebook", "lessons"}
+    assert path["units"][0]["has_guidebook"] is True
     assert set(path["units"][0]["lessons"][0]) == {"id", "title", "state", "est_minutes"}
 
 
@@ -197,6 +200,55 @@ def test_short_practice_doesnt_meet_the_goal(guest: TestClient, db: Session) -> 
     assert stats["xp_week"] > 0
 
 
+def learner_id(client: TestClient) -> uuid.UUID:
+    return uuid.UUID(client.get("/v1/me").json()["id"])
+
+
+def test_an_unfinished_lesson_stays_current_but_its_words_can_fall_due(
+    guest: TestClient, db: Session
+) -> None:
+    """The owner's /learn on 2026-11-22 (item 5): 4 of 7 Nandi items answered, no /complete.
+    Attempts make FSRS cards (M4-01), so a word falls due, but nothing completed the lesson: it
+    stays current, with no XP and no streak. Not a merge or time-zone bug."""
+    enrol(guest, lang="kln-nandi", daily_min=10, timezone="Europe/Berlin")
+    lesson = guest.get("/v1/lessons/kln-nandi.u01.l01").json()
+    assert len(lesson["items"]) > 4
+    for dto in lesson["items"][:4]:
+        item = db.get(Item, dto["id"])
+        assert item is not None
+        assert attempt(guest, dto, right_answer(dto, item)).json()["verdict"] == "correct"
+    age_cards(db, learner_id(guest), 1)  # the learning step (minutes) has passed
+    db.commit()
+
+    path = guest.get("/v1/courses/kln-nandi/path").json()
+    states = [ls["state"] for u in path["units"] for ls in u["lessons"]]
+    assert states[:2] == ["current", "locked"]
+    stats = path["stats"]
+    assert (stats["xp_week"], stats["streak_days"]) == (0, 0)
+    assert stats["reviews_due"] > 0
+
+
+def test_ageing_cards_leaves_completions_and_xp_alone(guest: TestClient, db: Session) -> None:
+    """tamka.dev.age_cards shifts cards and review logs only: a finished lesson stays done."""
+    enrol(guest, daily_min=5)
+    result = finish(guest, db, "sw.u01.l01", 6 * 60_000)
+    learner = learner_id(guest)
+    before = db.scalars(
+        select(LessonCompletion.completed_at).where(LessonCompletion.guest_id == learner)
+    ).all()
+    assert age_cards(db, learner, 30) > 0
+    db.commit()
+    db.expire_all()
+    after = db.scalars(
+        select(LessonCompletion.completed_at).where(LessonCompletion.guest_id == learner)
+    ).all()
+    assert after == before
+    path = guest.get("/v1/courses/sw/path").json()
+    assert [ls["state"] for ls in path["units"][0]["lessons"]][:2] == ["done", "current"]
+    assert path["stats"]["xp_week"] == result["xp"]
+    assert path["stats"]["reviews_due"] > 0
+
+
 def test_lessons_without_servable_items_are_hidden(client: TestClient, db: Session) -> None:
     ids = {
         ls["id"] for u in client.get("/v1/courses/sw/path").json()["units"] for ls in u["lessons"]
@@ -216,3 +268,56 @@ def test_lessons_without_servable_items_are_hidden(client: TestClient, db: Sessi
 def test_unknown_language_path_is_404(client: TestClient) -> None:
     res = client.get("/v1/courses/xx/path")
     assert (res.status_code, res.json()["error"]["code"]) == (404, "language_not_found")
+
+
+# ───────────── unit guidebook ─────────────
+
+
+def test_guidebook_returns_content_markdown_and_verified_phrases(
+    client: TestClient, db: Session
+) -> None:
+    res = client.get("/v1/units/kln-nandi.u01/guidebook")
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["unit"] == {
+        "id": "kln-nandi.u01",
+        "lang": "kln-nandi",
+        "position": 1,
+        "title": "Greetings",
+        "subtitle": "Hello, how are you, goodbye",
+    }
+    stored = db.scalar(text("SELECT guidebook_md FROM units WHERE id = 'kln-nandi.u01'"))
+    assert body["markdown"] == stored.strip()
+    ids = [p["id"] for p in body["phrases"]]
+    assert "kln-nandi.chamgei" in ids
+    assert len(ids) == len(set(ids))
+    assert {p["trust"] for p in body["phrases"]} == {"verified"}
+    assert set(body["phrases"][0]) == {"id", "text", "gloss_en", "trust"}
+
+
+def test_guidebook_hides_unverified_phrases(client: TestClient, db: Session) -> None:
+    db.execute(text("UPDATE lexemes SET trust = 'pending_review' WHERE id = 'kln-nandi.chamgei'"))
+    db.commit()
+    try:
+        ids = [p["id"] for p in client.get("/v1/units/kln-nandi.u01/guidebook").json()["phrases"]]
+        assert "kln-nandi.chamgei" not in ids
+    finally:
+        db.execute(text("UPDATE lexemes SET trust = 'verified' WHERE id = 'kln-nandi.chamgei'"))
+        db.commit()
+
+
+def test_guidebook_errors(client: TestClient, db: Session) -> None:
+    res = client.get("/v1/units/xx.u99/guidebook")
+    assert (res.status_code, res.json()["error"]["code"]) == (404, "unit_not_found")
+    old = db.scalar(text("SELECT guidebook_md FROM units WHERE id = 'sw.u02'"))
+    db.execute(text("UPDATE units SET guidebook_md = NULL WHERE id = 'sw.u02'"))
+    db.commit()
+    try:
+        res = client.get("/v1/units/sw.u02/guidebook")
+        assert (res.status_code, res.json()["error"]["code"]) == (404, "guidebook_not_found")
+        units = {u["id"]: u for u in client.get("/v1/courses/sw/path").json()["units"]}
+        assert units["sw.u02"]["has_guidebook"] is False
+        assert units["sw.u01"]["has_guidebook"] is True
+    finally:
+        db.execute(text("UPDATE units SET guidebook_md = :md WHERE id = 'sw.u02'"), {"md": old})
+        db.commit()
