@@ -251,6 +251,39 @@
   line-height: 22px;
 }
 
+/* Daily-minutes ring (role="img" with a text label; the arc is decorative). */
+.ring {
+  position: relative;
+  width: 56px;
+  height: 56px;
+  flex: none;
+}
+.ringTrack,
+.ringFill {
+  fill: none;
+  stroke-width: 6;
+}
+.ringTrack {
+  stroke: var(--line);
+}
+.ringFill {
+  stroke: var(--leaf);
+  stroke-linecap: round;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ringFill {
+    transition: stroke-dasharray 0.4s ease;
+  }
+}
+.ringValue {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font: 700 16px/1 var(--font-sans);
+  color: var(--ink);
+}
+
 /* Mobile tab bar, fixed to the bottom (hidden from 768 px by tamka.css). */
 .tabbar {
   position: fixed;

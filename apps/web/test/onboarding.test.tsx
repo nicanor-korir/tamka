@@ -64,7 +64,7 @@ beforeEach(() => {
         return new Response(
           JSON.stringify({
             units: [{ id: "sw.u01", title: "Greetings", subtitle: null, lessons: [{ id: "sw.u01.l01", title: "Saying hello", state: "current", est_minutes: 5 }] }],
-            stats: { streak_days: 0, xp_week: 0, reviews_due: 0, goal_met_today: false, daily_min: 15 },
+            stats: { streak_days: 0, xp_week: 0, reviews_due: 0, practised_today: false, minutes_today: 0, goal_met_today: false, daily_min: 15 },
           }),
           { status: 200 },
         );

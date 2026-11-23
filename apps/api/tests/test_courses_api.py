@@ -172,6 +172,8 @@ def test_path_without_session(client: TestClient) -> None:
         "streak_days": 0,
         "xp_week": 0,
         "reviews_due": 0,
+        "practised_today": False,
+        "minutes_today": 0,
         "goal_met_today": False,
         "daily_min": 10,
     }
@@ -190,13 +192,19 @@ def test_finishing_a_lesson_unlocks_the_next(guest: TestClient, db: Session) -> 
     stats = path["stats"]
     assert stats["xp_week"] == result["xp"]
     assert (stats["streak_days"], stats["goal_met_today"], stats["daily_min"]) == (1, True, 5)
+    assert (stats["practised_today"], stats["minutes_today"]) == (True, 6)
 
 
-def test_short_practice_doesnt_meet_the_goal(guest: TestClient, db: Session) -> None:
+def test_a_short_lesson_keeps_the_streak_but_not_the_minutes_goal(
+    guest: TestClient, db: Session
+) -> None:
+    """Owner decision 2026-11-23: one completed lesson makes a streak day; the daily minutes are
+    a separate goal (the ring on /learn)."""
     enrol(guest, daily_min=10)
     finish(guest, db, "sw.u01.l01", 2 * 60_000)
     stats = guest.get("/v1/courses/sw/path").json()["stats"]
-    assert (stats["streak_days"], stats["goal_met_today"]) == (0, False)
+    assert (stats["streak_days"], stats["practised_today"]) == (1, True)
+    assert (stats["minutes_today"], stats["goal_met_today"]) == (2, False)
     assert stats["xp_week"] > 0
 
 
@@ -204,12 +212,13 @@ def learner_id(client: TestClient) -> uuid.UUID:
     return uuid.UUID(client.get("/v1/me").json()["id"])
 
 
-def test_an_unfinished_lesson_stays_current_but_its_words_can_fall_due(
+def test_an_unfinished_lesson_stays_current_and_makes_nothing_due(
     guest: TestClient, db: Session
 ) -> None:
     """The owner's /learn on 2026-11-22 (item 5): 4 of 7 Nandi items answered, no /complete.
-    Attempts make FSRS cards (M4-01), so a word falls due, but nothing completed the lesson: it
-    stays current, with no XP and no streak. Not a merge or time-zone bug."""
+    Nothing completed the lesson: it stays current, with no XP and no streak. Not a merge or
+    time-zone bug. Since the owner's decision of 2026-11-23 cards are written at completion, so
+    no word falls due from the unfinished lesson either."""
     enrol(guest, lang="kln-nandi", daily_min=10, timezone="Europe/Berlin")
     lesson = guest.get("/v1/lessons/kln-nandi.u01.l01").json()
     assert len(lesson["items"]) > 4
@@ -224,8 +233,8 @@ def test_an_unfinished_lesson_stays_current_but_its_words_can_fall_due(
     states = [ls["state"] for u in path["units"] for ls in u["lessons"]]
     assert states[:2] == ["current", "locked"]
     stats = path["stats"]
-    assert (stats["xp_week"], stats["streak_days"]) == (0, 0)
-    assert stats["reviews_due"] > 0
+    assert (stats["xp_week"], stats["streak_days"], stats["practised_today"]) == (0, 0, False)
+    assert stats["reviews_due"] == 0
 
 
 def test_ageing_cards_leaves_completions_and_xp_alone(guest: TestClient, db: Session) -> None:
