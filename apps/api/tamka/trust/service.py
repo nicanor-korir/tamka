@@ -168,6 +168,10 @@ def decide(
     correction: dict[str, Any] | None,
 ) -> DecisionResult:
     """Apply one reviewer decision (the caller checks role and language, then commits)."""
+    if decision is DecisionKind.revoke:
+        raise DecisionError(
+            400, "unsupported_decision", "Revocations go through tamka.trust.revoke."
+        )
     if task.status != "open":
         raise DecisionError(409, "already_decided", "This task is already resolved.")
     if task.item_id is None:

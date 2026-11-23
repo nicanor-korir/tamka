@@ -13,7 +13,7 @@ CREATE TYPE exercise_type  AS ENUM ('choose_meaning', 'choose_target', 'listen_t
 CREATE TYPE verdict        AS ENUM ('correct', 'almost', 'incorrect', 'skipped');
 CREATE TYPE audio_source   AS ENUM ('native', 'synthetic');
 CREATE TYPE user_role      AS ENUM ('learner', 'reviewer', 'admin');
-CREATE TYPE decision_kind  AS ENUM ('approve', 'edit', 'reject', 'skip');
+CREATE TYPE decision_kind  AS ENUM ('approve', 'edit', 'reject', 'skip', 'revoke');
 CREATE TYPE task_kind      AS ENUM ('new_content', 'learner_report', 'revision');
 
 -- ───────────── Identity ─────────────

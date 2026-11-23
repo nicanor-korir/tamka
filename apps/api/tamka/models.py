@@ -83,6 +83,8 @@ class DecisionKind(enum.StrEnum):
     edit = "edit"
     reject = "reject"
     skip = "skip"
+    # A reviewer withdraws an earlier approval (e.g. not a native speaker): back to pending_review.
+    revoke = "revoke"
 
 
 class TaskKind(enum.StrEnum):
