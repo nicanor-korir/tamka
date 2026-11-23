@@ -71,6 +71,11 @@ Several key models are **non-commercial (NC)**. That's fine for a portfolio or r
 - Each results JSON includes: git SHA, config, set manifest SHA, timings and hardware.
 - Results are immutable. A new run gets a new id.
 
+### CI (`.github/workflows/evals.yml`)
+
+- Nightly on main and on demand: dict-baseline + NLLB, plus the LLM on the schedule when its secret and model variable exist. Results are an artifact; to publish a run, download it into `evals/results/` and commit it (`gh run download <id> -n eval-results -D evals/results`). CI imports that directory, and so does every deploy.
+- Pull requests that touch `ml/` or `evals/`: dict-baseline + NLLB on the PR and on its base, and one comment with the deltas. Never the LLM.
+
 ### Output (`evals/results/{run_id}.json`)
 
 ```json

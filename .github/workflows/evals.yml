@@ -1,36 +1,49 @@
 name: Evals
 
-# M6-02: run the eval harness on the frozen sets (docs/06 → Eval harness v1). M6-04 adds the
-# nightly schedule, the LLM system (schedule/dispatch only, never on pull_request) and PR comments.
+# Eval harness on the frozen sets (docs/06 → Eval harness v1; M6-02, M6-04).
+# - nightly (main) and workflow_dispatch: dict-baseline + NLLB, plus llm-fewshot-rag when the
+#   ANTHROPIC_API_KEY secret and the LLM_MODEL variable are set. Results are an artifact.
+# - pull requests touching ml/ or evals/: dict-baseline + NLLB only (never the LLM, owner
+#   2026-11-23), run on the PR head and on its base in the same job, and a comment with the deltas.
 on:
+  schedule:
+    - cron: "0 2 * * *" # 05:00 in Nairobi
   workflow_dispatch:
     inputs:
       systems:
         description: "Comma-separated system ids (llm-fewshot-rag needs the ANTHROPIC_API_KEY secret and the LLM_MODEL variable)"
         default: "dict-baseline,nllb-600m-zs"
         required: true
+  pull_request:
+    paths:
+      - "ml/**"
+      - "evals/**"
+      - ".github/workflows/evals.yml"
 
 permissions:
   contents: read
 
 concurrency:
-  group: evals-${{ github.ref }}
-  cancel-in-progress: false
+  group: evals-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  HF_HOME: ${{ github.workspace }}/.hf-cache
+  HF_HUB_DISABLE_TELEMETRY: "1"
+  TOKENIZERS_PARALLELISM: "false"
+  PR_SYSTEMS: "dict-baseline,nllb-600m-zs"
 
 jobs:
   evals:
     name: Eval harness (smoke sets)
+    if: github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     defaults:
       run:
         working-directory: ml
     env:
-      HF_HOME: ${{ github.workspace }}/.hf-cache
-      HF_HUB_DISABLE_TELEMETRY: "1"
-      TOKENIZERS_PARALLELISM: "false"
-      SYSTEMS: ${{ inputs.systems }}
-      # Only used by llm-fewshot-rag; this workflow never runs on pull_request.
+      INPUT_SYSTEMS: ${{ inputs.systems }}
       ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
       LLM_MODEL: ${{ vars.LLM_MODEL }}
     steps:
@@ -52,6 +65,14 @@ jobs:
       - run: uv sync --locked --extra nllb --extra llm
       - name: Eval sets match their frozen manifest
         run: uv run python -m tamka_ml.evals.sets ../evals/sets
+      - name: Choose systems
+        run: |
+          systems="${INPUT_SYSTEMS:-dict-baseline,nllb-600m-zs}"
+          if [ "$GITHUB_EVENT_NAME" = "schedule" ] && [ -n "$ANTHROPIC_API_KEY" ] && [ -n "$LLM_MODEL" ]; then
+            systems="$systems,llm-fewshot-rag"
+          fi
+          echo "SYSTEMS=$systems" >> "$GITHUB_ENV"
+          echo "Systems: $systems"
       - name: Run
         run: uv run python -m tamka_ml.evals.run --config configs/eval.v1.yaml --systems "$SYSTEMS" --out "$RUNNER_TEMP/eval-results"
       - name: Summary
@@ -61,3 +82,70 @@ jobs:
           name: eval-results
           path: ${{ runner.temp }}/eval-results
           retention-days: 90
+
+  pr:
+    name: Eval deltas (PR vs base)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+      pull-requests: write
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - uses: actions/cache@v4
+        with:
+          path: .hf-cache
+          key: hf-nllb-200-distilled-600M-f8d333a098d19b4fd9a8b18f94170487ad3f821d
+      - name: Run the PR head
+        working-directory: ml
+        run: |
+          uv sync --locked --extra nllb
+          uv run python -m tamka_ml.evals.sets ../evals/sets
+          uv run python -m tamka_ml.evals.run --config configs/eval.v1.yaml --systems "$PR_SYSTEMS" --out "$RUNNER_TEMP/head"
+      - name: Run the base
+        run: |
+          git worktree add "$RUNNER_TEMP/base" "$BASE_SHA"
+          mkdir -p "$RUNNER_TEMP/base-results"
+          if [ -f "$RUNNER_TEMP/base/ml/tamka_ml/evals/run.py" ]; then
+            cd "$RUNNER_TEMP/base/ml"
+            uv sync --locked --extra nllb
+            uv run python -m tamka_ml.evals.run --config configs/eval.v1.yaml --systems "$PR_SYSTEMS" --out "$RUNNER_TEMP/base-results" \
+              || echo "::warning::the base commit could not run these systems; every row shows as new"
+          fi
+          if ! ls "$RUNNER_TEMP"/base-results/*.json > /dev/null 2>&1; then
+            printf '{"git_sha": "%s", "sets_manifest_sha": "none", "results": []}' "$BASE_SHA" > "$RUNNER_TEMP/base-results/none.json"
+          fi
+      - name: Compare
+        working-directory: ml
+        run: |
+          uv run python -m tamka_ml.evals.compare "$RUNNER_TEMP"/base-results/*.json "$RUNNER_TEMP"/head/*.json \
+            --title "Eval harness: this PR vs its base (dict-baseline, NLLB)" > "$RUNNER_TEMP/delta.md"
+          cat "$RUNNER_TEMP/delta.md" >> "$GITHUB_STEP_SUMMARY"
+      - name: Comment on the PR
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require("fs");
+            const body = fs.readFileSync(`${process.env.RUNNER_TEMP}/delta.md`, "utf8");
+            const marker = "<!-- tamka-evals -->";
+            const { owner, repo } = context.repo;
+            const issue_number = context.issue.number;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
+            const mine = comments.find((c) => c.user?.type === "Bot" && c.body?.startsWith(marker));
+            if (mine) await github.rest.issues.updateComment({ owner, repo, comment_id: mine.id, body });
+            else await github.rest.issues.createComment({ owner, repo, issue_number, body });
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eval-results-pr
+          path: |
+            ${{ runner.temp }}/head
+            ${{ runner.temp }}/base-results
+          retention-days: 14
