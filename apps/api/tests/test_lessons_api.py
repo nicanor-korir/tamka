@@ -696,3 +696,28 @@ def test_resume_counts_items_missed_twice_as_done_and_ignores_old_runs(
 
 def test_without_a_session_there_is_nothing_to_resume(client: TestClient) -> None:
     assert "resume" not in client.get("/v1/lessons/sw.u01.l01").json()
+
+
+def test_offline_answer_key_only_when_asked_and_matches_server_grading(
+    guest: TestClient, db: Session
+) -> None:
+    """M7-02: ?offline=1 adds a provisional-grading key; the server still re-grades (rule 8)."""
+    plain = guest.get("/v1/lessons/sw.u01.l01").json()["items"]
+    assert not any("answer_key" in i for i in plain)
+    items = guest.get("/v1/lessons/sw.u01.l01", params={"offline": 1}).json()["items"]
+    by_type = {i["type"]: i for i in items}
+    choice = by_type["choose_meaning"]
+    row = db.get(Item, choice["id"])
+    assert row is not None
+    assert choice["answer_key"] == {"correct": shown_index(choice, row)}
+    # The key's index is the right answer as shown: the server agrees.
+    res = attempt(guest, choice, {"choice": choice["answer_key"]["correct"]})
+    assert res.json()["verdict"] == "correct"
+    typed = by_type["listen_type"]
+    trow = db.get(Item, typed["id"])
+    assert trow is not None
+    assert typed["answer_key"] == {"accepted": trow.answer["accepted"], "strict": False}
+    # A client that grades itself "correct" from the key doesn't decide anything: a wrong text is
+    # still wrong on the server.
+    assert attempt(guest, typed, {"text": "nothing like it"}).json()["verdict"] == "incorrect"
+    assert "answer_key" not in by_type["match_pairs"]  # tiles carry pair keys already

@@ -57,8 +57,19 @@ class PairTiles(BaseModel):
     right: list[Tile]
 
 
+class AnswerKey(BaseModel):
+    """Only with `?offline=1` (M7-02): enough for the client to grade provisionally offline. The
+    server re-grades every attempt and logs only its own verdict (CLAUDE.md rule 8)."""
+
+    correct: int | None = None  # choose_*: the index of the correct option AS SHOWN
+    accepted: list[str] | None = None  # listen_type
+    strict: bool | None = None  # listen_type: diacritics must match (item setting)
+
+
 class ItemDTO(BaseModel):
-    model_config = ConfigDict(json_schema_extra={"description": "No answers before the attempt."})
+    model_config = ConfigDict(
+        json_schema_extra={"description": "No answers before the attempt, unless ?offline=1."}
+    )
 
     id: str
     revision: int
@@ -73,6 +84,7 @@ class ItemDTO(BaseModel):
     origin: Literal["person", "ai_assisted", "ai_generated", "unknown"]  # tamka.trust.provenance
     checked_by: CheckedBy | None = None  # verified items only (tamka.trust.provenance)
     lexemes: list[LexemeRef]
+    answer_key: AnswerKey | None = None  # ?offline=1 only; match_pairs needs none (tile keys)
 
 
 class ResumeOut(BaseModel):
@@ -151,11 +163,18 @@ class AttemptResult(BaseModel):
 
 @router.get("/lessons/{lesson_id}", response_model=LessonPayload, response_model_exclude_none=True)
 def get_lesson(
-    lesson_id: str, db: DbSession, settings: AppSettings, store: Store, learner: MaybeLearner
+    lesson_id: str,
+    db: DbSession,
+    settings: AppSettings,
+    store: Store,
+    learner: MaybeLearner,
+    offline: bool = False,
 ) -> Any:
     """The lesson's servable items. With a session and an unfinished run of this lesson (answers
     since the learner's last completion of it, within 24 h), the run continues: the token keeps
-    the run's original start and `resume.done_item_ids` lists the items already finished."""
+    the run's original start and `resume.done_item_ids` lists the items already finished.
+    `?offline=1` adds each item's `answer_key` for provisional grading without a network (M7-02);
+    the server still re-grades every attempt."""
     found = service.lesson_with_lang(db, lesson_id)
     if found is None:
         raise ApiError(404, "lesson_not_found", f"Lesson {lesson_id} does not exist")
@@ -189,6 +208,7 @@ def get_lesson(
                 settings.session_secret,
                 origins[i.id],
                 checked_by(i.trust, i.reviewed_by, lang, lang_name),
+                offline=offline,
             )
             for i in items
         ],

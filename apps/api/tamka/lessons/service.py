@@ -184,6 +184,8 @@ def item_dto(
     secret: str,
     origin: str = "unknown",
     checked: CheckedBy | None = None,
+    *,
+    offline: bool = False,
 ) -> dict[str, Any]:
     content = ItemContent(item.id, item.revision, item.type, item.prompt, item.answer)
     dto: dict[str, Any] = {
@@ -205,7 +207,23 @@ def item_dto(
         dto["audio_source"] = audio.source.value
     if checked is not None:
         dto["checked_by"] = checked.model_dump()
+    if offline:
+        key = answer_key(content, secret)
+        if key:
+            dto["answer_key"] = key
     return dto
+
+
+def answer_key(content: ItemContent, secret: str) -> dict[str, Any]:
+    """The client's provisional-grading key (M7-02 offline). Choice indexes are as shown (the same
+    permutation as present_choices). match_pairs needs none: tiles already carry pair keys."""
+    a = content.answer
+    if content.type in CHOICE_TYPES:
+        perm = permutation(secret, content.id, content.revision, len(a["options"]))
+        return {"correct": perm.index(int(a["correct"]))}
+    if content.type is ExerciseType.listen_type:
+        return {"accepted": list(a["accepted"]), "strict": bool(a.get("strict_diacritics", False))}
+    return {}
 
 
 # ───────────── grading an attempt ─────────────
