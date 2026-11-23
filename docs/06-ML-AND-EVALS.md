@@ -139,7 +139,37 @@ Item provenance (schema: `content/schema/course.schema.json` → `$defs.provenan
               "confidence": {"passed": true, "value": 0.0}, "characters": {"passed": true}, "grounding": {"passed": true}, "novelty": {"passed": true} } }
 ```
 
-(Numbers above are placeholders.) Thresholds are starting values, not calibrated: tune them per language on reviewer decisions once enough drafts are reviewed. Config: `ml/configs/generate.v1.yaml`.
+(Numbers above are placeholders.) Thresholds are starting values, not calibrated: tune them per language on reviewer decisions once enough drafts are reviewed (Calibration, below). Config: `ml/configs/generate.v1.yaml`.
+
+### Calibration (`ml/tamka_ml/generate/calibrate.py`; owner decision 2026-11-23)
+
+Do the checks keep bad drafts away from reviewers without throwing good ones away? The calibration report answers that from reviewer decisions, once there are enough of them.
+
+```sh
+# 1. reviewer outcomes of generated items, from the database the reviewers use (no identities)
+cd apps/api && uv run python -m tamka.trust.export_outcomes > ../../ml/generated/outcomes.jsonl
+# 2. the report: ml/reports/generation-calibration.json, plus a table on stdout
+cd ml && uv run python -m tamka_ml.generate.calibrate --outcomes generated/outcomes.jsonl \
+  [--records generated] [--labels generated/labels] [--min-reviewed 50] [--target-approval 0.9] [--out …]
+# 3. commit the report; CI (and any environment) imports it with the eval runs
+cd apps/api && uv run python -m tamka.evals.load ../../evals/results --calibration ../../ml/reports/generation-calibration.json
+```
+
+**Inputs.**
+- Run records, `ml/generated/*.jsonl` (every draft, accepted or rejected, with its checks and scores).
+- Reviewer outcomes, from `tamka.trust.export_outcomes`: one line per generated item (`provenance.source = "gen"`): `item_id`, `lang`, `run_id`, final `trust`, `revision`, `needs_lead`, and its `decisions` in order (`decision`, reject reason codes, `by_lead`, `task_kind`, `item_revision`). No reviewer ids, emails, dialects, corrections, timestamps or free text.
+- Optional lead labels for auto-rejected drafts, `ml/generated/labels/*.jsonl`: `{"run_id", "index", "good": bool}` (docs/07 → Review workflow, step 6). They are the only way to know that a check rejected a good draft. Labels on accepted drafts and on unknown drafts are ignored with a warning; two different labels for one draft are an error.
+
+**Definitions.**
+- A draft's reviewer verdict: **approved** (item verified with no edit decision), **edited** (verified after a reviewer correction), **rejected**, or **pending** (still in review, or revoked back to review). Approved is the only good verdict: an edited draft needed a fix the checks didn't see.
+- **Reviewed draft**: an accepted draft whose item is approved, edited or rejected, or a rejected draft with a label (good = the label).
+- **Approval rate of passers** (`approval_rate_passed`): approved ÷ reviewed, among drafts that passed every check.
+- **Caught by auto-checks** (`caught_by_auto_checks`): caught ÷ (caught + missed). Caught = auto-rejected drafts that are bad; an unlabelled rejection counts as bad. Missed = drafts that passed every check that reviewers rejected or edited. This is `/quality`'s "Caught by auto-checks" (docs/05 → Evals).
+- **Per check** (`lexicon_coverage`, `back_translation`, `confidence`, `characters`, `grounding`, `novelty`): passed / failed / unavailable counts (Nandi's back-translation is unavailable), the approval rate of reviewed drafts that passed it, and `wrongly_rejected`, the labelled-good drafts that failed it (`null` when no labelled draft failed it: not measured).
+- **Threshold suggestions** (per language, `backtranslation_chrf_min` and `confidence_min`): over reviewed drafts that passed every *other* check, the lowest observed score whose drafts at or above it keep reviewer approval ≥ the target (0.9). Also reported: the approval at the current threshold and how many drafts the suggestion keeps. Statuses: `ok`, `target_not_reached`, `no_scores` (Nandi chrF), `insufficient_data`. Drafts below the current threshold were rejected, so only labels can show that a lower threshold is safe. Suggestions are advice; changing `generate.v1.yaml` stays a decision with the owner.
+- **Measured.** A section (overall, or one language) is `measured: false` below `--min-reviewed` (50) reviewed drafts; then every rate, `caught`/`missed`, `wrongly_rejected` and suggestion is `null` ("insufficient data"). Counts of drafts and decisions are always reported. Nothing is estimated.
+
+**Report.** `report_id` (`calib-` + 12 hex of the content, so the same inputs give the same id), `created_at`, `min_reviewed`, `target_approval`, `inputs` (run ids, outcome items, labels), `overall` and `languages.<lang>`, each with `n_drafts`, `n_accepted`, `n_rejected`, `n_reviewed`, `reviewed` (approved / edited / rejected / labelled good / labelled bad), `awaiting_review`, `unlabelled_rejections`, the rates above and `checks`; languages also have `thresholds`. The API imports a report once per id into `generation_calibrations` and serves the newest report's `caught_by_auto_checks` as `kpis.auto_check_reject_share` only when that report is measured on ≥ 50 reviewed drafts (whatever `--min-reviewed` it was run with); otherwise `null` ("Not measured yet"). The committed report today has no outcomes (no generated draft is reviewed yet), so it is not measured.
 
 ## 5. TTS batch (M1-03)
 
