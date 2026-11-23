@@ -1,0 +1,213 @@
+/* Unit guidebook (design/SCREENS.md → Unit guidebook). Tokens only.
+   App shell as on /learn: sidebar from 768 px, the tab bar below (it hides itself, tamka.css). */
+
+.layout {
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-areas: "main";
+  align-items: start;
+  /* Room for the fixed tab bar. */
+  padding-bottom: 112px;
+}
+.sidebar {
+  grid-area: nav;
+  display: none;
+}
+.main {
+  grid-area: main;
+  min-width: 0;
+  padding: 24px 16px 32px;
+  display: flex;
+  justify-content: center;
+}
+.article {
+  width: 100%;
+  max-width: 760px;
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+}
+.back {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 15px;
+}
+.back:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.kicker {
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+.title {
+  font: 700 36px/42px var(--font-display);
+  letter-spacing: -0.02em;
+}
+.sub {
+  font: var(--text-body-l);
+  color: var(--ink-muted);
+}
+
+/* The rendered guidebook_md. */
+.prose {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font-size: 17px;
+  line-height: 27px;
+  color: var(--ink);
+}
+.prose h2 {
+  font: 700 26px/32px var(--font-display);
+  margin-top: 8px;
+}
+.prose h3 {
+  font: var(--text-title);
+  margin-top: 4px;
+}
+.prose ul {
+  margin: 0;
+  padding-left: 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.prose strong {
+  font-weight: 700;
+}
+.tableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.tableWrap table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.tableWrap th,
+.tableWrap td {
+  padding: 12px 16px;
+  text-align: left;
+  border-bottom: 1px solid var(--line);
+}
+.tableWrap th {
+  font: var(--text-label);
+  color: var(--ink-muted);
+}
+.tableWrap tr:last-child td {
+  border-bottom: none;
+}
+
+/* Phrases the unit's lessons practise. */
+.phrases {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.sectionTitle {
+  font: 700 26px/32px var(--font-display);
+}
+.phraseList {
+  list-style: none;
+  margin: 0;
+  padding: 4px 20px;
+}
+.phrase {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--line);
+}
+.phrase:last-child {
+  border-bottom: none;
+}
+.phraseText {
+  font: 600 20px/28px var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.phraseGloss {
+  color: var(--ink-muted);
+}
+.phrase :global(.tk-trust) {
+  justify-self: start;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.tabbar {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 10;
+}
+
+.error {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 48px 24px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+}
+
+@media (min-width: 640px) {
+  .phrase {
+    grid-template-columns: minmax(160px, 1fr) minmax(160px, 1.3fr) auto;
+    align-items: center;
+    gap: 16px;
+  }
+}
+
+@media (min-width: 768px) {
+  .layout {
+    grid-template-columns: 240px minmax(0, 1fr);
+    grid-template-areas: "nav main";
+    padding-bottom: 0;
+  }
+  .sidebar {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    align-self: stretch;
+    min-height: 100vh;
+    padding: 24px 16px;
+    border-right: 1px solid var(--line);
+  }
+  .sidebar > :global(a) {
+    margin: 0 12px;
+  }
+  .main {
+    padding: 32px 32px 64px;
+  }
+  .title {
+    font: 700 44px/48px var(--font-display);
+  }
+}
+
+@media (min-width: 1100px) {
+  .layout {
+    grid-template-columns: 260px minmax(0, 1fr);
+  }
+}

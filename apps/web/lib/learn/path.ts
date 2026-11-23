@@ -29,7 +29,29 @@ export function flattenPath(path: CoursePath): PathNodeView[] {
   return out;
 }
 
-export const currentLesson = (path: CoursePath): PathLesson | null =>
+/**
+ * Which units /learn shows: every unit the learner has started (a lesson done or current), then
+ * the next unit as a locked preview (title, no nodes), then nothing. With every lesson done,
+ * every unit shows and there's no preview.
+ */
+export function visibleUnits(path: CoursePath): { units: PathUnit[]; preview: { unit: PathUnit; previous: PathUnit | null } | null } {
+  const firstLocked = path.units.findIndex((u) => u.lessons.every((l) => l.state === "locked"));
+  if (firstLocked === -1) return { units: path.units, preview: null };
+  return {
+    units: path.units.slice(0, firstLocked),
+    preview: { unit: path.units[firstLocked]!, previous: path.units[firstLocked - 1] ?? null },
+  };
+}
+
+/** Why a unit is locked, in the learner's words. */
+export function lockedUnitReason(previous: PathUnit | null, lessons: number): string {
+  const count = `${lessons} ${lessons === 1 ? "lesson" : "lessons"}`;
+  return previous ? `Finish “${previous.title}” to unlock its ${count}.` : `Finish the units before this one to unlock its ${count}.`;
+}
+
+export const guidebookHref = (unitId: string): string => `/learn/unit/${encodeURIComponent(unitId)}/guide`;
+
+export const currentLesson =(path: CoursePath): PathLesson | null =>
   path.units.flatMap((u) => u.lessons).find((l) => l.state === "current") ?? null;
 
 /** Why a node is locked, in the learner's words. */

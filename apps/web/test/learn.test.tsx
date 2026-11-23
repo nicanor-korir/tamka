@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import axe from "axe-core";
 import { afterEach, describe, expect, it } from "vitest";
 import { LearnView } from "@/app/learn/LearnView";
-import { flattenPath, lockedReason, pickLanguage, streakMessage } from "@/lib/learn/path";
+import { flattenPath, lockedReason, lockedUnitReason, pickLanguage, streakMessage, visibleUnits } from "@/lib/learn/path";
 import type { CoursePath, Enrolment, PathStats } from "@/lib/learn/types";
 
 afterEach(cleanup);
@@ -15,6 +15,7 @@ const course = (over: Partial<PathStats> = {}): CoursePath => ({
       id: "sw.u01",
       title: "Greetings",
       subtitle: "Hello, how are you, thank you, goodbye",
+      has_guidebook: true,
       lessons: [
         { id: "sw.u01.l01", title: "Saying hello", state: "done", est_minutes: 5 },
         { id: "sw.u01.l02", title: "Names, yes and no", state: "current", est_minutes: 5 },
@@ -24,6 +25,7 @@ const course = (over: Partial<PathStats> = {}): CoursePath => ({
       id: "sw.u02",
       title: "At the market",
       subtitle: "Numbers, prices and buying",
+      has_guidebook: true,
       lessons: [
         { id: "sw.u02.l01", title: "Numbers 1–5", state: "locked", est_minutes: 5 },
         { id: "sw.u02.l02", title: "How much is it?", state: "locked", est_minutes: 5 },
@@ -45,6 +47,18 @@ describe("path helpers", () => {
       ["sw.u02.l02", 2, "sw.u02.l01"],
     ]);
     expect(nodes.map((n) => n.offset)).toEqual([0, -70, -100, -70]);
+  });
+
+  it("shows started units, then the next one as a locked preview, then nothing", () => {
+    const c = course();
+    const third = { ...c.units[1]!, id: "sw.u03", title: "Later" };
+    const { units, preview } = visibleUnits({ ...c, units: [...c.units, third] });
+    expect(units.map((u) => u.id)).toEqual(["sw.u01"]);
+    expect(preview?.unit.id).toBe("sw.u02");
+    expect(preview?.previous?.id).toBe("sw.u01");
+    const allDone = { ...c, units: [c.units[0]!] };
+    expect(visibleUnits(allDone)).toEqual({ units: allDone.units, preview: null });
+    expect(lockedUnitReason(null, 1)).toBe("Finish the units before this one to unlock its 1 lesson.");
   });
 
   it("explains a lock with the previous lesson", () => {
@@ -87,8 +101,14 @@ describe("<LearnView>", () => {
     const current = screen.getByRole("link", { name: "Names, yes and no, start lesson" });
     expect(current.getAttribute("href")).toBe("/lesson/sw.u01.l02");
     expect(screen.getByText("Lesson 2 · 5 min")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Numbers 1–5, locked" })).toBeTruthy();
-    expect(screen.getByRole("list", { name: "At the market lessons" })).toBeTruthy();
+    // The next unit is a locked preview: title and lock, no lesson nodes.
+    expect(screen.getByRole("heading", { level: 2, name: "At the market" })).toBeTruthy();
+    expect(screen.getByText("Finish “Greetings” to unlock its 2 lessons.")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Numbers 1–5, locked" })).toBeNull();
+    expect(screen.queryByRole("list", { name: "At the market lessons" })).toBeNull();
+    // Guidebook links for units with guidebook_md.
+    expect(screen.getByRole("link", { name: "Guidebook: Greetings" }).getAttribute("href")).toBe("/learn/unit/sw.u01/guide");
+    expect(screen.getByRole("link", { name: "Guidebook: At the market" }).getAttribute("href")).toBe("/learn/unit/sw.u02/guide");
 
     expect(container.querySelector(".tk-stat.streak")?.textContent).toBe("2 day streak");
     expect(container.querySelector(".tk-stat.xp")?.parentElement?.textContent).toBe("34 XP this week");
@@ -99,8 +119,13 @@ describe("<LearnView>", () => {
   });
 
   it("locked nodes explain why on tap, and Escape closes the explanation", async () => {
-    render(<LearnView me={me} lang="sw" path={course()} />);
-    const node = screen.getByRole("button", { name: "How much is it?, locked" });
+    const fresh = course();
+    fresh.units[0]!.lessons = [
+      { id: "sw.u01.l01", title: "Saying hello", state: "current", est_minutes: 5 },
+      { id: "sw.u01.l02", title: "Names, yes and no", state: "locked", est_minutes: 5 },
+    ];
+    render(<LearnView me={me} lang="sw" path={fresh} />);
+    const node = screen.getByRole("button", { name: "Names, yes and no, locked" });
     expect(node.getAttribute("aria-disabled")).toBeNull();
     expect(node.getAttribute("aria-expanded")).toBe("false");
     node.focus();
@@ -112,7 +137,7 @@ describe("<LearnView>", () => {
     const id = node.getAttribute("aria-describedby")!;
     const explanation = document.getElementById(id)!;
     expect(explanation.getAttribute("role")).toBe("status");
-    expect(explanation.textContent).toBe("Finish “Numbers 1–5” to unlock this lesson.");
+    expect(explanation.textContent).toBe("Finish “Saying hello” to unlock this lesson.");
 
     await act(async () => {
       fireEvent.keyDown(document, { key: "Escape" });

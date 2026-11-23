@@ -3,8 +3,9 @@ import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { langColorStyle } from "@/lib/languages";
 import { LIVE_ROUTES, appNav } from "@/lib/learn/nav";
-import { flattenPath, lockedReason, streakMessage } from "@/lib/learn/path";
-import type { CoursePath, Me } from "@/lib/learn/types";
+import type { ReactNode } from "react";
+import { flattenPath, guidebookHref, lockedReason, lockedUnitReason, streakMessage, visibleUnits } from "@/lib/learn/path";
+import type { CoursePath, Me, PathUnit } from "@/lib/learn/types";
 import { languageName } from "@/lib/lesson/language";
 import { reviewHref } from "@/lib/review/api";
 import { Notes } from "@/components/trust/Notes";
@@ -31,6 +32,7 @@ export function LearnView({ me, lang, path, notifications = [] }: LearnViewProps
   const nodes = flattenPath(path);
   const goal = streakMessage(stats);
   const anyDone = nodes.some((n) => n.lesson.state === "done");
+  const { units, preview } = visibleUnits(path);
 
   return (
     <div className={styles.layout}>
@@ -53,19 +55,13 @@ export function LearnView({ me, lang, path, notifications = [] }: LearnViewProps
       <main className={styles.path}>
         <h1 className="visually-hidden">Your {name} path</h1>
         <Notes notifications={notifications} />
-        {path.units.map((unit, u) => {
+        {units.map((unit, u) => {
           const unitNodes = nodes.filter((n) => n.unit.id === unit.id);
           const headingId = `unit-${u}`;
           return (
             <section key={unit.id} className={styles.unit} aria-labelledby={headingId}>
               <div className={styles.banner} style={langColorStyle(lang)}>
-                <p className={styles.kicker}>
-                  {name} · Unit {u + 1}
-                </p>
-                <h2 id={headingId} className={styles.unitTitle}>
-                  {unit.title}
-                </h2>
-                {unit.subtitle ? <p className={styles.unitSub}>{unit.subtitle}</p> : null}
+                <UnitHeading unit={unit} kicker={`${name} · Unit ${u + 1}`} headingId={headingId} />
               </div>
               <ol className={styles.nodes} aria-label={`${unit.title} lessons`}>
                 {unitNodes.map(({ lesson, number, previous, offset }) => {
@@ -89,6 +85,20 @@ export function LearnView({ me, lang, path, notifications = [] }: LearnViewProps
             </section>
           );
         })}
+        {preview ? (
+          <section className={styles.unit} aria-labelledby="unit-next" data-state="locked">
+            <div className={`${styles.banner} ${styles.lockedBanner}`}>
+              <UnitHeading unit={preview.unit} kicker={`${name} · Unit ${units.length + 1}`} headingId="unit-next">
+                <p className={styles.lockNote}>
+                  <Icon name="lock" />
+                  <span>
+                    <b>Locked.</b> {lockedUnitReason(preview.previous, preview.unit.lessons.length)}
+                  </span>
+                </p>
+              </UnitHeading>
+            </div>
+          </section>
+        ) : null}
         {path.units.length === 0 ? <p className={styles.empty}>Lessons for {name} are on their way.</p> : null}
       </main>
 
@@ -147,6 +157,28 @@ export function LearnView({ me, lang, path, notifications = [] }: LearnViewProps
         <TabBar items={nav.tabs} label="Tabs" />
       </div>
     </div>
+  );
+}
+
+/** Kicker, title and subtitle of a unit banner, plus its Guidebook link when the unit has one. */
+function UnitHeading({ unit, kicker, headingId, children }: { unit: PathUnit; kicker: string; headingId: string; children?: ReactNode }) {
+  return (
+    <>
+      <div className={styles.bannerText}>
+        <p className={styles.kicker}>{kicker}</p>
+        <h2 id={headingId} className={styles.unitTitle}>
+          {unit.title}
+        </h2>
+        {unit.subtitle ? <p className={styles.unitSub}>{unit.subtitle}</p> : null}
+        {children}
+      </div>
+      {unit.has_guidebook ? (
+        <Link className={styles.guideLink} href={guidebookHref(unit.id)}>
+          <Icon name="book" />
+          Guidebook<span className="visually-hidden">: {unit.title}</span>
+        </Link>
+      ) : null}
+    </>
   );
 }
 

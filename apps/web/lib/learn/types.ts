@@ -43,7 +43,17 @@ export interface PathUnit {
   id: string;
   title: string;
   subtitle: string | null;
+  /** GET /v1/units/{id}/guidebook has something to show (the unit has `guidebook_md`). */
+  has_guidebook: boolean;
   lessons: PathLesson[];
+}
+
+/** GET /v1/units/{id}/guidebook (docs/05-API.md → Courses and lessons). */
+export interface Guidebook {
+  unit: { id: string; lang: string; position: number; title: string; subtitle: string | null };
+  /** The unit's `guidebook_md` from content/, rendered by lib/guidebook/markdown.tsx. */
+  markdown: string;
+  phrases: Array<{ id: string; text: string; gloss_en: string; trust: "verified" | "pending_review" | "ai_generated" }>;
 }
 
 export interface PathStats {

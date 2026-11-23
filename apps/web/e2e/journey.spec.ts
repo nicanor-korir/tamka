@@ -135,6 +135,9 @@ test.describe("M3-03/04: progress on /learn", () => {
     await page.waitForURL((url) => url.pathname === "/learn");
     await expectFirstLessonDone(page);
     await expect(page.getByText("Lesson 2 · 5 min", { exact: true })).toBeVisible();
+    // The completion reached the stats too: this week's XP counts the lesson.
+    const xp = await page.locator(".tk-stat.xp").first().textContent();
+    expect(Number(/(\d+)\s*XP/.exec(xp ?? "")?.[1] ?? 0), `XP stat "${xp}"`).toBeGreaterThan(0);
 
     await page.reload();
     await expectFirstLessonDone(page);
@@ -147,6 +150,21 @@ test.describe("M3-03/04: progress on /learn", () => {
     await tab.goto("/learn");
     await tab.waitForURL((url) => url.pathname === "/start");
     await expect(tab.getByRole("heading", { level: 1, name: "Which language do you want to speak?" })).toBeVisible();
+  });
+
+  test("the next unit is a locked preview, and the Guidebook link opens the unit guidebook", async ({ page }) => {
+    await enrolGuest(page, "sw");
+    await page.goto("/learn");
+    const next = page.locator('section[data-state="locked"]');
+    await expect(next.getByRole("heading", { level: 2, name: "At the market" })).toBeVisible();
+    await expect(next).toContainText("Locked.");
+    await expect(next.locator(".tk-node")).toHaveCount(0);
+    await page.getByRole("link", { name: "Guidebook: Greetings", exact: true }).click();
+    await page.waitForURL("**/learn/unit/sw.u01/guide");
+    await expect(page.getByRole("heading", { level: 1, name: "Greetings" })).toBeVisible();
+    await expect(page.getByRole("cell", { name: "Kwaheri", exact: true })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Start lesson: Saying hello", exact: true })).toBeVisible();
+    await expectNoAxeViolations(page);
   });
 
   test("without a session, /learn goes to onboarding", async ({ page }) => {

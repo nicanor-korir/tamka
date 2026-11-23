@@ -105,12 +105,74 @@
   background: var(--c);
   color: var(--surface-raised);
   display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.bannerText {
+  min-width: 0;
+  display: flex;
   flex-direction: column;
   gap: 4px;
 }
 .banner .kicker,
 .banner .unitSub {
   color: var(--surface-raised);
+}
+/* Guidebook link (Learn artboard): an outlined button in the banner's text colour. */
+.guideLink {
+  min-height: 48px;
+  padding: 0 18px;
+  border: 2px solid currentColor;
+  border-radius: var(--radius-md);
+  color: inherit;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+}
+.guideLink:hover {
+  text-decoration: underline;
+}
+.guideLink:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 3px;
+}
+/* The next unit, previewed while locked: the locked-node look (sunken surface, muted ink). */
+.banner.lockedBanner {
+  background: var(--surface-sunken);
+  color: var(--ink);
+  border: 2px solid var(--line);
+}
+.banner.lockedBanner .kicker,
+.banner.lockedBanner .unitSub {
+  color: var(--ink-muted);
+}
+.lockedBanner .guideLink {
+  border-color: var(--line-strong);
+}
+.lockedBanner .guideLink:focus-visible {
+  outline-color: var(--focus);
+}
+.lockNote {
+  margin-top: 8px;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  color: var(--ink-muted);
+  font-size: 15px;
+  line-height: 22px;
+}
+.lockNote b {
+  color: var(--ink);
+}
+.lockNote :global(.tk-ico) {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-top: 1px;
 }
 .kicker {
   display: flex;
@@ -189,7 +251,7 @@
   line-height: 22px;
 }
 
-/* Mobile tab bar, fixed to the bottom. */
+/* Mobile tab bar, fixed to the bottom (hidden from 768 px by tamka.css). */
 .tabbar {
   position: fixed;
   left: 0;
@@ -244,9 +306,7 @@
   .cards {
     padding: 0 24px 48px;
   }
-  .tabbar {
-    display: none;
-  }
+  /* The tab bar itself hides from 768 px globally (packages/ui/tamka.css → App shell). */
 }
 
 @media (min-width: 1100px) {
