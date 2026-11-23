@@ -6,6 +6,8 @@ The reference DDL is in `db/schema.sql`. The Alembic migrations in `apps/api` mu
 
 ```
 languages 1─* units 1─* lessons 1─* items *─* lexemes 1─* audio_assets
+                                        │               ├─* lexeme_revisions (history, migration 0012)
+                                        │               └─* review_tasks (kind lexeme | new_lexeme)
                                         ├─* item_revisions (immutable content history)
                                         │            │
                                         │            └─* cards (per learner) 1─* review_logs
@@ -43,7 +45,9 @@ Content ids are human-readable and stable, so content JSON can reference them:
 - `items.id` = `{lesson}.i{NN}`
 - `lexemes.id` = `{lang}.{slug}`, where the slug is ASCII snake_case of the text, e.g. `ki.ni_wega`, `kln-nandi.chamgei`
 
-Changing the text of an existing item or lexeme bumps `revision` and resets `trust` to `pending_review` (unless the change is signed by a reviewer; see `docs/07-CONTENT-GUIDE.md` → Loading). Change detection uses `content_hash` (sha256 of the authored fields). Every item revision is snapshotted in `item_revisions`. `reviewed_by` holds the reviewer ids that signed the current revision. `items.audio_status` is `not_needed | missing | ready`, maintained by the audio pipeline (M1-03).
+Changing the text of an existing item or lexeme bumps `revision` and resets `trust` to `pending_review` (unless the change is signed by a reviewer; see `docs/07-CONTENT-GUIDE.md` → Loading). Change detection uses `content_hash` (sha256 of the authored fields). Every item revision is snapshotted in `item_revisions`, every lexeme revision in `lexeme_revisions` (text, glosses, pos, dialect, register, notes, content_hash; PK `(lexeme_id, revision)`, migration 0012, backfilled with each lexeme's current revision). `reviewed_by` holds the reviewer ids that signed the current revision. `items.audio_status` is `not_needed | missing | ready`, maintained by the audio pipeline (M1-03).
+
+**Lexeme review (M7-07, migration 0012).** `review_tasks.kind` adds `lexeme` (a pending lexeme from content/, or a reviewer's corrected revision) and `new_lexeme` (a word suggested in the reviewer desk); a lexeme task has `lexeme_id` set and `item_id` null, and a partial unique index keeps at most one open task per lexeme (as for items). For lexeme tasks, `review_decisions.item_revision` holds the *lexeme's* revision (the column is "the revision of the task's target"). `lexemes.suggested_by` (uuid, `REFERENCES users ON DELETE SET NULL`) records who suggested a word in the app: that reviewer never decides its tasks. Suggested words get `sources = {contributor}` and an id per the convention above (slug of the folded text, `_2`, `_3`, … on a collision; `word` when the text has no ASCII letters).
 
 The migrations live in `apps/api/alembic/versions/`; `tests/test_migrations.py` asserts the migrated database matches the SQLAlchemy models (`tamka/models.py`).
 
