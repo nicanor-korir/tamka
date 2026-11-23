@@ -11,7 +11,7 @@ Tamka (Swahili: *to pronounce*) is a voice-first language-learning web app for K
 | Claude Code / an engineer setting up the repo | `KICKOFF_PROMPT.md`, then `CLAUDE.md`, then `docs/02-MVP-PLAN.md` |
 | Deciding what the product does | `docs/01-PRD.md` |
 | Building the system | `docs/03-ARCHITECTURE.md`, `docs/04-DATA-MODEL.md`, `docs/05-API.md` |
-| Working on models and data | `docs/06-ML-AND-EVALS.md`, `docs/09-DATA-ETHICS-PRIVACY.md` |
+| Working on models and data | `docs/06-ML-AND-EVALS.md`, `docs/09-DATA-ETHICS-PRIVACY.md`, `docs/12-OWN-VOICES.md`, `research/` |
 | Writing course content | `docs/07-CONTENT-GUIDE.md`, `content/` |
 | Building UI | `docs/08-DESIGN-SYSTEM.md`, `design/` |
 | Testing and shipping | `docs/10-TESTING-QA.md`, `docs/11-DEPLOYMENT.md` |
@@ -33,11 +33,13 @@ docs/08-DESIGN-SYSTEM.md      Tokens, components, screen inventory, motion
 docs/09-DATA-ETHICS-PRIVACY.md Consent, privacy, community review, licences
 docs/10-TESTING-QA.md         Test strategy and quality gates
 docs/11-DEPLOYMENT.md         Environments, hosting, CI/CD
+docs/12-OWN-VOICES.md         Replacing Meta's non-commercial voices: plan, licences, GPU run
 docs/adr/                     Architecture decision records
 db/schema.sql                 Reference Postgres schema (tested on Postgres 16 + pgvector)
 docker-compose.yml            Local Postgres + pgvector and SeaweedFS (S3; ADR 0004)
 content/                      Seed lessons and lexicons (sw, ki, nandi) plus JSON schemas: 37 lexemes, 58 items
 evals/                        Eval set format, smoke fixtures, manifest
+research/                     AI experiments that don't ship to learners (research/voices: stock TTS)
 design/                       tokens.json, tamka.css (tokens + all tk-* components), SCREENS.md
 scripts/validate_content.py   Content validator (schema, NFC, references); passes on the seeds
 scripts/reference_grading.py  Reference grading rules with table tests; port into the API

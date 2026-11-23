@@ -76,6 +76,11 @@ loading → answering ──select──► answering(selected) ──check─�
 - `tamka_ml/tts`: MMS-TTS batch synthesis.
 - `configs/*.yaml`: everything that defines a run (systems, sets, seeds), which keeps runs reproducible.
 
+### research/ (Python, one uv project per experiment)
+
+- Experiments that never reach learners: model bake-offs, listening tests, fine-tuning trials ([research/README.md](../research/README.md)). Outputs go to git-ignored `out/` folders, never to the database or the bucket.
+- `research/voices`: stock TTS on verified lesson text, checked by ASR ([docs/12](12-OWN-VOICES.md)). Its GPU dependencies are an optional extra; model runs happen on a rented GPU ([ADR 0006](adr/0006-own-voices-on-rented-gpu.md)).
+
 ## 3. Key flows
 
 ### Answer an item

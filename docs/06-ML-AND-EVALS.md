@@ -12,20 +12,24 @@
 
 ## 2. Licence register (keep up to date; CLAUDE.md rule 6)
 
-Several key models are **non-commercial (NC)**. That's fine for a portfolio or research project. Re-check before any commercial use.
+Tamka is commercial, so a **non-commercial (NC)** licence is a blocker for anything learners see. Meta's NLLB and MMS models below are NC and marked **"non-commercial - to be replaced"**; they stay in place until their replacements win (owner, 2026-11-23; every place that still uses them is listed in [docs/12 → What still uses Meta's NC models](12-OWN-VOICES.md#what-still-uses-metas-nc-models)). The own-voices models (rows marked *own voices*) were checked on 2026-11-23 against their Hugging Face cards at the pinned revision in `research/voices/models.lock`, which is the machine-readable register for that research.
 
 | Asset | Use | Licence | Notes |
 | --- | --- | --- | --- |
-| `facebook/nllb-200-distilled-600M` | MT baseline; LoRA base; back-translation check in the generation CLI (M8-01, non-commercial) | CC BY-NC 4.0 | Covers `swh_Latn`, `kik_Latn`. Kalenjin is **not** an NLLB language: fine-tune with a repurposed language tag and document it |
-| `facebook/mms-tts-swh`, `facebook/mms-tts-kik` | Synthetic TTS | CC BY-NC 4.0 | VITS. Label the output "synthetic voice" in the UI |
-| `facebook/mms-1b-all` | ASR baseline (v2) | CC BY-NC 4.0 | |
-| `openai/whisper-*` | ASR baseline (v2) | MIT | Weak on Gĩkũyũ and Kalenjin out of the box |
+| `facebook/nllb-200-distilled-600M` | MT baseline; LoRA base; back-translation check in the generation CLI (M8-01, non-commercial) | CC BY-NC 4.0. **Non-commercial - to be replaced** | Covers `swh_Latn`, `kik_Latn`. Kalenjin is **not** an NLLB language: fine-tune with a repurposed language tag and document it |
+| `facebook/mms-tts-swh`, `facebook/mms-tts-kik` | Synthetic TTS (M1-03 batch) | CC BY-NC 4.0. **Non-commercial - to be replaced** (Kiswahili by Sauti TTS, docs/12) | VITS. Label the output "synthetic voice" in the UI |
+| `facebook/mms-1b-all` | ASR baseline (v2), planned only, not used in code | CC BY-NC 4.0. **Non-commercial - to be replaced** (don't adopt) | |
+| `openai/whisper-*` | ASR baseline (v2) | MIT (code); large-v3 card: Apache-2.0 | Weak on Gĩkũyũ and Kalenjin out of the box |
+| *Own voices:* `openai/whisper-large-v3` @ `06f233fe06e710322aca913c1bc4249a0d71fce1` | ASR checker for stock TTS (research/voices): CER on Kiswahili clips; Nandi transcripts only, never scored | **Apache-2.0** (card, checked 2026-11-23). No base model | Attribution: "Whisper large-v3 by OpenAI (Apache-2.0)". Owner-approved 2026-11-23. https://huggingface.co/openai/whisper-large-v3 |
+| *Own voices:* `msingiai/dia` (Sauti TTS) @ `c4b95b2417257cc2ac9bc6f956b96f01e390c2cc` | Stock Kiswahili (and later Sheng) TTS (research/voices) | **CC-BY-4.0** (card and LICENSING.md, checked 2026-11-23). Base `nari-labs/Dia-1.6B`: Apache-2.0 (its card adds a responsible-use disclaimer and says "research and educational use"; no NC clause) | Attribution required (CC BY): "Sauti TTS (msingiai/dia) by Msingi-AI, CC BY 4.0, a fine-tune of Dia-1.6B by Nari Labs (Apache-2.0)" plus the dataset credits in its LICENSING.md (WAXAL, FLEURS, AfriVoice Swahili, Swahili Speech 400h, YodaLingua, Bateesa, jacksonwambali, CDLI: CC BY 4.0; STEM Swahili, OpenSLR-25: MIT; Common Voice 17: CC0 at build, the authors flag current Mozilla terms as an open item). Runtime: `Msingi-AI/dia-infer` @ `66c1493ba03d2226fd9e3ba43e6900cd7fcdb057` (Apache-2.0). Owner-approved 2026-11-23. https://huggingface.co/msingiai/dia |
+| *Own voices:* Descript Audio Codec 44 kHz weights (`descriptinc/descript-audio-codec` release 0.0.1, `weights.pth`) | Dia's audio decoder; dia-infer downloads it on load | MIT (repo licence; README: "Weights are released as part of this repo under MIT license") | **Pending the owner's OK** (a separate artifact from the four approved models). `pending_owner` in models.lock, so Sauti TTS can't run until approved |
+| *Own voices:* `msingiai/sauti-asr` @ `84af696e0f2f797cee942960a0cf3a6661276004` | Swahili ASR checker (research/voices) | **`license: other`, no licence text anywhere** (card, no LICENSE file; source repo `Msingi-AI/sauti-asr` not public). Base `microsoft/paza-whisper-large-v3-turbo`: MIT (its card: "released for research purposes", not recommended for commercial use without further testing) | **BLOCKED (2026-11-23): do not download.** The card also says its data summary "omits restricted internal sources". Needs a published licence from Msingi-AI and the owner's OK. https://huggingface.co/msingiai/sauti-asr |
 | `lelapa/InkubaLM-0.4B` | Optional small-LM experiment | CC BY-NC 4.0 | Trained on 5 African languages, including Swahili; not Gĩkũyũ or Nandi |
 | `intfloat/multilingual-e5-small` | Lexicon embeddings for RAG (M8) | MIT (verify on the model card) | |
 | Anthropic API (model in `LLM_MODEL`) | Few-shot drafting and evaluation system | Commercial API terms | Never send learner PII |
 | `google/WaxalNLP` (WAXAL) | ASR/TTS data (v2) | CC BY 4.0 | Includes Kikuyu and Swahili |
 | AfriVoices-KE (2026; ~3,000 h; Dholuo, Kikuyu, Kalenjin, Maasai, Somali) | ASR and TTS data (Nandi plan, §8) | CC BY 4.0 (paper §7) | arXiv 2604.08448. HF org `Anv-ke`, access by request form. Kalenjin: 521 h (122 scripted, 399 unscripted); Nandi 43.3%, Kipsigis 56.7% |
-| `KalenjinAI/kakara` (Kokoro-82M fine-tuned on ~290 h of Kalenjin) | TTS baseline (Nandi plan) | **Check the model card**. Base Kokoro-82M is Apache-2.0; training data (ANV Kalenjin) is CC BY 4.0 | CPU-friendly ONNX; rule-based G2P |
+| *Own voices:* `KalenjinAI/kakara` @ `0d9262cc95ff79e3c97641b274863fccf64b12ca` (Kokoro-82M fine-tuned on ~290 h of Kalenjin) | TTS baseline (Nandi plan); stock Nandi TTS (research/voices) | **Apache-2.0** (card, checked 2026-11-23). Base `hexgrad/Kokoro-82M`: Apache-2.0. Training data ANV Kalenjin (`Anv-ke/Kalenjin`, gated): CC BY 4.0 as stated on the card (the AfriVoices-KE row) | Attribution: "Kakara by KalenjinAI (Apache-2.0), a fine-tune of Kokoro-82M by hexgrad (Apache-2.0), trained on the ANV Kalenjin dataset (CC BY 4.0)". CPU-friendly ONNX (onnxruntime, no PyTorch); rule-based G2P. Dialect mix of the data is Kalenjin, not Nandi-only. Recipe: `semidark/kikiri-tts` (GitHub, Apache-2.0). Owner-approved 2026-11-23. https://huggingface.co/KalenjinAI/kakara |
 | `Rekody/whisper-large-v3-turbo-kalenjin` | ASR baseline (Nandi plan) | **Check the model card** (base Whisper is MIT) | Reported CER 0.196 on Kalenjin; uses the `sw` language token |
 | `Tonykip/chamgei-kal2sw-nllb600m` (LoRA) | MT baseline (Nandi plan) | Inherits NLLB's CC BY-NC 4.0; **check the card** | ~28k kln–sw pairs; the card notes stylistic drift in ~30% of outputs |
 | Kalenjin–Kiswahili parallel corpus (USIU-Africa; Zenodo 13355021; ~30k pairs) | MT training and eval | **Check the Zenodo record** | Also mirrored as `thinkKenya/kenyan-low-resource-language-data` |
@@ -217,6 +221,7 @@ cd apps/api && uv run python -m tamka.evals.load ../../evals/results --calibrati
 - For each verified sw or ki item with no native audio: synthesise with MMS-TTS, resample to 24 kHz mono, encode Opus at 24 kbps, upload, and record `source='synthetic', speaker='mms-tts-{lang}@{rev}'`.
 - Text preprocessing: NFC, numerals spelled out from the lexicon, punctuation kept for prosody.
 - Nandi: MMS TTS coverage for Nandi or Kalenjin is not confirmed. Use native recordings only, and show "Audio coming soon" if missing.
+- MMS-TTS is CC BY-NC 4.0: **non-commercial - to be replaced**. The candidates (Sauti TTS for Kiswahili, Kakara for Nandi) are being tried in `research/voices`, outside this pipeline: [docs/12](12-OWN-VOICES.md).
 
 ## 6. Roadmap beyond the MVP (the portfolio showpieces)
 

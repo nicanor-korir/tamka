@@ -1,0 +1,94 @@
+{
+  "about": "Pinned models for research/voices (docs/12-OWN-VOICES.md). Revisions and licences were read from the Hugging Face API and model cards on checked_on; fetch_models.py downloads exactly these revisions, re-checks the card licence, and records each file's sha256 here. status: approved = owner-approved and licence-checked; blocked = do not download; pending_owner = needs the owner's OK first.",
+  "checked_on": "2026-11-23",
+  "models": [
+    {
+      "name": "kakara",
+      "repo_id": "KalenjinAI/kakara",
+      "revision": "0d9262cc95ff79e3c97641b274863fccf64b12ca",
+      "role": "tts",
+      "langs": ["kln-nandi"],
+      "licence": "Apache-2.0",
+      "card_licence": "apache-2.0",
+      "base_model": "hexgrad/Kokoro-82M (Apache-2.0)",
+      "attribution": "Kakara by KalenjinAI (Apache-2.0), a fine-tune of Kokoro-82M by hexgrad (Apache-2.0), trained on the ANV Kalenjin dataset (Anv-ke/Kalenjin, CC BY 4.0).",
+      "status": "approved",
+      "reason": "",
+      "allow_patterns": ["README.md", "config.json", "kakara.onnx", "kakara.py", "kln_g2p.py", "kln_english.py", "resources/*", "voices/*"],
+      "files": {},
+      "fetched_at": null
+    },
+    {
+      "name": "sauti-tts",
+      "repo_id": "msingiai/dia",
+      "revision": "c4b95b2417257cc2ac9bc6f956b96f01e390c2cc",
+      "role": "tts",
+      "langs": ["sw"],
+      "licence": "CC-BY-4.0",
+      "card_licence": "cc-by-4.0",
+      "base_model": "nari-labs/Dia-1.6B (Apache-2.0)",
+      "attribution": "Sauti TTS (msingiai/dia) by Msingi-AI, CC BY 4.0, a fine-tune of Dia-1.6B by Nari Labs (Apache-2.0). Training data credited in the model card's LICENSING.md: WAXAL, FLEURS, AfriVoice Swahili, Swahili Speech 400h, YodaLingua Swahili, Bateesa and jacksonwambali Swahili TTS, CDLI Kenyan Swahili (all CC BY 4.0), STEM Swahili speech and OpenSLR-25 (MIT), Common Voice 17 Swahili (CC0 at corpus build).",
+      "status": "approved",
+      "reason": "",
+      "allow_patterns": ["README.md", "LICENSING.md", "config.json", "model.pth"],
+      "files": {},
+      "fetched_at": null
+    },
+    {
+      "name": "whisper-large-v3",
+      "repo_id": "openai/whisper-large-v3",
+      "revision": "06f233fe06e710322aca913c1bc4249a0d71fce1",
+      "role": "asr",
+      "langs": ["sw", "kln-nandi"],
+      "licence": "Apache-2.0",
+      "card_licence": "apache-2.0",
+      "base_model": "none (OpenAI Whisper large-v3)",
+      "attribution": "Whisper large-v3 by OpenAI (Apache-2.0 on the Hugging Face model card).",
+      "status": "approved",
+      "reason": "",
+      "allow_patterns": ["README.md", "config.json", "generation_config.json", "preprocessor_config.json", "tokenizer.json", "tokenizer_config.json", "vocab.json", "merges.txt", "normalizer.json", "added_tokens.json", "special_tokens_map.json", "model.safetensors"],
+      "files": {},
+      "fetched_at": null
+    },
+    {
+      "name": "sauti-asr",
+      "repo_id": "msingiai/sauti-asr",
+      "revision": "84af696e0f2f797cee942960a0cf3a6661276004",
+      "role": "asr",
+      "langs": ["sw"],
+      "licence": "other (no licence text published)",
+      "card_licence": "other",
+      "base_model": "microsoft/paza-whisper-large-v3-turbo (MIT)",
+      "attribution": "",
+      "status": "blocked",
+      "reason": "Licence surprise (2026-11-23): the card says `license: other` with no licence text, the repo has no LICENSE file, the source repo Msingi-AI/sauti-asr is not public, and the card says its training-data summary 'omits restricted internal sources'. Commercial use can't be confirmed. Do not download until Msingi-AI publishes a licence and the owner approves.",
+      "allow_patterns": [],
+      "files": {},
+      "fetched_at": null
+    }
+  ],
+  "components": [
+    {
+      "name": "dac-44khz",
+      "what": "Descript Audio Codec 44 kHz (8 kbps) weights. Dia decodes its audio tokens with it; dia-infer downloads it on load via dac.utils.download().",
+      "url": "https://github.com/descriptinc/descript-audio-codec/releases/download/0.0.1/weights.pth",
+      "dac_args": {"model_type": "44khz", "model_bitrate": "8kbps", "tag": "0.0.1"},
+      "licence": "MIT",
+      "attribution": "Descript Audio Codec by Descript, Inc. (MIT; weights released under MIT per the repository README).",
+      "used_by": "sauti-tts",
+      "status": "pending_owner",
+      "reason": "A separate model artifact from a different source than the four approved models. Needed to run Sauti TTS. Owner to approve.",
+      "sha256": null,
+      "fetched_at": null
+    }
+  ],
+  "code": [
+    {
+      "name": "dia-infer",
+      "repo": "https://github.com/Msingi-AI/dia-infer",
+      "commit": "66c1493ba03d2226fd9e3ba43e6900cd7fcdb057",
+      "licence": "Apache-2.0",
+      "note": "The runtime the msingiai/dia card documents. Installed by the gpu extra (pyproject.toml), pinned to this commit."
+    }
+  ]
+}

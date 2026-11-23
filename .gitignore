@@ -38,3 +38,5 @@ deploy/staging/backups/
 deploy/staging/restic-ssh/
 deploy/staging/init.sql
 deploy/staging/.backup.lock
+# Research outputs (models, clips, listen.html): research/*/out/ never goes to git (research/README.md)
+research/*/out/

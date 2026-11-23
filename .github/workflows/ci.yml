@@ -208,6 +208,25 @@ jobs:
       - run: uv run mypy
       - run: uv run pytest
 
+  research:
+    name: Research (voices; ruff, mypy, pytest, no GPU deps)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: research/voices
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      # No `--extra gpu`: the unit tests mock every model call (research/README.md).
+      - run: uv sync --locked
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      - run: uv run pytest
+
   content:
     name: Content (validate + validator tests)
     runs-on: ubuntu-latest
