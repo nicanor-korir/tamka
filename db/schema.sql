@@ -170,9 +170,16 @@ CREATE TABLE audio_assets (
   duration_ms int,
   speaker     text,                    -- native speaker credit (with consent) or model id
   sha256      text NOT NULL,
+  -- M7-08: a reviewer's recording in the desk (NULL for TTS and the offline native uploader).
+  -- consent_id references voice_consents (FK added below, after that table).
+  recorded_by uuid REFERENCES users(id),
+  consent_id  uuid,
   created_at  timestamptz NOT NULL DEFAULT now(),
   CHECK (lexeme_id IS NOT NULL OR item_id IS NOT NULL)
 );
+-- One recording per reviewer and item: recording again replaces it.
+CREATE UNIQUE INDEX audio_assets_one_per_recorder_item ON audio_assets (recorded_by, item_id)
+  WHERE recorded_by IS NOT NULL;
 
 -- ───────────── Learner progress ─────────────
 CREATE TABLE enrolments (
@@ -332,6 +339,66 @@ CREATE TABLE reviewer_interest (
   contacted_at timestamptz,             -- set by the admin CLI once someone wrote to them
   UNIQUE (email, lang)
 );
+
+-- ───────────── Voice (reviewer recordings, M7-08; docs/09 → Voice recording) ─────────────
+-- One row per consent given. The current consent is the user's latest row not withdrawn.
+-- Never deleted; withdrawing sets withdrawn_at once (and clears credit_name), nothing else.
+CREATE TABLE voice_consents (
+  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id         uuid NOT NULL REFERENCES users(id),
+  adult           boolean NOT NULL,     -- 18 or over (required)
+  training        boolean NOT NULL,     -- learners hear it; training use (required)
+  open_dataset    boolean NOT NULL,     -- open dataset, CC BY 4.0, no name (optional)
+  credit          boolean NOT NULL,     -- credited by name (optional)
+  credit_name     text,
+  dialect         text,                 -- never a precise location
+  age_range       text CHECK (age_range IS NULL OR age_range IN
+                    ('18-24', '25-34', '35-44', '45-54', '55-64', '65+')),
+  consent_version text NOT NULL,        -- the wording agreed to, e.g. voice-v1
+  created_at      timestamptz NOT NULL DEFAULT now(),
+  withdrawn_at    timestamptz,
+  CHECK (adult AND training),
+  CHECK (credit OR credit_name IS NULL)
+);
+CREATE INDEX voice_consents_user ON voice_consents (user_id, created_at);
+ALTER TABLE audio_assets ADD FOREIGN KEY (consent_id) REFERENCES voice_consents(id);
+CREATE OR REPLACE FUNCTION voice_consents_guard() RETURNS trigger AS $$
+BEGIN
+  IF TG_OP = 'UPDATE' THEN
+    IF OLD.withdrawn_at IS NULL AND NEW.withdrawn_at IS NOT NULL
+       AND (NEW.credit_name IS NULL OR NEW.credit_name = OLD.credit_name)
+       AND (to_jsonb(NEW) - 'withdrawn_at' - 'credit_name')
+         = (to_jsonb(OLD) - 'withdrawn_at' - 'credit_name')
+    THEN
+      RETURN NEW;
+    END IF;
+  END IF;
+  RAISE EXCEPTION '% is append-only (withdrawing is the only change)', TG_TABLE_NAME;
+END; $$ LANGUAGE plpgsql;
+CREATE TRIGGER voice_consents_no_change BEFORE UPDATE OR DELETE ON voice_consents
+  FOR EACH ROW EXECUTE FUNCTION voice_consents_guard();
+CREATE TRIGGER voice_consents_no_truncate BEFORE TRUNCATE ON voice_consents
+  FOR EACH STATEMENT EXECUTE FUNCTION voice_consents_guard();
+
+-- Append-only audit log: consent given or withdrawn, recording uploaded or deleted. No audio and
+-- no personal data beyond the user id; asset_id/item_id have no FKs (the asset is gone after a
+-- deletion).
+CREATE TABLE voice_events (
+  id         bigserial PRIMARY KEY,
+  user_id    uuid NOT NULL REFERENCES users(id),
+  kind       text NOT NULL CHECK (kind IN
+               ('consent_given', 'consent_withdrawn', 'recording_uploaded', 'recording_deleted')),
+  asset_id   uuid,
+  item_id    text,
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX voice_events_user ON voice_events (user_id);
+CREATE OR REPLACE FUNCTION forbid_any_mutation() RETURNS trigger AS $$
+BEGIN RAISE EXCEPTION '% is append-only', TG_TABLE_NAME; END; $$ LANGUAGE plpgsql;
+CREATE TRIGGER voice_events_no_update BEFORE UPDATE OR DELETE ON voice_events
+  FOR EACH ROW EXECUTE FUNCTION forbid_any_mutation();
+CREATE TRIGGER voice_events_no_truncate BEFORE TRUNCATE ON voice_events
+  FOR EACH STATEMENT EXECUTE FUNCTION forbid_any_mutation();
 
 -- ───────────── Evals ─────────────
 CREATE TABLE eval_runs (

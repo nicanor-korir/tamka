@@ -215,7 +215,7 @@ def test_edit_creates_a_revision_and_needs_another_approval(engine: Engine, db: 
     detail = a.get(f"/v1/reviewer/tasks/{task['id']}").json()
     assert set(detail) == {
         "task", "item", "lexeme", "used_by", "lexemes", "provenance", "checks", "history",
-        "reports", "dialects",
+        "reports", "dialects", "voice",
     }  # fmt: skip
     assert detail["lexeme"] is None and detail["used_by"] == []
     item = detail["item"]

@@ -27,20 +27,27 @@ branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
 # Withdrawing is the one change a consent row allows: withdrawn_at NULL → a time, and the credit
-# name may be cleared. Everything else (and DELETE, TRUNCATE) raises.
+# name may be cleared. Everything else (and DELETE, TRUNCATE) raises. The IFs are nested because
+# PL/pgSQL doesn't short-circuit: OLD/NEW have no fields on TRUNCATE.
 CONSENT_GUARD = """
 CREATE FUNCTION voice_consents_guard() RETURNS trigger AS $$
 BEGIN
-  IF TG_OP = 'UPDATE'
-     AND OLD.withdrawn_at IS NULL AND NEW.withdrawn_at IS NOT NULL
-     AND (NEW.credit_name IS NULL OR NEW.credit_name = OLD.credit_name)
-     AND (to_jsonb(NEW) - 'withdrawn_at' - 'credit_name')
-       = (to_jsonb(OLD) - 'withdrawn_at' - 'credit_name')
-  THEN
-    RETURN NEW;
+  IF TG_OP = 'UPDATE' THEN
+    IF OLD.withdrawn_at IS NULL AND NEW.withdrawn_at IS NOT NULL
+       AND (NEW.credit_name IS NULL OR NEW.credit_name = OLD.credit_name)
+       AND (to_jsonb(NEW) - 'withdrawn_at' - 'credit_name')
+         = (to_jsonb(OLD) - 'withdrawn_at' - 'credit_name')
+    THEN
+      RETURN NEW;
+    END IF;
   END IF;
   RAISE EXCEPTION '% is append-only (withdrawing is the only change)', TG_TABLE_NAME;
 END; $$ LANGUAGE plpgsql
+"""
+# forbid_mutation() reads attempts' columns, so other append-only tables get their own function.
+APPEND_ONLY = """
+CREATE FUNCTION forbid_any_mutation() RETURNS trigger AS $$
+BEGIN RAISE EXCEPTION '% is append-only', TG_TABLE_NAME; END; $$ LANGUAGE plpgsql
 """
 
 
@@ -107,14 +114,14 @@ def upgrade() -> None:
         sa.PrimaryKeyConstraint("id"),
     )
     op.create_index("voice_events_user", "voice_events", ["user_id"])
-    # forbid_mutation() (0001/0004) rejects every UPDATE and DELETE outside the attempts merge.
+    op.execute(APPEND_ONLY)
     op.execute(
         "CREATE TRIGGER voice_events_no_update BEFORE UPDATE OR DELETE ON voice_events "
-        "FOR EACH ROW EXECUTE FUNCTION forbid_mutation()"
+        "FOR EACH ROW EXECUTE FUNCTION forbid_any_mutation()"
     )
     op.execute(
         "CREATE TRIGGER voice_events_no_truncate BEFORE TRUNCATE ON voice_events "
-        "FOR EACH STATEMENT EXECUTE FUNCTION forbid_mutation()"
+        "FOR EACH STATEMENT EXECUTE FUNCTION forbid_any_mutation()"
     )
 
     op.add_column("audio_assets", sa.Column("recorded_by", sa.UUID(), nullable=True))
@@ -146,3 +153,4 @@ def downgrade() -> None:
     op.drop_table("voice_events")  # its triggers go with it
     op.drop_table("voice_consents")
     op.execute("DROP FUNCTION IF EXISTS voice_consents_guard()")
+    op.execute("DROP FUNCTION IF EXISTS forbid_any_mutation()")
