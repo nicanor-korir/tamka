@@ -4,6 +4,7 @@ import "./globals.css";
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, JetBrains_Mono, Source_Sans_3 } from "next/font/google";
 import type { ReactNode } from "react";
+import { OfflineSupport } from "@/components/OfflineSupport";
 import { themeBootScript } from "@/components/theme";
 
 const display = Bricolage_Grotesque({ subsets: ["latin", "latin-ext"], axes: ["opsz"], variable: "--font-bricolage", display: "swap" });
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           Skip to main content
         </a>
         {children}
+        <OfflineSupport />
       </body>
     </html>
   );
