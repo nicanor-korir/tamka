@@ -6,8 +6,7 @@
 For every verified item and lexeme of `--lang` whose `reviewed_by` includes `--signed-by`, this
 records a `revoke` ReviewDecision by `--by` (with the reason) and sets the entry back to
 `pending_review` with no reviewers. Items get an open review task, so native reviewers see them
-in the queue; lexemes can't be decided in the app yet, so their task is stored already resolved
-as the audit record (lexemes are re-verified through content/ as before).
+in the queue, and so do lexemes (a `lexeme` task, decided in the reviewer desk since M7-07).
 
 The database change alone would be undone by the next content load (a signed `verified` in
 content/ is re-applied), so follow it with `python -m tamka.content.export ../../content`, which
@@ -19,7 +18,6 @@ from __future__ import annotations
 import argparse
 import sys
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
@@ -31,12 +29,12 @@ from tamka.models import (
     Lesson,
     Lexeme,
     ReviewDecision,
-    ReviewTask,
     TaskKind,
     TrustStatus,
     Unit,
     User,
 )
+from tamka.trust.lexemes import ensure_lexeme_task
 from tamka.trust.service import ensure_task
 
 
@@ -64,7 +62,6 @@ def revoke(
     if reviewer is None:
         raise RevokeError(f"no user {reviewer_email}")
     report = RevokeReport()
-    now = datetime.now(UTC)
 
     items = db.scalars(
         select(Item)
@@ -100,21 +97,14 @@ def revoke(
     for lexeme in lexemes:
         if signed_by not in lexeme.reviewed_by:
             continue
-        task = ReviewTask(
-            kind=TaskKind.new_content,
-            lexeme_id=lexeme.id,
-            lang=lang,
-            status="resolved",
-            resolved_at=now,
-        )
-        db.add(task)
-        db.flush()
+        lexeme_task = ensure_lexeme_task(db, lexeme, TaskKind.lexeme)
         db.add(
             ReviewDecision(
-                task_id=task.id,
+                task_id=lexeme_task.id,
                 reviewer_id=reviewer.id,
                 decision=DecisionKind.revoke,
                 reasons=[reason],
+                item_revision=lexeme.revision,
             )
         )
         lexeme.trust = TrustStatus.pending_review

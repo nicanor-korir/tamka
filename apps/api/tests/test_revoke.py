@@ -84,7 +84,7 @@ def test_revokes_only_that_language_and_records_why(engine: Engine, db: Session)
     assert all(d.reasons == [REASON] for d in decisions)
     item = db.get(Item, report.items[0])
     assert item is not None and item.reviewed_by == []
-    # Items wait in the queue for a native reviewer; lexeme tasks are stored as the record.
+    # Items and lexemes wait in the queue for a native reviewer (lexeme tasks since M7-07).
     open_item_tasks = db.scalar(
         select(func.count()).where(
             ReviewTask.item_id.in_(report.items), ReviewTask.status == "open"
@@ -92,9 +92,10 @@ def test_revokes_only_that_language_and_records_why(engine: Engine, db: Session)
     )
     assert open_item_tasks == ki_items
     lexeme_tasks = db.scalars(
-        select(ReviewTask.status).where(ReviewTask.lexeme_id.in_(report.lexemes))
+        select(ReviewTask).where(ReviewTask.lexeme_id.in_(report.lexemes))
     ).all()
-    assert set(lexeme_tasks) == {"resolved"}
+    assert len(lexeme_tasks) == ki_lexemes
+    assert {(t.status, t.kind.value) for t in lexeme_tasks} == {("open", "lexeme")}
 
     # Learners no longer get them (rule 1: verified only).
     lesson = client(engine).get(f"/v1/lessons/{item.lesson_id}")

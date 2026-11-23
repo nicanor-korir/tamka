@@ -151,11 +151,17 @@ def _require_lang(db: Session, lang: str) -> None:
         raise ApiError(404, "language_not_found", f"Language {lang} does not exist")
 
 
-def _cards(db: Session, learner: Learner, lang: str) -> list[tuple[Card, Lexeme]]:
+def _cards(db: Session, learner: Learner, lang: str, settings: Any) -> list[tuple[Card, Lexeme]]:
+    """The learner's cards in `lang` whose word is still servable (a word a reviewer rejected or
+    sent back to review drops out of reviews until it's verified again; CLAUDE.md rule 1)."""
     rows = db.execute(
         select(Card, Lexeme)
         .join(Lexeme, Lexeme.id == Card.lexeme_id)
-        .where(_owner(Card, learner), Lexeme.lang == lang)
+        .where(
+            _owner(Card, learner),
+            Lexeme.lang == lang,
+            Lexeme.trust.in_(service.servable_trust(settings)),
+        )
     ).all()
     return [(r[0], r[1]) for r in rows]
 
@@ -197,7 +203,7 @@ def _pick_item(
             ItemLexeme.lexeme_id == lexeme_id,
             Item.id.in_(single),
             Item.type.in_(types),
-            Item.trust.in_(service.servable_trust(settings)),
+            service.servable_item(settings),
         )
     ).all()
     usable = [
@@ -228,7 +234,8 @@ def review_session(
     _require_lang(db, lang)
     now = datetime.now(UTC)
     scheduler = get_scheduler(settings)
-    due = [(card, lexeme) for card, lexeme in _cards(db, learner, lang) if card.due <= now]
+    cards = _cards(db, learner, lang, settings)
+    due = [(card, lexeme) for card, lexeme in cards if card.due <= now]
     due.sort(key=lambda cl: (_retrievability(scheduler, cl[0], now), cl[1].id))
     items: list[Item] = []
     for _card, lexeme in due:
@@ -319,7 +326,7 @@ def complete_review(
         )
         db.commit()
     now = datetime.now(UTC)
-    due_now = sum(1 for card, _ in _cards(db, learner, lang) if card.due <= now)
+    due_now = sum(1 for card, _ in _cards(db, learner, lang, settings) if card.due <= now)
     return ReviewCompleteOut(
         reviewed=len(first), accuracy=accuracy, duration_ms=body.duration_ms, due_now=due_now
     )
@@ -356,7 +363,7 @@ def review_summary(
     today = now.astimezone(zone(tz_name)).date()
     end_tomorrow = _local_day_end(today + timedelta(days=1), tz_name)
     end_week = _local_day_end(today + timedelta(days=7), tz_name)
-    cards = _cards(db, learner, lang)
+    cards = _cards(db, learner, lang, settings)
     words = sorted(
         (
             WordMemory(
@@ -391,7 +398,11 @@ def lexeme_memory(
     row = db.execute(
         select(Card, Lexeme)
         .join(Lexeme, Lexeme.id == Card.lexeme_id)
-        .where(_owner(Card, learner), Card.lexeme_id == lexeme_id)
+        .where(
+            _owner(Card, learner),
+            Card.lexeme_id == lexeme_id,
+            Lexeme.trust.in_(service.servable_trust(settings)),
+        )
     ).first()
     if row is None:
         raise ApiError(404, "card_not_found", f"No memory of {lexeme_id} yet")

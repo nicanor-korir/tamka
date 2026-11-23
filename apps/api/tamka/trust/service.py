@@ -9,6 +9,7 @@ Decision rules:
   task, and the editor's approval counts as one on it.
 - reject: the item becomes rejected (out of lessons); the task resolves.
 - skip: nothing changes; the task stays open for others (and leaves this reviewer's queue).
+Lexeme tasks follow the same rules (tamka.trust.lexemes, M7-07).
 When a task resolves, its reports are resolved too (kept / corrected / removed) so learners get
 an in-app note. Three or more open reports from different learners on a verified item pull it
 back to pending_review.
@@ -126,8 +127,9 @@ def lead_reviewers(db: Session, lang: str) -> set[uuid.UUID]:
 
 
 def approvals(db: Session, task: ReviewTask, revision: int) -> tuple[int, int]:
-    """(weighted approvals, rejects) for the item's revision. A lead reviewer's approval for the
-    task's language counts as two (owner decision 2026-11-22)."""
+    """(weighted approvals, rejects) for the target's revision (the item's, or the lexeme's for a
+    lexeme task). A lead reviewer's approval for the task's language counts as two (owner
+    decision 2026-11-22)."""
     rows = db.execute(
         select(ReviewDecision.decision, ReviewDecision.reviewer_id).where(
             ReviewDecision.task_id == task.id, ReviewDecision.item_revision == revision
@@ -176,8 +178,12 @@ def decide(
         )
     if task.status != "open":
         raise DecisionError(409, "already_decided", "This task is already resolved.")
+    if task.item_id is None and task.lexeme_id is not None:
+        from tamka.trust.lexemes import decide_lexeme  # lexeme tasks (M7-07)
+
+        return decide_lexeme(db, task, reviewer_id, decision, dialect, reasons, correction)
     if task.item_id is None:
-        raise DecisionError(400, "unsupported_task", "Only item tasks can be decided in the MVP.")
+        raise DecisionError(400, "unsupported_task", "This task has nothing to decide.")
     item = db.get(Item, task.item_id, with_for_update=True)
     if item is None:
         raise DecisionError(404, "item_not_found", "The task's item no longer exists.")

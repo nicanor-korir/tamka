@@ -91,6 +91,12 @@ class TaskKind(enum.StrEnum):
     new_content = "new_content"
     learner_report = "learner_report"
     revision = "revision"
+    lexeme = "lexeme"  # a pending lexeme from content/, or a reviewer's corrected revision
+    new_lexeme = "new_lexeme"  # a word a reviewer suggested in the app (M7-07)
+
+
+ITEM_TASK_KINDS = (TaskKind.new_content, TaskKind.learner_report, TaskKind.revision)
+LEXEME_TASK_KINDS = (TaskKind.lexeme, TaskKind.new_lexeme)
 
 
 def _pg_enum(cls: type[enum.StrEnum], name: str) -> Enum:
@@ -243,10 +249,34 @@ class Lexeme(Base):
         ARRAY(Text), nullable=False, server_default=EMPTY_TEXT_ARRAY
     )
     embedding: Mapped[Any] = mapped_column(Vector(384), nullable=True)
+    # Who suggested the word in the reviewer desk (M7-07); their own approval never counts.
+    suggested_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
     created_at: Mapped[datetime] = _created()
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=NOW
     )
+
+
+class LexemeRevision(Base):
+    """Immutable snapshot of every revision a lexeme has had (M7-07). The loader uses it to keep a
+    reviewer's correction when content/ still has the older text."""
+
+    __tablename__ = "lexeme_revisions"
+    lexeme_id: Mapped[str] = mapped_column(
+        ForeignKey("lexemes.id", ondelete="CASCADE"), primary_key=True
+    )
+    revision: Mapped[int] = mapped_column(Integer, primary_key=True)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    gloss_en: Mapped[str] = mapped_column(Text, nullable=False)
+    gloss_sw: Mapped[str | None] = mapped_column(Text)
+    pos: Mapped[str | None] = mapped_column(Text)
+    dialect: Mapped[str | None] = mapped_column(Text)
+    register: Mapped[str] = mapped_column(Text, nullable=False)
+    notes: Mapped[str | None] = mapped_column(Text)
+    content_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = _created()
 
 
 # Functional trigram index on the English gloss (label lets postgresql_ops name the opclass).
@@ -483,6 +513,12 @@ class ReviewTask(Base):
             unique=True,
             postgresql_where=sql("status = 'open' AND item_id IS NOT NULL"),
         ),
+        Index(
+            "review_tasks_one_open_per_lexeme",
+            "lexeme_id",
+            unique=True,
+            postgresql_where=sql("status = 'open' AND lexeme_id IS NOT NULL"),
+        ),
         Index("review_tasks_queue", "lang", "status", "priority"),
     )
     id: Mapped[uuid.UUID] = _uuid_pk()
@@ -508,6 +544,7 @@ class ReviewDecision(Base):
     reasons: Mapped[list[str]] = mapped_column(
         ARRAY(Text), nullable=False, server_default=EMPTY_TEXT_ARRAY
     )
+    # The revision of the task's target: the item's, or the lexeme's for a lexeme task.
     item_revision: Mapped[int | None] = mapped_column(Integer)
     created_at: Mapped[datetime] = _created()
 

@@ -23,7 +23,7 @@ from tamka.auth.session import (
     optional_learner,
 )
 from tamka.core.errors import ApiError
-from tamka.lessons.service import servable_trust
+from tamka.lessons.service import servable_item, servable_trust
 from tamka.models import (
     Card,
     Enrolment,
@@ -273,11 +273,7 @@ def course_path(
     lesson is `current` (the first not done). Lessons with no servable items are hidden."""
     if db.get(Language, lang) is None:
         raise ApiError(404, "language_not_found", f"Language {lang} does not exist")
-    servable = set(
-        db.scalars(
-            select(Item.lesson_id).where(Item.trust.in_(servable_trust(settings))).distinct()
-        )
-    )
+    servable = set(db.scalars(select(Item.lesson_id).where(servable_item(settings)).distinct()))
     done: set[str] = set()
     daily_min = 10
     if learner is not None:
@@ -354,7 +350,7 @@ def unit_guidebook(unit_id: str, db: DbSession, settings: AppSettings) -> Guideb
         .join(ItemLexeme, ItemLexeme.lexeme_id == Lexeme.id)
         .join(Item, Item.id == ItemLexeme.item_id)
         .join(Lesson, Lesson.id == Item.lesson_id)
-        .where(Lesson.unit_id == unit.id, Item.trust.in_(trust), Lexeme.trust.in_(trust))
+        .where(Lesson.unit_id == unit.id, servable_item(settings), Lexeme.trust.in_(trust))
         .order_by(Lesson.position, Item.position, Lexeme.id)
     ).scalars()
     phrases: dict[str, Phrase] = {}

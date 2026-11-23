@@ -231,8 +231,8 @@ def post_attempt(
     settings: AppSettings,
     app_version: Annotated[str | None, Header(alias="X-App-Version", max_length=32)] = None,
 ) -> AttemptResult:
-    item = db.get(Item, body.item_id)
-    if item is None or item.trust not in service.servable_trust(settings):
+    item = db.scalar(select(Item).where(Item.id == body.item_id, service.servable_item(settings)))
+    if item is None:
         raise ApiError(404, "item_not_found", f"Item {body.item_id} does not exist")
     content = service.content_at_revision(db, item, body.item_revision)
     if content is None:

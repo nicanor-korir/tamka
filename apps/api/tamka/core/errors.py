@@ -5,6 +5,7 @@ Every error response is `{"error": {"code", "message", "request_id"}}`.
 
 import logging
 from http import HTTPStatus
+from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -30,25 +31,32 @@ _STATUS_CODES: dict[int, str] = {
 class ApiError(Exception):
     """Raise from handlers: `raise ApiError(404, "item_not_found", "Item … does not exist")`."""
 
-    def __init__(self, status: int, code: str, message: str) -> None:
+    def __init__(
+        self, status: int, code: str, message: str, extra: dict[str, Any] | None = None
+    ) -> None:
         super().__init__(message)
         self.status = status
         self.code = code
         self.message = message
+        # Extra fields in the error object, e.g. `lexeme_id` on 409 duplicate_lexeme.
+        self.extra = extra or {}
 
 
-def error_response(status: int, code: str, message: str) -> JSONResponse:
+def error_response(
+    status: int, code: str, message: str, extra: dict[str, Any] | None = None
+) -> JSONResponse:
     rid = request_id_var.get()
+    body = {**(extra or {}), "code": code, "message": message, "request_id": rid}
     return JSONResponse(
         status_code=status,
-        content={"error": {"code": code, "message": message, "request_id": rid}},
+        content={"error": body},
         headers={"X-Request-ID": rid},
     )
 
 
 async def _api_error(_: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, ApiError)
-    return error_response(exc.status, exc.code, exc.message)
+    return error_response(exc.status, exc.code, exc.message, exc.extra)
 
 
 async def _http_error(_: Request, exc: Exception) -> JSONResponse:

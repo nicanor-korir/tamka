@@ -6,10 +6,14 @@ content/ is the source of truth, but reviewers decide in the app. This updates, 
 lexeme already in the JSON:
 - `trust`, `reviewed_by` and `reviewed_revision` (so the loader sees a *signed* entry), and
 - for items a reviewer corrected (database revision ahead of the JSON), `prompt`, `answer` and
-  `explanation`.
+  `explanation`; for corrected lexemes (M7-07), `text`, `gloss_en`, `gloss_sw`, `pos`,
+  `dialect`, `register`, the dates and `notes`.
+- Words suggested in the reviewer desk (M7-07) that aren't in content/ yet are appended to
+  `lexicon/<lang>.jsonl` (the file is created if needed), unless a reviewer rejected them.
 Afterwards loading the same directory changes nothing. Formatting is kept: unit files are
-written with 2-space indent, lexicon files one JSON object per line. Nothing is added or removed,
-and every other field (an item's `provenance`, `notes`, …) is written back as it was in the JSON.
+written with 2-space indent, lexicon files one JSON object per line. Nothing else is added and
+nothing is removed; every other field (an item's `provenance`, `sources`, …) is written back as
+it was in the JSON.
 """
 
 from __future__ import annotations
@@ -21,9 +25,17 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from tamka.content.load import ITEM_CONTENT_FIELDS, content_hash, read_json, read_jsonl
+from tamka.content.load import (
+    ITEM_CONTENT_FIELDS,
+    LEXEME_CONTENT_FIELDS,
+    content_hash,
+    lexeme_entry,
+    read_json,
+    read_jsonl,
+)
 from tamka.core.db import get_engine
 from tamka.models import Item, Lexeme, TrustStatus
 
@@ -33,13 +45,39 @@ class ExportReport:
     items: list[str] = field(default_factory=list)
     corrected: list[str] = field(default_factory=list)
     lexemes: list[str] = field(default_factory=list)
+    lexemes_corrected: list[str] = field(default_factory=list)
+    lexemes_added: list[str] = field(default_factory=list)
     files: list[str] = field(default_factory=list)
 
     def summary(self) -> str:
         return (
             f"items updated: {len(self.items)} (corrected text: {len(self.corrected)}); "
-            f"lexemes updated: {len(self.lexemes)}; files written: {len(self.files)}"
+            f"lexemes updated: {len(self.lexemes)} (corrected text: "
+            f"{len(self.lexemes_corrected)}, suggested words added: {len(self.lexemes_added)}); "
+            f"files written: {len(self.files)}"
         )
+
+
+def _lexeme_text(lexeme: Lexeme) -> dict[str, Any]:
+    """The lexeme's authored fields as JSON values (None = leave the key out)."""
+    return {**lexeme_entry(lexeme), "notes": lexeme.notes}
+
+
+def _apply_lexeme_text(entry: dict[str, Any], lexeme: Lexeme) -> None:
+    for key, value in _lexeme_text(lexeme).items():
+        if value is None:
+            entry.pop(key, None)
+        else:
+            entry[key] = value
+
+
+def _new_entry(lexeme: Lexeme) -> dict[str, Any]:
+    """A content/ line for a word suggested in the app (schema key order)."""
+    entry: dict[str, Any] = {"id": lexeme.id, "lang": lexeme.lang}
+    _apply_lexeme_text(entry, lexeme)
+    entry["sources"] = list(lexeme.sources)
+    entry |= _trust_fields(lexeme.trust, lexeme.reviewed_by, lexeme.revision)
+    return entry
 
 
 def _trust_fields(trust: TrustStatus, reviewed_by: list[str], revision: int) -> dict[str, Any]:
@@ -100,20 +138,47 @@ def export_content(db: Session, root: Path, *, write: bool = True) -> ExportRepo
                     json.dumps(unit, ensure_ascii=False, indent=2) + end, encoding="utf-8"
                 )
 
-    for path in sorted((root / "lexicon").glob("*.jsonl")):
-        rows = list(read_jsonl(path))
+    lexicon = root / "lexicon"
+    paths = {p.stem: p for p in sorted(lexicon.glob("*.jsonl"))}
+    in_json = {entry["id"] for path in paths.values() for entry in read_jsonl(path)}
+    suggested: dict[str, list[Lexeme]] = {}
+    for new in db.scalars(
+        select(Lexeme)
+        .where(Lexeme.suggested_by.is_not(None), Lexeme.trust != TrustStatus.rejected)
+        .order_by(Lexeme.created_at, Lexeme.id)
+    ):
+        if new.id not in in_json:
+            suggested.setdefault(new.lang, []).append(new)
+    for lang in sorted(set(paths) | set(suggested)):
+        path = paths.get(lang, lexicon / f"{lang}.jsonl")
+        rows = list(read_jsonl(path)) if path.exists() else []
         changed_file = False
         for entry in rows:
             lexeme = db.get(Lexeme, entry["id"])
             if lexeme is None:
                 continue
+            updated = False
+            if content_hash(entry, LEXEME_CONTENT_FIELDS) != lexeme.content_hash and any(
+                entry.get(k) != v for k, v in _lexeme_text(lexeme).items()
+            ):
+                # A reviewer corrected the word in the app (database revision ahead of JSON).
+                _apply_lexeme_text(entry, lexeme)
+                report.lexemes_corrected.append(lexeme.id)
+                updated = True
             if _apply(entry, _trust_fields(lexeme.trust, lexeme.reviewed_by, lexeme.revision)):
+                updated = True
+            if updated:
                 report.lexemes.append(lexeme.id)
                 changed_file = True
+        for word in suggested.get(lang, []):
+            rows.append(_new_entry(word))
+            report.lexemes_added.append(word.id)
+            changed_file = True
         if changed_file:
             report.files.append(str(path.relative_to(root)))
             if write:
-                end = _newline(path)
+                end = _newline(path) if path.exists() else "\n"
+                path.parent.mkdir(parents=True, exist_ok=True)
                 text = "\n".join(json.dumps(r, ensure_ascii=False) for r in rows) + end
                 path.write_text(text, encoding="utf-8")
     return report

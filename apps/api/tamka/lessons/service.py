@@ -21,8 +21,8 @@ from typing import Any
 
 from fsrs import Scheduler
 from itsdangerous import BadSignature, URLSafeTimedSerializer
-from sqlalchemy import func, select
-from sqlalchemy.orm import Session
+from sqlalchemy import ColumnElement, and_, func, literal, select
+from sqlalchemy.orm import Session, aliased
 
 from tamka.core.settings import Settings
 from tamka.grading import Grade, grade_choice, grade_taps, grade_text
@@ -55,6 +55,24 @@ def servable_trust(settings: Settings) -> tuple[TrustStatus, ...]:
     if settings.serve_pending_content:
         return (TrustStatus.verified, TrustStatus.pending_review, TrustStatus.ai_generated)
     return (TrustStatus.verified,)
+
+
+def servable_item(settings: Settings) -> ColumnElement[bool]:
+    """CLAUDE.md rule 1 for items, strictly (M7-07): the item is servable *and* so is every lexeme
+    it practises. A word a reviewer rejected or corrected (back to pending_review) takes its items
+    out of lessons and reviews until it is verified again."""
+    trust = servable_trust(settings)
+    # Aliases + explicit correlation: callers may join item_lexemes / lexemes themselves.
+    link, word = aliased(ItemLexeme), aliased(Lexeme)
+    unservable_word = (
+        select(literal(1))
+        .select_from(link)
+        .join(word, word.id == link.lexeme_id)
+        .where(link.item_id == Item.id, word.trust.not_in(trust))
+        .correlate(Item)
+        .exists()
+    )
+    return and_(Item.trust.in_(trust), ~unservable_word)
 
 
 # ───────────── deterministic, secret-keyed shuffles ─────────────
@@ -140,7 +158,7 @@ def servable_items(db: Session, lesson_id: str, settings: Settings) -> list[Item
     return list(
         db.scalars(
             select(Item)
-            .where(Item.lesson_id == lesson_id, Item.trust.in_(servable_trust(settings)))
+            .where(Item.lesson_id == lesson_id, servable_item(settings))
             .order_by(Item.position)
         )
     )

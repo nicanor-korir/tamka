@@ -14,7 +14,7 @@ CREATE TYPE verdict        AS ENUM ('correct', 'almost', 'incorrect', 'skipped')
 CREATE TYPE audio_source   AS ENUM ('native', 'synthetic');
 CREATE TYPE user_role      AS ENUM ('learner', 'reviewer', 'admin');
 CREATE TYPE decision_kind  AS ENUM ('approve', 'edit', 'reject', 'skip', 'revoke');
-CREATE TYPE task_kind      AS ENUM ('new_content', 'learner_report', 'revision');
+CREATE TYPE task_kind      AS ENUM ('new_content', 'learner_report', 'revision', 'lexeme', 'new_lexeme');
 
 -- ───────────── Identity ─────────────
 CREATE TABLE users (
@@ -101,8 +101,24 @@ CREATE TABLE lexemes (
   sources       text[] NOT NULL DEFAULT '{}', -- provenance, e.g. {'owner'}, {'seed-kit'}
   reviewed_by   text[] NOT NULL DEFAULT '{}', -- reviewer ids that signed the current revision
   embedding     vector(384),           -- multilingual-e5-small (M8)
+  suggested_by  uuid REFERENCES users(id) ON DELETE SET NULL,  -- suggested in the reviewer desk (M7-07)
   created_at    timestamptz NOT NULL DEFAULT now(),
   updated_at    timestamptz NOT NULL DEFAULT now()
+);
+-- Immutable snapshot of each lexeme revision (M7-07: keeps reviewer corrections on reload).
+CREATE TABLE lexeme_revisions (
+  lexeme_id     text REFERENCES lexemes(id) ON DELETE CASCADE,
+  revision      int  NOT NULL,
+  text          text NOT NULL,
+  gloss_en      text NOT NULL,
+  gloss_sw      text,
+  pos           text,
+  dialect       text,
+  register      text NOT NULL,
+  notes         text,
+  content_hash  text NOT NULL,
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (lexeme_id, revision)
 );
 CREATE INDEX lexemes_trgm ON lexemes USING gin (text_folded gin_trgm_ops);
 CREATE INDEX lexemes_gloss_trgm ON lexemes USING gin (lower(gloss_en) gin_trgm_ops);
@@ -276,6 +292,9 @@ CREATE TABLE review_tasks (
 -- One open task per item: learner reports attach to it (and raise its priority).
 CREATE UNIQUE INDEX review_tasks_one_open_per_item ON review_tasks (item_id)
   WHERE status = 'open' AND item_id IS NOT NULL;
+-- Lexeme tasks (kind lexeme | new_lexeme, M7-07): one open task per lexeme too.
+CREATE UNIQUE INDEX review_tasks_one_open_per_lexeme ON review_tasks (lexeme_id)
+  WHERE status = 'open' AND lexeme_id IS NOT NULL;
 CREATE INDEX review_tasks_queue ON review_tasks (lang, status, priority);
 CREATE TABLE review_decisions (
   id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),

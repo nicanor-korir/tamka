@@ -7,12 +7,16 @@ Rules (see docs/07-CONTENT-GUIDE.md → Loading):
 - Idempotent: rows are only written when something differs, so a second run reports 0 changes.
 - Every string is NFC-normalised before comparison and storage; `text_folded` = fold(text).
 - Change detection uses `content_hash` over the authored fields. A content change bumps
-  `revision` (items also get an `item_revisions` snapshot) and resets trust to `pending_review`
-  unless the JSON entry is *signed* for the new revision: non-empty `reviewed_by` and
-  `reviewed_revision` (default 1) equal to that revision.
+  `revision` (snapshotted in `item_revisions` / `lexeme_revisions`) and resets trust to
+  `pending_review` unless the JSON entry is *signed* for the new revision: non-empty
+  `reviewed_by` and `reviewed_revision` (default 1) equal to that revision.
 - When content is unchanged, the database's trust (set by reviewers in the app) is kept. A signed
   `verified` or a `rejected` in JSON is applied; an unsigned JSON status never downgrades it.
 - Nothing is deleted. Rows missing from JSON are reported as stale.
+- JSON equal to an *older* revision (a reviewer corrected the item or lexeme in the app since) is
+  reported as `behind` and the database version is kept; export to update the JSON.
+- Every pending item and lexeme has an open review task (lexemes: kind `lexeme`, M7-07);
+  a signed `verified` or a `rejected` in JSON resolves it.
 - An item's `provenance` (where it came from, e.g. `{source: "gen", …}` from the generation CLI)
   is stored in `items.provenance` but is not part of the content hash: changing it never bumps
   the revision or resets trust (it describes the text; it isn't the text).
@@ -42,6 +46,7 @@ from tamka.models import (
     Language,
     Lesson,
     Lexeme,
+    LexemeRevision,
     TrustStatus,
     Unit,
 )
@@ -202,6 +207,56 @@ def _load_languages(session: Session, root: Path, report: LoadReport) -> None:
             counts.unchanged += 1
 
 
+def lexeme_entry(row: Lexeme) -> dict[str, Any]:
+    """The authored fields of a lexeme row as a content/ entry (dates as ISO strings), so
+    `content_hash(lexeme_entry(row), LEXEME_CONTENT_FIELDS)` matches the exported JSON line."""
+    return {
+        "text": row.text,
+        "gloss_en": row.gloss_en,
+        "gloss_sw": row.gloss_sw,
+        "pos": row.pos,
+        "dialect": row.dialect,
+        "register": row.register,
+        "first_seen": row.first_seen.isoformat() if row.first_seen else None,
+        "last_seen": row.last_seen.isoformat() if row.last_seen else None,
+    }
+
+
+def snapshot_lexeme(session: Session, row: Lexeme) -> None:
+    """Record the lexeme's current revision in `lexeme_revisions` (once per revision)."""
+    if session.get(LexemeRevision, (row.id, row.revision)) is not None:
+        return
+    session.add(
+        LexemeRevision(
+            lexeme_id=row.id,
+            revision=row.revision,
+            text=row.text,
+            gloss_en=row.gloss_en,
+            gloss_sw=row.gloss_sw,
+            pos=row.pos,
+            dialect=row.dialect,
+            register=row.register,
+            notes=row.notes,
+            content_hash=row.content_hash,
+        )
+    )
+
+
+def _lexeme_matches_older_revision(
+    session: Session, lexeme_id: str, current: int, digest: str
+) -> bool:
+    return (
+        session.scalar(
+            select(LexemeRevision.revision).where(
+                LexemeRevision.lexeme_id == lexeme_id,
+                LexemeRevision.revision < current,
+                LexemeRevision.content_hash == digest,
+            )
+        )
+        is not None
+    )
+
+
 def _load_lexemes(session: Session, root: Path, report: LoadReport) -> set[str]:
     counts = report.counts["lexemes"]
     seen: set[str] = set()
@@ -212,6 +267,16 @@ def _load_lexemes(session: Session, root: Path, report: LoadReport) -> set[str]:
             digest = content_hash(entry, LEXEME_CONTENT_FIELDS)
             row = session.get(Lexeme, lid)
             changed = row is not None and row.content_hash != digest
+            if (
+                row is not None
+                and changed
+                and _lexeme_matches_older_revision(session, lid, row.revision, digest)
+            ):
+                # A reviewer corrected the word in the app (M7-07); this JSON is the older text.
+                report.behind.append(lid)
+                counts.unchanged += 1
+                _sync_lexeme_task(session, row, report)
+                continue
             revision = 1 if row is None else row.revision + (1 if changed else 0)
             trust = resolve_trust(
                 entry,
@@ -240,18 +305,38 @@ def _load_lexemes(session: Session, root: Path, report: LoadReport) -> set[str]:
                 ),
             }
             if row is None:
-                session.add(Lexeme(id=lid, **values))
+                row = Lexeme(id=lid, **values)
+                session.add(row)
                 counts.inserted += 1
-                continue
-            if changed:
-                report.revisions_bumped.append(f"{lid}@{revision}")
-                if trust is TrustStatus.pending_review and row.trust is not trust:
-                    report.reset_to_pending.append(lid)
-            if _set_if_different(row, values):
-                counts.updated += 1
             else:
-                counts.unchanged += 1
+                if changed:
+                    report.revisions_bumped.append(f"{lid}@{revision}")
+                    if trust is TrustStatus.pending_review and row.trust is not trust:
+                        report.reset_to_pending.append(lid)
+                if _set_if_different(row, values):
+                    counts.updated += 1
+                else:
+                    counts.unchanged += 1
+            session.flush()
+            snapshot_lexeme(session, row)
+            _sync_lexeme_task(session, row, report)
     return seen
+
+
+def _sync_lexeme_task(session: Session, row: Lexeme, report: LoadReport) -> None:
+    """Unreviewed lexemes get an open `lexeme` review task (M7-07); verified or rejected ones
+    close it."""
+    from tamka.trust.lexemes import ensure_lexeme_task, open_lexeme_task
+    from tamka.trust.service import resolve_task
+
+    task = open_lexeme_task(session, row.id)
+    if row.trust in (TrustStatus.pending_review, TrustStatus.ai_generated):
+        if task is None:
+            ensure_lexeme_task(session, row)
+            report.tasks_opened.append(row.id)
+    elif task is not None:
+        resolve_task(session, task, "removed" if row.trust is TrustStatus.rejected else "kept")
+        report.tasks_resolved.append(row.id)
 
 
 def _reviewers(

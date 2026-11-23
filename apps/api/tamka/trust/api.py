@@ -11,7 +11,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import func, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
 
 from tamka.auth.roles import CurrentReviewer
@@ -23,6 +23,7 @@ from tamka.models import (
     DecisionKind,
     Item,
     ItemLexeme,
+    Language,
     Lexeme,
     Report,
     ReviewDecision,
@@ -30,6 +31,7 @@ from tamka.models import (
     TrustStatus,
 )
 from tamka.storage import ObjectStore, get_object_store
+from tamka.trust import lexemes as lexeme_review
 from tamka.trust import service
 from tamka.trust.provenance import (
     CheckedBy,
@@ -47,9 +49,12 @@ Store = Annotated[ObjectStore, Depends(get_object_store)]
 REASONS = ("wrong_word", "unnatural", "wrong_dialect", "spelling", "offensive", "audio")
 REPORT_REASONS = (*REASONS, "other")
 report_limiter = RateLimiter(limit=20, window_s=24 * 3600)
+suggest_limiter = RateLimiter(limit=30, window_s=24 * 3600)
 
 
 def _decision_error(exc: DecisionError) -> ApiError:
+    if isinstance(exc, lexeme_review.DuplicateLexeme):
+        return ApiError(exc.status, exc.code, exc.message, extra={"lexeme_id": exc.existing_id})
     return ApiError(exc.status, exc.code, exc.message)
 
 
@@ -90,10 +95,14 @@ def queue_title(item: Item, glosses: list[str]) -> tuple[str, str]:
 # ───────────── schemas ─────────────
 
 
+TaskKindName = Literal["new_content", "learner_report", "revision", "lexeme", "new_lexeme"]
+
+
 class TaskSummary(BaseModel):
     id: uuid.UUID
-    kind: Literal["new_content", "learner_report", "revision"]
+    kind: TaskKindName
     item_id: str | None
+    lexeme_id: str | None = None  # lexeme tasks (kind lexeme | new_lexeme, M7-07)
     lang: str
     priority: int
     created_at: datetime
@@ -123,6 +132,35 @@ class LexemeFull(BaseModel):
     origin: Origin
     trust: str
     checked_by: CheckedBy | None = None
+
+
+class LexemeReview(BaseModel):
+    """The word a lexeme task is about (M7-07)."""
+
+    id: str
+    lang: str
+    revision: int
+    text: str
+    gloss_en: str
+    gloss_sw: str | None
+    pos: str | None
+    dialect: str | None
+    register_: str = Field(serialization_alias="register")  # `register` shadows BaseModel
+    notes: str | None
+    sources: list[str]
+    origin: Origin
+    trust: str
+    checked_by: CheckedBy | None = None
+    suggested: bool  # suggested in the reviewer desk
+
+
+class UsedBy(BaseModel):
+    """A lesson item that practises the word."""
+
+    id: str
+    type: str
+    preview: str
+    trust: str
 
 
 class ItemFull(BaseModel):
@@ -156,7 +194,9 @@ class ReportOut(BaseModel):
 
 class TaskDetail(BaseModel):
     task: TaskSummary
-    item: ItemFull
+    item: ItemFull | None  # null for a lexeme task
+    lexeme: LexemeReview | None = None  # set for a lexeme task
+    used_by: list[UsedBy] = Field(default_factory=list)  # lexeme task: items using the word
     lexemes: list[LexemeFull]
     provenance: dict[str, Any]
     checks: dict[str, Any]
@@ -181,12 +221,32 @@ class DecisionIn(BaseModel):
 
 
 class DecisionOut(BaseModel):
+    target: Literal["item", "lexeme"]  # item_trust / item_revision describe this target
     task_status: str
     item_trust: str
     item_revision: int
     approvals: int
     approvals_needed: int
     new_task_id: uuid.UUID | None = None
+
+
+class SuggestionIn(BaseModel):
+    """POST /reviewer/lexemes: "Suggest a word" (M7-07). Validated again (NFC) in the service."""
+
+    lang: str = Field(max_length=16)
+    text: str = Field(min_length=1, max_length=lexeme_review.TEXT_MAX)
+    gloss_en: str = Field(min_length=1, max_length=lexeme_review.GLOSS_MAX)
+    pos: str | None = Field(default=None, max_length=32)
+    dialect: str | None = Field(default=None, max_length=lexeme_review.DIALECT_MAX)
+    register_: Literal["neutral", "informal", "vulgar"] = Field(default="neutral", alias="register")
+    example: str | None = Field(default=None, max_length=lexeme_review.GLOSS_MAX)
+    notes: str | None = Field(default=None, max_length=lexeme_review.NOTES_MAX)
+
+
+class SuggestionOut(BaseModel):
+    lexeme_id: str
+    task_id: uuid.UUID
+    trust: str
 
 
 class ReportIn(BaseModel):
@@ -227,7 +287,35 @@ class SeenIn(BaseModel):
 # ───────────── reviewer ─────────────
 
 
+def _lexeme_summary(db: Session, task: ReviewTask) -> TaskSummary:
+    lexeme = db.get(Lexeme, task.lexeme_id) if task.lexeme_id else None
+    got, needed = 0, 2
+    if lexeme is not None:
+        got, _ = service.approvals(db, task, lexeme.revision)
+        needed = lexeme_review.required_lexeme_approvals(lexeme)
+    return TaskSummary(
+        id=task.id,
+        kind=task.kind.value,
+        item_id=None,
+        lexeme_id=task.lexeme_id,
+        lang=task.lang,
+        priority=task.priority,
+        created_at=task.created_at,
+        reports=0,
+        preview=lexeme.text if lexeme else "",
+        item_type=None,
+        approvals=got,
+        approvals_needed=needed,
+        title=lexeme.text if lexeme else "",
+        title_lang=LANG_TAGS.get(task.lang, task.lang),
+        subtitle_en=lexeme.gloss_en if lexeme else "",
+        origin=lexeme_origin(lexeme.sources) if lexeme else "unknown",
+    )
+
+
 def _summary(db: Session, task: ReviewTask) -> TaskSummary:
+    if task.item_id is None and task.lexeme_id is not None:
+        return _lexeme_summary(db, task)
     item = db.get(Item, task.item_id) if task.item_id else None
     reports = db.scalar(select(func.count()).select_from(Report).where(Report.task_id == task.id))
     got, needed = 0, 2
@@ -280,9 +368,15 @@ def reviewer_queue(
     else:
         langs = list(reviewer.languages)
     decided = select(ReviewDecision.task_id).where(ReviewDecision.reviewer_id == reviewer.user_id)
+    # Words you suggested are checked by someone else (M7-07).
+    suggested = select(Lexeme.id).where(Lexeme.suggested_by == reviewer.user_id)
     stmt = (
         select(ReviewTask)
-        .where(ReviewTask.status == "open", ReviewTask.id.not_in(decided))
+        .where(
+            ReviewTask.status == "open",
+            ReviewTask.id.not_in(decided),
+            or_(ReviewTask.lexeme_id.is_(None), ReviewTask.lexeme_id.not_in(suggested)),
+        )
         .order_by(ReviewTask.priority.desc(), ReviewTask.created_at, ReviewTask.id)
         .limit(limit)
     )
@@ -309,6 +403,8 @@ def reviewer_task(
     task_id: uuid.UUID, reviewer: CurrentReviewer, db: DbSession, store: Store
 ) -> TaskDetail:
     task = _task_for(db, reviewer, task_id)
+    if task.item_id is None and task.lexeme_id is not None:
+        return _lexeme_task_detail(db, reviewer, task)
     item = db.get(Item, task.item_id) if task.item_id else None
     if item is None:
         raise ApiError(404, "item_not_found", "The task's item no longer exists.")
@@ -381,6 +477,68 @@ def reviewer_task(
     )
 
 
+def _lexeme_task_detail(db: Session, reviewer: Any, task: ReviewTask) -> TaskDetail:
+    lexeme = db.get(Lexeme, task.lexeme_id)
+    if lexeme is None:
+        raise ApiError(404, "lexeme_not_found", "The task's word no longer exists.")
+    names = language_names(db)
+    items = db.scalars(
+        select(Item)
+        .join(ItemLexeme, ItemLexeme.item_id == Item.id)
+        .where(ItemLexeme.lexeme_id == lexeme.id)
+        .order_by(Item.lesson_id, Item.position)
+    ).all()
+    history = db.scalars(
+        select(ReviewDecision)
+        .join(ReviewTask, ReviewTask.id == ReviewDecision.task_id)
+        .where(ReviewTask.lexeme_id == lexeme.id)
+        .order_by(ReviewDecision.created_at)
+    ).all()
+    return TaskDetail(
+        task=_summary(db, task),
+        item=None,
+        lexeme=LexemeReview(
+            id=lexeme.id,
+            lang=lexeme.lang,
+            revision=lexeme.revision,
+            text=lexeme.text,
+            gloss_en=lexeme.gloss_en,
+            gloss_sw=lexeme.gloss_sw,
+            pos=lexeme.pos,
+            dialect=lexeme.dialect,
+            register_=lexeme.register,
+            notes=lexeme.notes,
+            sources=lexeme.sources,
+            origin=lexeme_origin(lexeme.sources),
+            trust=lexeme.trust.value,
+            checked_by=checked_by(
+                lexeme.trust, lexeme.reviewed_by, lexeme.lang, names.get(lexeme.lang, lexeme.lang)
+            ),
+            suggested=lexeme.suggested_by is not None,
+        ),
+        used_by=[
+            UsedBy(id=i.id, type=i.type.value, preview=_preview(i), trust=i.trust.value)
+            for i in items
+        ],
+        lexemes=[],
+        provenance={},
+        checks={},
+        history=[
+            HistoryEntry(
+                reviewer="you" if d.reviewer_id == reviewer.user_id else "another reviewer",
+                decision=d.decision.value,
+                dialect=d.dialect,
+                reasons=d.reasons,
+                item_revision=d.item_revision,
+                created_at=d.created_at,
+            )
+            for d in history
+        ],
+        reports=[],
+        dialects=sorted(reviewer.languages.get(task.lang, {"standard"})),
+    )
+
+
 @router.post("/reviewer/tasks/{task_id}/decision", response_model=DecisionOut)
 def reviewer_decision(
     task_id: uuid.UUID,
@@ -416,6 +574,7 @@ def reviewer_decision(
         raise _decision_error(exc) from exc
     db.commit()
     return DecisionOut(
+        target="lexeme" if task.item_id is None and task.lexeme_id is not None else "item",
         task_status=result.task_status,
         item_trust=result.item_trust.value,
         item_revision=result.item_revision,
@@ -423,6 +582,50 @@ def reviewer_decision(
         approvals_needed=result.approvals_needed,
         new_task_id=result.new_task_id,
     )
+
+
+@router.post("/reviewer/lexemes", response_model=SuggestionOut, status_code=201)
+def suggest_word(
+    body: SuggestionIn,
+    reviewer: CurrentReviewer,
+    _csrf: Annotated[None, Csrf],
+    db: DbSession,
+) -> SuggestionOut:
+    """Suggest a word (M7-07): a pending_review lexeme in one of your languages, with a
+    `new_lexeme` task that another reviewer decides. Reviewers only (docs/05 → Trust loop)."""
+    reviewer.check(body.lang)
+    if db.get(Language, body.lang) is None:
+        raise ApiError(404, "language_not_found", f"Language {body.lang} does not exist")
+    dialects = reviewer.languages.get(body.lang, set())
+    dialect = body.dialect
+    if dialect is None:
+        dialect = "standard" if not dialects or "standard" in dialects else sorted(dialects)[0]
+    elif not reviewer.is_admin and dialect not in dialects:
+        raise ApiError(403, "language_not_assigned", f"You don't review {body.lang}/{dialect}.")
+    if not suggest_limiter.allow(f"user:{reviewer.user_id}"):
+        raise ApiError(429, "rate_limited", "That's a lot of words today. Thank you! Try tomorrow.")
+    try:
+        lexeme, task = lexeme_review.suggest_lexeme(
+            db,
+            reviewer.user_id,
+            body.lang,
+            {
+                "text": body.text,
+                "gloss_en": body.gloss_en,
+                "pos": body.pos,
+                "dialect": dialect,
+                "register": body.register_,
+                "notes": body.notes,
+            },
+            example=body.example,
+        )
+    except DecisionError as exc:
+        db.rollback()
+        if exc.code == "invalid_correction":
+            raise ApiError(400, "validation_error", exc.message) from exc
+        raise _decision_error(exc) from exc
+    db.commit()
+    return SuggestionOut(lexeme_id=lexeme.id, task_id=task.id, trust=lexeme.trust.value)
 
 
 # ───────────── learners: reports and notifications ─────────────

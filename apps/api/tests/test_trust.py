@@ -214,8 +214,10 @@ def test_edit_creates_a_revision_and_needs_another_approval(engine: Engine, db: 
     task = next(t for t in tasks if t["item_type"] in ("choose_meaning", "choose_target"))
     detail = a.get(f"/v1/reviewer/tasks/{task['id']}").json()
     assert set(detail) == {
-        "task", "item", "lexemes", "provenance", "checks", "history", "reports", "dialects",
+        "task", "item", "lexeme", "used_by", "lexemes", "provenance", "checks", "history",
+        "reports", "dialects",
     }  # fmt: skip
+    assert detail["lexeme"] is None and detail["used_by"] == []
     item = detail["item"]
     assert "answer" in item and detail["dialects"] == ["standard"]
     fixed = {"explanation": (item["explanation"] or "") + " Corrected by a reviewer."}
