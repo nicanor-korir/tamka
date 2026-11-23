@@ -5,6 +5,9 @@
 One row per (split, pair, system): chrF++ and exact match on the base and the head, and the
 change. Unsupported pairs stay "not supported" on both sides (never 0); a row only one run has
 is marked new or removed. Smoke rows carry the "Harness check, not a benchmark" label.
+
+In CI (.github/workflows/evals.yml, pull requests touching ml/ or evals/) the base and the head are
+run in the same job on the same runner, so a delta reflects the change, not the machine.
 """
 
 from __future__ import annotations
