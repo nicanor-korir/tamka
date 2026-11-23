@@ -222,7 +222,7 @@
   color: var(--ink-muted);
 }
 /* Fixed-height rows, so the line between two nodes knows its drop (--tk-node-pitch = row + gap).
-   The top padding leaves room for the current lesson's bubble above its node. */
+   The top padding leaves room for the current lesson's bubble above its node (when there is one). */
 .nodes {
   --tk-node-pitch: 200px;
   list-style: none;
@@ -235,6 +235,10 @@
 }
 .nodes > li {
   height: 136px;
+}
+/* Only the list with the current lesson needs room for its bubble. */
+.nodes:not(:has(:global(.tk-node-bubble))) {
+  padding-top: 8px;
 }
 .empty {
   color: var(--ink-muted);
