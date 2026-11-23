@@ -305,23 +305,32 @@ CREATE TABLE reports (
 
 -- ───────────── Evals ─────────────
 CREATE TABLE eval_runs (
-  id          text PRIMARY KEY,        -- e.g. '2026-11-30T02:00Z-ab12cd'
+  id          text PRIMARY KEY,        -- e.g. '2026-11-30T020000Z-ab12cd3'
   config      jsonb NOT NULL,
   git_sha     text NOT NULL,
   sets_manifest_sha text NOT NULL,
-  created_at  timestamptz NOT NULL DEFAULT now()
+  sets_frozen boolean NOT NULL DEFAULT true,   -- unfrozen runs are never imported
+  git_dirty   boolean NOT NULL DEFAULT false,
+  hardware    jsonb,
+  timings_s   jsonb,
+  created_at  timestamptz NOT NULL DEFAULT now()  -- when the run ran (from its JSON)
 );
 CREATE TABLE eval_results (
   run_id      text REFERENCES eval_runs(id) ON DELETE CASCADE,
   system_id   text NOT NULL,           -- 'nllb-600m-zs', 'llm-fewshot-rag', 'dict-baseline'
-  lang_pair   text NOT NULL,           -- 'en-ki', 'sw-kln'
+  lang_pair   text NOT NULL,           -- 'en-ki', 'sw-kln-nandi'
+  split       text NOT NULL DEFAULT 'smoke' CHECK (split IN ('smoke', 'public-heldout', 'clean')),
   task        text NOT NULL,           -- 'translate' | 'gloss'
   metric      text NOT NULL,           -- 'chrf++' | 'exact' | 'human_adequacy'
-  value       real NOT NULL,
+  status      text NOT NULL DEFAULT 'ok',  -- 'unsupported' = the system can't do the pair: no value, never 0
+  value       real,
   n           int  NOT NULL,
   ci_low      real,
   ci_high     real,
-  PRIMARY KEY (run_id, system_id, lang_pair, task, metric)
+  set_name    text,                    -- 'en-ki/smoke'
+  ref_in_lexicon real,                 -- share of references the system can look up in its lexicon
+  PRIMARY KEY (run_id, system_id, lang_pair, split, task, metric),
+  CHECK ((status = 'ok' AND value IS NOT NULL) OR (status = 'unsupported' AND value IS NULL))
 );
 CREATE TABLE model_routes (
   lang        text NOT NULL,

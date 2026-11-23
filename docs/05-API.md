@@ -177,8 +177,15 @@ Roles (M5-02): every account is a learner; `reviewer` and `admin` are granted wi
 
 | Method | Path | Returns |
 | --- | --- | --- |
-| GET | `/evals/latest` | `{run:{id, created_at, git_sha}, results:[...], routes:[...]}` |
-| GET | `/evals/runs/{id}` | The full run, including its config |
+| GET | `/evals/latest` | `{run:{id, created_at, git_sha, git_dirty, sets_manifest_sha} \| null, results:[...], routes:[...]}` |
+| GET | `/evals/runs/{id}` | The full run: `run`, `config` (resolved systems, model revisions, prompt hashes, LLM cost), `hardware`, `timings_s`, `results`. 404 `run_not_found` |
+| GET | `/quality` | What `/quality` shows: `{latest, headline_split, kpis, reviewers}` |
+
+A result is `{system_id, lang_pair, split, set, task, metric, status, value, n, ci, ref_in_lexicon}`. `split` is `smoke | public-heldout | clean`. `status: "unsupported"` means the system can't translate the pair (NLLB has no Kalenjin): `value` and `ci` are `null`, never 0. `ref_in_lexicon` (lexicon-reading systems only) is the share of references the system could look up.
+
+Routes (`model_routes`) are picked when a run is imported (`python -m tamka.evals.load ../../evals/results`): best chrF++ per target language and task, from `clean` results, else `public-heldout`. Never from `smoke`, never `dict-baseline`. Runs whose sets weren't frozen are refused, and a run id is imported once (immutable).
+
+`kpis`: `verified_items`, `verified_languages`, `reported_share_30d` (verified items with a learner report in the last 30 days ÷ verified items), and `reviewer_agreement_kappa` and `auto_check_reject_share`, which are `null` until they are measured. `reviewers`: per language, the number of lead and regular reviewers (distinct people holding the reviewer role; counts only, no names).
 
 ## Rate limits and security
 

@@ -540,22 +540,41 @@ class EvalRun(Base):
     config: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
     git_sha: Mapped[str] = mapped_column(Text, nullable=False)
     sets_manifest_sha: Mapped[str] = mapped_column(Text, nullable=False)
+    sets_frozen: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=sql("true"))
+    git_dirty: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=sql("false"))
+    hardware: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    timings_s: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     created_at: Mapped[datetime] = _created()
 
 
 class EvalResult(Base):
+    """One metric for one system on one set. `status` 'unsupported' = no value, never 0."""
+
     __tablename__ = "eval_results"
+    __table_args__ = (
+        CheckConstraint(
+            "split IN ('smoke', 'public-heldout', 'clean')", name="eval_results_split_check"
+        ),
+        CheckConstraint(
+            "(status = 'ok' AND value IS NOT NULL) OR (status = 'unsupported' AND value IS NULL)",
+            name="eval_results_status_check",
+        ),
+    )
     run_id: Mapped[str] = mapped_column(
         ForeignKey("eval_runs.id", ondelete="CASCADE"), primary_key=True
     )
     system_id: Mapped[str] = mapped_column(Text, primary_key=True)
     lang_pair: Mapped[str] = mapped_column(Text, primary_key=True)
+    split: Mapped[str] = mapped_column(Text, primary_key=True, server_default=sql("'smoke'"))
     task: Mapped[str] = mapped_column(Text, primary_key=True)
     metric: Mapped[str] = mapped_column(Text, primary_key=True)
-    value: Mapped[float] = mapped_column(REAL, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=sql("'ok'"))
+    value: Mapped[float | None] = mapped_column(REAL)
     n: Mapped[int] = mapped_column(Integer, nullable=False)
     ci_low: Mapped[float | None] = mapped_column(REAL)
     ci_high: Mapped[float | None] = mapped_column(REAL)
+    set_name: Mapped[str | None] = mapped_column(Text)
+    ref_in_lexicon: Mapped[float | None] = mapped_column(REAL)
 
 
 class ModelRoute(Base):

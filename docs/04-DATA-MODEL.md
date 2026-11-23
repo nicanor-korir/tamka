@@ -17,6 +17,7 @@ users 1─* user_roles (reviewer | admin; learner is implicit)
 users 1─* reviewer_languages (lang, dialect)
 guests ─(merge)─► users
 eval_runs 1─* eval_results ;  model_routes (lang, task → system_id)
+# eval_results: one metric per (run, system, pair, split, task); status 'unsupported' has no value (never 0) — migration 0008
 ```
 
 **Learner identity:** progress tables hold either `user_id` or `guest_id` (a CHECK constraint requires exactly one). Where a table holds one row per learner (`cards` per lexeme, `enrolments` per language), uniqueness uses two partial unique indexes, one per id column, because a plain `UNIQUE` treats NULLs as distinct. On sign-up, a merge transaction moves guest rows to the user:
