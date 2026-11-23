@@ -7,9 +7,12 @@
  * Audio: CI has no object storage, so items carry `audio_status` but no `audio_url`. Listening
  * items are only served when their audio is "ready"; CI marks sw/ki listen_type items ready
  * (see .github/workflows/ci.yml) to stand in for the TTS batch. Nothing here plays audio.
+ *
+ * Gĩkũyũ content is pending_review (owner trust audit, R-01): Gĩkũyũ tests first have a lead native
+ * reviewer approve ki.u01.l01 in the e2e database (helpers.ts → approveLesson).
  */
 import { expect, test } from "@playwright/test";
-import { KI, SW, answerByKeyboard, current, expectNoAxeViolations, feedback, optionTexts } from "./helpers";
+import { KI, SW, answerByKeyboard, approveLesson, current, expectNoAxeViolations, feedback, optionTexts } from "./helpers";
 
 for (const viewport of [
   { name: "desktop", size: { width: 1280, height: 800 } },
@@ -114,6 +117,12 @@ test("quitting asks first, in the page", async ({ page }) => {
 });
 
 test.describe("listen_type extras (M2-05)", () => {
+  // Gĩkũyũ is pending since the owner's trust audit: a lead native reviewer approves this lesson
+  // in the e2e database first (see approveLesson), so the ĩ/ũ checks still run.
+  test.beforeAll(async ({ browser }, testInfo) => {
+    await approveLesson(browser, testInfo, "ki", "ki.u01.l01");
+  });
+
   test("types Wĩ with the helper key in a Gĩkũyũ listening item", async ({ page }) => {
     await page.goto("/lesson/ki.u01.l01");
     for (let i = 0; i < 9 && (await current(page)).type !== "listen_type"; i++) await answerByKeyboard(page, KI);
@@ -166,6 +175,12 @@ test("Nandi items without recordings say audio is coming soon", async ({ page })
 for (const colorScheme of ["light", "dark"] as const) {
   test.describe(`axe (${colorScheme})`, () => {
     test.use({ colorScheme });
+
+    // Gĩkũyũ is pending since the owner's trust audit: a lead native reviewer approves this lesson
+    // in the e2e database first (see approveLesson), so the ĩ/ũ checks still run.
+    test.beforeAll(async ({ browser }, testInfo) => {
+      await approveLesson(browser, testInfo, "ki", "ki.u01.l01");
+    });
 
     test("lesson page, while answering and with feedback, has 0 violations", async ({ page }) => {
       await page.goto("/lesson/sw.u01.l01");

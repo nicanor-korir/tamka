@@ -29,3 +29,5 @@ ml/.cache/
 apps/web/e2e/.outbox/
 # NLLB weights (HF_HOME in the Evals workflow)
 .hf-cache/
+# Agent worktrees (Claude Code)
+.claude/worktrees/

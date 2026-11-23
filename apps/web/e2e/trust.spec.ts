@@ -11,12 +11,8 @@
  * and sign in by magic link. The API allows 5 sign-in links per IP per hour, so the two reviewers
  * sign in once per attempt (beforeAll) and the reviewer tests share them, serially.
  */
-import { execFileSync } from "node:child_process";
-import path from "node:path";
-import { expect, test, type Browser, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
-import { SW, answerByKeyboard, current, enrolGuest, expectNoAxeViolations, newestLink } from "./helpers";
-
-const API_DIR = path.resolve(__dirname, "../../api");
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { SW, answerByKeyboard, current, enrolGuest, expectNoAxeViolations, grantReviewer, signIn } from "./helpers";
 
 interface QueueTask {
   id: string;
@@ -27,25 +23,8 @@ interface QueueTask {
   reports: number;
 }
 
-function grantReviewer(email: string): void {
-  execFileSync("uv", ["--directory", API_DIR, "run", "python", "-m", "tamka.admin", "grant", email, "reviewer", "--lang", "sw"], { stdio: "pipe" });
-}
-
-/** A browser context signed in as `email` via the magic-link outbox (same flow as journey.spec.ts). */
-async function signIn(browser: Browser, email: string, testInfo: TestInfo): Promise<BrowserContext> {
-  const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL });
-  const page = await context.newPage();
-  await page.goto("/save?intent=login");
-  await page.getByLabel("Email", { exact: true }).fill(email);
-  await page.getByRole("button", { name: "Send me a link", exact: true }).click();
-  await expect(page.getByRole("heading", { level: 1, name: "Check your email" })).toBeVisible();
-  await expect.poll(() => newestLink(email), { timeout: 10_000 }).not.toBeNull();
-  await page.goto(newestLink(email)!);
-  await page.waitForURL((url) => url.pathname !== "/auth/callback");
-  const me = (await (await page.request.get("/api/v1/me")).json()) as { kind: string };
-  expect(me.kind).toBe("user");
-  await page.close();
-  return context;
+function grantSwReviewer(email: string): void {
+  grantReviewer(email, "sw");
 }
 
 async function swQueue(page: Page): Promise<QueueTask[]> {
@@ -85,7 +64,7 @@ test.describe("M5 trust loop: reports, reviewer queue, decisions", () => {
   test.beforeAll(async ({ browser }, testInfo) => {
     const run = `${Date.now()}-${testInfo.workerIndex}-${testInfo.retry}`;
     const emails = [1, 2].map((n) => `e2e-reviewer${n}-${run}@example.com`);
-    for (const email of emails) grantReviewer(email);
+    for (const email of emails) grantSwReviewer(email);
     reviewers = [];
     for (const email of emails) reviewers.push(await signIn(browser, email, testInfo));
     r1 = await reviewers[0]!.newPage();

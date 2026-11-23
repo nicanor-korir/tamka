@@ -1,8 +1,9 @@
 /** Shared e2e helpers: course answers from content/ (the source of truth), keyboard answering, axe. */
+import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Browser, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
 
 export interface ContentItem {
   id: string;
@@ -127,4 +128,59 @@ export function newestLink(email: string): string | null {
     .filter((m) => m.to.toLowerCase() === email.toLowerCase() && m.link)
     .map((m) => m.link!);
   return links.at(-1) ?? null;
+}
+
+const API_DIR = path.resolve(__dirname, "../../api");
+
+/** Grants `email` a reviewer role with the admin CLI (`uv run python -m tamka.admin grant …`). */
+export function grantReviewer(email: string, lang: string, { lead = false }: { lead?: boolean } = {}): void {
+  const args = ["--directory", API_DIR, "run", "python", "-m", "tamka.admin", "grant", email, "reviewer", "--lang", lang];
+  if (lead) args.push("--lead");
+  execFileSync("uv", args, { stdio: "pipe" });
+}
+
+/** A browser context signed in as `email` via the magic-link outbox (same flow as journey.spec.ts). */
+export async function signIn(browser: Browser, email: string, testInfo: TestInfo): Promise<BrowserContext> {
+  const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL });
+  const page = await context.newPage();
+  await page.goto("/save?intent=login");
+  await page.getByLabel("Email", { exact: true }).fill(email);
+  await page.getByRole("button", { name: "Send me a link", exact: true }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Check your email" })).toBeVisible();
+  await expect.poll(() => newestLink(email), { timeout: 10_000 }).not.toBeNull();
+  await page.goto(newestLink(email)!);
+  await page.waitForURL((url) => url.pathname !== "/auth/callback");
+  const me = (await (await page.request.get("/api/v1/me")).json()) as { kind: string };
+  expect(me.kind).toBe("user");
+  await page.close();
+  return context;
+}
+
+/**
+ * Makes a pending lesson servable the way the product does: a lead native reviewer for its language
+ * approves every open task of the lesson (a lead's approval counts as two). Only for the throwaway e2e
+ * database; content/ is untouched. Gĩkũyũ is pending since the owner's trust audit (R-01), and the
+ * ĩ/ũ tests (CLAUDE.md rule 4) still need a Gĩkũyũ lesson. Idempotent: approved tasks leave the queue.
+ */
+export async function approveLesson(browser: Browser, testInfo: TestInfo, lang: string, lessonId: string): Promise<void> {
+  const email = `e2e-lead-${lang}-${testInfo.workerIndex}-${testInfo.retry}@example.com`;
+  grantReviewer(email, lang, { lead: true });
+  const context = await signIn(browser, email, testInfo);
+  try {
+    const csrf = (await context.cookies()).find((c) => c.name === "tamka_csrf")?.value;
+    expect(csrf).toBeTruthy();
+    const queue = await context.request.get(`/api/v1/reviewer/queue?lang=${encodeURIComponent(lang)}&limit=100`);
+    expect(queue.ok()).toBe(true);
+    const tasks = ((await queue.json()) as { tasks: Array<{ id: string; item_id: string | null }> }).tasks;
+    for (const task of tasks.filter((t) => t.item_id?.startsWith(`${lessonId}.`))) {
+      const res = await context.request.post(`/api/v1/reviewer/tasks/${task.id}/decision`, {
+        headers: { "X-CSRF-Token": csrf! },
+        data: { decision: "approve", dialect: "standard", reasons: [] },
+      });
+      // 409: another worker approved it first.
+      expect([200, 409]).toContain(res.status());
+    }
+  } finally {
+    await context.close();
+  }
 }
