@@ -178,7 +178,24 @@ Rough effort for one developer working with Claude Code: M0–M2 in about 2 week
 
 ---
 
+## Owner product review (2026-11-23): before M7
+
+Screenshots of /quality, /learn, /review and /lexicon. Done in this order, before M7 continues.
+
+- [ ] **R-01 Trust audit.** List every verified lexeme and item per language with `reviewed_by`. For Gĩkũyũ and Kiswahili, the owner says who verified them; anything not verified by a native speaker of that language goes back to `pending_review` through a reviewer-decision record, not by editing JSON.
+- [ ] **R-02 "Checked by N reviewer(s) · <language> speaker"** in the trust explainer and on lexicon cards (no names unless the reviewer opted in); /quality shows verified items and reviewer counts per language.
+- [ ] **R-03 /quality polish.** "Not measured yet" (muted) instead of bracket placeholders; one Router note when no route exists; a link back to the app in the header.
+- [ ] **R-04 Review hub states.** FSRS learning/relearning cards ("Still learning: practise again") are separate from review-state cards whose retrievability dropped ("fading"); header copy and counts follow; new/learning cards show the predicted curve (dashed) and the next interval; singular/plural copy fixed.
+- [ ] **R-05 /learn progress bug.** Find why /learn showed lesson 1 current, 0 XP and a 0-day streak while a word was due (completion not reaching path/stats, guest/user mix-up, or the dev backdate). e2e: after a lesson, its node is done, the next is current, XP > 0.
+- [ ] **R-06 Responsive.** Tab bar only below 768 px; visual e2e at 1440 and 390.
+- [ ] **R-07 Lexicon polish.** Hide default tags (standard, neutral); part of speech only in detail; "Synthetic voice" as a small label by the play button; exact word count; languages without content as a disabled "Soon" chip; Verified-only toggle only in dev.
+- [ ] **R-08 /learn.** The next unit as a locked preview; the Guidebook link back (units with `guidebook_md`).
+
+---
+
 ## M7 — Hardening and launch
+
+Order (owner, 2026-11-23): M7-01, M7-02, then **M8-01** (generation CLI, pulled forward so reviewers have drafts to approve), then M7-03 to M7-06.
 
 - [ ] **M7-01 Accessibility audit.** Axe in e2e on every page. Manual screen-reader pass (VoiceOver, TalkBack) of the lesson flow. Focus order. Reduced motion.
   - AC: 0 critical or serious violations. A checklist is recorded in `docs/10-TESTING-QA.md`.
@@ -191,6 +208,8 @@ Rough effort for one developer working with Claude Code: M0–M2 in about 2 week
   - AC: the production URL serves the landing page, and a guest can finish a lesson.
 - [ ] **M7-05 Portfolio polish.** README with an architecture diagram, a 90-second demo GIF or video, a link to `/quality`, and model cards for anything fine-tuned.
   - AC: the README renders well on GitHub, and the links work.
+- [ ] **M7-06 Speak (self-compare)** (was M8-04; pulled into the MVP by the owner, 2026-11-23: Tamka is voice-first). Record in the browser, play the recording back next to the native audio. Nothing is uploaded or stored (CLAUDE.md rule 5).
+  - AC: on a listening or speaking item, a learner can record, stop, play their take and the native clip; no network request carries audio (e2e checks it); works with keyboard only; microphone denied shows a clear message.
 
 **DoD MVP:** everything above is ticked. The four PRD journeys work in production. CI is green. `/quality` shows a real run.
 
@@ -198,10 +217,10 @@ Rough effort for one developer working with Claude Code: M0–M2 in about 2 week
 
 ## M8 — MVP+ (only after the MVP DoD)
 
-- [ ] **M8-01 Generation CLI:** RAG → draft (LLM or NLLB) → auto-checks (lexicon coverage, back-translation chrF++, confidence) → `pending_review` items with stored provenance (model, prompt hash, retrieved ids, scores).
+- [ ] **M8-01 Generation CLI** (pulled forward: right after M7-01/02, owner 2026-11-23)**:** RAG → draft (LLM or NLLB) → auto-checks (lexicon coverage, back-translation chrF++, confidence) → `pending_review` items with stored provenance (model, prompt hash, retrieved ids, scores).
 - [ ] **M8-02 Progress page** (per the Progress artboard).
 - [ ] **M8-03 Settings** (daily goal, strict tildes, playback speed, theme, reduce motion, export and delete data).
-- [ ] **M8-04 Speak (self-compare):** record in the browser, play back next to the native audio. Audio is never uploaded.
+- ~~M8-04 Speak (self-compare)~~ moved into the MVP as **M7-06** (owner, 2026-11-23).
 - [ ] **M8-05 Phone number + SMS code sign-in** behind a provider interface (Africa's Talking or Twilio).
 
 ## After that (v2): see `docs/01-PRD.md` §4 and `docs/06-ML-AND-EVALS.md` §6.
