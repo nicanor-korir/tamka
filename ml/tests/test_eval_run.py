@@ -112,3 +112,24 @@ def test_cli_writes_json_and_markdown(workspace: Path, capsys: pytest.CaptureFix
     written = sorted(p.suffix for p in (workspace / "results").iterdir())
     assert written == [".json", ".md"]
     assert "Harness check, not a benchmark" in capsys.readouterr().out
+
+
+def test_dirty_means_tracked_changes_only(tmp_path: Path) -> None:
+    """Caches (HF_HOME, LLM responses) are untracked; they must not mark a run dirty."""
+    import subprocess
+
+    from tamka_ml.evals.run import git_state
+
+    def git(*args: str) -> None:
+        subprocess.run(["git", *args], cwd=tmp_path, check=True, capture_output=True)
+
+    git("init", "-q")
+    (tmp_path / "code.py").write_text("x = 1\n", encoding="utf-8")
+    git("add", "code.py")
+    git("-c", "user.email=t@example.com", "-c", "user.name=t", "commit", "-q", "-m", "init")
+    (tmp_path / ".hf-cache").mkdir()
+    (tmp_path / ".hf-cache" / "weights.bin").write_bytes(b"0")
+    sha, dirty = git_state(tmp_path)
+    assert len(sha) == 40 and dirty is False
+    (tmp_path / "code.py").write_text("x = 2\n", encoding="utf-8")
+    assert git_state(tmp_path)[1] is True

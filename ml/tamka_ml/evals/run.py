@@ -111,7 +111,8 @@ def git_state(cwd: Path) -> tuple[str, bool]:
         ).stdout.strip()
 
     try:
-        return git("rev-parse", "HEAD"), bool(git("status", "--porcelain"))
+        # Tracked changes only: caches (HF_HOME, LLM responses) are untracked and don't change code.
+        return git("rev-parse", "HEAD"), bool(git("status", "--porcelain", "--untracked-files=no"))
     except (OSError, subprocess.CalledProcessError):
         return "unknown", True
 
