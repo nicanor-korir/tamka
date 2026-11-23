@@ -32,9 +32,14 @@ async function waitForServer(timeoutMs = 60_000) {
   throw new Error(`next start didn't answer on ${ORIGIN} within ${timeoutMs} ms`);
 }
 
+/** Scripts a modern browser downloads. `<script nomodule>` (Next's legacy polyfills) is skipped:
+ * browsers that support modules never fetch it, so it isn't part of what a learner's phone loads. */
 function scriptUrls(html) {
   const urls = new Set();
-  for (const m of html.matchAll(/<script[^>]*\ssrc="([^"]+)"/g)) urls.add(m[1]);
+  for (const m of html.matchAll(/<script([^>]*)\ssrc="([^"]+)"([^>]*)>/g)) {
+    if (/\snomodule\b/i.test(` ${m[1]} ${m[3]}`)) continue;
+    urls.add(m[2]);
+  }
   for (const m of html.matchAll(/<link[^>]*rel="(?:preload|modulepreload)"[^>]*as="script"[^>]*href="([^"]+)"/g)) urls.add(m[1]);
   for (const m of html.matchAll(/<link[^>]*href="([^"]+)"[^>]*rel="(?:preload|modulepreload)"[^>]*as="script"/g)) urls.add(m[1]);
   return [...urls].map((u) => new URL(u.replaceAll("&amp;", "&"), ORIGIN).href);
