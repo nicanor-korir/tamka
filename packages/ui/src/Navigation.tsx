@@ -20,6 +20,11 @@ export interface TabBarProps {
   /** The raised Talk tab (v2). Hidden until Talk ships. */
   talk?: { href: string; active?: boolean };
   label?: string;
+  /**
+   * Show at every width (styleguide specimens). By default the tab bar is phone navigation and
+   * hides from 768 px, where the sidebar takes over (tamka.css → App shell).
+   */
+  inline?: boolean;
 }
 
 /**
@@ -36,7 +41,7 @@ function Count({ item, className, style }: { item: NavItem; className?: string; 
 }
 
 /** Mobile primary navigation. Labels are always visible. */
-export function TabBar({ items, talk, label = "Main" }: TabBarProps): ReactElement {
+export function TabBar({ items, talk, label = "Main", inline = false }: TabBarProps): ReactElement {
   const tabs = items.map((item) =>
     item.soon ? (
       <span key={item.href} className="tk-tab is-soon">
@@ -77,7 +82,7 @@ export function TabBar({ items, talk, label = "Main" }: TabBarProps): ReactEleme
     );
   }
   return (
-    <nav className="tk-tabbar" aria-label={label}>
+    <nav className={cx("tk-tabbar", inline && "is-inline")} aria-label={label}>
       {tabs}
     </nav>
   );

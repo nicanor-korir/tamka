@@ -43,7 +43,7 @@ Themes: `data-theme="light|dark"` on `<html>`. The default follows `prefers-colo
 | `tk-word`, `tk-tag` | `<WordCard>`, `<Tag>` | Dialect and date tags |
 | `tk-orb` (+ `is-idle`, rings, eq, dots) | `<VoiceOrb state>` | v2 (Talk); has a reduced-motion fallback |
 | `tk-switch` | `<Switch>` | A real checkbox with `role="switch"` |
-| `tk-tabbar`, `tk-tab` | `<TabBar>` | Mobile; raised Talk tab (hidden until v2). Items with `soon` (route not built yet) render as text with a "Soon" label, not links |
+| `tk-tabbar`, `tk-tab` | `<TabBar>` | Mobile only: one global rule in `packages/ui/tamka.css` hides every `.tk-tabbar` from 768 px, where the page's sidebar (`tk-nav`) shows instead; pages only position it (fixed to the bottom). `inline` (`.is-inline`) keeps a specimen visible at any width (styleguide). Raised Talk tab (hidden until v2). Items with `soon` (route not built yet) render as text with a "Soon" label, not links |
 | `tk-banner` (+ `is-info\|warn\|error\|success`) | `<Banner>` | Offline, mic blocked, coming soon |
 | `tk-nav` | `<Sidebar>` | Desktop navigation. `soon` items as in `<TabBar>` (`.tk-nav .is-soon`) |
 

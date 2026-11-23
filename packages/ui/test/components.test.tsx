@@ -158,6 +158,18 @@ describe("other components", () => {
     expect(within(tabs).queryByRole("link", { name: /Review/ })).toBeNull();
   });
 
+  it("the tab bar is phone-only unless it's an inline specimen", () => {
+    const items = [{ href: "/learn", label: "Learn", icon: "home" as const }];
+    render(
+      <>
+        <TabBar items={items} label="App tabs" />
+        <TabBar inline items={items} label="Specimen" />
+      </>,
+    );
+    expect(screen.getByRole("navigation", { name: "App tabs" }).className).toBe("tk-tabbar");
+    expect(screen.getByRole("navigation", { name: "Specimen" }).className).toBe("tk-tabbar is-inline");
+  });
+
   it("Banner errors are alerts", () => {
     render(<Banner tone="error">Microphone is blocked.</Banner>);
     expect(screen.getByRole("alert")).toBeTruthy();

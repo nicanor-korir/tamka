@@ -207,10 +207,10 @@ export function Showcase({ theme }: { theme: "light" | "dark" }) {
 
       <Section title="TabBar" cls="tk-tabbar, tk-tab">
         <div className={styles.mobile}>
-          <TabBar items={tabs} label={`Tab bar sample, ${theme}`} />
+          <TabBar inline items={tabs} label={`Tab bar sample, ${theme}`} />
         </div>
         <div className={styles.mobile}>
-          <TabBar items={tabs} talk={{ href: "#talk" }} label={`Tab bar with Talk (v2), ${theme}`} />
+          <TabBar inline items={tabs} talk={{ href: "#talk" }} label={`Tab bar with Talk (v2), ${theme}`} />
         </div>
       </Section>
 

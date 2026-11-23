@@ -205,3 +205,7 @@ button.tk-trust:focus-visible { outline: 3px solid var(--focus); outline-offset:
 /* Nav count badges: the number is drawn here, not in the DOM, so it isn't part of the link's
    visible text and the aria-label ("Review, 3 due") contains all of it (WCAG 2.5.3). */
 .tk-count-text::before { content: attr(data-count); }
+/* App shell (see docs/08 → Components). The tab bar is phone navigation only: from 768 px the
+   sidebar takes over, so every page's tab bar hides here, not in each page's CSS. A specimen
+   (styleguide) passes `inline` to stay visible at any width. */
+@media (min-width: 768px) { .tk-tabbar:not(.is-inline) { display: none; } }
