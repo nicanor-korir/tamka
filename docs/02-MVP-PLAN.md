@@ -161,10 +161,10 @@ Rough effort for one developer working with Claude Code: M0–M2 in about 2 week
 
 ## M6 — Evals and the model-quality page
 
-- [ ] **M6-01 Eval set format.** `evals/sets/{lang_pair}/{task}.jsonl` with fields in `evals/README.md`. Sets are frozen: a SHA256 manifest is committed, and the loader refuses mismatches.
+- [x] **M6-01 Eval set format.** `evals/sets/{lang_pair}/{task}.jsonl` with fields in `evals/README.md`. Sets are frozen: a SHA256 manifest is committed, and the loader refuses mismatches.
   - AC: the manifest check runs in CI.
   - Status: `ml/tamka_ml/evals/sets.py` (`load_sets`): files are `{lang_pair}/{split}[.vN].jsonl` with split `smoke | public-heldout | clean`; refuses a hash mismatch, a set missing from the manifest and a listed file that's gone, unless `--allow-unfrozen` (the run is then marked unfrozen). Lines are checked for required fields, NFC, known languages, a dialect for kln-*, unique ids and a licence in the register. CI: "Eval sets match their frozen manifest" in the ML job; tests in `ml/tests/test_eval_sets.py`. Tick after green CI.
-- [ ] **M6-02 Harness.** `ml/tamka_ml/evals/run.py` runs the configured systems over the sets and computes chrF++ (sacrebleu) and an exact-match rate. It writes `evals/results/{run_id}.json` and a markdown summary.
+- [x] **M6-02 Harness.** `ml/tamka_ml/evals/run.py` runs the configured systems over the sets and computes chrF++ (sacrebleu) and an exact-match rate. It writes `evals/results/{run_id}.json` and a markdown summary.
   - Systems: NLLB-200-distilled-600M zero-shot, an LLM few-shot with lexicon RAG (Anthropic API, model from env), and a dictionary-lookup baseline.
   - AC: runs locally on the sample sets in under 10 minutes on CPU (NLLB, with batching). Results are reproducible with the seed.
   - Status: harness `ml/tamka_ml/evals/run.py` + `ml/configs/eval.v1.yaml` (paths relative to the config, splits `[smoke]`). Writes `{run_id}.json` (git SHA and dirty flag, config SHA-256 and resolved systems, manifest SHA, frozen flag, hardware, timings, every output) and `{run_id}.md`; never overwrites. Metrics in `metrics.py`: chrF++ (sacrebleu CHRF word_order=2, 0 to 100, best of several refs), exact match (NFC, casefold, no punctuation; diacritics kept), seeded bootstrap 95% CI (1,000 samples). A pair a system can't translate is `status: unsupported` with no value, never 0. `dict-baseline` done (verified lexicon from content/, longest-match, pivot through English glosses for sw→kln-nandi); each row records `ref_in_lexicon`, and the summary flags lookups. On smoke, every reference is a lexicon entry, so dict-baseline scores 100: lookup, not skill. `nllb-600m-zs` done (`systems/nllb.py`, `nllb` extra; HF revision `f8d333a0…` pinned; beam 4, no sampling; sw-kln-nandi unsupported); it runs in the `Evals` workflow (dispatch; HF_HOME cached by revision), since PyTorch has no macOS x86_64 wheels. `llm-fewshot-rag` done (`systems/llm.py`, `llm` extra, anthropic 2.6.0): model from `LLM_MODEL` (recorded), prompt template `configs/prompts/llm-fewshot-rag.v1.txt` (SHA-256 recorded), 5 retrieved verified lexicon examples plus a glossary of the source words, effort low, no temperature (current models reject it), no refusal fallbacks (a fallback would score another model under this name; refusals are counted). Per-run cost cap $2 (`max_cost_usd`, `EVAL_MAX_COST_USD`): each uncached call's worst case is checked first, and a model without a price row is refused. Responses cached on disk by (model, template SHA, request). Refuses to run when `GITHUB_EVENT_NAME=pull_request`. Waiting for the owner's `ANTHROPIC_API_KEY` secret (and an `LLM_MODEL` repo variable) for its first run.
@@ -182,16 +182,71 @@ Rough effort for one developer working with Claude Code: M0–M2 in about 2 week
 
 ## Owner product review (2026-11-23): before M7
 
-Screenshots of /quality, /learn, /review and /lexicon. Done in this order, before M7 continues.
+Screenshots of /quality, /learn, /review and /lexicon. Done in this order, before M7 continues. All built; ticked by the owner on 2026-11-23 (with M6-01/02).
 
-- [ ] **R-01 Trust audit.** List every verified lexeme and item per language with `reviewed_by`. For Gĩkũyũ and Kiswahili, the owner says who verified them; anything not verified by a native speaker of that language goes back to `pending_review` through a reviewer-decision record, not by editing JSON.
-- [ ] **R-02 "Checked by N reviewer(s) · <language> speaker"** in the trust explainer and on lexicon cards (no names unless the reviewer opted in); /quality shows verified items and reviewer counts per language.
-- [ ] **R-03 /quality polish.** "Not measured yet" (muted) instead of bracket placeholders; one Router note when no route exists; a link back to the app in the header.
-- [ ] **R-04 Review hub states.** FSRS learning/relearning cards ("Still learning: practise again") are separate from review-state cards whose retrievability dropped ("fading"); header copy and counts follow; new/learning cards show the predicted curve (dashed) and the next interval; singular/plural copy fixed.
-- [ ] **R-05 /learn progress bug.** Find why /learn showed lesson 1 current, 0 XP and a 0-day streak while a word was due (completion not reaching path/stats, guest/user mix-up, or the dev backdate). e2e: after a lesson, its node is done, the next is current, XP > 0.
-- [ ] **R-06 Responsive.** Tab bar only below 768 px; visual e2e at 1440 and 390.
-- [ ] **R-07 Lexicon polish.** Hide default tags (standard, neutral); part of speech only in detail; "Synthetic voice" as a small label by the play button; exact word count; languages without content as a disabled "Soon" chip; Verified-only toggle only in dev.
-- [ ] **R-08 /learn.** The next unit as a locked preview; the Guidebook link back (units with `guidebook_md`).
+- [x] **R-01 Trust audit.** List every verified lexeme and item per language with `reviewed_by`. For Gĩkũyũ and Kiswahili, the owner says who verified them; anything not verified by a native speaker of that language goes back to `pending_review` through a reviewer-decision record, not by editing JSON.
+- [x] **R-02 "Checked by N reviewer(s) · <language> speaker"** in the trust explainer and on lexicon cards (no names unless the reviewer opted in); /quality shows verified items and reviewer counts per language.
+- [x] **R-03 /quality polish.** "Not measured yet" (muted) instead of bracket placeholders; one Router note when no route exists; a link back to the app in the header.
+- [x] **R-04 Review hub states.** FSRS learning/relearning cards ("Still learning: practise again") are separate from review-state cards whose retrievability dropped ("fading"); header copy and counts follow; new/learning cards show the predicted curve (dashed) and the next interval; singular/plural copy fixed.
+- [x] **R-05 /learn progress bug.** Find why /learn showed lesson 1 current, 0 XP and a 0-day streak while a word was due (completion not reaching path/stats, guest/user mix-up, or the dev backdate). e2e: after a lesson, its node is done, the next is current, XP > 0.
+- [x] **R-06 Responsive.** Tab bar only below 768 px; visual e2e at 1440 and 390.
+- [x] **R-07 Lexicon polish.** Hide default tags (standard, neutral); part of speech only in detail; "Synthetic voice" as a small label by the play button; exact word count; languages without content as a disabled "Soon" chip; Verified-only toggle only in dev.
+- [x] **R-08 /learn.** The next unit as a locked preview; the Guidebook link back (units with `guidebook_md`).
+
+## Owner direction (2026-11-23, third update): make the product real
+
+The machine is built; now make the product real. **Depth over breadth:**
+
+- **Kiswahili:** 300 verified words across 10 units.
+- **Nandi:** 100 verified words, every one with native audio.
+- **Paused:** Sheng, Kenyan English, production hosting, M8-02, M8-03, M8-05. (Sheng reviewers can still sign up, P7.)
+
+Order: finish **M8-06**, then P1 → P7. Report to the owner after each step; CI green on main after every push.
+
+- [ ] **P1 Ops.**
+  - Nightly off-server backup of both the Postgres dump and the SeaweedFS audio bucket. The cheapest target is proposed to the owner first; any paid service needs the owner's yes.
+  - A nightly automated export of review decisions to git.
+  - docs/06 §8 no longer points at N-tasks that don't exist.
+  - AC: a restore test from the off-server copy (DB + one audio object); a bot commit of the export appears on main after a nightly run.
+- [ ] **P2 Audio.**
+  - `tts.yml` targets staging (Kiswahili).
+  - Word-level recording in the reviewer desk, plus a "Needs audio" queue (Nandi first).
+  - Every upload is transcoded to Opus 24 kbps (Safari MP4 included).
+  - The landing hero sample plays audio when a clip exists.
+  - The owner is granted kln-nandi lead.
+  - AC: verified Kiswahili items on staging have synthetic audio; a reviewer can record a word from the "Needs audio" queue and learners hear it; stored clips are Opus.
+- [ ] **P3 Candidate-word queue.**
+  - A CLI plus a workflow propose candidate lexemes per topic of the unit outline: greetings, introductions, numbers, market, food, family, directions, time, work, feelings.
+  - Candidates are `pending_review` with provenance, at most 30 per batch per language, from a cheap model.
+  - Reviewer reject reasons for words: made-up word, wrong meaning, wrong dialect, other-language leak, spelling.
+  - Nandi candidates need a lead's approval.
+  - AC: a batch lands as pending word tasks; `/quality` shows the per-language rejection rate with n and a 95% CI once n ≥ 50 ("Not measured yet" before).
+- [ ] **P4 Sentences and units.**
+  - Generator v2 fills the 10-unit outline from verified words.
+  - `listen_type` items are added wherever audio exists.
+  - AC: each Kiswahili unit has pending sentence items for review; no item uses an unverified word.
+- [ ] **P5 M7-06 Speak** (self-compare; record, play next to the native clip, nothing uploaded). AC as in M7-06.
+- [ ] **P6 Measurement.**
+  - Run and commit the `sw-kln` public-heldout eval.
+  - A word-knowledge probe: ask the model the meaning of each verified word and score it against the gloss, never in the same run as drafting.
+  - The format and loader for a 150-line Nandi clean set that the owner writes.
+  - AC: /quality shows the public-heldout numbers and the probe score per language; the clean-set loader validates an owner-written file.
+- [ ] **P7 Reviewer sign-up** for sw, kln-nandi and sheng via `/reviewers/join`.
+
+**Defaults for open decisions (owner, 2026-11-23):**
+
+| Decision | Default |
+| --- | --- |
+| Idempotency key on `POST /attempts` | yes |
+| Clear offline caches and the queue on sign-out | yes |
+| Edited drafts count as "bad" for calibration | yes |
+| The "vitunguu" back-translation rejection | label it a false rejection |
+| Suggester can't review their own word | keep, except a lead |
+| A corrected word spelling re-sends its items for review | yes |
+| A clip after its item's text changes | stays hidden until re-confirmed |
+| Second-person check on reviewer clips | not yet |
+| M7-01 | tick only after the owner's screen-reader pass |
+| M6-01, M6-02, R-01…R-08 | ticked |
 
 ---
 
