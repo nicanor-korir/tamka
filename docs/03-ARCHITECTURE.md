@@ -14,7 +14,7 @@
                     └───────┬─────────────────────────────┬────────────────────────┘ │
                             │ SQLAlchemy                  │ S3 API                   │
                     ┌───────▼────────┐            ┌───────▼────────┐◄────────────────┘
-                    │ Postgres 16    │            │ Object storage │  audio/*.opus
+                    │ Postgres 16    │            │ Object storage │  audio/*.opus|webm|ogg|m4a
                     │ + pgvector     │            │ (R2 / Seaweed) │
                     └───────▲────────┘            └───────▲────────┘
                             │ load / import               │ upload
@@ -64,7 +64,8 @@ loading → answering ──select──► answering(selected) ──check─�
 ### Object storage
 
 - **Backends:** Cloudflare R2 in staging and production; SeaweedFS's S3 gateway locally and in CI ([ADR 0004](adr/0004-local-object-storage.md)). Application code only speaks S3 (`S3_*` settings).
-- **Paths:** `audio/{lang}/{lexeme_or_item_id}/{source}-{hash}.opus`.
+- **Paths:** `audio/{lang}/{lexeme_or_item_id}/{source}-{hash}.{ext}`: `.opus` from the TTS batch and the offline native uploader; reviewer recordings from the desk (M7-08) are stored as the browser recorded them, `.webm` (WebM/Opus), `.ogg` (Ogg/Opus) or `.m4a` (MP4/AAC, Safari), with that content type. `{hash}` is the first 12 hex characters of the file's SHA-256.
+- **Deletes:** only reviewer recordings are ever deleted (`ObjectStore.delete`, by the recorder, an admin, or a consent withdrawal); generated audio is content-addressed and left alone.
 - **Access:** private bucket with signed URLs (1 h). The CDN caches by hash.
 
 ### ml/ (Python, uv project)

@@ -19,6 +19,8 @@ users 1─* user_roles (reviewer | admin; learner is implicit)
 users 1─* reviewer_languages (lang, dialect)
 guests ─(merge)─► users
 reviewer_interest (email, lang, note?) ─► languages   # sign-ups to review; personal data, docs/09 (migration 0010)
+users 1─* voice_consents 1─* audio_assets (recorded_by, consent_id)   # reviewer recordings, M7-08 (migration 0013)
+users 1─* voice_events (append-only: consent_given | consent_withdrawn | recording_uploaded | recording_deleted)
 eval_runs 1─* eval_results ;  model_routes (lang, task → system_id)
 # eval_results: one metric per (run, system, pair, split, task); status 'unsupported' has no value (never 0) — migration 0008
 ```
@@ -90,3 +92,4 @@ The content JSON format, which is the authoring source, is defined in `docs/07-C
 - Magic-link tokens are purged 24 h after they expire.
 - `reviewer_interest` rows are deleted once the person has been contacted and onboarded or has declined, or on request (`python -m tamka.admin interest-delete <email>`; docs/09 → Reviewer interest).
 - No learner audio is stored in the MVP.
+- Reviewer recordings (M7-08) are kept until the reviewer deletes them or withdraws consent; both delete the object and the `audio_assets` row. `voice_consents` rows are never deleted (withdrawing sets `withdrawn_at` and clears `credit_name`; a trigger allows nothing else), and `voice_events` is append-only (no audio, no personal data beyond the user id). Account deletion (M8) will need a narrow exception for both, as for attempts.
