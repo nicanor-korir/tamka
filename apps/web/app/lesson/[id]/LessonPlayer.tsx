@@ -269,7 +269,7 @@ export function LessonPlayer({ source }: { source: PlayerSource }) {
 
   if (state.phase === "loading") {
     return (
-      <main className={styles.shell}>
+      <main id="main" className={styles.shell}>
         {header}
         <div className={styles.body}>
           <p role="status" className={styles.instruction}>
@@ -284,7 +284,7 @@ export function LessonPlayer({ source }: { source: PlayerSource }) {
 
   if (state.phase === "complete" || !item) {
     return (
-      <main className={styles.shell}>
+      <main id="main" className={styles.shell}>
         {header}
         <div className={styles.body}>
           {nothingPlayed ? (
@@ -330,7 +330,7 @@ export function LessonPlayer({ source }: { source: PlayerSource }) {
   const kicker = `${languageName(lesson.lang)} · ${item.type === "listen_type" ? "Listening" : source.kind === "review" ? "Review" : lesson.title}`;
 
   return (
-    <main className={styles.shell} data-item-id={item.id} data-item-type={item.type}>
+    <main id="main" className={styles.shell} data-item-id={item.id} data-item-type={item.type}>
       {header}
       <div className={styles.body}>
         {source.kind === "lesson" && state.resumed > 0 && state.finished.length === state.resumed ? (

@@ -29,7 +29,7 @@ export function JoinForm({ languages, initialLang }: { languages: Language[]; in
 
   if (phase.kind === "sent") {
     return (
-      <main className={styles.page}>
+      <main id="main" className={styles.page}>
         <div className={styles.content}>
           <span className={styles.badge} aria-hidden="true">
             <Icon name="success" />
@@ -75,7 +75,7 @@ export function JoinForm({ languages, initialLang }: { languages: Language[]; in
   const describedBy = phase.error ? `${errorId} ${privacyId}` : privacyId;
 
   return (
-    <main className={styles.page}>
+    <main id="main" className={styles.page}>
       <div className={styles.content}>
         <span className={styles.badge} aria-hidden="true">
           <Icon name="user" />

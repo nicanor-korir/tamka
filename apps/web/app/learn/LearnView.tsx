@@ -53,7 +53,7 @@ export function LearnView({ me, lang, path, notifications = [] }: LearnViewProps
         </div>
       </aside>
 
-      <main className={styles.path}>
+      <main id="main" className={styles.path}>
         <h1 className="visually-hidden">Your {name} path</h1>
         <Notes notifications={notifications} />
         {units.map((unit, u) => {

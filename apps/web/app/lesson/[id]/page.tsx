@@ -18,7 +18,7 @@ export default async function LessonPage({ params }: { params: Promise<{ id: str
   if (!res.ok && res.status === 404) notFound();
   if (!res.ok) {
     return (
-      <main className={styles.shell}>
+      <main id="main" className={styles.shell}>
         <div className={styles.body}>
           <h1 className={styles.prompt}>We couldn&apos;t load this lesson</h1>
           <Banner tone="error">The lesson service isn&apos;t answering right now. Your progress is safe.</Banner>

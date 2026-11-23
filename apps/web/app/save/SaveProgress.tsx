@@ -39,7 +39,7 @@ export function SaveProgress({ streak, signedInAs, login = false }: SaveProgress
 
   if (signedInAs !== null) {
     return (
-      <main className={styles.page}>
+      <main id="main" className={styles.page}>
         <div className={styles.content}>
           <span className={styles.badge} data-tone="leaf" aria-hidden="true">
             <Icon name="success" />
@@ -58,7 +58,7 @@ export function SaveProgress({ streak, signedInAs, login = false }: SaveProgress
 
   if (phase.kind === "sent") {
     return (
-      <main className={styles.page}>
+      <main id="main" className={styles.page}>
         <div className={styles.content}>
           <span className={styles.badge} data-tone="voice" aria-hidden="true">
             <Icon name="mail" />
@@ -115,7 +115,7 @@ export function SaveProgress({ streak, signedInAs, login = false }: SaveProgress
       : "Save your progress so it's here tomorrow, on any device.";
 
   return (
-    <main className={styles.page}>
+    <main id="main" className={styles.page}>
       <div className={styles.content}>
         <span className={styles.badge} data-tone="amber" aria-hidden="true">
           <Icon name="flame" />

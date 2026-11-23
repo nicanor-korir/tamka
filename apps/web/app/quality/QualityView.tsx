@@ -42,7 +42,7 @@ export function QualityView({ quality, run }: { quality: Quality; run: FullRun |
         </nav>
       </header>
 
-      <main className={styles.main}>
+      <main id="main" className={styles.main}>
         <section className={styles.hero} aria-labelledby="quality-title">
           <h1 id="quality-title" className={styles.title}>
             Model quality, in the open.

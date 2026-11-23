@@ -22,7 +22,7 @@ export default function StyleguidePage() {
         </div>
         <ThemeToggle />
       </header>
-      <main className={styles.themes}>
+      <main id="main" className={styles.themes}>
         {(["light", "dark"] as const).map((theme) => (
           <section key={theme} data-theme={theme} className={`tk-root ${styles.panel}`} aria-labelledby={`theme-${theme}`}>
             <h2 id={`theme-${theme}`} className="tk-display">

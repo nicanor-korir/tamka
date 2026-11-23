@@ -19,7 +19,7 @@ export function LessonDone({ lessonId, now, isGuest = false }: { lessonId: strin
 
   if (stored === undefined) {
     return (
-      <main className={styles.page}>
+      <main id="main" className={styles.page}>
         <p role="status">Loading your results…</p>
       </main>
     );
@@ -28,7 +28,7 @@ export function LessonDone({ lessonId, now, isGuest = false }: { lessonId: strin
   const lessonHref = `/lesson/${encodeURIComponent(lessonId)}`;
   if (stored === null) {
     return (
-      <main className={styles.page}>
+      <main id="main" className={styles.page}>
         <div className={styles.content}>
           <h1 className={styles.title}>No results to show</h1>
           <p className={styles.sub}>Results only stay open in the tab where you finished the lesson.</p>
@@ -51,7 +51,7 @@ export function LessonDone({ lessonId, now, isGuest = false }: { lessonId: strin
   const today = now ?? new Date();
 
   return (
-    <main className={styles.page}>
+    <main id="main" className={styles.page}>
       <div className={styles.content}>
         <span className={styles.logo} aria-hidden="true">
           <i />

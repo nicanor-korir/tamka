@@ -58,7 +58,7 @@ export function ReviewHub({ lang, summary, memory, now, timeZone, notifications 
         <Sidebar items={nav.sidebar} label="App" />
       </header>
 
-      <main className={styles.main}>
+      <main id="main" className={styles.main}>
         <Notes notifications={notifications} />
         <section className={styles.hero} data-state={copy?.tone ?? state} aria-labelledby="hub-title">
           <div className={styles.heroText}>

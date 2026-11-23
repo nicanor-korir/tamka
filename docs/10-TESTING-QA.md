@@ -41,8 +41,36 @@
 - [ ] Nandi item with missing audio shows "Audio coming soon", and `listen_type` items are skipped.
 - [ ] `/quality` numbers match the latest results JSON.
 
-## Accessibility audit log
+## Accessibility audit (M7-01)
+
+### Automated, every CI run (`apps/web/e2e/a11y.spec.ts`)
+
+16 pages and states: landing, onboarding, /learn, a unit guidebook, a lesson (an item, and with the feedback sheet), lesson complete, the review hub, a review session, /lexicon, /quality, /save, /reviewers/join, the reviewer gate, the sign-in callback error, and 404. For each one:
+
+- **axe** with the WCAG 2.0/2.1/2.2 A and AA rule sets plus best practice, at desktop in light and dark and at phone width (390 px) in light. **Critical and serious findings fail CI.** Moderate and minor findings go to the `a11y-report` artifact and are triaged below.
+- **Keyboard:** the first Tab lands on "Skip to main content". Every Tab stop (up to 40) shows a visible focus indicator: a 3 px `--focus` outline, either from the component or from the global `:where(...)` fallback in `globals.css`.
+- **Touch targets** of at least 44 × 44 px at 390 px for buttons, inputs and button-like links (links in running text are exempt).
+- **Reduced motion:** with `prefers-reduced-motion: reduce`, nothing animates for longer than 50 ms. A global rule in `globals.css` enforces it.
+
+The reviewer desk with a task open, the report sheet and the badge explainer are checked by axe in `trust.spec.ts`; the styleguide in `styleguide.spec.ts`.
+
+### Manual screen-reader pass (owner; can't be automated)
+
+Do it on a production build. VoiceOver: macOS Safari, then iOS Safari. TalkBack: Android Chrome.
+
+1. **Landing → onboarding:** each language card reads its name and status ("Coming soon" for Gĩkũyũ, Sheng and Kenyan English); the Gĩkũyũ "Help us build it" link says where it goes.
+2. **Lesson, one item of each type:** the prompt is read first; options read as buttons with their number; Gĩkũyũ and Nandi text is read with the right language (`lang` attributes); after Check, the feedback is announced without moving focus away from the sheet.
+3. **Listening item:** the play button, "0.7× speed" and the special-letter keys (ĩ, ũ) are named; typing works with the screen reader's input mode.
+4. **Match pairs:** a selected tile is announced as selected, and pairing is announced.
+5. **Lesson complete → /learn:** the streak and daily-goal ring are read as text ("6 of 10 minutes today"); locked lessons say why they're locked.
+6. **Review hub:** the headline number matches the nav badge; the "Why now?" chart has a text alternative and a data table.
+7. **Trust:** the badge opens its explainer as a dialog; Escape closes it and focus returns to the badge; "Report a problem" sends and announces the result.
+8. **Reviewer desk:** the queue, the task card and the A, E, R and S shortcuts are reachable and announced.
+
+Record each pass in the log below (date, device and AT, what failed).
+
+### Audit log
 
 | Date | Page | Tool / AT | Issues | Fixed in |
 | --- | --- | --- | --- | --- |
-| | | | | |
+| 2026-11-23 | all pages | code review before writing the audit | no skip link; focus rings only on design-system classes; reduced motion handled only for the voice orb; no styled 404 | `feat/M7-01-a11y-audit` |

@@ -40,7 +40,7 @@ export default async function ReviewerPage({ searchParams }: { searchParams: Pro
 
 function NotReviewer() {
   return (
-    <main className={styles.gate}>
+    <main id="main" className={styles.gate}>
       <Logo size="sm" />
       <h1 className={styles.gateTitle}>Reviewing needs a reviewer account</h1>
       <p>
@@ -59,7 +59,7 @@ function NotReviewer() {
 
 function Problem({ text, href, action }: { text: string; href: string; action: string }) {
   return (
-    <main className={styles.gate}>
+    <main id="main" className={styles.gate}>
       <h1 className={styles.gateTitle}>We couldn&apos;t open the review queue</h1>
       <Banner tone="error">{text}</Banner>
       <Link className="tk-btn tk-btn-primary" href={href}>

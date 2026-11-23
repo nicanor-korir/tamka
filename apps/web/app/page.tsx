@@ -57,7 +57,7 @@ export default async function LandingPage() {
         </div>
       </header>
 
-      <main>
+      <main id="main">
         <section className={styles.hero} aria-labelledby="hero-title">
           <div className={styles.heroCopy}>
             <TrustBadge status="verified" label="Every lesson checked by native speakers" />

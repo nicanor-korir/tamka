@@ -23,7 +23,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
       </head>
-      <body className="tk-root">{children}</body>
+      <body className="tk-root">
+        {/* First focusable element on every page (M7-01): jumps past the navigation. */}
+        <a className="skip-link" href="#main">
+          Skip to main content
+        </a>
+        {children}
+      </body>
     </html>
   );
 }
