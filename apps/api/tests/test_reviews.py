@@ -8,15 +8,17 @@ from typing import Any
 
 import pytest
 from fastapi.testclient import TestClient
-from fsrs import Scheduler
+from fsrs import Card as FsrsCard
+from fsrs import Rating, Scheduler, State
 from sqlalchemy import Engine, create_engine, select, text
 from sqlalchemy.orm import Session
 
 from alembic import command
 from tamka.content.load import load_content
 from tamka.models import Card, Item, ReviewLog, ReviewSession
-from tamka.reviews.api import strength_of
+from tamka.reviews.api import phase_of, strength_of
 from tamka.srs.cards import _store, to_fsrs
+from tamka.srs.scheduler import Review, replay
 from tamka.storage import InMemoryObjectStore
 from tests.dbutil import API_DIR, alembic_config, scratch_database
 from tests.test_lessons_api import attempt, make_client, play, right_answer
@@ -209,22 +211,114 @@ def test_summary_counts_and_words(guest: TestClient, db: Session) -> None:
     play(guest, db, "sw.u01.l01")
     gid = me(guest)
     summary = guest.get("/v1/reviews/summary", params={"lang": "sw"}).json()
-    assert set(summary) == {"due_now", "due_tomorrow", "due_week", "words"}
+    assert set(summary) == {
+        "due_now", "due_fading", "due_learning", "due_tomorrow", "due_week", "words",
+    }  # fmt: skip
     n = len(summary["words"])
     assert n > 0 and summary["due_now"] == 0
     assert summary["due_week"] >= summary["due_tomorrow"]
     word = summary["words"][0]
-    assert set(word) == {"lexeme", "retrievability", "strength", "due"}
+    assert set(word) == {"lexeme", "retrievability", "strength", "state", "due"}
+    assert {w["state"] for w in summary["words"]} <= {"learning", "review"}
     assert word["strength"] == "strong"  # just practised
+    # The bug: half an hour after a lesson, words seen once are due (10-minute learning step)
+    # but nothing is fading; words seen twice graduated and aren't due for days.
+    learning = sum(w["state"] == "learning" for w in summary["words"])
+    assert 0 < learning < n  # lesson 1 leaves both kinds
+    age_cards(db, gid, 0.02)
+    soon = guest.get("/v1/reviews/summary", params={"lang": "sw"}).json()
+    assert (soon["due_now"], soon["due_fading"], soon["due_learning"]) == (learning, 0, learning)
     age_cards(db, gid, 30)
     later = guest.get("/v1/reviews/summary", params={"lang": "sw"}).json()
-    assert later["due_now"] == n
+    assert later["due_now"] == n == later["due_fading"] + later["due_learning"]
+    by_state = [w["state"] for w in later["words"]]
+    assert later["due_learning"] == by_state.count("learning") + by_state.count("relearning")
     assert any(w["strength"] in ("fading", "weak") for w in later["words"])
     rs = [w["retrievability"] for w in later["words"]]
     assert rs == sorted(rs)
     # Counts match the path's reviews_due for the same language, and other languages are 0.
     assert guest.get("/v1/courses/sw/path").json()["stats"]["reviews_due"] == n
     assert guest.get("/v1/courses/ki/path").json()["stats"]["reviews_due"] == 0
+
+
+EXACT = Scheduler(enable_fuzzing=False)
+DAY = timedelta(days=1)
+
+
+def set_card(db: Session, guest_id: str, lexeme_id: str, ratings: list[Rating], ago: float) -> Card:
+    """Replace a card's FSRS state with `ratings` a day apart, the last one `ago` days ago."""
+    card = db.scalar(select(Card).where(Card.guest_id == guest_id, Card.lexeme_id == lexeme_id))
+    assert card is not None
+    last = datetime.now(UTC) - ago * DAY
+    reviews = [Review(last - (len(ratings) - 1 - i) * DAY, r) for i, r in enumerate(ratings)]
+    _store(card, replay(EXACT, reviews))
+    db.commit()
+    return card
+
+
+def test_phase_of_follows_the_fsrs_state() -> None:
+    t0 = datetime(2026, 11, 1, tzinfo=UTC)
+    learning = replay(EXACT, [Review(t0, Rating.Good)])
+    review = replay(EXACT, [Review(t0, Rating.Good), Review(t0 + DAY, Rating.Good)])
+    relearning = replay(EXACT, [Review(t0 + 9 * DAY, Rating.Again)], review)
+    assert (learning.state, review.state, relearning.state) == (
+        State.Learning, State.Review, State.Relearning,
+    )  # fmt: skip
+    rows = [Card(state=dict(c.to_dict())) for c in (FsrsCard(), learning, review, relearning)]
+    assert [phase_of(c) for c in rows] == ["learning", "learning", "review", "relearning"]
+
+
+def test_summary_splits_still_learning_from_fading(guest: TestClient, db: Session) -> None:
+    """The bug: a card still in its learning steps is due within minutes of a lesson; that is
+    not fading. Only review-state cards that fell due count as fading."""
+    play(guest, db, "sw.u01.l01")
+    gid = me(guest)
+    ids = [w["lexeme"]["id"] for w in guest.get("/v1/reviews/summary?lang=sw").json()["words"]]
+    assert len(ids) >= 3
+    learning, fading, relearning, *rest = ids
+    set_card(db, gid, learning, [Rating.Good], ago=1)  # learning step, due 10 min later
+    set_card(db, gid, fading, [Rating.Good, Rating.Good], ago=30)  # graduated, long overdue
+    set_card(db, gid, relearning, [Rating.Good, Rating.Good, Rating.Again], ago=1)
+    for lexeme in rest:  # graduated and not due yet
+        set_card(db, gid, lexeme, [Rating.Good, Rating.Easy], ago=0)
+    summary = guest.get("/v1/reviews/summary", params={"lang": "sw"}).json()
+    states = {w["lexeme"]["id"]: w["state"] for w in summary["words"]}
+    assert (states[learning], states[fading], states[relearning]) == (
+        "learning", "review", "relearning",
+    )  # fmt: skip
+    assert {states[x] for x in rest} <= {"review"}
+    assert (summary["due_now"], summary["due_fading"], summary["due_learning"]) == (3, 1, 2)
+    # The session still serves every due card, learning ones included.
+    assert guest.get("/v1/courses/sw/path").json()["stats"]["reviews_due"] == 3
+
+
+def test_memory_forecast_for_learning_and_relearning_cards(guest: TestClient, db: Session) -> None:
+    play(guest, db, "sw.u01.l01")
+    gid = me(guest)
+    ids = [w["lexeme"]["id"] for w in guest.get("/v1/reviews/summary?lang=sw").json()["words"]]
+    learning, fading, relearning = ids[:3]
+    set_card(db, gid, learning, [Rating.Good], ago=1)
+    set_card(db, gid, fading, [Rating.Good, Rating.Good], ago=30)
+    set_card(db, gid, relearning, [Rating.Good, Rating.Good, Rating.Again], ago=1)
+    now = datetime.now(UTC)
+
+    review = guest.get(f"/v1/lexemes/{fading}/memory").json()
+    assert (review["state"], review["forecast"]) == ("review", None)
+
+    for lexeme, state in ((learning, "learning"), (relearning, "relearning")):
+        mem = guest.get(f"/v1/lexemes/{lexeme}/memory").json()
+        assert mem["state"] == state
+        fc = mem["forecast"]
+        assert fc is not None and set(fc) == {"interval_days", "due", "curve"}
+        # A good answer now graduates the card (one learning step left / one relearning step).
+        assert fc["interval_days"] >= 1
+        due = datetime.fromisoformat(fc["due"])
+        assert due - now == pytest.approx(timedelta(days=fc["interval_days"]), abs=timedelta(1))
+        rs = [p["r"] for p in fc["curve"]]
+        assert len(rs) == 25 and rs[0] == pytest.approx(1.0, abs=1e-3)
+        assert all(a >= b for a, b in itertools.pairwise(rs))
+        assert datetime.fromisoformat(fc["curve"][0]["t"]) >= now - timedelta(minutes=1)
+        assert datetime.fromisoformat(fc["curve"][-1]["t"]) > due
 
 
 def test_memory_curve(guest: TestClient, db: Session) -> None:

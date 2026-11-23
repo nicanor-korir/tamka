@@ -10,7 +10,8 @@ from datetime import UTC, date, datetime, time, timedelta
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query
-from fsrs import Scheduler
+from fsrs import Card as FsrsCard
+from fsrs import Rating, Scheduler, State
 from pydantic import BaseModel, Field
 from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import Session
@@ -43,8 +44,19 @@ Store = Annotated[ObjectStore, Depends(get_object_store)]
 SESSION_MAX = 20
 STRONG, FADING = 0.85, 0.60
 Strength = Literal["strong", "fading", "weak"]
+Phase = Literal["learning", "review", "relearning"]
 Mode = Literal["mixed", "listening"]
 MIXED_TYPES = (ExerciseType.choose_meaning, ExerciseType.choose_target, ExerciseType.listen_type)
+
+
+def phase_of(card: Card) -> Phase:
+    """The FSRS state: `learning` (still in its first short steps after a lesson), `review`
+    (graduated; it falls due when its chance of recall drops to the target, i.e. it is fading) or
+    `relearning` (forgotten in a review, back in short steps)."""
+    state = to_fsrs(card).state
+    if state is State.Review:
+        return "review"
+    return "relearning" if state is State.Relearning else "learning"
 
 
 def strength_of(r: float) -> Strength:
@@ -84,11 +96,14 @@ class WordMemory(BaseModel):
     lexeme: LexemeOut
     retrievability: float
     strength: Strength
+    state: Phase
     due: datetime
 
 
 class ReviewSummary(BaseModel):
     due_now: int
+    due_fading: int  # due, in review state: recall has dropped to the target
+    due_learning: int  # due, in learning or relearning state: short steps, not forgetting
     due_tomorrow: int
     due_week: int
     words: list[WordMemory]
@@ -104,13 +119,23 @@ class ReviewPoint(BaseModel):
     rating: int
 
 
+class Forecast(BaseModel):
+    """What one more good answer now would do (learning and relearning cards only)."""
+
+    interval_days: float
+    due: datetime
+    curve: list[CurvePoint]
+
+
 class LexemeMemory(BaseModel):
     lexeme: LexemeOut
+    state: Phase
     curve: list[CurvePoint]
     reviews: list[ReviewPoint]
     due: datetime
     retrievability: float
     target: float  # desired retention (the 90% line)
+    forecast: Forecast | None
 
 
 # ───────────── helpers ─────────────
@@ -338,14 +363,19 @@ def review_summary(
                 lexeme=LexemeOut(id=lx.id, text=lx.text, gloss_en=lx.gloss_en),
                 retrievability=round(r := _retrievability(scheduler, card, now), 4),
                 strength=strength_of(r),
+                state=phase_of(card),
                 due=card.due,
             )
             for card, lx in cards
         ),
         key=lambda w: (w.retrievability, w.lexeme.id),
     )
+    due = [c for c, _ in cards if c.due <= now]
+    fading = sum(1 for c in due if phase_of(c) == "review")
     return ReviewSummary(
-        due_now=sum(1 for c, _ in cards if c.due <= now),
+        due_now=len(due),
+        due_fading=fading,
+        due_learning=len(due) - fading,
         due_tomorrow=sum(1 for c, _ in cards if now < c.due <= end_tomorrow),
         due_week=sum(1 for c, _ in cards if now < c.due <= end_week),
         words=words,
@@ -356,7 +386,8 @@ def review_summary(
 def lexeme_memory(
     lexeme_id: str, learner: CurrentLearner, db: DbSession, settings: AppSettings
 ) -> LexemeMemory:
-    """The forgetting curve R(t) from the last review to past the due date, plus past reviews."""
+    """The forgetting curve R(t) from the last review to past the due date, plus past reviews.
+    Learning and relearning cards also get the forecast after one more good answer now."""
     row = db.execute(
         select(Card, Lexeme)
         .join(Lexeme, Lexeme.id == Card.lexeme_id)
@@ -370,14 +401,18 @@ def lexeme_memory(
     fsrs_card = to_fsrs(card)
     start = fsrs_card.last_review or now
     end = max(card.due, now) + (card.due - start)
-    steps = 24
-    curve = [
-        CurvePoint(
-            t=(t := start + (end - start) * i / steps),
-            r=round(float(scheduler.get_card_retrievability(fsrs_card, t)), 4),
+    curve = _curve(scheduler, fsrs_card, start, end)
+    phase = phase_of(card)
+    forecast = None
+    if phase != "review":
+        # Deterministic (no fuzz): the interval a Good answer now would earn.
+        exact = Scheduler(desired_retention=settings.fsrs_desired_retention, enable_fuzzing=False)
+        after, _ = exact.review_card(fsrs_card, Rating.Good, now)
+        forecast = Forecast(
+            interval_days=round((after.due - now).total_seconds() / 86400, 4),
+            due=after.due,
+            curve=_curve(exact, after, now, after.due + (after.due - now)),
         )
-        for i in range(steps + 1)
-    ]
     reviews = [
         ReviewPoint(at=log.reviewed_at, rating=log.rating)
         for log in db.scalars(
@@ -386,9 +421,25 @@ def lexeme_memory(
     ]
     return LexemeMemory(
         lexeme=LexemeOut(id=lexeme.id, text=lexeme.text, gloss_en=lexeme.gloss_en),
+        state=phase,
         curve=curve,
         reviews=reviews,
         due=card.due,
         retrievability=round(_retrievability(scheduler, card, now), 4),
         target=settings.fsrs_desired_retention,
+        forecast=forecast,
     )
+
+
+def _curve(
+    scheduler: Scheduler, card: FsrsCard, start: datetime, end: datetime
+) -> list[CurvePoint]:
+    """25 points of R(t) from `start` to `end`."""
+    steps = 24
+    return [
+        CurvePoint(
+            t=(t := start + (end - start) * i / steps),
+            r=round(float(scheduler.get_card_retrievability(card, t)), 4),
+        )
+        for i in range(steps + 1)
+    ]
