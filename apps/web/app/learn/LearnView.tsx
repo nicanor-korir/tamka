@@ -173,9 +173,11 @@ function UnitHeading({ unit, kicker, headingId, children }: { unit: PathUnit; ki
         {children}
       </div>
       {unit.has_guidebook ? (
-        <Link className={styles.guideLink} href={guidebookHref(unit.id)}>
+        // aria-label, not a visually-hidden suffix: Chromium spaces it ("Guidebook : …"), and the
+        // label still contains the visible "Guidebook" (WCAG 2.5.3).
+        <Link className={styles.guideLink} href={guidebookHref(unit.id)} aria-label={`Guidebook: ${unit.title}`}>
           <Icon name="book" />
-          Guidebook<span className="visually-hidden">: {unit.title}</span>
+          Guidebook
         </Link>
       ) : null}
     </>
