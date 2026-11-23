@@ -7,6 +7,7 @@
 # merges exported/ into main with scripts/merge_review_export.py. Progress goes to stderr.
 #
 #   sh export-reviews.sh > export.tar
+# (stdin is closed for docker, so the script can also be piped in: ssh … 'cd /opt/tamka && sh -s' < export-reviews.sh)
 set -eu
 cd "$(dirname "$0")"
 docker compose exec -T api sh -ec '
@@ -16,4 +17,4 @@ docker compose exec -T api sh -ec '
   cp -r /srv/content "$d/exported"
   python -m tamka.content.export "$d/exported" >&2
   tar -C "$d" -cf - base exported
-'
+' </dev/null

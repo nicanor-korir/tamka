@@ -98,9 +98,10 @@ jobs:
               git fetch -q origin main && git checkout -q -B main origin/main
             fi
             merge
-            if git diff --quiet -- content; then
+            if [ -z "$(git status --porcelain -- content)" ]; then
               echo "No new review decisions."; echo "CHANGED=false" >> "$GITHUB_ENV"; break
             fi
+            git add -N content # new lexicon files show in the diff too
             git diff --stat -- content
             if [ "$COMMIT" != true ]; then
               git diff -- content; echo "Dry run (or not on main): nothing committed."; break

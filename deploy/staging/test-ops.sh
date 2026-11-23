@@ -35,7 +35,7 @@ WORD=$(sql "SELECT id FROM lexemes WHERE trust = 'pending_review' ORDER BY id LI
 [ -n "$WORD" ] || fail "no pending lexeme to decide on"
 sql "UPDATE lexemes SET trust = 'verified',
      reviewed_by = ARRAY['user:00000000-0000-4000-8000-000000000001'] WHERE id = '$WORD'" >/dev/null
-sh export-reviews.sh > "$TMP/export.tar"
+sh -s < export-reviews.sh > "$TMP/export.tar" # piped in, as the workflow does over SSH
 mkdir "$TMP/export" && tar -C "$TMP/export" -xf "$TMP/export.tar"
 cp -r "$REPO/content" "$TMP/main"
 python3 "$REPO/scripts/merge_review_export.py" \

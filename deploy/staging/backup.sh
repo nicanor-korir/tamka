@@ -244,7 +244,7 @@ cmd_restore() {
   for a in "$@"; do
     case "$a" in --yes) confirm=yes ;; *) snap=$a ;; esac
   done
-  [ "$confirm" = yes ] || die "this REPLACES the live database: add --yes (docs/11 → Restore)"
+  [ "$confirm" = yes ] || die "this REPLACES the live database: add --yes (docs/11 → B5)"
   bucket=$(setting S3_BUCKET '')
   running=$(dc ps --status running --services 2>/dev/null | grep -xE 'api|web' || true)
   log "restore of snapshot $snap; stopping: ${running:-nothing}"
@@ -264,7 +264,7 @@ cmd_restore() {
   pg "rm -rf /backups/restore"
   # shellcheck disable=SC2086
   [ -z "$running" ] || dc up -d $running
-  log "RESTORE DONE (snapshot $snap). Re-apply deletions made since the snapshot (docs/11 → Restore)."
+  log "RESTORE DONE (snapshot $snap). Re-apply deletions made since the snapshot (docs/11 → B5)."
 }
 
 case "${1:-}" in

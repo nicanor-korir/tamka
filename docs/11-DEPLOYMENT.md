@@ -18,7 +18,7 @@ This sets up staging on one Linux server (written for Hetzner; any VPS with Ubun
 
 The files involved: `deploy/staging/compose.yml`, `deploy/staging/Caddyfile`, `deploy/staging/init-env.sh`, `apps/api/Dockerfile`, `apps/web/Dockerfile`, `.github/workflows/deploy-staging.yml`. Why one server: [ADR 0005](adr/0005-staging-on-one-server.md).
 
-**What runs on the server** (all in Docker, started by Compose): Caddy (HTTPS, the only thing listening on the internet), the web app, the API, Postgres with pgvector, a nightly database backup, and SeaweedFS (S3-compatible file storage for audio). You don't need Supabase, Neon or any other database service: Postgres runs on the server.
+**What runs on the server** (all in Docker, started by Compose): Caddy (HTTPS, the only thing listening on the internet), the web app, the API, Postgres with pgvector, a nightly database dump, and SeaweedFS (S3-compatible file storage for audio). Once a night, for a few minutes, restic and rclone make an encrypted backup of the database and the audio (see [Backups and restore](#backups-and-restore-p1)). You don't need Supabase, Neon or any other database service: Postgres runs on the server.
 
 ### 0. Fill in your values
 
@@ -225,7 +225,7 @@ Nothing else is needed for the images: the workflow pushes them to your GitHub C
 GitHub → **Actions** → **Deploy staging** → **Run workflow** (branch `main`). It takes about 10 minutes the first time:
 
 1. **Build images:** builds the API and web images for this commit and pushes them to GHCR.
-2. **Deploy to the server:** copies `compose.yml`, `Caddyfile`, `init-env.sh` and `init.sql` to `/opt/tamka`, pulls the images, runs the **release** step (database migrations → load `content/` → load eval results) and starts everything.
+2. **Deploy to the server:** copies `compose.yml`, `Caddyfile`, `init-env.sh`, `backup.sh`, `export-reviews.sh` and `init.sql` to `/opt/tamka`, pulls the images, runs the **release** step (database migrations → load `content/` → load eval results) and starts everything.
 3. **Smoke test:** waits for `https://SITE_HOST/api/health`, then checks the landing page and a lesson page.
 
 A green run ends with the URL in the job summary. If it fails, open the failed step; the commonest causes are in "When something fails" below. Share the log output with the developer if it isn't one of those.
@@ -275,16 +275,249 @@ Logs: `cd /opt/tamka && docker compose logs -f --tail=200 api web caddy`.
 
 - **Deploy a new version:** run **Deploy staging** again. To roll back, run it on an earlier commit (Actions → Deploy staging → Run workflow → pick the commit's branch or tag). Migrations must stay backwards-compatible for that; Alembic downgrades are never run automatically.
 - **Status:** `docker compose ps`; the API's readiness check is `/health/ready` (the database).
-- **Backups:** the `backup` service writes `/opt/tamka/backups/tamka-YYYY-MM-DD.dump` every night and keeps the newest 7. They're on the same disk, so copy them off the server (e.g. a Hetzner Storage Box with `rsync` from cron). Restore into a stopped stack: `docker compose exec -T db pg_restore -U tamka -d tamka --clean --if-exists < backups/tamka-….dump`.
+- **Backups:** see [Backups and restore](#backups-and-restore-p1) below: an encrypted nightly backup of the database and the audio with a restore drill. Separately, the `backup` service still writes a plain `/opt/tamka/backups/tamka-YYYY-MM-DD.dump` every night and keeps the newest 7 (same disk, unencrypted: handy for a quick look, not a backup on its own).
+- **Review decisions to git:** the nightly **Export reviews** workflow; see [Nightly export of review decisions](#nightly-export-of-review-decisions-p1).
 - **Image version:** each deploy writes `TAG` (the git sha) and `IMAGE_PREFIX` into `.env`, so `docker compose …` commands you run by hand use the deployed images. Don't edit those two lines.
 - **Restart one service after editing `.env`:** `docker compose up -d api` (or `web`, `caddy`).
 - **Synthetic audio:** the TTS batch (`tts.yml`) can't upload to this server yet (follow-up: a staging target that uses `https://MEDIA_HOST` and the `S3_*` values from `.env`). Until then, listening items on staging only have audio that reviewers recorded (M7-08).
+
+## Backups and restore (P1)
+
+What's backed up, every night at 03:30 server time, by `deploy/staging/backup.sh` from the `deploy` user's crontab:
+
+| What | How | Where it ends up |
+| --- | --- | --- |
+| The database | a fresh `pg_dump` (custom format), its sha256 and the row count of every table | `db/` in the snapshot |
+| The audio bucket (synthetic and reviewer recordings) | mirrored through the S3 API with rclone, incrementally (only new or changed objects are copied) | `audio/<object key>` in the snapshot |
+| Both together | one **restic** snapshot: encrypted (AES-256) with `RESTIC_PASSWORD`, deduplicated, checked | the restic repository, `RESTIC_REPOSITORY` |
+
+- **Retention:** 7 daily, 4 weekly and 6 monthly snapshots (`RESTIC_KEEP_DAILY`, `RESTIC_KEEP_WEEKLY`, `RESTIC_KEEP_MONTHLY` in `.env` change it). Older snapshots are pruned after each backup.
+- **Checks:** every Sunday `restic check --read-data-subset=10%` verifies the repository's structure and re-reads a tenth of the data. The restore drill (`restore-test`) proves the whole path end to end; run it after any change and every month or so.
+- **Where the repository is:** by default `RESTIC_REPOSITORY=/backups/restic`, which is `/opt/tamka/backups/restic` on **this same server**. That protects against mistakes (a bad migration, a deleted bucket) but **not against losing the server or its disk**. Moving it off the server is only `.env` lines; the options are in B4 and none is chosen yet.
+- **Why the audio goes through the S3 API, not the SeaweedFS volume files:** SeaweedFS keeps objects inside large append-only volume files plus an index that lives partly in memory, and compacts them in the background. Copying those files while the server runs can capture a half-written or half-compacted volume, and they only restore into a compatible SeaweedFS. Reading through the S3 API gets each object whole, exactly as the app stores it, and the copy is plain files that go back into any S3 store (SeaweedFS today, R2 later) with one `rclone copy`.
+- **Cost on the server:** restic and rclone don't run during the day; `docker compose run --rm` starts them for a few minutes each night (memory capped at 512 MB and 256 MB). Disk: the dump plus a mirror of the bucket in `backups/restic-src`, and, while the repository is local, the encrypted repository on top (roughly two to three times the database dump plus the audio). Check with `sudo du -sh /opt/tamka/backups`.
+- **What's in it:** everything in the database (emails, attempts, reviewer decisions, voice consents…) and every audio file, including reviewer recordings. Deleted data stays in older snapshots until retention drops them, up to about 6 months. See docs/09 → Backups.
+
+### B1. Turn the backups on (once) 🌐 + 🖥️
+
+1. 🌐 Run **Deploy staging** on `main` (step 8) once, so the server gets `backup.sh`, `export-reviews.sh` and the new `compose.yml`.
+2. 🖥️ As root on the server; everything below runs as the `deploy` user. Create the password and the repository:
+
+   ```sh
+   cd /opt/tamka
+   sudo -u deploy sh backup.sh init
+   ```
+
+   Expected (the restic image is downloaded the first time):
+
+   ```
+   2026-11-24T09:00:01Z added RESTIC_REPOSITORY and a new RESTIC_PASSWORD to .env
+   2026-11-24T09:00:01Z NOW copy the password off this server: grep ^RESTIC_PASSWORD= /opt/tamka/.env
+    Container tamka-staging-restic-run-9b6bd70ae5f2 Creating
+    Container tamka-staging-restic-run-9b6bd70ae5f2 Created
+   created restic repository 8a24ab6b63 at /backups/restic
+
+   Please note that knowledge of your password is required to access
+   the repository. Losing your password means that your data is
+   irrecoverably lost.
+   2026-11-24T09:00:09Z repository created: /backups/restic
+   ```
+
+   Running it again is safe: it says `.env already has RESTIC_PASSWORD` and `repository already initialised`. (Servers set up after P1 already get both lines from `init-env.sh`.)
+3. 🖥️ + 💻 **Store the password off the server now.** Without it nobody, including you, can read the backups.
+
+   ```sh
+   sudo -u deploy grep ^RESTIC_PASSWORD= /opt/tamka/.env
+   ```
+
+   Copy the value into your password manager, labelled e.g. "Tamka staging restic". Don't paste it into GitHub, chat or email.
+
+### B2. First backup and the restore drill 🖥️
+
+1. Back up now instead of waiting for the night:
+
+   ```sh
+   sudo -u deploy sh backup.sh nightly
+   ```
+
+   Expected, with your numbers (a few minutes at most; `Container … Creating/Created` lines left out here and below):
+
+   ```
+   …Z nightly backup start
+   …Z database: pg_dump
+     31 tables, 1.1M dump
+   …Z audio: mirror bucket tamka-staging
+   Total objects: 14
+   Total size: 212.6 KiB (217702 Byte)
+   …Z restic: backup
+   no parent snapshot found, will read all files
+   Files:          17 new,     0 changed,     0 unmodified
+   …
+   snapshot 8d2e4b71 saved
+   …Z restic: retention
+   Applying Policy: keep 7 daily, 4 weekly, 6 monthly snapshots
+   keep 1 snapshots:
+   …
+   …Z nightly backup OK
+   ```
+
+2. Run the drill. It changes nothing live: it restores the snapshot's dump into a scratch database `tamka_restore_test`, checks the dump's sha256 and that every table has the row count the dump recorded, restores one audio object and compares its sha256 with the same object in the live bucket, then cleans up.
+
+   ```sh
+   sudo -u deploy sh backup.sh restore-test
+   ```
+
+   Expected:
+
+   ```
+   …Z restore test of snapshot latest (nothing live is changed)
+   restoring snapshot 8d2e4b71 of [/backups/restic-src] at … by root@tamka-staging to /backups/restore-test
+   Summary: Restored 9 / 5 files/dirs (1.3 MiB / 1.3 MiB) in 0:00
+   …Z database: restore into scratch database tamka_restore_test
+   tamka.dump: OK
+   NOTICE:  database "tamka_restore_test" does not exist, skipping
+   row counts match the dump: 31 tables, 4821 rows
+     public.attempts	311
+     public.items	96
+     public.lexemes	39
+     public.review_decisions	12
+     public.users	7
+   …Z audio: sw/…/….ogg
+   …Z   sha256 restored 5be0…
+   …Z   sha256 live     5be0…
+   …Z RESTORE TEST PASSED (snapshot latest)
+   ```
+
+   If the bucket has no audio yet, it says `the snapshot has no audio objects (empty bucket)`; record one clip in `/reviewer` (M7-08), back up again and repeat the drill.
+3. List what you have at any time: `sudo -u deploy sh backup.sh snapshots`.
+
+### B3. Every night 🖥️
+
+```sh
+sudo -u deploy sh backup.sh install-cron
+```
+
+Expected:
+
+```
+…Z crontab of deploy:
+30 3 * * * BACKUP_LOG=/opt/tamka/backup.log sh /opt/tamka/backup.sh nightly
+```
+
+The next morning, `tail -n 3 /opt/tamka/backup.log` ends with `nightly backup OK`. The log trims itself. A failed night ends with `nightly backup FAILED`; the next night starts again from scratch.
+
+Optional, so a silent failure gets noticed: put a dead-man's-switch URL in `.env` as `BACKUP_PING_URL=…` (for example a free healthchecks.io check, which emails you when a ping doesn't arrive). The script pings it after a good night and `<url>/fail` after a bad one. Not set up: it's a third-party account, the owner's call.
+
+### B4. Move the backups off the server (not chosen yet)
+
+The owner hasn't picked a destination ("decide later"), and nothing below is set up. Each option is a few lines in `/opt/tamka/.env` plus `init`. The backups are encrypted on the server before upload, so the provider only ever sees ciphertext. Cheapest first for the current size (well under 1 GB); check each provider's current prices before choosing:
+
+| Option | Cost at this size | Notes |
+| --- | --- | --- |
+| **Cloudflare R2** (S3-compatible) | Free tier (10 GB) | No egress fees, so restores cost nothing. Needs a Cloudflare account with a payment method on file. |
+| **Backblaze B2** (S3-compatible) | Free tier (10 GB) | Cheap beyond that; downloads are free up to a multiple of what's stored. |
+| **Hetzner Storage Box** (sftp) | Smallest box, a few euros a month | Same provider and bill as the server, but separate hardware. 1 TB is far more than needed. |
+
+When one is chosen, on the server as root:
+
+1. 🌐 Make the bucket (R2/B2) or the box (Storage Box) and its credentials in the provider's console.
+2. 🖥️ `sudo -u deploy nano /opt/tamka/.env`, and replace the `RESTIC_REPOSITORY=/backups/restic` line with the lines of your choice. Keep `RESTIC_PASSWORD` as it is.
+
+   **Cloudflare R2** (R2 → Create bucket `tamka-backups`; R2 → Manage API tokens → "Object Read & Write" on that bucket only):
+   ```sh
+   RESTIC_REPOSITORY=s3:https://<ACCOUNT_ID>.r2.cloudflarestorage.com/tamka-backups
+   AWS_ACCESS_KEY_ID=<access key id>
+   AWS_SECRET_ACCESS_KEY=<secret access key>
+   AWS_DEFAULT_REGION=auto
+   ```
+
+   **Backblaze B2** (Buckets → Create a private bucket `tamka-backups` and note its S3 endpoint, e.g. `s3.eu-central-003.backblazeb2.com`; Application Keys → a key for that bucket only):
+   ```sh
+   RESTIC_REPOSITORY=s3:https://s3.eu-central-003.backblazeb2.com/tamka-backups
+   AWS_ACCESS_KEY_ID=<keyID>
+   AWS_SECRET_ACCESS_KEY=<applicationKey>
+   AWS_DEFAULT_REGION=eu-central-003
+   ```
+
+   **Hetzner Storage Box** (console → your box → enable **SSH support**; note the user `uXXXXXX`):
+   ```sh
+   RESTIC_REPOSITORY=sftp://uXXXXXX@uXXXXXX.your-storagebox.de:23/tamka-restic
+   ```
+   and give the backup its own SSH key (the restic container reads `/opt/tamka/restic-ssh`):
+   ```sh
+   sudo -u deploy ssh-keygen -t ed25519 -N "" -C tamka-restic -f /opt/tamka/restic-ssh/id_ed25519
+   sudo -u deploy sh -c 'ssh-keyscan -p 23 uXXXXXX.your-storagebox.de > /opt/tamka/restic-ssh/known_hosts'
+   sudo -u deploy sh -c 'cat /opt/tamka/restic-ssh/id_ed25519.pub | ssh -p 23 uXXXXXX@uXXXXXX.your-storagebox.de install-ssh-key'
+   ```
+   The last command asks for the Storage Box password once.
+3. 🖥️ Create the repository there, back up, and run the drill **from the off-server copy** (the P1 acceptance test):
+   ```sh
+   sudo -u deploy sh backup.sh init           # "repository created: s3:https://…" (or sftp://…)
+   sudo -u deploy sh backup.sh nightly        # "…nightly backup OK"
+   sudo -u deploy sh backup.sh restore-test   # "…RESTORE TEST PASSED"
+   ```
+4. The old local repository stays in `/opt/tamka/backups/restic` until you remove it (`sudo rm -rf /opt/tamka/backups/restic`) once the off-server one has had a few good nights.
+
+### B5. Restore after a disaster 🖥️
+
+**Something broke, the server is fine** (a bad migration, deleted rows or audio):
+
+```sh
+cd /opt/tamka
+sudo -u deploy sh backup.sh snapshots                # pick one, or use `latest`
+sudo -u deploy sh backup.sh restore 8d2e4b71 --yes
+```
+
+It stops `api` and `web`, restores the whole snapshot, **replaces the database** with the snapshot's dump (drop, create, `pg_restore`, then the same sha256 and row-count checks as the drill), copies the snapshot's audio back into the bucket (objects added since stay; nothing is deleted), and starts `api` and `web` again. Expected ending: `…Z RESTORE DONE (snapshot 8d2e4b71). Re-apply deletions made since the snapshot (docs/11 → B5).`
+
+Then re-apply what was deleted after the snapshot was taken, so the restore doesn't bring it back: reviewer recordings deleted or voice consents withdrawn since then (the restored `voice_events` stops at the snapshot; compare with the reviewer's request or the API logs), reviewer-interest rows deleted on request, and account deletions once they exist (M8-03). If the snapshot is older than the deployed code's migrations, run **Deploy staging** again.
+
+**The server is gone:** you need the off-server repository (B4) and the restic password from your password manager. On a new server, follow steps 1–8 (a new `.env` with new secrets is fine: the dump restores without owners), add the backup lines to `.env` (`RESTIC_PASSWORD` from the password manager and the B4 lines of your provider), then `sudo -u deploy sh backup.sh restore latest --yes`.
+
+**CI:** `deploy/staging/test-ops.sh` (Images job) runs this whole path on every CI run: real content and a known audio object go in; `init`, `nightly`, `check` and `restore-test` run; then both volumes are wiped and `restore --yes` must bring back the same row counts, a reviewer decision and the object's sha256.
+
+## Nightly export of review decisions (P1)
+
+Reviewers decide in the app on staging; `content/` in git is the source of truth. The **Export reviews** workflow (`.github/workflows/export-reviews.yml`) brings their decisions into git every night at 01:17 UTC:
+
+1. Over SSH as `deploy`, it runs `deploy/staging/export-reviews.sh` (sent with the command, so the server's copy can't be stale). In the API container, `python -m tamka.content.export` writes the database's trust, reviewers, corrections and suggested words (docs/07 → Review workflow) into a **temporary copy** of the content the deployed image was loaded from, and both copies come back as a tar. Nothing on the server changes.
+2. `scripts/merge_review_export.py` merges only what the export changed into `content/` on main, one item or word at a time (a three-way merge with the deployed content as the base).
+3. `python scripts/validate_content.py content` must pass.
+4. If anything changed, `github-actions[bot]` commits `Export review decisions from staging (YYYY-MM-DD)` to main and starts CI on main (pushes made with the job's token don't start workflows on their own). The job summary lists what was updated, added and skipped.
+
+**Why a merge, and its limits.** Staging usually runs an older commit than main. Copying the exported files over main would undo everything committed since the deploy (new words, fixes, generated drafts). So:
+
+- An entry whose text changed on main since the deploy is **skipped**: the reviewers decided on the old text. "Text" means the fields the loader hashes: an item's type, prompt, answer, explanation and lexemes; a word's text, glosses, part of speech, dialect, register and dates. After the next deploy the loader sends the new text back to review, and a later export picks up that decision.
+- Otherwise field by field: a field only staging changed takes staging's value; a field only main changed keeps main's; a field both changed differently skips the whole entry (a conflict).
+- Words suggested in the app are appended to `content/lexicon/<lang>.jsonl` unless main already has that id.
+- Entries deleted from main are skipped. Untouched files, and untouched lines of the lexicon files, keep their exact bytes.
+- Skipped entries aren't lost: the staging database keeps them, the job summary lists them, and the run shows a warning. Resolve them by hand if they matter (edit `content/` to match the decision and commit).
+- If staging runs a commit that isn't on main (deployed from a branch), the run warns and still merges with the same rules.
+- If main moves while the job runs, it merges again onto the new main (up to three times) instead of rebasing, so the rules above always hold.
+- **No personal data:** the export only writes content fields. Reviewers appear as `user:<uuid>` in `reviewed_by`, as the content format already allows (no emails, no names), and the merge refuses to write any changed value that looks like an email address (say, one typed into a word's notes). Decision history, comments and who suggested a word stay in the database.
+- `main` must accept pushes from `github-actions[bot]`. If `main` ever requires pull requests, let the bot bypass the rule or change the last step to open a PR.
+
+**Run it by hand** 🌐: GitHub → **Actions** → **Export reviews** → **Run workflow**. Tick **Dry run** to see the diff in the log without committing; a run from any branch other than `main` never commits. Expected job summary when there are decisions:
+
+```
+Review decisions from staging
+Staging runs `6d6a512…`. Commit: true, changed: true.
+- entries updated: 3
+- suggested words added: 1
+- skipped: 0
+- files changed: 2
+  - `lexicon/sw.jsonl`
+  - `sw/unit-02-market.json`
+```
+
+and a new commit on main by `github-actions[bot]`. With nothing new the log says `No new review decisions.` and nothing is committed. Secrets: the four `STAGING_SSH_*` of **Deploy staging**. Permissions: `contents: write` (the commit) and `actions: write` (starting CI), nothing else.
 
 ## CI/CD (GitHub Actions)
 
 - `ci.yml` (every PR): install → lint → typecheck → unit tests (web, api, ml) → content validate → build → e2e smoke (Playwright, against a docker-compose stack) → axe → bundle budget.
 - `deploy.yml`:
   - on merge to `main`: build the API image → push → run `alembic upgrade head` as a release step → deploy the API → Vercel deploys the web automatically → load content (`tamka.content.load --only-verified` in production) → smoke test the production URL.
+- `export-reviews.yml` (nightly + manual): review decisions from staging into `content/` on main; see [Nightly export of review decisions](#nightly-export-of-review-decisions-p1).
 - `evals.yml` (nightly + manual): run evals on the small sets → upload the results artifact → import into the DB (staging) → comment the deltas on open PRs that touch `ml/`.
 - `tts.yml` (manual, pick `staging` or `production`): `uv run python -m tamka_ml.tts.batch run` in `ml/` with the `tts` extra → synthesise missing sw/ki audio → upload to R2 → register `audio_assets` and `items.audio_status`. Idempotent. See `docs/07-CONTENT-GUIDE.md` → Audio.
 
@@ -304,5 +537,6 @@ Store them in GitHub Actions secrets and in the host's secret stores. Never comm
 ## Backups and recovery
 
 - Neon point-in-time restore (7 days on the free tier, at the time of writing; check the plan).
-- Content is reproducible from git (`content/`) plus the review decision export (nightly JSON committed by a bot).
+- Content is reproducible from git (`content/`) plus the review decision export (the nightly **Export reviews** bot commit, above).
 - Audio: R2 with versioning on, or regenerate synthetic audio from content.
+- Staging (one server): the encrypted restic backups and the restore drill in [Backups and restore](#backups-and-restore-p1).

@@ -169,6 +169,7 @@ services:
       RCLONE_CONFIG_STORAGE_REGION: ${S3_REGION:-auto}
       RCLONE_CONFIG_STORAGE_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
       RCLONE_CONFIG_STORAGE_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+      RCLONE_LOG_LEVEL: ERROR # quiet ("config file not found"); errors still show
     volumes:
       - ./backups:/backups
     mem_limit: 256m

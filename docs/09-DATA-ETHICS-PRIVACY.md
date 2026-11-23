@@ -29,6 +29,7 @@ Tamka works with languages that belong to communities, and it collects data from
 | Reviewer voice recordings (M7-08) | Native audio for lesson items; training Tamka's speech models | Until the reviewer deletes the recording or withdraws consent | See *Voice recording (reviewers)* below. Learner audio is still never stored |
 | Voice consents and the voice audit log (M7-08) | Proof of consent; a record of uploads and deletions | Indefinite (audit); the credit name is cleared on withdrawal | `voice_consents`: the four choices, dialect and age range if given, the consent version, given/withdrawn times. `voice_events`: user id, event, asset and item id, time. No audio, no location |
 | Product analytics | Lesson completion etc. | 13 months | No PII; no IP stored |
+| Backups (staging, P1) | Recovering from mistakes and the loss of the server | Snapshots: 7 daily, 4 weekly, 6 monthly, so up to about 6 months; plain nightly dumps on the server: 7 days | A copy of everything above that lives in the database (emails, reviewer interest, attempts, consents…) plus every audio file, including reviewer recordings. See *Backups* below |
 | Offline queue (on the device only, M7-02) | Answers given offline, until they reach the server | Until the next successful sync; an entry the server rejects is deleted | IndexedDB `tamka-offline` → `queue` in the learner's browser: each entry is the raw `POST /attempts` body (item id, revision, the answer as typed or tapped, latency, hints, client time) or a lesson completion (lesson id, duration, lesson_session_id). No verdict, no audio, no PII beyond what the attempt itself is. Anyone with access to the browser profile can read it until it syncs. |
 | Cached lessons (on the device only, M7-02) | Opening and answering the current lesson offline | Until the browser evicts them, a newer service worker version replaces them, or the 20 most recent lessons push them out | Cache Storage `tamka-*`: the lesson page, its scripts, the `?offline=1` lesson payload (with the answer key, see `docs/05-API.md` → Offline answer key) and the item audio. Not cleared on sign-out yet (see M7-02 open decisions). |
 
@@ -41,6 +42,15 @@ The Gĩkũyũ cards on the landing page and `/start` say "Speak Gĩkũyũ? Help 
 - **Retention:** until the person has been contacted and either onboarded as a reviewer (then their account email is the record) or declined; then the row is deleted. Anyone can ask for deletion at any time.
 - **Admin CLI** (no admin UI): `uv run python -m tamka.admin interest [--lang ki]` lists sign-ups; `interest-contacted <id>` marks one contacted; `interest-delete <email>` deletes every row of that email.
 - The API never logs the email or the note (the access log has the path and status only).
+
+## Backups
+
+- **What:** each night's restic snapshot holds a full database dump and a copy of the audio bucket (docs/11 → Backups and restore). So it holds personal data: emails, reviewer-interest notes, attempts, voice consents and reviewer recordings.
+- **Protection:** encrypted on the server (restic, AES-256) before it is stored anywhere; the password lives in the server's `.env` and in the owner's password manager, never in git. Unencrypted copies stay on the server only, next to the live data: the plain nightly `pg_dump` files (7 days) and the working copy the snapshot is made from (`backups/restic-src`: the latest dump and a mirror of the bucket).
+- **Retention:** snapshots are kept 7 daily, 4 weekly and 6 monthly. Data deleted in the app (a withdrawn voice consent, a reviewer-interest row, later an account) therefore stays in older snapshots for up to about 6 months, unreadable without the password, and then disappears with them. Backups are not used for anything except restoring; nothing is trained or exported from them.
+- **Right after a restore,** the owner re-applies every deletion made since the snapshot (docs/11 → B5), so a restore doesn't bring deleted data back into use.
+- **Off-server:** once the owner picks a target (Cloudflare R2, Backblaze B2 or a Hetzner Storage Box), that provider stores the encrypted snapshots and becomes a processor; add it to the privacy notice then. It only ever sees ciphertext.
+- **The review-decision export to git** (nightly, docs/11) carries no personal data: content fields only, reviewers as opaque `user:<uuid>` ids, and the merge refuses values that look like an email address.
 
 ## User rights (implement in M8-03 at the latest)
 
