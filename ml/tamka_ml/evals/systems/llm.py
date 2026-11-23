@@ -20,7 +20,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
-from collections.abc import Iterable, Sequence
+from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -90,6 +90,106 @@ def _text(response: Any) -> str:
     return lines[0].strip().strip('"“”') if lines else ""
 
 
+def first_line(response: Any) -> str:
+    return _text(response)
+
+
+def all_text(response: Any) -> str:
+    """Every text block, joined (for JSON replies; thinking blocks are skipped)."""
+    return "".join(b.text for b in response.content if getattr(b, "type", None) == "text").strip()
+
+
+def refuse_on_pull_request() -> None:
+    if os.environ.get("GITHUB_EVENT_NAME") == "pull_request":
+        raise LlmConfigError("the LLM system never runs on pull_request (owner, 2026-11-23)")
+
+
+class CachedLlm:
+    """Anthropic Messages calls with a per-run cost cap and a disk cache keyed by (model, prompt
+    template SHA-256, request). Shared by the eval system and the generation CLI (M8-01)."""
+
+    def __init__(
+        self,
+        *,
+        model: str,
+        template_sha: str,
+        prices: dict[str, Price],
+        cache_dir: Path,
+        max_cost_usd: float,
+        max_tokens: int,
+        cap_env: str = "EVAL_MAX_COST_USD",
+        extract: Callable[[Any], str] = first_line,
+        client: Any = None,
+    ) -> None:
+        refuse_on_pull_request()
+        if not model:
+            raise LlmConfigError("set LLM_MODEL to the model id to use")
+        if model not in prices:
+            raise LlmConfigError(f"no price for {model}; add it to prices_per_mtok first")
+        self.model, self.template_sha, self.price = model, template_sha, prices[model]
+        self.cache_dir, self.max_tokens, self.cap_env = cache_dir, max_tokens, cap_env
+        self.extract = extract
+        self.ledger = Ledger(cap_usd=max_cost_usd)
+        self._client = client
+
+    def cache_path(self, request: dict[str, Any]) -> Path:
+        key = json.dumps(
+            {"model": self.model, "template_sha256": self.template_sha, "request": request},
+            sort_keys=True,
+            ensure_ascii=False,
+        )
+        return self.cache_dir / f"{hashlib.sha256(key.encode('utf-8')).hexdigest()}.json"
+
+    def _client_or_default(self) -> Any:
+        if self._client is None:
+            import anthropic
+
+            self._client = anthropic.Anthropic(max_retries=4)
+        return self._client
+
+    def call(self, request: dict[str, Any]) -> dict[str, Any]:
+        path = self.cache_path(request)
+        if path.is_file():
+            self.ledger.cached += 1
+            cached: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
+            return cached
+        prompt_chars = sum(len(m["content"]) for m in request["messages"])
+        worst = self.price.cost(
+            {
+                "input_tokens": prompt_chars // CHARS_PER_TOKEN_ESTIMATE + 50,
+                "output_tokens": self.max_tokens,
+            }
+        )
+        if self.ledger.spent_usd + worst > self.ledger.cap_usd:
+            raise CostCapExceeded(
+                f"next call could cost up to ${worst:.4f}; ${self.ledger.spent_usd:.4f} of the "
+                f"${self.ledger.cap_usd:.2f} cap is spent. Raise max_cost_usd or "
+                f"{self.cap_env} deliberately."
+            )
+        response = self._client_or_default().messages.create(**request)
+        usage = _usage(response)
+        self.ledger.add(usage, self.price.cost(usage))
+        record = {
+            "text": self.extract(response),
+            "stop_reason": response.stop_reason,
+            "model": response.model,
+            "usage": usage,
+        }
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        return record
+
+    def cost(self) -> dict[str, Any]:
+        ledger = self.ledger
+        return {
+            "cap_usd": ledger.cap_usd,
+            "spent_usd": round(ledger.spent_usd, 6),
+            "api_calls": ledger.calls,
+            "cache_hits": ledger.cached,
+            "usage": ledger.usage,
+        }
+
+
 class LlmFewshotRag:
     system_id = "llm-fewshot-rag"
 
@@ -107,19 +207,19 @@ class LlmFewshotRag:
         max_tokens: int = 2048,
         client: Any = None,
     ) -> None:
-        if os.environ.get("GITHUB_EVENT_NAME") == "pull_request":
-            raise LlmConfigError("the LLM system never runs on pull_request (owner, 2026-11-23)")
-        if not model:
-            raise LlmConfigError("set LLM_MODEL to the model id to evaluate")
-        if model not in prices:
-            raise LlmConfigError(f"no price for {model}; add it to prices_per_mtok first")
         self.model, self.template, self.lexicon = model, template, list(lexicon)
         self.template_sha = hashlib.sha256(template.encode("utf-8")).hexdigest()
-        self.price = prices[model]
-        self.cache_dir = cache_dir
+        self.llm = CachedLlm(
+            model=model,
+            template_sha=self.template_sha,
+            prices=prices,
+            cache_dir=cache_dir,
+            max_cost_usd=max_cost_usd,
+            max_tokens=max_tokens,
+            client=client,
+        )
+        self.price, self.ledger = self.llm.price, self.llm.ledger
         self.examples, self.effort, self.max_tokens = examples, effort, max_tokens
-        self.ledger = Ledger(cap_usd=max_cost_usd)
-        self._client = client
 
     # ── retrieval ────────────────────────────────────────────────────────────────────────
     def supports(self, src_lang: str, tgt_lang: str) -> bool:
@@ -180,52 +280,8 @@ class LlmFewshotRag:
             "messages": [{"role": "user", "content": prompt}],
         }
 
-    def _cache_path(self, request: dict[str, Any]) -> Path:
-        key = json.dumps(
-            {"model": self.model, "template_sha256": self.template_sha, "request": request},
-            sort_keys=True,
-            ensure_ascii=False,
-        )
-        return self.cache_dir / f"{hashlib.sha256(key.encode('utf-8')).hexdigest()}.json"
-
-    def _client_or_default(self) -> Any:
-        if self._client is None:
-            import anthropic
-
-            self._client = anthropic.Anthropic(max_retries=4)
-        return self._client
-
     def _call(self, request: dict[str, Any]) -> dict[str, Any]:
-        path = self._cache_path(request)
-        if path.is_file():
-            self.ledger.cached += 1
-            cached: dict[str, Any] = json.loads(path.read_text(encoding="utf-8"))
-            return cached
-        prompt_chars = sum(len(m["content"]) for m in request["messages"])
-        worst = self.price.cost(
-            {
-                "input_tokens": prompt_chars // CHARS_PER_TOKEN_ESTIMATE + 50,
-                "output_tokens": self.max_tokens,
-            }
-        )
-        if self.ledger.spent_usd + worst > self.ledger.cap_usd:
-            raise CostCapExceeded(
-                f"next call could cost up to ${worst:.4f}; ${self.ledger.spent_usd:.4f} of the "
-                f"${self.ledger.cap_usd:.2f} cap is spent. Raise max_cost_usd or "
-                "EVAL_MAX_COST_USD deliberately."
-            )
-        response = self._client_or_default().messages.create(**request)
-        usage = _usage(response)
-        self.ledger.add(usage, self.price.cost(usage))
-        record = {
-            "text": _text(response),
-            "stop_reason": response.stop_reason,
-            "model": response.model,
-            "usage": usage,
-        }
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(json.dumps(record, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        return record
+        return self.llm.call(request)
 
     def translate(self, lines: Iterable[EvalLine]) -> list[str]:
         hyps: list[str] = []
@@ -257,13 +313,7 @@ class LlmFewshotRag:
                 "input": self.price.input_per_mtok,
                 "output": self.price.output_per_mtok,
             },
-            "cost": {
-                "cap_usd": ledger.cap_usd,
-                "spent_usd": round(ledger.spent_usd, 6),
-                "api_calls": ledger.calls,
-                "cache_hits": ledger.cached,
-                "usage": ledger.usage,
-            },
+            "cost": self.llm.cost(),
             "refusals": ledger.refusals,
             "truncated": ledger.truncated,
         }
