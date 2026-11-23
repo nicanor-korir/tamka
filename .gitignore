@@ -33,3 +33,8 @@ apps/web/e2e/.outbox/
 .claude/worktrees/
 # PR screenshots from e2e (uploaded by CI)
 apps/web/screenshots/
+# Staging ops in CI (deploy/staging/test-ops.sh): local backups and the restic SSH dir.
+deploy/staging/backups/
+deploy/staging/restic-ssh/
+deploy/staging/init.sql
+deploy/staging/.backup.lock

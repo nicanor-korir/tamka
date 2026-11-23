@@ -83,7 +83,8 @@ jobs:
         run: |
           scp -i ~/.ssh/id_deploy deploy/staging/compose.yml deploy/staging/Caddyfile \
             deploy/staging/compose.shared-proxy.yml deploy/staging/Caddyfile.shared-proxy \
-            deploy/staging/init-env.sh infra/postgres/init.sql "$TARGET:/opt/tamka/"
+            deploy/staging/init-env.sh deploy/staging/backup.sh deploy/staging/export-reviews.sh \
+            infra/postgres/init.sql "$TARGET:/opt/tamka/"
       - name: Pull, release, restart
         env:
           TARGET: ${{ secrets.STAGING_SSH_USER }}@${{ secrets.STAGING_SSH_HOST }}
