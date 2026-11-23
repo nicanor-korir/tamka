@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ApiError } from "@/lib/api/client";
 import { langTag, languageName } from "@/lib/lesson/language";
 import type { Recording, VoiceInfo } from "@/lib/trust/types";
-import { MAX_SECONDS, deleteRecording, pickRecordingType, uploadRecording } from "@/lib/voice/api";
+import { MAX_SECONDS, confirmRecording, deleteRecording, pickRecordingType, uploadRecording } from "@/lib/voice/api";
 import { ConsentDialog } from "./ConsentDialog";
 import styles from "./voice.module.css";
 
@@ -34,6 +34,7 @@ export const MESSAGES = {
   noMic: "No microphone found. Connect one, then press Record again.",
   micFailed: "The microphone didn't start. Press Record to try again.",
   empty: "Nothing was recorded. Press Record to try again.",
+  earlier: "Recorded for an earlier version — confirm or re-record",
 } as const;
 
 function micMessage(e: unknown): string {
@@ -51,6 +52,10 @@ const failure = (e: unknown): string =>
  * dialog. Then: Record → Stop (or 10 s) → play your take → Upload; your uploaded recording can be
  * played and deleted. Nothing leaves the browser until you press Upload. Loaded on demand
  * (next/dynamic in TaskCard), so other routes never ship this code.
+ *
+ * A recording made for an earlier version of the item is hidden from learners (owner decision
+ * 2026-11-23): it's marked "Recorded for an earlier version — confirm or re-record", and the
+ * person who recorded it (or a lead, for other reviewers' clips) can confirm it still fits.
  */
 export function VoiceRecorder({ taskId, lang, dialects, voice, verified, onChange }: VoiceRecorderProps) {
   const id = useId();
@@ -59,6 +64,7 @@ export function VoiceRecorder({ taskId, lang, dialects, voice, verified, onChang
   const [phase, setPhase] = useState<Phase>("idle");
   const [take, setTake] = useState<Take | null>(null);
   const [uploaded, setUploaded] = useState<Recording | null>(voice.recording);
+  const [earlier, setEarlier] = useState<Recording[]>(voice.earlier_version ?? []);
   const [seconds, setSeconds] = useState(0);
   const [status, setStatus] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -225,6 +231,27 @@ export function VoiceRecorder({ taskId, lang, dialects, voice, verified, onChang
     }
   };
 
+  const heard = verified ? "Learners hear it again." : "Learners will hear it once this item is verified.";
+
+  const confirm = async (rec: Recording) => {
+    setError(null);
+    try {
+      const fresh = await confirmRecording(rec.id);
+      if (uploaded?.id === rec.id) setUploaded(fresh);
+      setEarlier((list) => list.filter((r) => r.id !== rec.id));
+      setStatus(`Confirmed for this version. ${heard}`);
+      onChange?.();
+    } catch (e) {
+      if (e instanceof ApiError && e.status === 404) {
+        if (uploaded?.id === rec.id) setUploaded(null);
+        setEarlier((list) => list.filter((r) => r.id !== rec.id));
+        setStatus("That recording was deleted.");
+        return;
+      }
+      setError(failure(e));
+    }
+  };
+
   const recording = phase === "recording";
   const busy = phase === "starting" || phase === "uploading";
   const text = voice.text;
@@ -287,7 +314,7 @@ export function VoiceRecorder({ taskId, lang, dialects, voice, verified, onChang
       ) : null}
 
       {uploaded ? (
-        <div className={styles.uploaded} data-recording-id={uploaded.id}>
+        <div className={styles.uploaded} data-recording-id={uploaded.id} data-stale={uploaded.stale ? "" : undefined}>
           <p>
             <b>Your recording</b>
             <span className={styles.muted}>
@@ -296,15 +323,58 @@ export function VoiceRecorder({ taskId, lang, dialects, voice, verified, onChang
               {uploaded.speaker ? ` · credited to ${uploaded.speaker}` : " · not credited by name"}
             </span>
           </p>
+          {uploaded.stale ? (
+            <p className={styles.stale}>
+              <b>{MESSAGES.earlier}.</b> Learners don&apos;t hear it until you confirm it still matches the text above.
+            </p>
+          ) : null}
           <div className={styles.controls}>
             <Button ref={playUploadedRef} onClick={() => play(uploaded.url)}>
               <Icon name="speaker" />
               Play your recording
             </Button>
+            {uploaded.stale ? (
+              <Button variant="primary" onClick={() => void confirm(uploaded)}>
+                Confirm it still fits
+              </Button>
+            ) : null}
             <Button className={styles.danger} onClick={() => void remove()}>
               Delete recording
             </Button>
           </div>
+        </div>
+      ) : null}
+
+      {earlier.length > 0 ? (
+        <div className={styles.uploaded} data-earlier-version>
+          <p>
+            <b>Other reviewers&apos; recordings: {MESSAGES.earlier.toLowerCase()}</b>
+          </p>
+          <p className={styles.muted}>As a lead you can confirm a recording still matches the text above; the reviewer who made it can re-record.</p>
+          <ul className={styles.earlierList}>
+            {earlier.map((rec, i) => (
+              <li key={rec.id} data-recording-id={rec.id}>
+                <span>
+                  Recording {i + 1}
+                  <span className={styles.muted}>
+                    {" "}
+                    · {rec.created_at.slice(0, 10)}
+                    {rec.item_revision ? ` · for revision ${rec.item_revision}` : ""}
+                    {rec.speaker ? ` · ${rec.speaker}` : ""}
+                  </span>
+                </span>
+                <span className={styles.controls}>
+                  <Button onClick={() => play(rec.url)} aria-label={`Play recording ${i + 1}`}>
+                    <Icon name="speaker" />
+                    Play
+                  </Button>
+                  <Button onClick={() => void confirm(rec)} aria-label={`Confirm recording ${i + 1} still fits`}>
+                    Confirm
+                  </Button>
+                </span>
+              </li>
+            ))}
+          </ul>
         </div>
       ) : null}
 

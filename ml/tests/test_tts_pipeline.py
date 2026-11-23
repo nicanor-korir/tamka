@@ -6,7 +6,7 @@ import pytest
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from tamka.models import AudioAsset, AudioSource, Item
+from tamka.models import AudioAsset, AudioSource, Item, User
 from tamka.storage import InMemoryObjectStore
 from tamka_ml.tts.batch import apply_jobs, plan_from_db, report
 from tamka_ml.tts.encode import AudioTooLargeError, EncodedAudio
@@ -144,6 +144,37 @@ def test_native_beats_synthetic(db: Session, tmp_path: Path) -> None:
         db, store, [rec / "ki.u01.l01.i01.wav"], speaker="Test Speaker", encoder=fake_encoder
     )
     assert (again.uploaded, again.registered) == (0, 0)
+
+
+def test_a_stale_reviewer_clip_doesnt_block_synthetic_audio(db: Session, tmp_path: Path) -> None:
+    """A reviewer recording made for an earlier revision of its item isn't served (owner decision
+    2026-11-23), so the TTS batch treats the item as having no native clip."""
+    store = InMemoryObjectStore()
+    item = db.get(Item, "ki.u01.l01.i01")
+    assert item is not None
+    reviewer = User(email="reviewer@example.com")
+    db.add(reviewer)
+    db.flush()
+    clip = AudioAsset(
+        item_id=item.id,
+        source=AudioSource.native,
+        storage_key="audio/ki/ki.u01.l01.i01/native-aaaaaaaaaaaa.webm",
+        sha256="a" * 64,
+        recorded_by=reviewer.id,
+        item_revision=item.revision,
+    )
+    db.add(clip)
+    db.flush()
+    plan, _ = plan_from_db(db, store, MODELS, None)
+    assert ("item", item.id) not in {(j.kind, j.target_id) for j in plan.jobs}  # current: wins
+
+    item.revision += 1  # the item's text changed after the recording
+    db.flush()
+    jobs = run_batch(db, store, tmp_path)
+    assert ("item", item.id) in {(j.kind, j.target_id) for j in jobs}
+    rows = [r for r in assets(db) if r.item_id == item.id]
+    assert {r.source for r in rows} == {AudioSource.native, AudioSource.synthetic}
+    assert statuses(db)[item.id] == "ready"
 
 
 def test_nandi_lexeme_recording_covers_its_items(db: Session, tmp_path: Path) -> None:

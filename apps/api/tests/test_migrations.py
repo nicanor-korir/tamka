@@ -102,6 +102,65 @@ def test_downgrade_to_base_and_back() -> None:
         command.upgrade(cfg, "head")
 
 
+def test_reviewer_clips_are_pinned_to_the_revision_they_were_recorded_for() -> None:
+    """Migration 0014_clip_revision backfills `audio_assets.item_revision` for reviewer clips from
+    `item_revisions.created_at`: a clip recorded before the item's latest revision is stale."""
+    with scratch_database("tamka_test_clip_pin") as url:
+        cfg = alembic_config(url)
+        command.upgrade(cfg, "0013")
+        engine = create_engine(url)
+        with engine.begin() as conn:
+            for stmt in (
+                "INSERT INTO languages VALUES ('sw','Kiswahili','core','lang-swahili')",
+                "INSERT INTO units VALUES ('sw.u01','sw',1,'Greetings',NULL,NULL)",
+                "INSERT INTO lessons VALUES ('sw.u01.l01','sw.u01',1,'Hello',4)",
+                "INSERT INTO items (id, lesson_id, position, type, prompt, answer, content_hash,"
+                " revision) VALUES ('sw.u01.l01.i01','sw.u01.l01',1,'choose_meaning','{}','{}',"
+                "'h2',2)",
+                "INSERT INTO item_revisions (item_id, revision, type, prompt, answer, lexeme_ids,"
+                " content_hash, created_at) VALUES"
+                " ('sw.u01.l01.i01',1,'choose_meaning','{}','{}','{}','h1','2026-01-01'),"
+                " ('sw.u01.l01.i01',2,'choose_meaning','{}','{}','{}','h2','2026-02-01')",
+            ):
+                conn.execute(text(stmt))
+            users = [
+                conn.execute(
+                    text("INSERT INTO users (email) VALUES (:e) RETURNING id"), {"e": e}
+                ).scalar_one()
+                for e in ("early@example.com", "late@example.com")
+            ]
+            for user, when, key in ((users[0], "2026-01-15", "a"), (users[1], "2026-03-01", "b")):
+                conn.execute(
+                    text(
+                        "INSERT INTO audio_assets (item_id, source, storage_key, sha256,"
+                        " recorded_by, created_at) VALUES ('sw.u01.l01.i01', 'native', :k, :k,"
+                        " :u, :t)"
+                    ),
+                    {"k": key, "u": user, "t": when},
+                )
+            conn.execute(
+                text(
+                    "INSERT INTO audio_assets (item_id, source, storage_key, sha256) VALUES"
+                    " ('sw.u01.l01.i01', 'synthetic', 'c', 'c')"
+                )
+            )
+        engine.dispose()
+        command.upgrade(cfg, "head")
+        engine = create_engine(url)
+        with engine.begin() as conn:
+            pins: dict[str, int | None] = dict(
+                conn.execute(text("SELECT storage_key, item_revision FROM audio_assets")).all()
+            )
+            assert pins == {"a": 1, "b": 2, "c": None}  # TTS clips are never pinned
+            conn.execute(
+                text("INSERT INTO voice_events (user_id, kind) VALUES (:u, 'recording_confirmed')"),
+                {"u": users[0]},
+            )
+        engine.dispose()
+        command.downgrade(cfg, "0013")  # the audit row stays (append-only)
+        command.upgrade(cfg, "head")
+
+
 def _triggers(engine: Engine) -> set[tuple[str, str]]:
     with engine.connect() as conn:
         rows = conn.execute(

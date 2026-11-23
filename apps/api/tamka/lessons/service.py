@@ -41,6 +41,7 @@ from tamka.models import (
     TrustStatus,
     Unit,
     Verdict,
+    audio_is_current,
 )
 from tamka.srs.scheduler import Review, rating_for, replay
 from tamka.storage import ObjectStore
@@ -177,10 +178,12 @@ def lexeme_ids_by_item(db: Session, item_ids: list[str]) -> dict[str, list[str]]
 
 
 def best_audio_by_item(db: Session, item_ids: list[str]) -> dict[str, AudioAsset]:
-    """Native recordings first, then the newest synthetic clip."""
+    """Native recordings first, then the newest synthetic clip. A reviewer clip recorded for an
+    earlier revision of its item is left out until it's confirmed (owner decision 2026-11-23)."""
     rows = db.scalars(
         select(AudioAsset)
-        .where(AudioAsset.item_id.in_(item_ids))
+        .join(Item, Item.id == AudioAsset.item_id)
+        .where(AudioAsset.item_id.in_(item_ids), audio_is_current())
         .order_by(AudioAsset.created_at.desc())
     )
     best: dict[str, AudioAsset] = {}

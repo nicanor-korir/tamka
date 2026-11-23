@@ -10,6 +10,11 @@ Rules (docs/09 → Voice recording (reviewers)):
   clip first (`lessons.service.best_audio_by_item`).
 - Deleting a recording removes the object and the row. Withdrawing consent deletes all of the
   reviewer's recordings. Every consent, upload and deletion is logged in `voice_events`.
+- A recording is pinned to the item revision it was made for (`audio_assets.item_revision`).
+  When the item gets a newer revision the clip is stale: learners don't get it (synthetic or no
+  audio instead) until the recorder or a lead for the language confirms it still fits, which
+  re-pins it and logs `recording_confirmed` (owner decision 2026-11-23). Recording again also
+  replaces a stale clip.
 """
 
 from __future__ import annotations
@@ -19,7 +24,7 @@ import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
-from sqlalchemy import exists, select
+from sqlalchemy import exists, or_, select
 from sqlalchemy.orm import Session
 
 from tamka.content.load import needs_audio
@@ -220,10 +225,53 @@ def refresh_audio_status(db: Session, item: Item) -> None:
     if not item_needs_audio(item):
         status = "not_needed"
     else:
-        has = db.scalar(select(exists().where(AudioAsset.item_id == item.id)))
+        # A stale reviewer clip doesn't count (it isn't served).
+        has = db.scalar(
+            select(
+                exists().where(
+                    AudioAsset.item_id == item.id,
+                    or_(
+                        AudioAsset.item_revision.is_(None),
+                        AudioAsset.item_revision == item.revision,
+                    ),
+                )
+            )
+        )
         status = "ready" if has else "missing"
     if item.audio_status != status:
         item.audio_status = status
+
+
+def is_stale(asset: AudioAsset, item: Item) -> bool:
+    """A reviewer clip recorded (or last confirmed) for an earlier revision of its item."""
+    return asset.item_revision is not None and asset.item_revision != item.revision
+
+
+def stale_recordings(db: Session, item: Item) -> list[AudioAsset]:
+    """The item's reviewer clips recorded for an earlier revision, oldest first."""
+    return list(
+        db.scalars(
+            select(AudioAsset)
+            .where(
+                AudioAsset.item_id == item.id,
+                AudioAsset.recorded_by.is_not(None),
+                AudioAsset.item_revision != item.revision,
+            )
+            .order_by(AudioAsset.created_at, AudioAsset.id)
+        )
+    )
+
+
+def confirm_recording(db: Session, asset: AudioAsset, item: Item, by: uuid.UUID) -> bool:
+    """Re-pin a stale clip to the item's current revision (the caller checks who may). Logged as
+    `recording_confirmed` against the person who confirmed it. False if it was already current."""
+    if not is_stale(asset, item):
+        return False
+    asset.item_revision = item.revision
+    db.flush()
+    log(db, by, "recording_confirmed", asset_id=asset.id, item_id=item.id)
+    refresh_audio_status(db, item)
+    return True
 
 
 def own_recording(db: Session, user_id: uuid.UUID, item_id: str) -> AudioAsset | None:
@@ -252,7 +300,9 @@ def save_recording(
         .with_for_update()
     )
     if previous is not None and previous.storage_key == key:
-        return previous  # the same bytes again: nothing to change
+        # The same bytes again: nothing to store; for a stale clip it reads as a confirmation.
+        confirm_recording(db, previous, item, user_id)
+        return previous
     store.put(
         key,
         data,
@@ -270,6 +320,7 @@ def save_recording(
         speaker=consent.credit_name if consent.credit else None,
         recorded_by=user_id,
         consent_id=consent.id,
+        item_revision=item.revision,
     )
     db.add(asset)
     db.flush()

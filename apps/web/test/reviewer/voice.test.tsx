@@ -86,6 +86,8 @@ beforeEach(() => {
     if (url.endsWith("/reviewer/voice-consent") && method === "DELETE") return respond(200, { deleted_recordings: 2 });
     if (url.endsWith("/recording") && method === "POST") return respond(201, RECORDING);
     if (url.includes("/reviewer/recordings/") && method === "DELETE") return respond(204, null);
+    const confirmed = /\/reviewer\/recordings\/([^/]+)\/confirm$/.exec(url);
+    if (confirmed && method === "POST") return respond(200, { ...RECORDING, id: confirmed[1], item_revision: 2, stale: false });
     return respond(404, { error: { code: "not_found", message: "nope" } });
   });
   vi.stubGlobal("fetch", fetchMock);
@@ -240,6 +242,50 @@ describe("VoiceRecorder: record, replay, upload, delete", () => {
     await click("Stop");
     await click("Upload");
     expect(screen.getByRole("dialog", { name: "Lend your voice to Kiswahili" })).toBeTruthy();
+  });
+});
+
+describe("VoiceRecorder: a recording for an earlier version (owner decision 2026-11-23)", () => {
+  const stale: Recording = { ...RECORDING, item_revision: 1, stale: true };
+
+  it("marks your stale recording and confirms it for this version", async () => {
+    const onChange = renderRecorder(voice({ consent: true, recording: stale }));
+    expect(screen.getByText(/Recorded for an earlier version — confirm or re-record/)).toBeTruthy();
+    await click("Confirm it still fits");
+    expect(calls.at(-1)).toMatchObject({ url: "/api/v1/reviewer/recordings/rec-1/confirm", method: "POST" });
+    expect(calls.at(-1)!.headers["X-CSRF-Token"]).toBe("csrf-token");
+    expect(screen.queryByText(/Recorded for an earlier version/)).toBeNull();
+    expect(screen.queryByRole("button", { name: "Confirm it still fits" })).toBeNull();
+    expect(screen.getByRole("status").textContent).toContain("Confirmed for this version");
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("a current recording has nothing to confirm", () => {
+    renderRecorder(voice({ consent: true, recording: { ...RECORDING, item_revision: 2, stale: false } }));
+    expect(screen.queryByRole("button", { name: "Confirm it still fits" })).toBeNull();
+  });
+
+  it("a lead sees other reviewers' earlier-version recordings and can confirm them", async () => {
+    renderRecorder(voice({ consent: true, earlier_version: [{ ...stale, id: "rec-9", speaker: "A. Reviewer" }] }));
+    const list = screen.getByText(/Other reviewers' recordings/).closest("[data-earlier-version]") as HTMLElement;
+    expect(within(list).getByText(/for revision 1/)).toBeTruthy();
+    await act(async () => {
+      within(list).getByRole("button", { name: "Play recording 1" }).click();
+    });
+    expect(played.at(-1)).toBe(RECORDING.url);
+    await act(async () => {
+      within(list).getByRole("button", { name: "Confirm recording 1 still fits" }).click();
+    });
+    expect(calls.at(-1)).toMatchObject({ url: "/api/v1/reviewer/recordings/rec-9/confirm", method: "POST" });
+    expect(screen.queryByText(/Other reviewers' recordings/)).toBeNull();
+  });
+
+  it("has no axe violations with a stale recording", async () => {
+    const { container } = render(
+      <VoiceRecorder taskId="task-1" lang="sw" dialects={["standard"]} voice={voice({ consent: true, recording: stale, earlier_version: [{ ...stale, id: "rec-9" }] })} verified />,
+    );
+    const results = await axe.run(container);
+    expect(results.violations).toEqual([]);
   });
 });
 

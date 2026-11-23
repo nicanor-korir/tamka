@@ -5,6 +5,7 @@ learners hear the native clip instead of TTS while it exists; consent, uploads a
 logged. The "audio" bytes are just container headers plus padding (the API never decodes them).
 """
 
+import uuid
 from collections.abc import Iterator
 from typing import Any
 
@@ -27,7 +28,7 @@ from tamka.models import (
     VoiceEvent,
 )
 from tamka.storage import InMemoryObjectStore
-from tamka.trust.service import ensure_task, open_task
+from tamka.trust.service import ensure_task, open_task, revise_item
 from tamka.voice.api import recording_limiter
 from tamka.voice.service import MAX_RECORDING_BYTES, VoiceError, check_audio, sniff
 from tests.dbutil import FIXTURE_CONTENT, loaded_template, scratch_database
@@ -112,7 +113,7 @@ def as_user(
     engine: Engine, db: Session, store: InMemoryObjectStore, email: str, *langs: str, **kw: Any
 ) -> TestClient:
     for lang in langs:
-        grant(db, email, "reviewer", lang, "standard")
+        grant(db, email, "reviewer", lang, "standard", lead=bool(kw.get("lead")))
     if kw.get("admin"):
         grant(db, email, "admin", None, "standard")
     if not langs and not kw.get("admin"):
@@ -374,3 +375,127 @@ def test_learners_hear_the_native_clip_then_synthetic_after_delete(
     after = lesson_item(learner, VERIFIED_AUDIO)
     assert after["audio_source"] == "synthetic"
     assert after["audio_url"] == store.presigned_get_url(synthetic_key)
+
+
+# ───────────── a clip after its item's text changes (owner decision 2026-11-23) ─────────────
+
+
+def add_synthetic(db: Session, item_id: str) -> str:
+    key = f"audio/sw/{item_id}/synthetic-bbbbbbbbbbbb.opus"
+    db.add(
+        AudioAsset(
+            item_id=item_id,
+            source=AudioSource.synthetic,
+            storage_key=key,
+            sha256="b" * 64,
+            speaker="mms-tts-swh@x",
+        )
+    )
+    db.commit()
+    return key
+
+
+def new_revision(db: Session, item_id: str) -> None:
+    """A reviewer correction (new revision). A verified item is re-verified straight away, so it
+    stays in lessons for the test."""
+    item = db.get(Item, item_id)
+    assert item is not None
+    was = item.trust
+    revise_item(db, item, {"explanation": "[placeholder explanation]"})
+    item.trust = was
+    db.commit()
+
+
+@db_only
+def test_a_clip_after_a_text_change_stays_hidden_until_confirmed(
+    engine: Engine, db: Session, store: InMemoryObjectStore
+) -> None:
+    synthetic_key = add_synthetic(db, VERIFIED_AUDIO)
+    learner = make_client(engine, store, pending=False)
+    r = as_user(engine, db, store, "r@example.com", "sw")
+    other = as_user(engine, db, store, "o@example.com", "sw")
+    r.post("/v1/reviewer/voice-consent", json=CONSENT)
+    task = task_for(db, VERIFIED_AUDIO)
+    rec = upload(r, task).json()
+    assert (rec["item_revision"], rec["stale"]) == (1, False)
+    assert lesson_item(learner, VERIFIED_AUDIO)["audio_source"] == "native"
+
+    new_revision(db, VERIFIED_AUDIO)
+    # Learners fall back to the synthetic clip; the reviewer card says why.
+    served = lesson_item(learner, VERIFIED_AUDIO)
+    assert (served["audio_source"], served["audio_url"]) == (
+        "synthetic", store.presigned_get_url(synthetic_key),
+    )  # fmt: skip
+    detail = r.get(f"/v1/reviewer/tasks/{task}").json()
+    assert detail["item"]["audio_source"] == "synthetic"
+    mine = detail["voice"]["recording"]
+    assert (mine["id"], mine["stale"], mine["item_revision"]) == (rec["id"], True, 1)
+    assert other.get(f"/v1/reviewer/tasks/{task}").json()["voice"]["earlier_version"] == []
+
+    # Only the recorder (or a lead) confirms; a confirmation re-pins it and is logged.
+    res = other.post(f"/v1/reviewer/recordings/{rec['id']}/confirm")
+    assert (res.status_code, res.json()["error"]["code"]) == (403, "not_your_recording")
+    res = r.post(f"/v1/reviewer/recordings/{rec['id']}/confirm")
+    assert res.status_code == 200, res.text
+    assert (res.json()["stale"], res.json()["item_revision"]) == (False, 2)
+    assert events(db)[-1] == "recording_confirmed"
+    assert lesson_item(learner, VERIFIED_AUDIO)["audio_source"] == "native"
+    assert r.post(f"/v1/reviewer/recordings/{rec['id']}/confirm").status_code == 200
+    assert events(db).count("recording_confirmed") == 1  # already current: nothing to log
+    assert r.post(f"/v1/reviewer/recordings/{uuid.uuid4()}/confirm").status_code == 404
+
+
+@db_only
+def test_rerecording_replaces_a_stale_clip_and_a_lead_can_confirm_others(
+    engine: Engine, db: Session, store: InMemoryObjectStore
+) -> None:
+    r = as_user(engine, db, store, "r@example.com", "sw")
+    lead = as_user(engine, db, store, "lead@example.com", "sw", lead=True)
+    r.post("/v1/reviewer/voice-consent", json=CONSENT)
+    lead.post("/v1/reviewer/voice-consent", json=CONSENT)
+    task = task_for(db, PENDING_AUDIO)
+    rec = upload(r, task).json()
+    own = upload(lead, task, data=OGG, ctype="audio/ogg").json()
+    new_revision(db, PENDING_AUDIO)
+
+    # No clip is current: the item has no audio until one is confirmed or recorded again.
+    db.expire_all()
+    item = db.get(Item, PENDING_AUDIO)
+    assert item is not None and item.audio_status == "missing"
+    detail = lead.get(f"/v1/reviewer/tasks/{task}").json()
+    assert detail["item"]["audio_url"] is None
+
+    # The lead sees the other reviewer's earlier-version clip (their own is `recording`).
+    voice = lead.get(f"/v1/reviewer/tasks/{task}").json()["voice"]
+    assert [x["id"] for x in voice["earlier_version"]] == [rec["id"]]
+    assert voice["recording"]["id"] == own["id"] and voice["recording"]["stale"] is True
+    res = lead.post(f"/v1/reviewer/recordings/{rec['id']}/confirm")
+    assert res.status_code == 200 and res.json()["stale"] is False
+    db.expire_all()
+    item = db.get(Item, PENDING_AUDIO)
+    assert item is not None and item.audio_status == "ready"
+    confirmed = db.scalars(select(VoiceEvent).where(VoiceEvent.kind == "recording_confirmed")).one()
+    lead_user = db.scalar(select(User).where(User.email == "lead@example.com"))
+    assert lead_user is not None and confirmed.user_id == lead_user.id  # who confirmed it
+
+    # Recording again replaces the lead's own stale clip with one for the current revision.
+    again = upload(lead, task, data=MP4, ctype="audio/mp4").json()
+    assert again["id"] != own["id"] and (again["item_revision"], again["stale"]) == (2, False)
+
+
+@db_only
+def test_a_pin_needs_an_item_and_unpinned_clips_never_go_stale(
+    engine: Engine, db: Session, store: InMemoryObjectStore
+) -> None:
+    """A pin needs an item (check constraint), and an unpinned clip is never stale."""
+    with pytest.raises(DBAPIError, match="audio_assets_pin_check"), engine.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO audio_assets (lexeme_id, source, storage_key, sha256, item_revision) "
+                "VALUES ('sw.asante', 'synthetic', 'k', 's', 1)"
+            )
+        )
+    add_synthetic(db, VERIFIED_AUDIO)
+    new_revision(db, VERIFIED_AUDIO)
+    learner = make_client(engine, store, pending=False)
+    assert lesson_item(learner, VERIFIED_AUDIO)["audio_source"] == "synthetic"
