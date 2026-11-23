@@ -20,6 +20,8 @@ from tamka.core.errors import ApiError
 from tamka.core.ratelimit import RateLimiter
 from tamka.lessons import service as lessons
 from tamka.models import (
+    ITEM_TASK_KINDS,
+    LEXEME_TASK_KINDS,
     DecisionKind,
     Item,
     ItemLexeme,
@@ -359,9 +361,11 @@ def reviewer_queue(
     db: DbSession,
     lang: Annotated[str | None, Query(max_length=16)] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
+    kind: Literal["item", "lexeme"] | None = None,
 ) -> Queue:
     """Open tasks in the reviewer's languages: priority first, then oldest. Tasks this
-    reviewer already decided (incl. skipped) are left out."""
+    reviewer already decided (incl. skipped) and words they suggested are left out. `kind`
+    narrows to lesson items or to words (lexeme and new_lexeme tasks)."""
     if lang is not None:
         reviewer.check(lang)
         langs = [lang]
@@ -382,6 +386,10 @@ def reviewer_queue(
     )
     if not (reviewer.is_admin and lang is None):
         stmt = stmt.where(ReviewTask.lang.in_(langs))
+    if kind == "item":
+        stmt = stmt.where(ReviewTask.kind.in_(ITEM_TASK_KINDS))
+    elif kind == "lexeme":
+        stmt = stmt.where(ReviewTask.kind.in_(LEXEME_TASK_KINDS))
     tasks = db.scalars(stmt).all()
     return Queue(
         tasks=[_summary(db, t) for t in tasks],

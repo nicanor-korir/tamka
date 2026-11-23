@@ -216,6 +216,10 @@ def test_two_approvals_verify_a_word_and_its_items_come_back(engine: Engine, db:
     assert detail["item"] is None and detail["lexeme"]["id"] == WORD
     assert detail["lexeme"]["register"] == "neutral" and detail["lexeme"]["suggested"] is False
     assert {u["id"] for u in detail["used_by"]} == used
+    words = a.get("/v1/reviewer/queue", params={"kind": "lexeme"}).json()["tasks"]
+    assert {t["kind"] for t in words} == {"lexeme"}
+    items = a.get("/v1/reviewer/queue", params={"kind": "item"}).json()["tasks"]
+    assert items and task_id not in {t["id"] for t in items}
 
     first = decide(a, task_id, "approve", dialect="standard").json()
     assert (first["target"], first["item_trust"], first["approvals"]) == (
