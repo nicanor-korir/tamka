@@ -1,5 +1,6 @@
-"""`GET /v1/lexicon` (docs/05-API.md → Lexicon)."""
+"""`GET /v1/lexicon` and `GET /v1/lexicon/{id}` (docs/05-API.md → Lexicon)."""
 
+from datetime import UTC, datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
@@ -7,19 +8,39 @@ from pydantic import BaseModel, Field, SerializerFunctionWrapHandler, model_seri
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from tamka.auth.session import Learner, optional_learner
 from tamka.core.db import get_session
+from tamka.core.errors import ApiError
 from tamka.core.settings import Settings, get_settings
+from tamka.courses.phrases import Example, ServedItem, clips_for, examples_for, served_items
 from tamka.lexicon.service import (
     LexiconHit,
     search_lexicon,
     visible_statuses,
     words_per_language,
 )
-from tamka.models import AudioAsset, AudioSource, TrustStatus
+from tamka.models import AudioAsset, Card, Lexeme, TrustStatus
+from tamka.reviews.api import Phase, Strength, phase_of, strength_of
+from tamka.srs.cards import to_fsrs
+from tamka.srs.scheduler import get_scheduler
 from tamka.storage import ObjectStore, get_object_store
 from tamka.trust.provenance import CheckedBy, checked_by, language_names, lexeme_origin
 
 router = APIRouter(prefix="/v1", tags=["lexicon"])
+MaybeLearner = Annotated[Learner | None, Depends(optional_learner)]
+
+
+class ExampleOut(BaseModel):
+    """A verified lesson item that uses the word in a longer phrase (tamka.courses.phrases)."""
+
+    item_id: str
+    lesson_id: str
+    text: str  # target-language text, NFC
+    gloss_en: str | None  # its English, as the course states it
+
+
+def _example(e: Example) -> ExampleOut:
+    return ExampleOut(item_id=e.item_id, lesson_id=e.lesson_id, text=e.text, gloss_en=e.gloss_en)
 
 
 class LexiconEntry(BaseModel):
@@ -37,6 +58,7 @@ class LexiconEntry(BaseModel):
     pos: str | None = Field(description="Part of speech, shown on request (not a tag)")
     tags: list[str]
     checked_by: CheckedBy | None = None  # verified words only (tamka.trust.provenance)
+    example: ExampleOut | None = None  # one verified item using the word, if any (design pass)
 
     @model_serializer(mode="wrap")
     def _omit_missing_audio(self, handler: SerializerFunctionWrapHandler) -> dict[str, object]:
@@ -65,25 +87,12 @@ def _tags(*values: str | None) -> list[str]:
     return list(dict.fromkeys(v for v in values if v and v not in DEFAULT_TAGS))
 
 
-def best_audio_by_lexeme(session: Session, lexeme_ids: list[str]) -> dict[str, AudioAsset]:
-    """Native recordings first, then the newest synthetic clip (same rule as lesson items)."""
-    best: dict[str, AudioAsset] = {}
-    for asset in session.scalars(
-        select(AudioAsset)
-        .where(AudioAsset.lexeme_id.in_(lexeme_ids))
-        .order_by(AudioAsset.created_at.desc())
-    ):
-        assert asset.lexeme_id is not None
-        current = best.get(asset.lexeme_id)
-        if current is None or (
-            current.source is not AudioSource.native and asset.source is AudioSource.native
-        ):
-            best[asset.lexeme_id] = asset
-    return best
-
-
 def _entry(
-    hit: LexiconHit, audio: AudioAsset | None, store: ObjectStore, names: dict[str, str]
+    hit: LexiconHit,
+    audio: AudioAsset | None,
+    store: ObjectStore,
+    names: dict[str, str],
+    example: Example | None = None,
 ) -> LexiconEntry:
     lx = hit.lexeme
     return LexiconEntry(
@@ -100,7 +109,18 @@ def _entry(
         pos=lx.pos,
         tags=_tags(lx.dialect, lx.register),
         checked_by=checked_by(lx.trust, lx.reviewed_by, lx.lang, names.get(lx.lang, lx.lang)),
+        example=_example(example) if example else None,
     )
+
+
+def _clips_and_examples(
+    session: Session, settings: Settings, lexemes: list[Lexeme], limit: int
+) -> tuple[dict[str, AudioAsset], dict[str, list[Example]], list[ServedItem]]:
+    """Each word's clip (its own, else a served item that says exactly it) and its examples."""
+    items = served_items(session, settings, {lx.lang for lx in lexemes})
+    clips = clips_for(session, {lx.id: lx.text for lx in lexemes}, items)
+    examples = examples_for({lx.id: (lx.lang, lx.text) for lx in lexemes}, items, limit)
+    return clips, examples, items
 
 
 @router.get(
@@ -122,11 +142,112 @@ def get_lexicon(
         verified=verified, serve_pending_content=settings.serve_pending_content
     )
     result = search_lexicon(session, lang=lang, q=q, statuses=statuses, limit=limit, cursor=cursor)
-    audio = best_audio_by_lexeme(session, [h.lexeme.id for h in result.hits])
+    audio, examples, _ = _clips_and_examples(
+        session, settings, [h.lexeme for h in result.hits], limit=1
+    )
     names = language_names(session)
     return LexiconPage(
-        items=[_entry(h, audio.get(h.lexeme.id), store, names) for h in result.hits],
+        items=[
+            _entry(h, audio.get(h.lexeme.id), store, names, next(iter(examples[h.lexeme.id]), None))
+            for h in result.hits
+        ],
         next_cursor=result.next_cursor,
         total=result.total,
         words_by_lang=words_per_language(session, statuses),
+    )
+
+
+# ───────────── one word (design pass: the word page) ─────────────
+
+
+class WordLesson(BaseModel):
+    id: str
+    title: str
+    unit_id: str
+    unit_title: str
+
+
+class WordMemoryOut(BaseModel):
+    """The learner's FSRS card for this word (docs/04 → Derived values for `strength`)."""
+
+    strength: Strength
+    retrievability: float
+    state: Phase
+    due: datetime
+
+
+class WordDetail(BaseModel):
+    word: LexiconEntry
+    examples: list[ExampleOut]  # up to 5 verified items using the word in a longer phrase
+    lessons: list[WordLesson]  # lessons whose servable items practise it, in course order
+    report_item_id: str | None  # the item a "Report a problem" on this word attaches to
+    memory: WordMemoryOut | None  # with a session and a card for the word, else null
+
+
+@router.get("/lexicon/{lexeme_id}", response_model=WordDetail, summary="One word, for its page")
+def get_word(
+    lexeme_id: str,
+    session: Annotated[Session, Depends(get_session)],
+    settings: Annotated[Settings, Depends(get_settings)],
+    store: Annotated[ObjectStore, Depends(get_object_store)],
+    learner: MaybeLearner,
+    verified: bool = True,
+) -> WordDetail:
+    """The word page: the entry (as in the list), its examples, the lessons that teach it, the
+    item reports attach to and, with a session, the learner's memory of it. Same visibility as
+    the list (verified only unless `verified=false` with SERVE_PENDING_CONTENT). `404
+    lexeme_not_found` otherwise."""
+    statuses = visible_statuses(
+        verified=verified, serve_pending_content=settings.serve_pending_content
+    )
+    lx = session.get(Lexeme, lexeme_id)
+    if lx is None or lx.trust not in statuses:
+        raise ApiError(404, "lexeme_not_found", f"Word {lexeme_id} does not exist")
+    clips, examples, items = _clips_and_examples(session, settings, [lx], limit=5)
+    names = language_names(session)
+    found = examples.get(lx.id, [])
+    entry = _entry(
+        LexiconHit(lexeme=lx, audio_url=None),
+        clips.get(lx.id),
+        store,
+        names,
+        found[0] if found else None,
+    )
+    teaching = [si for si in items if lx.id in si.lexeme_ids]
+    lessons: dict[str, WordLesson] = {}
+    for si in teaching:
+        lessons.setdefault(
+            si.lesson_id,
+            WordLesson(
+                id=si.lesson_id, title=si.lesson_title, unit_id=si.unit_id, unit_title=si.unit_title
+            ),
+        )
+    # Reports attach to an item (POST /reports): the first one practising only this word.
+    report = next((si for si in teaching if si.lexeme_ids == (lx.id,)), None) or next(
+        iter(teaching), None
+    )
+    return WordDetail(
+        word=entry,
+        examples=[_example(e) for e in found],
+        lessons=list(lessons.values()),
+        report_item_id=report.item.id if report else None,
+        memory=_memory(session, settings, learner, lx.id) if learner else None,
+    )
+
+
+def _memory(
+    session: Session, settings: Settings, learner: Learner, lexeme_id: str
+) -> WordMemoryOut | None:
+    owner = Card.user_id if learner.kind == "user" else Card.guest_id
+    card = session.scalar(select(Card).where(owner == learner.id, Card.lexeme_id == lexeme_id))
+    if card is None:
+        return None
+    fsrs_card = to_fsrs(card)
+    r = (
+        float(get_scheduler(settings).get_card_retrievability(fsrs_card, datetime.now(UTC)))
+        if fsrs_card.last_review is not None
+        else 0.0
+    )
+    return WordMemoryOut(
+        strength=strength_of(r), retrievability=round(r, 4), state=phase_of(card), due=card.due
     )

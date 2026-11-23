@@ -177,9 +177,22 @@ def test_path_without_session(client: TestClient) -> None:
         "goal_met_today": False,
         "daily_min": 10,
     }
-    assert set(path["units"][0]) == {"id", "title", "subtitle", "has_guidebook", "lessons"}
+    assert set(path["units"][0]) == {
+        "id",
+        "title",
+        "subtitle",
+        "has_guidebook",
+        "word_count",
+        "lessons",
+    }
     assert path["units"][0]["has_guidebook"] is True
-    assert set(path["units"][0]["lessons"][0]) == {"id", "title", "state", "est_minutes"}
+    assert set(path["units"][0]["lessons"][0]) == {
+        "id",
+        "title",
+        "state",
+        "est_minutes",
+        "key_phrase",
+    }
 
 
 def test_finishing_a_lesson_unlocks_the_next(guest: TestClient, db: Session) -> None:

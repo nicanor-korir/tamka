@@ -169,6 +169,7 @@ def test_entry_shape(client: TestClient) -> None:
         "tags": [],  # the default dialect and register say nothing; pos is its own field
         "checked_by": None,  # verified, but no signature recorded
         "origin": "unknown",  # the test row has no sources
+        "example": None,  # no lesson items in this database
     }  # fmt: skip
 
 
