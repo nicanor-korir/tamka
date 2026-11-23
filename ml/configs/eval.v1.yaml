@@ -23,3 +23,22 @@ systems:
     batch_size: 16
     num_beams: 4
     max_new_tokens: 64
+
+  # Anthropic API (commercial terms). Schedule/workflow_dispatch only, never pull_request.
+  # Needs `uv sync --extra llm`, ANTHROPIC_API_KEY and LLM_MODEL in the environment.
+  llm-fewshot-rag:
+    kind: llm
+    model_env: LLM_MODEL
+    prompt: prompts/llm-fewshot-rag.v1.txt
+    lexicon_dir: ../../content/lexicon
+    examples: 5
+    effort: low
+    max_tokens: 2048
+    max_cost_usd: 2.0          # per run; EVAL_MAX_COST_USD overrides
+    cache_dir: ../.cache/llm   # responses keyed by (model, template SHA-256, request); gitignored
+    # Anthropic first-party $ per million tokens (checked 2026-11-23). A model without a row is
+    # refused, so the cap can always be enforced. Update before switching LLM_MODEL.
+    prices_per_mtok:
+      claude-opus-5-5: {input: 4.0, output: 20.0}
+      claude-sonnet-5-5: {input: 2.0, output: 10.0}
+      claude-haiku-5-5: {input: 0.10, output: 0.50}

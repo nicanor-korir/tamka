@@ -80,6 +80,27 @@ def build_system(system_id: str, spec: dict[str, Any], base: Path, seed: int) ->
         )
         nllb.system_id = system_id
         return nllb
+    if kind == "llm":
+        from tamka_ml.evals.systems.llm import LlmFewshotRag, Price
+
+        prices = {
+            model: Price(float(p["input"]), float(p["output"]))
+            for model, p in spec["prices_per_mtok"].items()
+        }
+        cap = float(os.environ.get("EVAL_MAX_COST_USD") or spec.get("max_cost_usd", 2.0))
+        llm = LlmFewshotRag(
+            model=os.environ.get(spec.get("model_env", "LLM_MODEL"), ""),
+            template=(base / spec["prompt"]).read_text(encoding="utf-8"),
+            lexicon=load_lexicon(base / spec["lexicon_dir"]),
+            prices=prices,
+            cache_dir=base / spec["cache_dir"],
+            max_cost_usd=cap,
+            examples=spec.get("examples", 5),
+            effort=spec.get("effort", "low"),
+            max_tokens=spec.get("max_tokens", 2048),
+        )
+        llm.system_id = system_id
+        return llm
     raise ConfigError(f"system {system_id}: unknown kind {kind!r}")
 
 
@@ -289,10 +310,11 @@ def main(argv: list[str] | None = None) -> int:
     except (ConfigError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
+    except RuntimeError as exc:  # CostCapExceeded: abort, write nothing
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
     except ImportError as exc:
-        print(
-            f"error: {exc.name} is missing; `uv sync --extra nllb` (Linux/arm64)", file=sys.stderr
-        )
+        print(f"error: {exc.name} is missing; uv sync --extra nllb (or llm)", file=sys.stderr)
         return 1
     out = args.out or args.config.resolve().parent / load_config(args.config)["results_dir"]
     json_path, md_path = write_results(record, out)

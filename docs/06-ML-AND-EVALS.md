@@ -50,7 +50,7 @@ Several key models are **non-commercial (NC)**. That's fine for a portfolio or r
 | `dict-baseline` | Word-by-word lexicon lookup (a floor) |
 | `nllb-600m-zs` | NLLB-200-distilled-600M zero-shot (sw, ki; not Kalenjin), HF revision `f8d333a098d19b4fd9a8b18f94170487ad3f821d`, beam 4, no sampling. Runs in the `Evals` workflow (`uv sync --extra nllb`) |
 | `llm-fewshot` | LLM with 5 fixed examples |
-| `llm-fewshot-rag` | LLM with 5 retrieved examples plus the lexicon entries for the source words |
+| `llm-fewshot-rag` | LLM (`LLM_MODEL`, Anthropic API) with 5 retrieved verified lexicon examples plus the lexicon entries for the source words; prompt `ml/configs/prompts/llm-fewshot-rag.v1.txt`; per-run cost cap ($2 default), responses cached on disk; schedule and workflow_dispatch only, never pull_request |
 | `nllb-600m-lora-{pair}` (M8 / v2) | Our LoRA fine-tune |
 
 ### Metrics
@@ -64,6 +64,8 @@ Several key models are **non-commercial (NC)**. That's fine for a portfolio or r
 - **Human adequacy (1–5)**: rated by two reviewers on a 50-item sample per system. Report inter-rater agreement (Cohen's κ). Starts with v1.1.
 
 ### Reproducibility
+
+- LLM outputs: current Claude models take no `temperature`, so a re-run with the same model, template and inputs is served from the response cache (`ml/.cache/llm`, cached in CI); the run records cache hits, API calls, tokens and dollars spent.
 
 - `configs/eval.v1.yaml` pins systems, model revisions (HF commit SHAs), decoding params, seeds and prompt templates (stored as files and hashed).
 - Each results JSON includes: git SHA, config, set manifest SHA, timings and hardware.

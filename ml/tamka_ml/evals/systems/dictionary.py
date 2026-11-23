@@ -54,6 +54,19 @@ def load_lexicon(root: Path, *, verified_only: bool = True) -> list[Entry]:
     return entries
 
 
+def ref_in_lexicon(lexicon: Sequence[Entry], lines: Sequence[EvalLine]) -> float:
+    """Share (0 to 1) of lines with a reference that is itself a lexicon entry of the target
+    language. A system that reads the lexicon can look those answers up (contamination)."""
+    texts: dict[str, set[tuple[str, ...]]] = {}
+    for e in lexicon:
+        texts.setdefault(e.lang, set()).add(tuple(tokens(e.text)))
+    hits = sum(
+        any(tuple(tokens(r)) in texts.get(line.tgt_lang, set()) for r in line.refs)
+        for line in lines
+    )
+    return hits / len(lines) if lines else 0.0
+
+
 class DictBaseline:
     system_id = "dict-baseline"
 
@@ -126,16 +139,7 @@ class DictBaseline:
         return out
 
     def ref_in_lexicon(self, lines: Sequence[EvalLine]) -> float:
-        """Share (0 to 1) of lines with a reference that is itself a lexicon entry of the target
-        language. High values mean the baseline can look its answers up (contamination)."""
-        texts: dict[str, set[tuple[str, ...]]] = {}
-        for e in self.lexicon:
-            texts.setdefault(e.lang, set()).add(tuple(tokens(e.text)))
-        hits = sum(
-            any(tuple(tokens(r)) in texts.get(line.tgt_lang, set()) for r in line.refs)
-            for line in lines
-        )
-        return hits / len(lines) if lines else 0.0
+        return ref_in_lexicon(self.lexicon, lines)
 
     def translate(self, lines: Iterable[EvalLine]) -> list[str]:
         hyps: list[str] = []

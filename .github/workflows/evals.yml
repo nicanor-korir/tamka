@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       systems:
-        description: "Comma-separated system ids"
+        description: "Comma-separated system ids (llm-fewshot-rag needs the ANTHROPIC_API_KEY secret and the LLM_MODEL variable)"
         default: "dict-baseline,nllb-600m-zs"
         required: true
 
@@ -30,6 +30,9 @@ jobs:
       HF_HUB_DISABLE_TELEMETRY: "1"
       TOKENIZERS_PARALLELISM: "false"
       SYSTEMS: ${{ inputs.systems }}
+      # Only used by llm-fewshot-rag; this workflow never runs on pull_request.
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      LLM_MODEL: ${{ vars.LLM_MODEL }}
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
@@ -40,7 +43,13 @@ jobs:
         with:
           path: .hf-cache
           key: hf-nllb-200-distilled-600M-f8d333a098d19b4fd9a8b18f94170487ad3f821d
-      - run: uv sync --locked --extra nllb
+      # LLM responses, keyed by (model, prompt template SHA-256, request): re-runs cost nothing.
+      - uses: actions/cache@v4
+        with:
+          path: ml/.cache/llm
+          key: llm-responses-${{ github.run_id }}
+          restore-keys: llm-responses-
+      - run: uv sync --locked --extra nllb --extra llm
       - name: Eval sets match their frozen manifest
         run: uv run python -m tamka_ml.evals.sets ../evals/sets
       - name: Run

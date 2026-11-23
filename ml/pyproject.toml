@@ -23,6 +23,9 @@ nllb = [
     "torch>=2.6",
     "transformers>=4.46",
 ]
+llm = [
+    "anthropic==2.6.0",
+]
 
 [dependency-groups]
 dev = [
@@ -60,7 +63,7 @@ strict = true
 packages = ["tamka_ml", "tests"]
 
 [[tool.mypy.overrides]]
-module = ["torch", "torch.*", "transformers", "transformers.*"]
+module = ["torch", "torch.*", "transformers", "transformers.*", "anthropic", "anthropic.*"]
 ignore_missing_imports = true
 
 [tool.uv.sources]
