@@ -2,42 +2,11 @@
 
 /**
  * Parts of the player that show only after a deliberate action or at the very end (M7-02 JS budget:
- * loaded on demand, not in a lesson's first load): the quit dialog and the offline end state.
+ * loaded on demand, not in a lesson's first load): the quit dialog.
  */
-import { Banner, Button } from "@tamka/ui";
-import Link from "next/link";
+import { Button } from "@tamka/ui";
 import { useEffect, useRef } from "react";
-import { OFFLINE_DONE_COPY, SYNC_FAILED_COPY, SYNCED_COPY } from "@/lib/lesson/offline-copy";
 import styles from "./lesson.module.css";
-
-/** The end of a lesson finished offline (M7-02): honest about what's pending; no invented numbers. */
-export function OfflineDone({ state, lessonId, exit }: { state: "pending" | "synced" | "failed"; lessonId: string; exit: string }) {
-  const lessonHref = `/lesson/${encodeURIComponent(lessonId)}`;
-  return (
-    <>
-      <h1 className={styles.prompt}>Lesson finished</h1>
-      {state === "failed" ? (
-        <Banner tone="error">{SYNC_FAILED_COPY}</Banner>
-      ) : (
-        <p role="status" className={styles.instruction}>
-          {state === "pending" ? OFFLINE_DONE_COPY : SYNCED_COPY}
-        </p>
-      )}
-      {state === "synced" ? (
-        <Link className="tk-btn tk-btn-primary tk-btn-block" href={`${lessonHref}/done`}>
-          See your results
-        </Link>
-      ) : state === "failed" ? (
-        <Link className="tk-btn tk-btn-primary tk-btn-block" href={lessonHref}>
-          Play this lesson
-        </Link>
-      ) : null}
-      <Link className={state === "pending" ? "tk-btn tk-btn-primary tk-btn-block" : "tk-btn tk-btn-block"} href={exit}>
-        Back to your path
-      </Link>
-    </>
-  );
-}
 
 export function QuitDialog({ noun, onStay, onQuit }: { noun: string; onStay: () => void; onQuit: () => void }) {
   const stayRef = useRef<HTMLButtonElement>(null);

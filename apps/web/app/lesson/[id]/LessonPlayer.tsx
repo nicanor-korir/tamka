@@ -40,9 +40,9 @@ import type { LessonSyncedDetail } from "@/lib/offline/sync";
 
 // Shown only after an action or at the end; loaded then (M7-02 JS budget).
 const QuitDialog = dynamic(() => import("./PlayerExtras").then((m) => m.QuitDialog), { ssr: false });
-const OfflineDone = dynamic(() => import("./PlayerExtras").then((m) => m.OfflineDone), { ssr: false });
 const ReviewDone = dynamic(() => import("@/app/review/session/ReviewDone").then((m) => m.ReviewDone), { ssr: false });
-export { OFFLINE_DONE_COPY, SYNC_FAILED_COPY, SYNCED_COPY } from "@/lib/lesson/offline-copy";
+import { OFFLINE_DONE_COPY, SYNC_FAILED_COPY, SYNCED_COPY } from "@/lib/lesson/offline-copy";
+export { OFFLINE_DONE_COPY, SYNC_FAILED_COPY, SYNCED_COPY };
 
 const loadOffline = () =>
   Promise.all([import("@/lib/offline/provisional"), import("@/lib/offline/queue"), import("@/lib/offline/sync")]).then(
@@ -132,9 +132,9 @@ function useOfflineLesson(enabled: boolean, lessonId: string, audio: string[]): 
         const offline = await fetchOfflineLesson(lessonId);
         if (cancelled || !offline) return;
         keys.current = offline.keys;
-        // Load the offline modules (and the offline end screen) while still online: in memory for
-        // this run, and in the service worker's static cache for an offline reload.
-        await Promise.all([loadOffline(), import("./PlayerExtras")]).catch(() => undefined);
+        // Load the offline modules while still online: in memory for this run, and in the service
+        // worker's static cache for an offline reload.
+        await loadOffline().catch(() => undefined);
         if (navigator.onLine === false) return;
         const cached = await cacheLessonOffline(lessonId, offline.body, audioKey ? audioKey.split("\n") : []);
         if (!cancelled && cached) setReady(true);
@@ -850,3 +850,31 @@ function Feedback({
   );
 }
 
+/** The end of a lesson finished offline (M7-02): honest about what's pending; no invented numbers. */
+function OfflineDone({ state, lessonId, exit }: { state: "pending" | "synced" | "failed"; lessonId: string; exit: string }) {
+  const lessonHref = `/lesson/${encodeURIComponent(lessonId)}`;
+  return (
+    <>
+      <h1 className={styles.prompt}>Lesson finished</h1>
+      {state === "failed" ? (
+        <Banner tone="error">{SYNC_FAILED_COPY}</Banner>
+      ) : (
+        <p role="status" className={styles.instruction}>
+          {state === "pending" ? OFFLINE_DONE_COPY : SYNCED_COPY}
+        </p>
+      )}
+      {state === "synced" ? (
+        <Link className="tk-btn tk-btn-primary tk-btn-block" href={`${lessonHref}/done`}>
+          See your results
+        </Link>
+      ) : state === "failed" ? (
+        <Link className="tk-btn tk-btn-primary tk-btn-block" href={lessonHref}>
+          Play this lesson
+        </Link>
+      ) : null}
+      <Link className={state === "pending" ? "tk-btn tk-btn-primary tk-btn-block" : "tk-btn tk-btn-block"} href={exit}>
+        Back to your path
+      </Link>
+    </>
+  );
+}
