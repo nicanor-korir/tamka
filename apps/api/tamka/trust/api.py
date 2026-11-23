@@ -44,6 +44,7 @@ from tamka.trust.provenance import (
     lexeme_origin,
 )
 from tamka.trust.service import DecisionError
+from tamka.voice.api import VoiceInfo, voice_info
 
 router = APIRouter(prefix="/v1", tags=["trust"])
 Store = Annotated[ObjectStore, Depends(get_object_store)]
@@ -205,6 +206,8 @@ class TaskDetail(BaseModel):
     history: list[HistoryEntry]
     reports: list[ReportOut]
     dialects: list[str]
+    # Item tasks: the recorder (M7-08): what to read, your consent and your recording.
+    voice: VoiceInfo | None = None
 
 
 class DecisionIn(BaseModel):
@@ -482,6 +485,7 @@ def reviewer_task(
             ReportOut(reason=r.reason, details=r.details, created_at=r.created_at) for r in reports
         ],
         dialects=sorted(reviewer.languages.get(task.lang, {"standard"})),
+        voice=voice_info(db, store, reviewer.user_id, item),
     )
 
 

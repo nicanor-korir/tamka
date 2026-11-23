@@ -355,6 +355,14 @@ class AudioAsset(Base):
         CheckConstraint(
             "lexeme_id IS NOT NULL OR item_id IS NOT NULL", name="audio_assets_target_check"
         ),
+        # One recording per reviewer and item: recording again replaces it (M7-08).
+        Index(
+            "audio_assets_one_per_recorder_item",
+            "recorded_by",
+            "item_id",
+            unique=True,
+            postgresql_where=sql("recorded_by IS NOT NULL"),
+        ),
     )
     id: Mapped[uuid.UUID] = _uuid_pk()
     lexeme_id: Mapped[str | None] = mapped_column(ForeignKey("lexemes.id"))
@@ -364,6 +372,72 @@ class AudioAsset(Base):
     duration_ms: Mapped[int | None] = mapped_column(Integer)
     speaker: Mapped[str | None] = mapped_column(Text)
     sha256: Mapped[str] = mapped_column(Text, nullable=False)
+    # A reviewer's recording in the desk (M7-08): who recorded it, under which consent.
+    # NULL for the TTS batch and the offline native uploader.
+    recorded_by: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    consent_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("voice_consents.id"))
+    created_at: Mapped[datetime] = _created()
+
+
+AGE_RANGES = ("18-24", "25-34", "35-44", "45-54", "55-64", "65+")
+
+
+class VoiceConsent(Base):
+    """Consent to record (M7-08; docs/09 → Voice recording). The current consent is the user's
+    latest row with `withdrawn_at IS NULL`. Rows are never deleted or changed (a trigger), except
+    that withdrawing sets `withdrawn_at` once."""
+
+    __tablename__ = "voice_consents"
+    __table_args__ = (
+        CheckConstraint("adult AND training", name="voice_consents_required_check"),
+        CheckConstraint(
+            "age_range IS NULL OR age_range IN "
+            "('18-24', '25-34', '35-44', '45-54', '55-64', '65+')",
+            name="voice_consents_age_range_check",
+        ),
+        CheckConstraint("credit OR credit_name IS NULL", name="voice_consents_credit_check"),
+        Index("voice_consents_user", "user_id", "created_at"),
+    )
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), nullable=False)
+    adult: Mapped[bool] = mapped_column(Boolean, nullable=False)  # 18 or over (required)
+    training: Mapped[bool] = mapped_column(Boolean, nullable=False)  # training use (required)
+    open_dataset: Mapped[bool] = mapped_column(Boolean, nullable=False)  # CC BY 4.0, no name
+    credit: Mapped[bool] = mapped_column(Boolean, nullable=False)  # named as a contributor
+    credit_name: Mapped[str | None] = mapped_column(Text)
+    dialect: Mapped[str | None] = mapped_column(Text)
+    age_range: Mapped[str | None] = mapped_column(Text)
+    consent_version: Mapped[str] = mapped_column(Text, nullable=False)
+    created_at: Mapped[datetime] = _created()
+    withdrawn_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+VOICE_EVENT_KINDS = (
+    "consent_given",
+    "consent_withdrawn",
+    "recording_uploaded",
+    "recording_deleted",
+)
+
+
+class VoiceEvent(Base):
+    """Append-only audit log of consent and recordings (M7-08). No audio, no PII beyond the user
+    id. `asset_id` and `item_id` have no foreign keys: the asset is gone after a deletion."""
+
+    __tablename__ = "voice_events"
+    __table_args__ = (
+        CheckConstraint(
+            "kind IN ('consent_given', 'consent_withdrawn', 'recording_uploaded', "
+            "'recording_deleted')",
+            name="voice_events_kind_check",
+        ),
+        Index("voice_events_user", "user_id"),
+    )
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), nullable=False)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    asset_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
+    item_id: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = _created()
 
 
