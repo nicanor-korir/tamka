@@ -66,7 +66,7 @@ jobs:
           uv run alembic upgrade head
           uv run python -m tamka.content.load ../../content
           uv run python -m tamka.evals.load ../../evals/results --calibration ../../ml/reports/generation-calibration.json
-      # No object storage in CI, so the TTS batch never ran and every clip is "missing".
+      # The TTS batch never runs in CI, so every clip is "missing".
       # Stand in for it on sw/ki listening items (they have MMS-TTS voices) so the player serves
       # them; they come without an audio_url, and the e2e never plays audio.
       - name: Mark sw/ki listening audio as ready
@@ -74,6 +74,12 @@ jobs:
           psql "postgresql://tamka:tamka@localhost:5432/tamka" -v ON_ERROR_STOP=1 -c
           "UPDATE items SET audio_status = 'ready' WHERE type = 'listen_type'
           AND lesson_id IN (SELECT l.id FROM lessons l JOIN units u ON u.id = l.unit_id WHERE u.lang IN ('sw', 'ki'))"
+      # M7-08: the reviewer recording e2e uploads, plays and deletes real objects, so start the
+      # same SeaweedFS S3 gateway as docker-compose.yml (the API's default S3_* settings match it).
+      - name: Object storage (SeaweedFS) for the recording e2e
+        run: |
+          docker compose up -d --wait storage
+          docker compose run --rm storage-init
       - name: Install Playwright browser
         run: pnpm --filter web exec playwright install --with-deps chromium
       - name: E2E + axe (styleguide, lesson player, M3 journey)

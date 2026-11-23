@@ -4,8 +4,8 @@
  * `screenshots` artifact. They document a change; they don't assert pixels.
  */
 import path from "node:path";
-import { expect, test, type Page } from "@playwright/test";
-import { enrolGuest } from "./helpers";
+import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { enrolGuest, grantReviewer, recordableTask, signIn } from "./helpers";
 
 const OUT = path.resolve(__dirname, "../screenshots");
 
@@ -49,3 +49,46 @@ for (const colorScheme of ["light", "dark"] as const) {
     });
   }
 }
+
+// M7-08: the reviewer recorder on a Gĩkũyũ item card and the voice consent dialog (both steps).
+// One signed-in reviewer (sign-in links are rate limited); no consent is given, nothing recorded.
+test.describe("screenshots: reviewer recorder and voice consent", () => {
+  test.describe.configure({ mode: "serial" });
+  let context: BrowserContext;
+
+  test.beforeAll(async ({ browser }, testInfo) => {
+    const email = `e2e-shots-voice-${Date.now()}-${testInfo.workerIndex}-${testInfo.retry}@example.com`;
+    grantReviewer(email, "ki");
+    context = await signIn(browser, email, testInfo);
+  });
+  test.afterAll(async () => {
+    await context.close();
+  });
+
+  for (const colorScheme of ["light", "dark"] as const) {
+    for (const viewport of VIEWPORTS) {
+      test(`recorder and consent (${viewport.name}, ${colorScheme})`, async () => {
+        const page = await context.newPage();
+        await page.setViewportSize(viewport.size);
+        await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+        const detail = await recordableTask(page);
+        await page.goto(`/reviewer?lang=ki&task=${detail.task.id}`);
+        const recorder = page.locator(`article[data-task-id="${detail.task.id}"] [data-recorder]`);
+        await expect(recorder.getByRole("heading", { name: "Record it in your voice" })).toBeVisible();
+        await recorder.scrollIntoViewIfNeeded();
+        const name = (part: string) => path.join(OUT, `reviewer-${part}-${viewport.name}-${colorScheme}.png`);
+        await page.screenshot({ path: name("recorder") });
+        await recorder.getByRole("button", { name: "Record", exact: true }).click();
+        const intro = page.getByRole("dialog", { name: "Lend your voice to Gĩkũyũ" });
+        await expect(intro).toBeVisible();
+        await page.screenshot({ path: name("voice-consent-intro") });
+        await intro.getByRole("button", { name: "Continue" }).click();
+        const consent = page.getByRole("dialog", { name: "Before you record" });
+        await consent.getByRole("checkbox", { name: /18 or over/ }).check();
+        await consent.getByRole("checkbox", { name: /train its speech models/ }).check();
+        await page.screenshot({ path: name("voice-consent") });
+        await page.close();
+      });
+    }
+  }
+});

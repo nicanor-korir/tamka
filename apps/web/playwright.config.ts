@@ -20,7 +20,17 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? "github" : "list",
   use: { baseURL: webOrigin, trace: "retain-on-failure" },
-  projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
+  projects: [
+    {
+      name: "chromium",
+      use: {
+        ...devices["Desktop Chrome"],
+        // M7-08: the reviewer recorder e2e records from Chromium's fake microphone (a tone), with
+        // the permission prompt auto-accepted.
+        launchOptions: { args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] },
+      },
+    },
+  ],
   webServer: [
     // The lesson e2e needs the API with a migrated database and loaded content
     // (`uv run alembic upgrade head` and `uv run python -m tamka.content.load ../../content`).

@@ -202,3 +202,22 @@ export async function approveLesson(browser: Browser, testInfo: TestInfo, lang: 
     await context.close();
   }
 }
+
+/** M7-08: a reviewer task detail with the recorder fields (GET /reviewer/tasks/{id}). */
+export interface VoiceTaskDetail {
+  task: { id: string };
+  item: { id: string; audio_source: string | null };
+  voice: { needs_audio: boolean; text: string | null; consent: boolean; recording: { id: string } | null };
+}
+
+/** The first open task of ki.u01.l02 whose item needs audio. */
+export async function recordableTask(page: Page): Promise<VoiceTaskDetail> {
+  const res = await page.request.get("/api/v1/reviewer/queue?lang=ki&kind=item&limit=100");
+  expect(res.ok()).toBe(true);
+  const tasks = ((await res.json()) as { tasks: Array<{ id: string; item_id: string | null }> }).tasks;
+  for (const t of tasks.filter((x) => x.item_id?.startsWith("ki.u01.l02."))) {
+    const detail = (await (await page.request.get(`/api/v1/reviewer/tasks/${t.id}`)).json()) as VoiceTaskDetail;
+    if (detail.voice?.needs_audio && detail.voice.text) return detail;
+  }
+  throw new Error("no open ki.u01.l02 task with audio");
+}
