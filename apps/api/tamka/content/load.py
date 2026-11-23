@@ -13,6 +13,9 @@ Rules (see docs/07-CONTENT-GUIDE.md → Loading):
 - When content is unchanged, the database's trust (set by reviewers in the app) is kept. A signed
   `verified` or a `rejected` in JSON is applied; an unsigned JSON status never downgrades it.
 - Nothing is deleted. Rows missing from JSON are reported as stale.
+- An item's `provenance` (where it came from, e.g. `{source: "gen", …}` from the generation CLI)
+  is stored in `items.provenance` but is not part of the content hash: changing it never bumps
+  the revision or resets trust (it describes the text; it isn't the text).
 """
 
 from __future__ import annotations
@@ -393,6 +396,7 @@ def _load_item(
         "trust": trust,
         "reviewed_by": _reviewers(entry, revision, row.reviewed_by if row else None, changed),
         "audio_status": audio_status,
+        "provenance": dict(entry.get("provenance") or {}),
     }
     if row is None:
         session.add(Item(id=iid, **values))

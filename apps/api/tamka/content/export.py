@@ -8,7 +8,8 @@ lexeme already in the JSON:
 - for items a reviewer corrected (database revision ahead of the JSON), `prompt`, `answer` and
   `explanation`.
 Afterwards loading the same directory changes nothing. Formatting is kept: unit files are
-written with 2-space indent, lexicon files one JSON object per line. Nothing is added or removed.
+written with 2-space indent, lexicon files one JSON object per line. Nothing is added or removed,
+and every other field (an item's `provenance`, `notes`, …) is written back as it was in the JSON.
 """
 
 from __future__ import annotations
