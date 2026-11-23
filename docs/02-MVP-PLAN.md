@@ -248,6 +248,8 @@ Order: finish **M8-06**, then P1 → P7. Report to the owner after each step; CI
 | M7-01 | tick only after the owner's screen-reader pass |
 | M6-01, M6-02, R-01…R-08 | ticked |
 
+Implemented (branch `decisions-trust-audio`): a lead may approve their own suggested word (docs/05 → Words); a word spelling correction sends its verified items back to review with a `revision` task and a "word spelling changed: <old> → <new>" entry in their history (docs/05 → Words gate their items); reviewer clips are pinned to an item revision (migration `0014_clip_revision`) and a stale clip is hidden until the recorder or a lead confirms it (`POST /reviewer/recordings/{id}/confirm`, `recording_confirmed`); edited drafts count as bad from the moment of the edit (docs/06 §4); the "vitunguu" rejection is labelled a false rejection (`ml/generated/labels/2026-11-23-owner.jsonl`).
+
 ---
 
 ## M7 — Hardening and launch

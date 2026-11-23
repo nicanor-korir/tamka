@@ -20,7 +20,7 @@ users 1─* reviewer_languages (lang, dialect)
 guests ─(merge)─► users
 reviewer_interest (email, lang, note?) ─► languages   # sign-ups to review; personal data, docs/09 (migration 0010)
 users 1─* voice_consents 1─* audio_assets (recorded_by, consent_id)   # reviewer recordings, M7-08 (migration 0013)
-users 1─* voice_events (append-only: consent_given | consent_withdrawn | recording_uploaded | recording_deleted)
+users 1─* voice_events (append-only: consent_given | consent_withdrawn | recording_uploaded | recording_deleted | recording_confirmed)
 eval_runs 1─* eval_results ;  model_routes (lang, task → system_id)
 # eval_results: one metric per (run, system, pair, split, task); status 'unsupported' has no value (never 0) — migration 0008
 ```
@@ -49,7 +49,7 @@ Content ids are human-readable and stable, so content JSON can reference them:
 
 Changing the text of an existing item or lexeme bumps `revision` and resets `trust` to `pending_review` (unless the change is signed by a reviewer; see `docs/07-CONTENT-GUIDE.md` → Loading). Change detection uses `content_hash` (sha256 of the authored fields). Every item revision is snapshotted in `item_revisions`, every lexeme revision in `lexeme_revisions` (text, glosses, pos, dialect, register, notes, content_hash; PK `(lexeme_id, revision)`, migration 0012, backfilled with each lexeme's current revision). `reviewed_by` holds the reviewer ids that signed the current revision. `items.audio_status` is `not_needed | missing | ready`, maintained by the audio pipeline (M1-03).
 
-**Lexeme review (M7-07, migration 0012).** `review_tasks.kind` adds `lexeme` (a pending lexeme from content/, or a reviewer's corrected revision) and `new_lexeme` (a word suggested in the reviewer desk); a lexeme task has `lexeme_id` set and `item_id` null, and a partial unique index keeps at most one open task per lexeme (as for items). For lexeme tasks, `review_decisions.item_revision` holds the *lexeme's* revision (the column is "the revision of the task's target"). `lexemes.suggested_by` (uuid, `REFERENCES users ON DELETE SET NULL`) records who suggested a word in the app: that reviewer never decides its tasks. Suggested words get `sources = {contributor}` and an id per the convention above (slug of the folded text, `_2`, `_3`, … on a collision; `word` when the text has no ASCII letters).
+**Lexeme review (M7-07, migration 0012).** `review_tasks.kind` adds `lexeme` (a pending lexeme from content/, or a reviewer's corrected revision) and `new_lexeme` (a word suggested in the reviewer desk); a lexeme task has `lexeme_id` set and `item_id` null, and a partial unique index keeps at most one open task per lexeme (as for items). For lexeme tasks, `review_decisions.item_revision` holds the *lexeme's* revision (the column is "the revision of the task's target"). `lexemes.suggested_by` (uuid, `REFERENCES users ON DELETE SET NULL`) records who suggested a word in the app: that reviewer doesn't decide its tasks, unless they're a lead for its language (owner decision 2026-11-23). Suggested words get `sources = {contributor}` and an id per the convention above (slug of the folded text, `_2`, `_3`, … on a collision; `word` when the text has no ASCII letters).
 
 The migrations live in `apps/api/alembic/versions/`; `tests/test_migrations.py` asserts the migrated database matches the SQLAlchemy models (`tamka/models.py`).
 
@@ -92,4 +92,5 @@ The content JSON format, which is the authoring source, is defined in `docs/07-C
 - Magic-link tokens are purged 24 h after they expire.
 - `reviewer_interest` rows are deleted once the person has been contacted and onboarded or has declined, or on request (`python -m tamka.admin interest-delete <email>`; docs/09 → Reviewer interest).
 - No learner audio is stored in the MVP.
+- Reviewer recordings (M7-08) carry `audio_assets.item_revision` (migration `0014_clip_revision`, owner decision 2026-11-23): the item revision the clip was recorded or last confirmed for (backfilled from `item_revisions.created_at`). A clip pinned to an earlier revision than the item's is stale and not served until it's confirmed; NULL (TTS, the offline uploader, lexeme clips) is never stale. A check (`audio_assets_pin_check`) keeps pins on item clips.
 - Reviewer recordings (M7-08) are kept until the reviewer deletes them or withdraws consent; both delete the object and the `audio_assets` row. `voice_consents` rows are never deleted (withdrawing sets `withdrawn_at` and clears `credit_name`; a trigger allows nothing else), and `voice_events` is append-only (no audio, no personal data beyond the user id). Account deletion (M8) will need a narrow exception for both, as for attempts.
