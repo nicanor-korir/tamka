@@ -142,10 +142,20 @@ class WhisperPipelineBackend:
 
     def transcribe(self, wav: Path, language: str) -> str:
         import soundfile as sf
+        import torch
+        import torchaudio
 
         audio, rate = sf.read(str(wav), dtype="float32")
+        if audio.ndim > 1:
+            audio = audio.mean(axis=1)
+        # Resample to Whisper's 16 kHz ourselves. Handing the pipeline 24 or 44.1 kHz audio with
+        # its `sampling_rate` made Whisper loop ("Kwa hivyo, kwa hivyo, …") even on the Sauti
+        # card's own samples (GPU run 2026-11-23); resampled first, it transcribes them correctly.
+        target = int(self._pipe.feature_extractor.sampling_rate)
+        if rate != target:
+            audio = torchaudio.functional.resample(torch.from_numpy(audio), rate, target).numpy()
         result = self._pipe(
-            {"raw": audio, "sampling_rate": rate},
+            {"raw": audio, "sampling_rate": target},
             generate_kwargs={"language": language, "task": "transcribe"},
         )
         return str(result["text"]).strip()

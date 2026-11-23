@@ -80,6 +80,7 @@ def test_lock_rejects_short_revisions(tmp_path: Path) -> None:
 def test_fetch_downloads_approved_models_at_pinned_revisions(lock: Lock, tmp_path: Path) -> None:
     hub = FakeHub(REAL_LICENCES)
     logs: list[str] = []
+    lock = _without_codec_hash(lock)
     weights = tmp_path / "weights.pth"
     weights.write_bytes(b"codec")
     assert run(lock, tmp_path / "out", hub, dac_fetch=lambda _: weights, log=logs.append) == 0
@@ -128,10 +129,29 @@ def test_asking_for_a_blocked_model_by_name_is_an_error(lock: Lock, tmp_path: Pa
     assert hub.downloads == []
 
 
-def test_approved_component_is_hashed(lock: Lock, tmp_path: Path) -> None:
-    lock.raw["components"][0]["status"] = "approved"
+def _without_codec_hash(lock: Lock) -> Lock:
+    """The real lock pins the codec's sha256 from the GPU run; fake weights need a blank pin."""
+    lock.raw["components"][0]["sha256"] = None
     lock.save()
-    lock = load_lock(lock.path)
+    return load_lock(lock.path)
+
+
+def test_codec_hash_mismatch_is_refused(lock: Lock, tmp_path: Path) -> None:
+    weights = tmp_path / "weights.pth"
+    weights.write_bytes(b"not the pinned codec")
+    with pytest.raises(FetchError, match="differs from the lock"):
+        run(
+            lock,
+            tmp_path / "out",
+            FakeHub(REAL_LICENCES),
+            names=["sauti-tts"],
+            dac_fetch=lambda _: weights,
+            log=lambda _: None,
+        )
+
+
+def test_approved_component_is_hashed(lock: Lock, tmp_path: Path) -> None:
+    lock = _without_codec_hash(lock)
     weights = tmp_path / "weights.pth"
     weights.write_bytes(b"codec")
     seen: list[dict[str, str]] = []

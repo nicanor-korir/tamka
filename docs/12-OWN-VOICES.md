@@ -135,21 +135,59 @@ Rules the code enforces:
 - Planned: the NLLB LoRA fine-tunes (docs/06 §6, §8.5) and `Tonykip/chamgei-kal2sw-nllb600m`
   (inherits NC).
 
-## Step 4: the GPU run (not done yet)
+## Step 4: the GPU run (2026-11-23)
 
 Runbook: [research/voices/README.md](../research/voices/README.md#on-the-gpu-machine-step-4).
-In order: `nvidia-smi` and `df -h` (report the card, VRAM, CUDA version, free disk) → install uv,
-clone → `uv sync --locked --extra gpu` → `fetch_models` → `synth_stock` → `check_asr` →
-`build_listen` → copy `out/` and `models.lock` back → stop the pod.
+Runpod pod, RTX 4090 24 GB, driver 595.112.07 (CUDA 13.2), 60 GB disk; torch 2.13.0+cu130 saw
+the GPU with bf16. About 56 minutes of pod time (≈ $0.85 at $0.89/h). The repo is private, so the
+code and the verified content were copied over SSH instead of cloned. File hashes of every
+downloaded model are now in `models.lock` (fetched 23:00 UTC; Sauti ASR not downloaded).
 
-Estimate: about 38 clips (23 Kiswahili texts in Sauti's one voice; 5 Nandi texts in Kakara's
-three voices). ~10 GB of models plus ~7 GB of Python wheels (≥ 50 GB disk to be safe). Dia needs
-about 10 GB of VRAM (Nari's README); Whisper large-v3 in fp16 about 4 GB, in a separate step. So
-≥ 16 GB VRAM, bf16-capable (Ampere or newer), 24 GB preferred (A10/A5000/L4/RTX 4090).
-About 45–60 minutes of pod time, most of it installing and downloading: well under a dollar
-at typical rates, far below the $25 cap.
+Outputs (git-ignored, in the owner's checkout): `research/voices/out/listen.html` (the main
+page), `manifest.jsonl`, `asr.jsonl`, `clips/`; `out/single-shot/` keeps the first,
+un-gated Kiswahili run with its own `listen.html`; `out/diag/` has the smoke test below; `*.log`.
+
+**Clips:** 38 (Kiswahili 23 in Sauti's one voice, 145 s; Nandi 5 texts × Kakara's 3 voices = 15,
+15 s), 2.7 minutes in all.
+
+**Kiswahili (Whisper large-v3 CER per clip, 23 clips):**
+
+| Run | Mean | Median | CER ≤ 0.1 | CER ≤ 0.3 |
+| --- | --- | --- | --- | --- |
+| Single shot (as the brief) | 74.1 | 6.58 | 1 | 1 |
+| ASR-gated, up to 4 takes (the card's retry loop) | 9.47 | 3.50 | 3 | 5 |
+
+CER above 1 means the clip says much more than the text: Sauti TTS **can't say a single word on its
+own**, and is unreliable on two-word phrases. It says something, then keeps talking (up to 30 s), or produces a
+near-silent clip; re-rolling rarely fixes a single word. The clips that pass are the phrases:
+"Asante sana" 0.0, "Habari ya asubuhi" 0.0, "Unaitwa nani?" 0.08, "Jina langu ni …" 0.23,
+"Bei gani?" 0.25. Every single word (numbers, "Karibu", "Ndiyo", "nyanya"…) fails.
+
+The model itself works on sentences: a smoke test on three sentences from the card's own
+benchmark file (`benchmark/benchmark_sentences.csv`, not our content, kept in `out/diag/`), two
+seeds each, scored CER 0.027–0.167 (median about 0.06), in line with the card's single-shot
+0.060. So the problem is input length (the card: training clips were 4–9 s sentences, "very
+short … utterances may sound less natural"), not the setup. A voice reference, which the card
+says steadies short outputs, is off by the owner's decision.
+
+**Nandi (Kakara):** all 15 clips are 0.8–1.5 s, clean single words/phrases. Whisper's
+transcripts (Swahili token, **not reliable - no Kalenjin recogniser yet**, never scored) are
+close to the text: "Chamgei", "Sai sere", "Kongoi", "Kongoi mising", "Ya mune".
+
+**Fixed during the run:** Whisper looped ("Kwa hivyo, kwa hivyo, …") on any audio that wasn't
+16 kHz, even on the Sauti card's own samples, when the pipeline was handed the file's sample
+rate. `WhisperPipelineBackend` now resamples to 16 kHz first; the card samples then transcribe
+correctly. All CERs above are from the fixed checker. `synth_stock --asr-gate` adds the card's
+retry loop (Kiswahili only; each attempt's CER is in the manifest).
 
 ## What comes next
+
+0. From Step 4: Sauti TTS is not usable for single words (and is unreliable on two-word
+   phrases) without a voice reference. Options for the owner: (a) voice words from a short carrier sentence and cut the
+   word out (needs a verified carrier sentence and a word-alignment step); (b) a consented,
+   licensed Kiswahili voice reference (the card's way to steady short outputs); (c) native
+   recordings for words and Sauti only for sentences; (d) try Kakara-style Kokoro fine-tuning for
+   Kiswahili. Listen first: `out/listen.html`.
 
 1. Owner decisions (2026-11-23): DAC codec **approved**. Sauti ASR **stays blocked**: it is used
    only if it can be used now, and without a published licence it can't; the owner may talk to
