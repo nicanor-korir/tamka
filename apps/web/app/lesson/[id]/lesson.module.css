@@ -56,6 +56,13 @@
   padding: var(--space-2) var(--space-3);
   align-self: flex-start;
 }
+/* M7-02: graded on the device while offline. Inside the feedback sheet (role="status"), so it is
+   announced with the verdict; it inherits the sheet's text colour, which meets contrast. */
+.offlineNote {
+  display: block;
+  margin-top: var(--space-1);
+  font-weight: 600;
+}
 .kicker {
   font: 700 13px/18px var(--font-sans);
   letter-spacing: 0.06em;

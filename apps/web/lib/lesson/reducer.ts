@@ -48,6 +48,13 @@ export interface LessonState {
   feedback: AttemptResult | null;
   /** The answer that produced `feedback`. */
   submitted: Answer | null;
+  /**
+   * `feedback` was graded on the device because the API was unreachable (M7-02): provisional, and
+   * the attempt waits in the offline queue for the server to re-grade it.
+   */
+  feedbackOffline: boolean;
+  /** Some answer of this run went to the offline queue: later ones queue behind it, in order. */
+  queuedOffline: boolean;
   error: string | null;
   quitOpen: boolean;
   listeningSkipped: boolean;
@@ -65,7 +72,7 @@ export type LessonAction =
   | { type: "type"; value: string }
   | { type: "tapTile"; side: "left" | "right"; id: string }
   | { type: "check" }
-  | { type: "graded"; result: AttemptResult }
+  | { type: "graded"; result: AttemptResult; offline?: boolean }
   | { type: "checkFailed"; message: string }
   | { type: "continue"; now: number }
   | { type: "skipListening"; now: number }
@@ -84,6 +91,8 @@ export const initialLessonState: LessonState = {
   selection: null,
   feedback: null,
   submitted: null,
+  feedbackOffline: false,
+  queuedOffline: false,
   error: null,
   quitOpen: false,
   listeningSkipped: false,
@@ -160,6 +169,7 @@ function nextItem(state: LessonState, queue: string[], now: number): LessonState
     selection: item ? selectionFor(item) : null,
     feedback: null,
     submitted: null,
+    feedbackOffline: false,
     error: null,
     itemShownAt: now,
   };
@@ -253,6 +263,8 @@ export function lessonReducer(state: LessonState, action: LessonAction): LessonS
         ...state,
         phase: "feedback",
         feedback: action.result,
+        feedbackOffline: action.offline === true,
+        queuedOffline: state.queuedOffline || action.offline === true,
         queue: requeue ? [...state.queue, id] : state.queue,
         requeued: requeue ? [...state.requeued, id] : state.requeued,
         finished: requeue ? state.finished : unique([...state.finished, id]),

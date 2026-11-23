@@ -33,6 +33,10 @@ import {
   type Selection,
 } from "@/lib/lesson/reducer";
 import { saveResult } from "@/lib/lesson/result";
+import { cacheLessonOffline, fetchOfflineLesson } from "@/lib/offline/cache";
+import { gradeProvisionally, type AnswerKeys } from "@/lib/offline/provisional";
+import { defaultStore } from "@/lib/offline/queue";
+import { LESSON_SYNCED_EVENT, syncNow, type LessonSyncedDetail } from "@/lib/offline/sync";
 import { exitHref, runPayload, type PlayerSource } from "@/lib/lesson/source";
 import { isListeningSkipped, skipListening } from "@/lib/lesson/skipListening";
 import { SPECIAL_LETTERS, insertAtCaret, markDiff, nfc, nfcCaret } from "@/lib/lesson/text";
@@ -92,6 +96,52 @@ function usePreloadAudio(urls: string[]): void {
   }, [key]);
 }
 
+/** M7-02: added to the feedback of an answer graded on the device (it's in the same live region). */
+export const OFFLINE_NOTE = "Saved offline. We'll check it when you're back online.";
+/** M7-02: the lesson ended offline; its answers and completion wait in the queue. No numbers are invented. */
+export const OFFLINE_DONE_COPY = "Your answers are saved on this device. We'll check them and update your progress when you're back online.";
+export const SYNCED_COPY = "You're back online. Your answers are checked and your progress is saved.";
+export const SYNC_FAILED_COPY = "Your answers are saved, but we couldn't complete this lesson run. Play it again to finish it.";
+
+/** Stale stores and failed network calls throw plain errors; the API's own refusals are ApiErrors. */
+const isNetworkError = (e: unknown): boolean => !(e instanceof ApiError);
+
+/**
+ * "Available offline" (M7-02): once the lesson shows, fetch its answer key in the background and
+ * have the service worker cache the lesson. The key lives in a ref, never in React state or the
+ * UI; it is only read to grade provisionally when POST /attempts can't reach the server.
+ */
+function useOfflineLesson(enabled: boolean, lessonId: string, audio: string[]): { keys: RefObject<AnswerKeys | null>; ready: boolean } {
+  const keys = useRef<AnswerKeys | null>(null);
+  const [ready, setReady] = useState(false);
+  const audioKey = audio.join("\n");
+  useEffect(() => {
+    if (!enabled) return;
+    let cancelled = false;
+    const start = () => {
+      void (async () => {
+        const offline = await fetchOfflineLesson(lessonId);
+        if (cancelled || !offline) return;
+        keys.current = offline.keys;
+        if (navigator.onLine === false) return;
+        const cached = await cacheLessonOffline(lessonId, offline.body, audioKey ? audioKey.split("\n") : []);
+        if (!cancelled && cached) setReady(true);
+      })();
+    };
+    // After first paint, when the browser is idle.
+    const idle = typeof window.requestIdleCallback === "function";
+    const handle = idle ? window.requestIdleCallback(start, { timeout: 2000 }) : window.setTimeout(start, 50);
+    return () => {
+      cancelled = true;
+      if (idle) window.cancelIdleCallback(handle);
+      else window.clearTimeout(handle);
+    };
+  }, [enabled, lessonId, audioKey]);
+  return { keys, ready };
+}
+
+type SyncState = "online" | "pending" | "synced" | "failed";
+
 /** Shown on the first item after the server resumed an unfinished lesson run. */
 export const resumedCopy = (done: number, total: number): string => `Picking up where you left off: ${done} of ${total} done.`;
 
@@ -119,6 +169,9 @@ export function LessonPlayer({ source }: { source: PlayerSource }) {
   const lang = langTag(lesson.lang);
   const play = useAudio();
   usePreloadAudio(upcomingAudioUrls(state));
+  const lessonAudio = useMemo(() => payload.items.flatMap((i) => (i.audio_url ? [i.audio_url] : [])), [payload]);
+  // Review sessions aren't cached for offline use (M7-02 covers the current lesson).
+  const offline = useOfflineLesson(source.kind === "lesson", lesson.id, lessonAudio);
 
   // loading → answering on the client: the clock and the "Can't listen now" skip live in the
   // browser, so the server render (and hydration) stay in the loading state.
@@ -138,19 +191,39 @@ export function LessonPlayer({ source }: { source: PlayerSource }) {
     if (state.phase !== "answering" || state.quitOpen || !item || !answer || inFlight.current) return;
     inFlight.current = true;
     dispatch({ type: "check" });
+    const attempt = {
+      item_id: item.id,
+      item_revision: item.revision,
+      answer,
+      latency_ms: Math.max(0, Date.now() - state.itemShownAt),
+      // Wrong match_pairs taps; the server recounts from the tap log (CLAUDE.md rule 8).
+      hints_used: hintsOf(state),
+      client_ts: new Date().toISOString(),
+    };
+    // Offline (M7-02): grade on the device against the cached key and queue the raw attempt; the
+    // server re-grades it when it syncs and logs only its own verdict (CLAUDE.md rule 8).
+    const answerOffline = async (): Promise<boolean> => {
+      if (source.kind !== "lesson") return false;
+      const provisional = gradeProvisionally(item, answer, offline.keys.current?.get(item.id), attempt.hints_used);
+      if (!provisional) return false;
+      try {
+        await defaultStore().add({ kind: "attempt", body: { ...attempt, context: source.kind }, queuedAt: Date.now() });
+      } catch {
+        return false; // no IndexedDB (e.g. a locked-down private window): report the network error
+      }
+      dispatch({ type: "graded", result: provisional, offline: true });
+      return true;
+    };
     try {
-      const result = await postAttempt({
-        item_id: item.id,
-        item_revision: item.revision,
-        answer,
-        latency_ms: Math.max(0, Date.now() - state.itemShownAt),
-        // Wrong match_pairs taps; the server recounts from the tap log (CLAUDE.md rule 8).
-        hints_used: hintsOf(state),
-        client_ts: new Date().toISOString(),
-      }, source.kind);
+      if (state.queuedOffline) {
+        // Earlier answers of this run still wait: send them first, so the server sees them in order.
+        const flushed = await syncNow().catch(() => null);
+        if ((!flushed || flushed.remaining > 0) && (await answerOffline())) return;
+      }
+      const result = await postAttempt(attempt, source.kind);
       dispatch({ type: "graded", result });
     } catch (e) {
-      dispatch({ type: "checkFailed", message: message(e) });
+      if (!(isNetworkError(e) && (await answerOffline()))) dispatch({ type: "checkFailed", message: message(e) });
     } finally {
       inFlight.current = false;
     }
@@ -235,6 +308,9 @@ export function LessonPlayer({ source }: { source: PlayerSource }) {
   const [completeError, setCompleteError] = useState<string | null>(null);
   const [completeTry, setCompleteTry] = useState(0);
   const completing = useRef(false);
+  /** M7-02: "pending" once the completion is queued offline; "synced"/"failed" when the queue flushes. */
+  const [syncState, setSyncState] = useState<SyncState>("online");
+  const queuedOffline = state.queuedOffline;
   const nothingPlayed = state.phase === "complete" && state.finished.length === 0;
   useEffect(() => {
     const sessionId = state.lessonSessionId;
@@ -242,18 +318,54 @@ export function LessonPlayer({ source }: { source: PlayerSource }) {
     completing.current = true;
     // The server bounds the run with its own clock (lesson_session_id); duration_ms is display only.
     const duration_ms = Math.max(0, Date.now() - state.startedAtMs);
-    const done =
-      source.kind === "review"
-        ? completeReview({ duration_ms, review_session_id: sessionId }).then(setReviewResult)
-        : completeLesson(lesson.id, { duration_ms, lesson_session_id: sessionId }).then((result) => {
-            saveResult({ lessonId: lesson.id, lang: lesson.lang, title: lesson.title, result });
-            router.replace(`/lesson/${encodeURIComponent(lesson.id)}/done`);
-          });
+    // Offline (M7-02): the completion waits in the queue behind its attempts.
+    const queueCompletion = async () => {
+      await defaultStore().add({ kind: "complete", body: { lesson_id: lesson.id, duration_ms, lesson_session_id: sessionId }, queuedAt: Date.now() });
+      setSyncState("pending");
+    };
+    const finishLesson = async () => {
+      if (queuedOffline) {
+        const flushed = await syncNow().catch(() => null);
+        if (!flushed || flushed.remaining > 0) return queueCompletion();
+      }
+      try {
+        const result = await completeLesson(lesson.id, { duration_ms, lesson_session_id: sessionId });
+        saveResult({ lessonId: lesson.id, lang: lesson.lang, title: lesson.title, result });
+        router.replace(`/lesson/${encodeURIComponent(lesson.id)}/done`);
+      } catch (e) {
+        if (!isNetworkError(e)) throw e;
+        try {
+          await queueCompletion();
+        } catch {
+          throw e; // nowhere to keep it: show the network error and Try again
+        }
+      }
+    };
+    const done = source.kind === "review" ? completeReview({ duration_ms, review_session_id: sessionId }).then(setReviewResult) : finishLesson();
     done.catch((e: unknown) => {
       completing.current = false;
       setCompleteError(message(e));
     });
-  }, [state.phase, state.lessonSessionId, state.startedAtMs, nothingPlayed, lesson, router, completeTry, source.kind]);
+  }, [state.phase, state.lessonSessionId, state.startedAtMs, nothingPlayed, lesson, router, completeTry, source.kind, queuedOffline]);
+
+  // A queued completion synced (lib/offline/sync.ts, on `online`): the server's numbers are ready.
+  useEffect(() => {
+    if (syncState !== "pending") return;
+    const onSynced = (event: Event) => {
+      const { lessonId, result } = (event as CustomEvent<LessonSyncedDetail>).detail;
+      if (lessonId !== lesson.id) return;
+      if (result) saveResult({ lessonId: lesson.id, lang: lesson.lang, title: lesson.title, result });
+      setSyncState(result ? "synced" : "failed");
+    };
+    // components/OfflineSupport syncs on `online` too; syncNow runs one flush at a time.
+    const flush = () => void syncNow().catch(() => undefined);
+    window.addEventListener(LESSON_SYNCED_EVENT, onSynced);
+    window.addEventListener("online", flush);
+    return () => {
+      window.removeEventListener(LESSON_SYNCED_EVENT, onSynced);
+      window.removeEventListener("online", flush);
+    };
+  }, [syncState, lesson]);
 
   const closeQuit = () => {
     dispatch({ type: "closeQuit" });
@@ -284,7 +396,7 @@ export function LessonPlayer({ source }: { source: PlayerSource }) {
 
   if (state.phase === "complete" || !item) {
     return (
-      <main id="main" className={styles.shell}>
+      <main id="main" className={styles.shell} data-offline-ready={offline.ready || undefined}>
         {header}
         <div className={styles.body}>
           {nothingPlayed ? (
@@ -303,6 +415,8 @@ export function LessonPlayer({ source }: { source: PlayerSource }) {
                 {source.kind === "review" ? "Back to reviews" : "Back to your path"}
               </Link>
             </>
+          ) : syncState !== "online" ? (
+            <OfflineDone state={syncState} lessonId={lesson.id} exit={exit} />
           ) : completeError ? (
             <>
               <h1 className={styles.prompt}>{copy.finished}</h1>
@@ -330,7 +444,7 @@ export function LessonPlayer({ source }: { source: PlayerSource }) {
   const kicker = `${languageName(lesson.lang)} · ${item.type === "listen_type" ? "Listening" : source.kind === "review" ? "Review" : lesson.title}`;
 
   return (
-    <main id="main" className={styles.shell} data-item-id={item.id} data-item-type={item.type}>
+    <main id="main" className={styles.shell} data-item-id={item.id} data-item-type={item.type} data-offline-ready={offline.ready || undefined}>
       {header}
       <div className={styles.body}>
         {source.kind === "lesson" && state.resumed > 0 && state.finished.length === state.resumed ? (
@@ -366,7 +480,7 @@ export function LessonPlayer({ source }: { source: PlayerSource }) {
 
       {feedback ? (
         <div ref={sheetRef}>
-          <Feedback result={feedback} item={item} lang={lang} lessonLang={lesson.lang} requeued={requeued} noun={copy.noun} onContinue={next} />
+          <Feedback result={feedback} item={item} lang={lang} lessonLang={lesson.lang} requeued={requeued} noun={copy.noun} offline={state.feedbackOffline} onContinue={next} />
         </div>
       ) : (
         <footer className={styles.footer}>
@@ -626,6 +740,7 @@ function Feedback({
   lessonLang,
   requeued,
   noun,
+  offline,
   onContinue,
 }: {
   result: AttemptResult;
@@ -634,6 +749,8 @@ function Feedback({
   lessonLang: string;
   requeued: boolean;
   noun: string;
+  /** Graded on the device (M7-02): say so, in the same live region as the verdict. */
+  offline: boolean;
   onContinue: () => void;
 }) {
   // choose_meaning answers are English; the other types answer in the target language.
@@ -641,6 +758,11 @@ function Feedback({
   const correct = result.correct_answer ? nfc(result.correct_answer) : null;
   // M5-01/04: the item's provenance and a way to report it, on every verdict.
   const target = reportTarget(item, lessonLang, result);
+  const note = offline ? (
+    <span className={styles.offlineNote} data-offline-note>
+      {OFFLINE_NOTE}
+    </span>
+  ) : null;
   const extra = (
     <>
       <TrustInfo status={item.trust} origin={item.origin} checkedBy={item.checked_by} report={target} />
@@ -658,6 +780,7 @@ function Feedback({
           </>
         ) : null}
         {requeued ? ` It'll come back later in this ${noun}.` : null}
+        {note}
       </FeedbackSheet>
     );
   }
@@ -681,6 +804,7 @@ function Feedback({
           </span>
         ) : null}
         {tilde ? " The tilde changes the vowel sound." : null}
+        {note}
       </FeedbackSheet>
     );
   }
@@ -705,7 +829,37 @@ function Feedback({
           <b lang={lang}>{lexeme.text}</b>: {lexeme.gloss_en}
         </>
       ) : null}
+      {note}
     </FeedbackSheet>
+  );
+}
+
+/** The end of a lesson finished offline (M7-02): honest about what's pending; no invented numbers. */
+function OfflineDone({ state, lessonId, exit }: { state: Exclude<SyncState, "online">; lessonId: string; exit: string }) {
+  const lessonHref = `/lesson/${encodeURIComponent(lessonId)}`;
+  return (
+    <>
+      <h1 className={styles.prompt}>{COPY.lesson.finished}</h1>
+      {state === "failed" ? (
+        <Banner tone="error">{SYNC_FAILED_COPY}</Banner>
+      ) : (
+        <p role="status" className={styles.instruction}>
+          {state === "pending" ? OFFLINE_DONE_COPY : SYNCED_COPY}
+        </p>
+      )}
+      {state === "synced" ? (
+        <Link className="tk-btn tk-btn-primary tk-btn-block" href={`${lessonHref}/done`}>
+          See your results
+        </Link>
+      ) : state === "failed" ? (
+        <Link className="tk-btn tk-btn-primary tk-btn-block" href={lessonHref}>
+          Play this lesson
+        </Link>
+      ) : null}
+      <Link className={state === "pending" ? "tk-btn tk-btn-primary tk-btn-block" : "tk-btn tk-btn-block"} href={exit}>
+        Back to your path
+      </Link>
+    </>
   );
 }
 
