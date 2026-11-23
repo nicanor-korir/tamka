@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryChart } from "@/app/review/MemoryChart";
 import { ReviewHub } from "@/app/review/ReviewHub";
 import { buildChart, chartSummary, recallAt } from "@/lib/review/chart";
-import { STRENGTH_LABEL, defaultWord, dueCopy, dueGroups, dueWords, estimateMinutes, formatInterval, hubState } from "@/lib/review/summary";
+import { STRENGTH_LABEL, defaultWord, dueBreakdown, dueCopy, dueGroups, dueWords, estimateMinutes, formatInterval, hubState } from "@/lib/review/summary";
 import { NOW, fading, learning, learningMemory, memory, relearning, strong, summary, weak } from "./fixtures";
 
 const hub = (s = summary(), m: ReturnType<typeof memory> | null = memory()) =>
@@ -52,22 +52,33 @@ describe("review summary helpers", () => {
   it("header copy: learning only, fading only, both; singular and plural", () => {
     expect(dueCopy({ due_now: 1, due_fading: 0, due_learning: 1 })).toEqual({
       title: "Still learning: practise again",
+      breakdown: "1 still learning",
       sub: "1 word needs another go before it sticks. It takes about 1 minute.",
       tone: "learning",
     });
     expect(dueCopy({ due_now: 11, due_fading: 0, due_learning: 11 }).sub).toBe("11 words need another go before they stick. It takes about 3 minutes.");
     expect(dueCopy({ due_now: 1, due_fading: 1, due_learning: 0 })).toEqual({
       title: "1 word is fading",
+      breakdown: "1 fading",
       sub: "A 1-minute review now keeps it from slipping away.",
       tone: "fading",
     });
     expect(dueCopy({ due_now: 3, due_fading: 3, due_learning: 0 }).sub).toBe("A 1-minute review now keeps them from slipping away.");
+    // Mixed: the headline number is due_now, the same as the nav badge (owner decision 2026-11-23).
     expect(dueCopy({ due_now: 2, due_fading: 1, due_learning: 1 })).toEqual({
-      title: "1 word is fading",
-      sub: "Plus 1 word still learning. A 1-minute review now keeps them from slipping away.",
+      title: "2 words to review",
+      breakdown: "1 fading · 1 still learning",
+      sub: "A 1-minute review now keeps them from slipping away.",
       tone: "fading",
     });
-    expect(dueCopy({ due_now: 9, due_fading: 4, due_learning: 5 }).title).toBe("4 words are fading");
+    expect(dueCopy({ due_now: 9, due_fading: 4, due_learning: 5 }).title).toBe("9 words to review");
+  });
+
+  it("breakdown: N fading · M still learning, leaving out a zero part", () => {
+    expect(dueBreakdown({ due_fading: 4, due_learning: 5 })).toBe("4 fading · 5 still learning");
+    expect(dueBreakdown({ due_fading: 0, due_learning: 2 })).toBe("2 still learning");
+    expect(dueBreakdown({ due_fading: 3, due_learning: 0 })).toBe("3 fading");
+    expect(dueBreakdown({ due_fading: 0, due_learning: 0 })).toBe("");
   });
 
   it("formats the next interval", () => {
@@ -79,6 +90,7 @@ describe("<ReviewHub>: some due", () => {
   it("shows the API's counts in the hero, nav, list and tiles", () => {
     hub(summary({ due_now: 2, due_fading: 2, due_tomorrow: 1, due_week: 4 }));
     expect(screen.getByRole("heading", { level: 1, name: "2 words are fading" })).toBeTruthy();
+    expect(screen.getByText("2 fading")).toBeTruthy();
     expect(screen.getByText("A 1-minute review now keeps them from slipping away.")).toBeTruthy();
     const side = screen.getByRole("navigation", { name: "App" });
     const review = within(side).getByRole("link", { name: "Review, 2 due" });
@@ -206,6 +218,7 @@ describe("<ReviewHub>: still learning vs fading", () => {
     const { container } = hub(onlyLearning(), learningMemory());
     expect(screen.getByRole("heading", { level: 1, name: "Still learning: practise again" })).toBeTruthy();
     expect(screen.getByText("2 words need another go before they stick. It takes about 1 minute.")).toBeTruthy();
+    expect(screen.getByText("2 still learning")).toBeTruthy();
     expect(container.querySelector("section[data-state]")?.getAttribute("data-state")).toBe("learning");
     expect(screen.queryByText(/fading/i)).toBeNull();
     expect(within(screen.getByRole("navigation", { name: "App" })).getByRole("link", { name: "Review, 2 due" })).toBeTruthy();
@@ -229,10 +242,11 @@ describe("<ReviewHub>: still learning vs fading", () => {
     expect(screen.getByText("A 1-minute review now keeps it from slipping away.")).toBeTruthy();
   });
 
-  it("both: the headline counts fading words, the line adds the learning ones, each group has its list", async () => {
+  it("both: the headline is the nav's total, the breakdown splits it, each group has its list", async () => {
     const { container } = hub(summary({ due_now: 4, due_fading: 2, due_learning: 2, words: [weak, relearning, fading, learning, strong] }));
-    expect(screen.getByRole("heading", { level: 1, name: "2 words are fading" })).toBeTruthy();
-    expect(screen.getByText("Plus 2 words still learning. A 1-minute review now keeps them from slipping away.")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 1, name: "4 words to review" })).toBeTruthy();
+    expect(screen.getByText("2 fading · 2 still learning")).toBeTruthy();
+    expect(screen.getByText("A 1-minute review now keeps them from slipping away.")).toBeTruthy();
     expect(container.querySelector("section[data-state]")?.getAttribute("data-state")).toBe("fading");
     expect(within(screen.getByRole("list", { name: "Fading (2)" })).getAllByRole("listitem")).toHaveLength(2);
     expect(within(screen.getByRole("list", { name: "Still learning (2)" })).getAllByRole("listitem")).toHaveLength(2);
