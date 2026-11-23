@@ -7,7 +7,9 @@ import pytest
 from tamka_ml.evals.sets import EvalLine
 from tamka_ml.evals.systems.dictionary import DictBaseline, gloss_variants, load_lexicon
 
-LEXICON = Path(__file__).resolve().parents[2] / "content" / "lexicon"
+# The frozen test copy of content/ (apps/api/tests/fixtures/README.md): the live lexicon changes
+# with reviewer decisions (Gĩkũyũ is pending since the owner's trust audit).
+LEXICON = Path(__file__).resolve().parents[2] / "apps/api/tests/fixtures/content/lexicon"
 
 
 @pytest.fixture(scope="module")
