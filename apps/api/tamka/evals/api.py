@@ -17,6 +17,7 @@ from sqlalchemy.orm import Session
 
 from tamka.core.db import get_session
 from tamka.core.errors import ApiError
+from tamka.evals.calibration import caught_by_auto_checks
 from tamka.models import (
     EvalResult,
     EvalRun,
@@ -86,7 +87,9 @@ class Kpis(BaseModel):
     verified_languages: int
     reported_share_30d: float | None  # share (0 to 1) of verified items reported in 30 days
     reviewer_agreement_kappa: float | None  # not measured yet (needs two raters per item)
-    auto_check_reject_share: float | None  # not measured yet (generation pipeline is M8)
+    # Share (0 to 1) of bad generated drafts the automatic checks caught before review, from the
+    # newest calibration report; None until it is measured on ≥ 50 reviewed drafts.
+    auto_check_reject_share: float | None
 
 
 class ReviewerCount(BaseModel):
@@ -192,7 +195,7 @@ def kpis(db: Session, now: datetime | None = None) -> Kpis:
         verified_languages=langs,
         reported_share_30d=round(reported / total, 4) if total else None,
         reviewer_agreement_kappa=None,
-        auto_check_reject_share=None,
+        auto_check_reject_share=caught_by_auto_checks(db),
     )
 
 

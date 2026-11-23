@@ -604,3 +604,24 @@ class ModelRoute(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=NOW
     )
+
+
+class GenerationCalibration(Base):
+    """An imported generation calibration report (`ml/tamka_ml/generate/calibrate.py`, M8-01).
+    Immutable per id; /quality reads the newest one."""
+
+    __tablename__ = "generation_calibrations"
+    __table_args__ = (
+        CheckConstraint(
+            "measured OR caught_by_auto_checks IS NULL",
+            name="generation_calibrations_measured_check",
+        ),
+    )
+    id: Mapped[str] = mapped_column(Text, primary_key=True)  # 'calib-<12 hex of the content>'
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    min_reviewed: Mapped[int] = mapped_column(Integer, nullable=False)
+    n_reviewed: Mapped[int] = mapped_column(Integer, nullable=False)
+    measured: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    caught_by_auto_checks: Mapped[float | None] = mapped_column(REAL)
+    report: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    imported_at: Mapped[datetime] = _created()

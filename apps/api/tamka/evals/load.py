@@ -1,12 +1,16 @@
 """Import eval runs into the database (M6-03; docs/06 → Output).
 
-    uv run python -m tamka.evals.load ../../evals/results
+    uv run python -m tamka.evals.load ../../evals/results \\
+        [--calibration ../../ml/reports/generation-calibration.json]
 
 Reads every `{run_id}.json` the harness wrote (`ml/tamka_ml/evals/run.py`). Runs are immutable:
 one already imported is skipped, and a file whose content changed under the same id is an error.
 Unfrozen runs (`sets_frozen: false`) are drafts and are refused. Model routes are picked only from
 clean or public-heldout results, never from smoke sets (a harness check is not a benchmark), and
 never for `dict-baseline` (a floor, not something to route to).
+
+`--calibration` also imports a generation calibration report (M8-01, `tamka.evals.calibration`):
+once per report id, like a run.
 """
 
 from __future__ import annotations
@@ -23,6 +27,7 @@ from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
 from tamka.core.db import get_engine
+from tamka.evals.calibration import CalibrationLoadError, import_calibration
 from tamka.models import EvalResult, EvalRun, ModelRoute
 
 ROUTE_SPLITS = ("clean", "public-heldout")  # in order of preference
@@ -136,17 +141,27 @@ def load_results(db: Session, path: Path) -> LoadReport:
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m tamka.evals.load", description=__doc__)
     parser.add_argument("path", type=Path, help="evals/results or one run JSON")
+    parser.add_argument(
+        "--calibration", type=Path, help="a generation calibration report JSON (M8-01)"
+    )
     args = parser.parse_args(argv)
     with Session(get_engine()) as db:
         try:
             report = load_results(db, args.path)
-        except EvalLoadError as exc:
+            calibration = (
+                import_calibration(db, json.loads(args.calibration.read_text(encoding="utf-8")))
+                if args.calibration
+                else None
+            )
+        except (EvalLoadError, CalibrationLoadError, OSError) as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 1
         db.commit()
     print(f"imported {len(report.imported)} run(s), skipped {len(report.skipped)} already loaded")
     for lang, task, system in report.routes:
         print(f"  route {lang}/{task} -> {system}")
+    if calibration is not None:
+        print(f"calibration report {'imported' if calibration else 'already loaded'}")
     return 0
 
 

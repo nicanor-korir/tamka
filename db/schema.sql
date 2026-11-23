@@ -351,3 +351,16 @@ CREATE TABLE model_routes (
   updated_at  timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (lang, task)
 );
+-- Generation calibration reports (M8-01, ml/tamka_ml/generate/calibrate.py), imported by
+-- `python -m tamka.evals.load … --calibration …`. Immutable per id; /quality reads the newest.
+CREATE TABLE generation_calibrations (
+  id           text PRIMARY KEY,          -- 'calib-<12 hex>': a hash of the report content
+  created_at   timestamptz NOT NULL,      -- when the report was computed (from its JSON)
+  min_reviewed int NOT NULL,              -- the report's "measured" bar (default 50)
+  n_reviewed   int NOT NULL,              -- reviewed drafts, all languages
+  measured     boolean NOT NULL,
+  caught_by_auto_checks real,             -- null unless measured
+  report       jsonb NOT NULL,            -- the whole report
+  imported_at  timestamptz NOT NULL DEFAULT now(),
+  CHECK (measured OR caught_by_auto_checks IS NULL)
+);
