@@ -41,6 +41,8 @@ Required: `id`, `lang`, `text`, `gloss_en`, `trust`, `sources`. Use `dialect` fo
 }
 ```
 
+Optional item field `provenance` (object) records where an item came from; the generation CLI writes `{"source": "gen", …}` (schema `$defs.provenance`). Authored items leave it out.
+
 ## Writing rules
 
 1. **Never invent language content.** If you aren't a fluent speaker of the language and dialect, every new string is `pending_review`, and you add a reviewer note in `notes`.
@@ -98,6 +100,7 @@ On Linux, `uv run --extra tts python -m tamka_ml.tts.batch run` does all three s
 ## Review workflow
 
 1. Author or generate the content, then open a PR with JSON at `trust: pending_review`.
+   - **Generated drafts** (M8-01, `python -m tamka_ml.generate`; docs/06 §4) arrive the same way: the lead runs the Generate workflow, reviews the artifact (the run record lists every draft with its checks, including the rejected ones) and commits the unit file and `ml/generated/<run_id>.jsonl`. Only drafts that passed every automatic check are in the unit file. They are appended to the end of the lesson with ids `<lesson>.g<run>.NN`, `trust: pending_review`, a reviewer TODO in `notes` and an item `provenance` (`source: "gen"`, model, prompt hash, retrieved ids, scores, checks, seed, run id). Their origin is `ai_generated`, so the app says "Drafted by AI"; reviewers see the automatic checks on the task card and approve, correct or reject like any item. Don't hand-edit `provenance`; it isn't part of the content hash, so changing it never resets trust. A rejected draft stays in JSON as `rejected` (step 4), never served.
 2. CI validates it. Merging loads it into staging.
 3. Reviewers approve in the app: 2 approvals verify an item (1 for owner-seeded items, where the owner is a native speaker of that language).
 4. The export writes reviewers' decisions back to JSON: `cd apps/api && uv run python -m tamka.content.export ../../content` (`--dry-run` to preview). It updates `trust`, `reviewed_by` (`user:<id>` for in-app reviewers) and `reviewed_revision`, and for items a reviewer corrected, `prompt`, `answer` and `explanation`. Loading the exported JSON afterwards changes nothing. Run it nightly as a bot commit (a scheduled workflow is a follow-up), or by hand before editing content.

@@ -221,6 +221,7 @@ Order (owner, 2026-11-23): M7-01, M7-02, then **M8-01** (generation CLI, pulled 
 ## M8 — MVP+ (only after the MVP DoD)
 
 - [ ] **M8-01 Generation CLI** (pulled forward: right after M7-01/02, owner 2026-11-23)**:** RAG → draft (LLM or NLLB) → auto-checks (lexicon coverage, back-translation chrF++, confidence) → `pending_review` items with stored provenance (model, prompt hash, retrieved ids, scores).
+  - Status (2026-11-23, branch `feat/M8-01-generation`, not ticked): `python -m tamka_ml.generate` (choose_meaning, choose_target) and the workflow_dispatch-only `Generate` workflow; lexical retrieval of verified entries and items, LLM drafts through the shared cost cap and cache, checks (a)–(d) plus grounding and novelty, `pending_review` items with item `provenance` (loader stores it, origin `ai_generated`, export keeps it), every draft in `ml/generated/<run_id>.jsonl`. Tested with a fake LLM and back-translator; no paid run yet. Open for the owner: an embedding model for kNN retrieval; Nandi back-translation (no second system, so every Nandi draft fails check b); `pending_review` vs `ai_generated` trust for accepted drafts; the DPO record location; NLLB drafting and the router. See docs/06 §4.
 - [ ] **M8-02 Progress page** (per the Progress artboard).
 - [ ] **M8-03 Settings** (daily goal, strict tildes, playback speed, theme, reduce motion, export and delete data).
 - ~~M8-04 Speak (self-compare)~~ moved into the MVP as **M7-06** (owner, 2026-11-23).

@@ -8,7 +8,7 @@
 | **TTS batch** | Pre-generates synthetic audio for Kiswahili and Gĩkũyũ items that have no native recording | `ml/tamka_ml/tts` |
 | **FSRS scheduler** | Review timing and memory strength | `apps/api/tamka/srs` |
 | **Grading** | Rule-based, diacritic-aware (not ML; deterministic on purpose) | `apps/api/tamka/grading` |
-| **Generation CLI** (MVP+) | Grounded drafts with auto-checks, sent to review | `ml/tamka_ml/gen` |
+| **Generation CLI** (MVP+, M8-01) | Grounded drafts with auto-checks, sent to review | `ml/tamka_ml/generate` |
 
 ## 2. Licence register (keep up to date; CLAUDE.md rule 6)
 
@@ -16,7 +16,7 @@ Several key models are **non-commercial (NC)**. That's fine for a portfolio or r
 
 | Asset | Use | Licence | Notes |
 | --- | --- | --- | --- |
-| `facebook/nllb-200-distilled-600M` | MT baseline; LoRA base | CC BY-NC 4.0 | Covers `swh_Latn`, `kik_Latn`. Kalenjin is **not** an NLLB language: fine-tune with a repurposed language tag and document it |
+| `facebook/nllb-200-distilled-600M` | MT baseline; LoRA base; back-translation check in the generation CLI (M8-01, non-commercial) | CC BY-NC 4.0 | Covers `swh_Latn`, `kik_Latn`. Kalenjin is **not** an NLLB language: fine-tune with a repurposed language tag and document it |
 | `facebook/mms-tts-swh`, `facebook/mms-tts-kik` | Synthetic TTS | CC BY-NC 4.0 | VITS. Label the output "synthetic voice" in the UI |
 | `facebook/mms-1b-all` | ASR baseline (v2) | CC BY-NC 4.0 | |
 | `openai/whisper-*` | ASR baseline (v2) | MIT | Weak on Gĩkũyũ and Kalenjin out of the box |
@@ -103,6 +103,43 @@ lesson spec (unit, target lexemes, exercise type, n)
 ```
 
 Rejections are kept, labelled with their reason, as negative examples for later preference tuning (DPO). The AfriLangTutor research found SFT followed by DPO beat either alone; that's the v2 plan.
+
+### What M8-01 implements (`ml/tamka_ml/generate`)
+
+```sh
+cd ml && uv sync --extra llm --extra nllb
+uv run python -m tamka_ml.generate --config configs/generate.v1.yaml --lang sw --lesson sw.u02.l01 \
+  --type choose_meaning --lexemes sw.nataka,sw.nyanya --n 5 [--dry-run] [--content ../content]
+```
+
+Real runs need `ANTHROPIC_API_KEY` and `LLM_MODEL`, so they run in the **Generate** workflow (`.github/workflows/generate.yml`, workflow_dispatch only, never pull_request). It uploads the changed unit file, a `generate.patch` and the run record as an artifact; the lead reviews and commits them. `--dry-run` prints every draft with its checks and writes nothing (no content, no run record; the LLM response cache still fills). Other flags: `--records DIR`, `--run-id ID`, `--cache-dir DIR`.
+
+| Step | Spec | Implemented |
+| --- | --- | --- |
+| Spec | unit, lexemes, type, n | `--lang --lesson --type --lexemes --n` (n ≤ `max_n`, 20). Refused with a message: `ki` (config `refuse`: no verified Gĩkũyũ since the owner's trust audit), a language with no verified entries, target lexemes that are unknown, of another language or not `verified`, a lesson of another language, and types other than `choose_meaning` / `choose_target` (`listen_type`, `match_pairs`: "not supported yet") |
+| Retrieve | exact + embedding kNN, verified only; 5 examples | **Lexical only**: the target lexemes, then every verified entry of the language (up to `max_glossary`, 200), plus up to 5 **verified items of the same type** as examples (same lesson first, then ones sharing a target lexeme). Pending and rejected lexemes or items are never retrieved. **TODO:** embedding kNN needs an embedding model (`intfloat/multilingual-e5-small` is in the register as a candidate); the owner approves it first |
+| Draft | router-chosen system, temperature 0.3, JSON | `llm-rag-gen`: the model in `LLM_MODEL` through the eval harness's wrapper (`CachedLlm`: per-run cost cap, $1 default, `GEN_MAX_COST_USD` overrides; responses cached in `ml/.cache/llm` keyed by (model, prompt template SHA-256, request); refuses on pull_request). One request asks for `n` drafts as JSON: target text, English meaning, lexeme ids used, 3 distractor lexeme ids, self-rated confidence. Prompts: `ml/configs/prompts/generate-<type>.v1.txt` (hashed). Current models take no `temperature`, so the cache is what makes a run repeatable. Not yet: the router (`model_routes`) and NLLB drafting |
+| (a) coverage | = 1.0 | Share of target-text tokens (NFC, casefolded, punctuation dropped, as in the eval harness) found in the **verified** lexicon of the language; `coverage_min` 1.0. Unknown token → "word not in lexicon: …" |
+| (b) back-translation | different system, chrF++ ≥ threshold | NLLB-200-distilled-600M (pinned revision, as in the evals) back to English; sentence chrF++ (lowercased) vs the intended English ≥ `backtranslation_chrf_min`, **45**. **Nandi:** NLLB has no Kalenjin and there is no second system, so Nandi drafts get "back-translation unavailable", a failed check, and are all rejected (owner decision pending: accept with a stricter reviewer path, or wait for the §8.5 MT model) |
+| (c) confidence | log-prob or self-rated | The LLM's self-rated score (0 to 1) ≥ `confidence_min`, **0.7** |
+| (d) characters | NFC + allowed characters | Model output is NFC-normalised first (CLAUDE.md rule 3), then every character of the target text must be in the language's set (`checks.CHARSETS`): sw = ASCII Latin letters; ki = sw + ĩ ũ (and capitals); kln-nandi = ASCII Latin letters; all add space, `. , ? ! - …` and both apostrophes. No digits (numbers are words). The English must be printable |
+| (e) grounding | (added) | The item's lexemes are verified entries that occur in the target text, at least one is a target lexeme, and the distractors are verified lexemes of the language (not the item's own). Options are the answer plus the distractors' **verified glosses** (`choose_meaning`) or **verified texts** (`choose_target`), shuffled with the seed, and must be distinct. Distractors are never generated words (docs/07 → Writing rules 4) |
+| (f) novelty | (added) | No repeat of an existing item of the same type (same tested target-language text, any trust) or of an earlier draft in the run |
+| Export | pending_review + provenance + review task | Drafts that pass every check are appended to the lesson (after its existing items, which are never changed) in `content/<lang>/unit-*.json` with id `<lesson>.g<run-short>.NN`, `trust: pending_review`, a reviewer TODO in `notes`, and `provenance` (below). The loader stores it in `items.provenance` and opens a `new_content` review task; the item's origin is `ai_generated`, and reviewers see the checks under "Automatic checks". Learners never see it until verified (CLAUDE.md rule 1) |
+| Rejections | kept for DPO | `ml/generated/<run_id>.jsonl`: a `run` line (git SHA, config SHA-256, spec, model, prompt hash, cost, back-translation system, thresholds, seed, retrieved ids), then one `draft` line per draft, accepted or rejected, with the raw draft, built item, checks, scores and reasons. Committed with the content by the lead (the location is an owner decision) |
+
+Item provenance (schema: `content/schema/course.schema.json` → `$defs.provenance`; not part of the content hash, so editing it never resets trust):
+
+```json
+{ "source": "gen", "system_id": "llm-rag-gen", "model": "<LLM_MODEL>", "model_revision": "<response model, if different>",
+  "prompt_template_sha256": "…", "retrieved_ids": ["sw.nataka", "…", "sw.u02.l01.i02"], "seed": 13,
+  "run_id": "2026-11-23T1200Z-ab12cd",
+  "scores": { "coverage": 1.0, "backtranslation_chrf": 0.0, "confidence": 0.0 },
+  "checks": { "lexicon_coverage": {"passed": true, "value": 1.0}, "back_translation": {"passed": true, "chrf": 0.0, "text": "…", "system": "nllb-600m-zs"},
+              "confidence": {"passed": true, "value": 0.0}, "characters": {"passed": true}, "grounding": {"passed": true}, "novelty": {"passed": true} } }
+```
+
+(Numbers above are placeholders.) Thresholds are starting values, not calibrated: tune them per language on reviewer decisions once enough drafts are reviewed. Config: `ml/configs/generate.v1.yaml`.
 
 ## 5. TTS batch (M1-03)
 
