@@ -69,7 +69,7 @@ export function Onboarding({ languages, initialLang = null }: { languages: Langu
         <span className={styles.stepCount}>Step {state.step} of 3</span>
       </header>
 
-      <main className={styles.main}>
+      <main id="main" className={styles.main}>
         {state.step === 1 ? (
           <>
             <div className={styles.head}>

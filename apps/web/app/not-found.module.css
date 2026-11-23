@@ -1,0 +1,22 @@
+/* 404 (M7-01). Tokens only. */
+.page {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 48px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.title {
+  font: var(--text-display-l);
+  color: var(--ink);
+}
+.text {
+  font: var(--text-body-l);
+  color: var(--ink-muted);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}

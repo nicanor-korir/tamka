@@ -16,7 +16,7 @@ export function ReviewDone({ result, lang }: { result: ReviewCompleteResult; lan
   useEffect(() => headingRef.current?.focus(), []);
 
   return (
-    <main className={styles.page}>
+    <main id="main" className={styles.page}>
       <div className={styles.content}>
         <h1 ref={headingRef} tabIndex={-1} className={styles.title}>
           Review done

@@ -52,7 +52,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
 
 function LoadError() {
   return (
-    <main className={styles.error}>
+    <main id="main" className={styles.error}>
       <h1 className={styles.heroTitle}>We couldn&apos;t load your reviews</h1>
       <Banner tone="error">The review service isn&apos;t answering right now. Your progress is safe.</Banner>
       <Link className="tk-btn tk-btn-primary" href="/review">

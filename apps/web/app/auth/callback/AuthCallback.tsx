@@ -58,7 +58,7 @@ export function AuthCallback({ token }: { token: string | null }) {
 
   if (phase === "verifying" || phase === "done") {
     return (
-      <main className={styles.page}>
+      <main id="main" className={styles.page}>
         <div className={styles.content}>
           <span className={styles.badge} data-tone={phase === "done" ? "leaf" : "voice"} aria-hidden="true">
             <Icon name={phase === "done" ? "success" : "mail"} />
@@ -74,7 +74,7 @@ export function AuthCallback({ token }: { token: string | null }) {
 
   if (phase === "failed") {
     return (
-      <main className={styles.page}>
+      <main id="main" className={styles.page}>
         <div className={styles.content}>
           <span className={styles.badge} data-tone="amber" aria-hidden="true">
             <Icon name="warning" />
@@ -101,7 +101,7 @@ export function AuthCallback({ token }: { token: string | null }) {
   }
 
   return (
-    <main className={styles.page}>
+    <main id="main" className={styles.page}>
       <div className={styles.content}>
         <span className={styles.badge} data-tone="clay" aria-hidden="true">
           <Icon name="clock" />

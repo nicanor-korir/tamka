@@ -207,7 +207,7 @@ export function ReviewerDesk({ queue: initialQueue, lang: initialLang, task: ini
           )}
         </nav>
 
-        <main className={styles.main}>
+        <main id="main" className={styles.main}>
           {notice ? <Banner tone={notice.tone}>{notice.text}</Banner> : null}
           {detail ? (
             <TaskCard

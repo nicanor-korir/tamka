@@ -41,7 +41,7 @@ export default async function GuidebookPage({ params }: { params: Promise<{ id: 
         <Sidebar items={nav.sidebar} label="App" />
       </header>
 
-      <main className={styles.main}>
+      <main id="main" className={styles.main}>
         <article className={styles.article}>
           <Link className={`tk-link ${styles.back}`} href={back}>
             <Icon name="chevron-left" />
@@ -98,7 +98,7 @@ export default async function GuidebookPage({ params }: { params: Promise<{ id: 
 
 function LoadError() {
   return (
-    <main className={styles.error}>
+    <main id="main" className={styles.error}>
       <h1 className={styles.title}>We couldn&apos;t load this guidebook</h1>
       <Banner tone="error">The lesson service isn&apos;t answering right now.</Banner>
       <Link className="tk-btn tk-btn-primary" href="/learn">

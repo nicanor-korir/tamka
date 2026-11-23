@@ -29,7 +29,7 @@ export default async function ReviewSessionPage({ searchParams }: { searchParams
   const res = lang ? await apiGet<ReviewSessionPayload>(`/v1/reviews/session?lang=${encodeURIComponent(lang)}&mode=${mode}`, { session: true }) : null;
   if (!lang || !res?.ok) {
     return (
-      <main className={styles.shell}>
+      <main id="main" className={styles.shell}>
         <div className={styles.body}>
           <h1 className={styles.prompt}>We couldn&apos;t load your review</h1>
           <Banner tone="error">The review service isn&apos;t answering right now. Your progress is safe.</Banner>

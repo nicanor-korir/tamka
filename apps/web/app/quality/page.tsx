@@ -15,7 +15,7 @@ export default async function QualityPage() {
   const quality = await apiGet<Quality>("/v1/quality", { revalidate: 60 });
   if (!quality.ok) {
     return (
-      <main className={styles.main}>
+      <main id="main" className={styles.main}>
         <h1 className={styles.title}>Model quality</h1>
         <Banner tone="error">The quality service isn&apos;t answering right now. Try again in a moment.</Banner>
       </main>

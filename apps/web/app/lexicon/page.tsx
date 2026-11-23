@@ -43,7 +43,7 @@ export default async function LexiconPageRoute({ searchParams }: { searchParams:
         <Sidebar items={nav.sidebar} label="App" />
       </header>
 
-      <main className={styles.main}>
+      <main id="main" className={styles.main}>
         <div className={styles.head}>
           <h1 className={styles.title}>Lexicon</h1>
           <p className={styles.sub}>Every word in the course, with audio, dialect and who checked it.</p>

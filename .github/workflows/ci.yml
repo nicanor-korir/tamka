@@ -78,6 +78,14 @@ jobs:
         run: pnpm --filter web exec playwright install --with-deps chromium
       - name: E2E + axe (styleguide, lesson player, M3 journey)
         run: pnpm --filter web e2e
+      # M7-01 accessibility audit findings (e2e/a11y.spec.ts), for docs/10's audit log.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: a11y-report
+          path: apps/web/test-results/a11y
+          if-no-files-found: ignore
+          retention-days: 30
       # PR screenshots (e2e/screenshots.spec.ts), for the PR description.
       - uses: actions/upload-artifact@v4
         if: always()
