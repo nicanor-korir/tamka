@@ -1,6 +1,7 @@
 # Tamka staging on one server (M7-04; docs/11-DEPLOYMENT.md → Staging on one server; ADR 0005).
 # Lives in /opt/tamka on the server next to `.env` (made by init-env.sh, never committed).
-# The deploy workflow copies this file, the Caddyfile and init.sql, then runs, with TAG = git sha:
+# The deploy workflow copies this file, the Caddyfile, init.sql and the ops scripts (backup.sh,
+# export-reviews.sh), then runs, with TAG = git sha:
 #   docker compose pull && docker compose run --rm release && docker compose up -d --remove-orphans
 # Only Caddy publishes ports (80/443); everything else is on the internal network.
 name: tamka-staging
@@ -72,7 +73,9 @@ services:
       interval: 5s
       retries: 20
 
-  # Nightly logical backup; the newest 7 are kept in ./backups (copy them off the server: docs/11).
+  # Nightly logical backup; the newest 7 are kept in ./backups, on this server's disk. The
+  # encrypted backup of the database *and* the audio (restic, below) is what goes off the server.
+  # backup.sh also uses this service's Postgres tools (pg_dump, pg_restore, psql).
   backup:
     <<: *restart
     image: pgvector/pgvector:pg16
@@ -125,6 +128,50 @@ services:
         (echo 's3.bucket.list' | weed shell -master=storage:9333 | grep -q "$$S3_BUCKET"
         || echo "s3.bucket.create -name $$S3_BUCKET" | weed shell -master=storage:9333)
         && echo bucket ready
+    restart: "no"
+
+  # ── Encrypted backups (P1; docs/11 → Backups; run by backup.sh from the deploy user's cron) ──
+  # Not long-running: `docker compose run --rm` starts them for a few minutes each night, so
+  # they cost no memory during the day. Profile `backup` keeps `up -d` from starting them.
+  #
+  # restic: encrypted, deduplicated snapshots of ./backups/restic-src (the night's pg_dump and a
+  # mirror of the audio bucket). RESTIC_REPOSITORY defaults to ./backups/restic, which is on
+  # THIS server; switching off-server is .env only (docs/11 → Move the backups off the server).
+  # ./restic-ssh holds the SSH key and known_hosts for an sftp repository (Storage Box).
+  restic:
+    image: restic/restic:0.18.1
+    profiles: [backup]
+    # Only what restic needs (not the whole .env). AWS_* are for an S3-compatible repository.
+    environment:
+      RESTIC_REPOSITORY: ${RESTIC_REPOSITORY:-/backups/restic}
+      RESTIC_PASSWORD: ${RESTIC_PASSWORD:-}
+      RESTIC_CACHE_DIR: /backups/.restic-cache
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-}
+    volumes:
+      - ./backups:/backups
+      - ./restic-ssh:/root/.ssh:ro
+    mem_limit: 512m
+    restart: "no"
+
+  # rclone: mirrors the audio bucket to ./backups/restic-src/audio through the S3 API (the same
+  # interface the app uses), so every object is read whole and the copy is plain files that any
+  # S3 store can take back (docs/11 → Backups explains why not the SeaweedFS volume files).
+  # The remote is called `storage`; only the storage settings are passed in.
+  rclone:
+    image: rclone/rclone:1.71.2
+    profiles: [backup]
+    environment:
+      RCLONE_CONFIG_STORAGE_TYPE: s3
+      RCLONE_CONFIG_STORAGE_PROVIDER: SeaweedFS
+      RCLONE_CONFIG_STORAGE_ENDPOINT: ${S3_ENDPOINT_URL:-http://storage:9000}
+      RCLONE_CONFIG_STORAGE_REGION: ${S3_REGION:-auto}
+      RCLONE_CONFIG_STORAGE_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      RCLONE_CONFIG_STORAGE_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+    volumes:
+      - ./backups:/backups
+    mem_limit: 256m
     restart: "no"
 
 volumes:

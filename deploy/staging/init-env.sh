@@ -8,7 +8,8 @@
 # Add --shared-proxy as a 4th argument when another proxy already uses ports 80/443 on this
 # server (compose.shared-proxy.yml; docs/11).
 #
-# Then edit .env: RESEND_API_KEY and EMAIL_FROM (an address on the domain verified in Resend).
+# Then edit .env: RESEND_API_KEY and EMAIL_FROM (an address on the domain verified in Resend), and
+# store a copy of RESTIC_PASSWORD off the server (docs/11 → Backups).
 set -eu
 
 SITE_HOST=${1:?usage: init-env.sh <site host> <media host> <acme email>}
@@ -77,5 +78,13 @@ S3_REGION=auto
 
 # ── Web ─────────────────────────────────────────────────────
 API_ORIGIN=http://api:8000
+
+# ── Backups (restic; docs/11 → Backups) ────────────────────
+# Where the encrypted backups go. /backups/restic is /opt/tamka/backups/restic: THIS server's disk,
+# so NOT off-server. docs/11 → "Move the backups off the server" has the lines for R2, B2 and a
+# Hetzner Storage Box.
+RESTIC_REPOSITORY=/backups/restic
+# The backups can't be read without this password. Keep a copy OFF this server (password manager).
+RESTIC_PASSWORD=$(rand 40)
 EOF
-echo "wrote $OUT. Next: set RESEND_API_KEY and EMAIL_FROM in it."
+echo "wrote $OUT. Next: set RESEND_API_KEY and EMAIL_FROM in it, and copy RESTIC_PASSWORD off this server."

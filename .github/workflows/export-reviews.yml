@@ -1,0 +1,134 @@
+name: Export reviews
+
+# P1 (docs/11 → Nightly export of review decisions). Every night:
+# 1. On the staging server, `deploy/staging/export-reviews.sh` (sent over SSH, so the server's
+#    copy can't be stale) runs `python -m tamka.content.export` in the API container against a
+#    temporary copy of the deployed content/, and returns both copies (base + exported) as a tar.
+#    Nothing on the server changes.
+# 2. `scripts/merge_review_export.py` merges only what the export changed into content/ on main,
+#    entry by entry. Entries edited on main since the deploy are skipped, never overwritten.
+# 3. The content is validated, and if anything changed it is committed to main as
+#    github-actions[bot]: "Export review decisions from staging (YYYY-MM-DD)". CI is then started
+#    on main (a push made with the job's token doesn't start workflows by itself).
+# Never runs on pull requests. Run it by hand from any branch with "dry run" to see the changes
+# without committing; only a run on main commits.
+#
+# Secrets: the staging ones from deploy-staging.yml (STAGING_SSH_HOST, STAGING_SSH_USER,
+# STAGING_SSH_KEY, STAGING_SSH_KNOWN_HOSTS).
+on:
+  schedule:
+    - cron: "17 1 * * *" # 01:17 UTC (04:17 in Nairobi)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run: show the changes, don't commit"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write # commit the export to main
+  actions: write # start CI on main after the bot commit
+
+concurrency:
+  group: export-reviews
+  cancel-in-progress: false
+
+jobs:
+  export:
+    name: Export review decisions from staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      COMMIT: ${{ github.ref == 'refs/heads/main' && inputs.dry_run != true }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: astral-sh/setup-uv@v6
+      - name: Check secrets
+        env:
+          HOST: ${{ secrets.STAGING_SSH_HOST }}
+        run: |
+          if [ -z "$HOST" ]; then
+            echo "::error::set the STAGING_SSH_* secrets (docs/11 step 7)"; exit 1
+          fi
+      - name: SSH setup
+        env:
+          KEY: ${{ secrets.STAGING_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Export on staging
+        env:
+          TARGET: ${{ secrets.STAGING_SSH_USER }}@${{ secrets.STAGING_SSH_HOST }}
+        run: |
+          ssh -i ~/.ssh/id_deploy "$TARGET" "sed -n 's/^TAG=//p' /opt/tamka/.env" > "$RUNNER_TEMP/tag"
+          ssh -i ~/.ssh/id_deploy "$TARGET" 'cd /opt/tamka && sh -s' \
+            < deploy/staging/export-reviews.sh > "$RUNNER_TEMP/export.tar"
+          mkdir "$RUNNER_TEMP/export"
+          tar -C "$RUNNER_TEMP/export" -xf "$RUNNER_TEMP/export.tar"
+          test -f "$RUNNER_TEMP/export/base/languages.json"
+          test -f "$RUNNER_TEMP/export/exported/languages.json"
+      - name: Deployed version
+        run: |
+          TAG=$(tr -d '[:space:]' < "$RUNNER_TEMP/tag")
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "Staging runs ${TAG:-an unknown commit}."
+          if [ -z "$TAG" ] || ! git cat-file -e "$TAG^{commit}" 2>/dev/null; then
+            echo "::warning::staging's TAG (${TAG:-empty}) isn't a commit in this repository; the merge still skips every entry edited since the deploy"
+          elif ! git merge-base --is-ancestor "$TAG" origin/main; then
+            echo "::warning::staging runs ${TAG::7}, which isn't on main (deployed from a branch?); the merge still skips every entry edited since that commit"
+          else
+            echo "Commits to content/ on main since the deploy: $(git rev-list --count "$TAG..origin/main" -- content)"
+          fi
+      - name: Merge, validate, commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          merge() {
+            python3 scripts/merge_review_export.py --base "$RUNNER_TEMP/export/base" \
+              --exported "$RUNNER_TEMP/export/exported" content --summary "$RUNNER_TEMP/summary.md"
+            uv run scripts/validate_content.py content
+          }
+          for attempt in 1 2 3; do
+            if [ "$COMMIT" = true ]; then
+              # Merge onto the newest main each time, so nothing committed meanwhile is overwritten.
+              git fetch -q origin main && git checkout -q -B main origin/main
+            fi
+            merge
+            if git diff --quiet -- content; then
+              echo "No new review decisions."; echo "CHANGED=false" >> "$GITHUB_ENV"; break
+            fi
+            git diff --stat -- content
+            if [ "$COMMIT" != true ]; then
+              git diff -- content; echo "Dry run (or not on main): nothing committed."; break
+            fi
+            git add content
+            git commit -q -m "Export review decisions from staging ($(date -u +%F))" \
+              -m "Staging runs ${TAG:-an unknown commit}. Merged by scripts/merge_review_export.py (docs/11 → Nightly export of review decisions)."
+            if git push -q origin HEAD:main; then
+              echo "CHANGED=true" >> "$GITHUB_ENV"; git log -1 --oneline; break
+            fi
+            [ "$attempt" = 3 ] && { echo "::error::main kept moving; try again later"; exit 1; }
+            echo "main moved while exporting; merging again onto the new main"
+          done
+      - name: Start CI on main
+        if: env.CHANGED == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref main --repo "$GITHUB_REPOSITORY"
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Review decisions from staging"
+            echo ""
+            echo "Staging runs \`${TAG:-unknown}\`. Commit: ${COMMIT}, changed: ${CHANGED:-false}."
+            echo ""
+            cat "$RUNNER_TEMP/summary.md" 2>/dev/null || echo "(no merge report)"
+          } >> "$GITHUB_STEP_SUMMARY"
+          if grep -q '^- skipped: [1-9]' "$RUNNER_TEMP/summary.md" 2>/dev/null; then
+            echo "::warning::some decisions were skipped; see the summary (they stay in the staging database)"
+          fi

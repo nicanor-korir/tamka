@@ -223,7 +223,7 @@ jobs:
         run: uv run --no-project --with ruff ruff check scripts
 
   images:
-    name: Images (API + web Dockerfiles build; staging stack config)
+    name: Images (API + web Dockerfiles build; staging stack config and ops)
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -263,3 +263,14 @@ jobs:
           cp .env.shared .env && TAG=ci docker compose config --services | sort | tr '\n' ' ' | tee /dev/stderr \
             | grep -qx 'api backup db storage storage-init tamka-edge web ' && echo shared-proxy ok
           TAG=ci docker compose config | grep -q 'published' && { echo "shared-proxy mode publishes a port"; exit 1; } || true
+      # P1: the ops scripts end to end against the real staging stack (db, storage, release, api):
+      # the nightly review export merges one decision into content/, then backup.sh backs up the
+      # database and a known audio object with restic, runs the restore drill, and after wiping
+      # both volumes restores them and checks row counts and the object's sha256.
+      - name: Staging ops scripts (shellcheck; export merge, backup, restore)
+        if: matrix.name == 'tamka-api'
+        run: |
+          shellcheck -s sh deploy/staging/*.sh
+          docker tag tamka-api:ci local/tamka-api:ci
+          cd deploy/staging && rm -f .env .env.shared
+          TAG=ci IMAGE_PREFIX=local sh test-ops.sh

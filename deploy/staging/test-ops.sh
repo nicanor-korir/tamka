@@ -1,0 +1,90 @@
+#!/usr/bin/env sh
+# End-to-end test of the staging ops scripts (P1), run by CI (Images job) with Docker:
+#
+# 1. Bring up db + storage from compose.yml and run the release step (migrations + content).
+# 2. Review export: make a reviewer decision in the database, run export-reviews.sh and merge its
+#    output into a copy of content/ with scripts/merge_review_export.py; only that word changes.
+# 3. Backup: put a known audio object in the bucket, `backup.sh init` + `nightly` + `check` to a
+#    local restic repository, then `restore-test` (scratch database + one audio object).
+# 4. Disaster: wipe the database and storage volumes, `restore --yes`, and check the row counts,
+#    the decision and the audio object's sha256 survived.
+#
+# Needs the API image as $IMAGE_PREFIX/tamka-api:$TAG (CI: local/tamka-api:ci). Leaves the stack
+# down. Uses a fresh .env (init-env.sh) if there is none.
+set -eu
+cd "$(dirname "$0")"
+REPO=$(cd ../.. && pwd)
+export TAG="${TAG:-ci}" IMAGE_PREFIX="${IMAGE_PREFIX:-local}"
+TMP=$(mktemp -d)
+step() { printf '\n== %s\n' "$*"; }
+fail() { echo "FAILED: $*" >&2; exit 1; }
+sql() { docker compose exec -T db psql -U tamka -d tamka -v ON_ERROR_STOP=1 -At -c "$1"; }
+
+[ -f .env ] || sh init-env.sh staging.example.com media.staging.example.com ops@example.com
+[ -f init.sql ] || cp "$REPO/infra/postgres/init.sql" init.sql
+BUCKET=$(sed -n 's/^S3_BUCKET=//p' .env)
+
+step "stack: db + storage, release, api"
+docker compose up -d --wait db storage
+docker compose run --rm storage-init
+docker compose run --rm release
+docker compose up -d --wait --no-deps api
+
+step "review export: one decision in the database reaches content/"
+WORD=$(sql "SELECT id FROM lexemes WHERE trust = 'pending_review' ORDER BY id LIMIT 1")
+[ -n "$WORD" ] || fail "no pending lexeme to decide on"
+sql "UPDATE lexemes SET trust = 'verified',
+     reviewed_by = ARRAY['user:00000000-0000-4000-8000-000000000001'] WHERE id = '$WORD'" >/dev/null
+sh export-reviews.sh > "$TMP/export.tar"
+mkdir "$TMP/export" && tar -C "$TMP/export" -xf "$TMP/export.tar"
+cp -r "$REPO/content" "$TMP/main"
+python3 "$REPO/scripts/merge_review_export.py" \
+  --base "$TMP/export/base" --exported "$TMP/export/exported" "$TMP/main"
+changed=$(diff -rq "$REPO/content" "$TMP/main" || true)
+echo "$changed"
+[ "$(echo "$changed" | grep -c .)" = 1 ] || fail "expected exactly one changed file"
+LANG_OF=${WORD%%.*}
+grep -F "\"id\": \"$WORD\"" "$TMP/main/lexicon/$LANG_OF.jsonl" | grep -qF '"trust": "verified"' \
+  || fail "$WORD isn't verified in the merged content"
+if grep -rqE '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' "$TMP/export/exported/lexicon"; then
+  fail "the export contains an email address"
+fi
+echo "ok: $WORD verified in content/lexicon/$LANG_OF.jsonl, nothing else changed"
+
+step "backup: known audio object, init, nightly, check"
+head -c 65536 /dev/urandom > "$TMP/known.ogg"
+KNOWN_SHA=$(sha256sum "$TMP/known.ogg" | cut -d' ' -f1)
+docker compose run --rm -T rclone rcat "storage:$BUCKET/ci/known.ogg" < "$TMP/known.ogg"
+COUNTS_BEFORE=$(sql "SELECT (SELECT count(*) FROM items), (SELECT count(*) FROM lexemes),
+                       (SELECT version_num FROM alembic_version)")
+sh backup.sh init
+sh backup.sh init # idempotent: password kept, repository kept
+[ "$(grep -c '^RESTIC_PASSWORD=' .env)" = 1 ] || fail "init added a second RESTIC_PASSWORD"
+sh backup.sh nightly
+sh backup.sh check
+sh backup.sh snapshots
+
+step "restore test (drill)"
+sh backup.sh restore-test
+
+step "disaster: wipe the database and the storage, then restore"
+docker compose down -v
+docker compose up -d --wait db storage
+docker compose run --rm storage-init
+[ "$(sql "SELECT count(*) FROM pg_tables WHERE schemaname = 'public'")" = 0 ] || fail "db not wiped"
+sh backup.sh restore latest --yes
+
+COUNTS_AFTER=$(sql "SELECT (SELECT count(*) FROM items), (SELECT count(*) FROM lexemes),
+                      (SELECT version_num FROM alembic_version)")
+echo "before: $COUNTS_BEFORE"
+echo "after:  $COUNTS_AFTER"
+[ "$COUNTS_BEFORE" = "$COUNTS_AFTER" ] || fail "row counts differ after the restore"
+[ "$(sql "SELECT trust FROM lexemes WHERE id = '$WORD'")" = verified ] || fail "decision lost"
+RESTORED_SHA=$(docker compose run --rm -T rclone cat "storage:$BUCKET/ci/known.ogg" | sha256sum | cut -d' ' -f1)
+echo "audio sha256 before: $KNOWN_SHA"
+echo "audio sha256 after:  $RESTORED_SHA"
+[ "$KNOWN_SHA" = "$RESTORED_SHA" ] || fail "audio object differs after the restore"
+
+docker compose down -v >/dev/null 2>&1
+rm -rf "$TMP"
+step "PASSED: export merge, backup, restore test and full restore"
