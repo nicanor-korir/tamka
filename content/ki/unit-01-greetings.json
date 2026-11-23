@@ -31,10 +31,7 @@
             ],
             "correct": 0
           },
-          "trust": "verified",
-          "reviewed_by": [
-            "owner"
-          ],
+          "trust": "pending_review",
           "explanation": "Wĩ mwega? is the everyday greeting."
         },
         {
@@ -56,10 +53,7 @@
             ],
             "correct": 0
           },
-          "trust": "verified",
-          "reviewed_by": [
-            "owner"
-          ],
+          "trust": "pending_review",
           "explanation": "Nĩ wega means 'thank you'."
         },
         {
@@ -79,10 +73,7 @@
             ],
             "correct": 1
           },
-          "trust": "verified",
-          "reviewed_by": [
-            "owner"
-          ]
+          "trust": "pending_review"
         },
         {
           "id": "ki.u01.l01.i04",
@@ -103,10 +94,7 @@
             ],
             "correct": 0
           },
-          "reviewed_by": [
-            "owner"
-          ],
-          "trust": "verified"
+          "trust": "pending_review"
         },
         {
           "id": "ki.u01.l01.i05",
@@ -124,10 +112,7 @@
             ],
             "strict_diacritics": false
           },
-          "reviewed_by": [
-            "owner"
-          ],
-          "trust": "verified"
+          "trust": "pending_review"
         },
         {
           "id": "ki.u01.l01.i06",
@@ -146,10 +131,7 @@
             ],
             "correct": 0
           },
-          "reviewed_by": [
-            "owner"
-          ],
-          "trust": "verified"
+          "trust": "pending_review"
         },
         {
           "id": "ki.u01.l01.i07",
@@ -170,10 +152,7 @@
             ],
             "correct": 0
           },
-          "trust": "verified",
-          "reviewed_by": [
-            "owner"
-          ]
+          "trust": "pending_review"
         },
         {
           "id": "ki.u01.l01.i08",
@@ -191,10 +170,7 @@
             ],
             "strict_diacritics": false
           },
-          "trust": "verified",
-          "reviewed_by": [
-            "owner"
-          ]
+          "trust": "pending_review"
         },
         {
           "id": "ki.u01.l01.i09",
@@ -228,10 +204,7 @@
               ]
             ]
           },
-          "trust": "verified",
-          "reviewed_by": [
-            "owner"
-          ]
+          "trust": "pending_review"
         }
       ]
     },
@@ -260,10 +233,7 @@
             ],
             "correct": 0
           },
-          "trust": "verified",
-          "reviewed_by": [
-            "owner"
-          ]
+          "trust": "pending_review"
         },
         {
           "id": "ki.u01.l02.i02",
@@ -284,10 +254,7 @@
             ],
             "correct": 0
           },
-          "trust": "verified",
-          "reviewed_by": [
-            "owner"
-          ]
+          "trust": "pending_review"
         },
         {
           "id": "ki.u01.l02.i03",
@@ -306,10 +273,7 @@
             ],
             "correct": 0
           },
-          "trust": "verified",
-          "reviewed_by": [
-            "owner"
-          ]
+          "trust": "pending_review"
         },
         {
           "id": "ki.u01.l02.i04",
@@ -328,10 +292,7 @@
             ],
             "correct": 1
           },
-          "trust": "verified",
-          "reviewed_by": [
-            "owner"
-          ]
+          "trust": "pending_review"
         },
         {
           "id": "ki.u01.l02.i05",
@@ -352,10 +313,7 @@
             ],
             "correct": 0
           },
-          "trust": "verified",
-          "reviewed_by": [
-            "owner"
-          ]
+          "trust": "pending_review"
         },
         {
           "id": "ki.u01.l02.i06",
@@ -376,10 +334,7 @@
             ],
             "correct": 0
           },
-          "trust": "verified",
-          "reviewed_by": [
-            "owner"
-          ]
+          "trust": "pending_review"
         },
         {
           "id": "ki.u01.l02.i07",
@@ -400,10 +355,7 @@
             ],
             "correct": 0
           },
-          "trust": "verified",
-          "reviewed_by": [
-            "owner"
-          ]
+          "trust": "pending_review"
         },
         {
           "id": "ki.u01.l02.i08",
@@ -421,10 +373,7 @@
             ],
             "strict_diacritics": false
           },
-          "trust": "verified",
-          "reviewed_by": [
-            "owner"
-          ]
+          "trust": "pending_review"
         },
         {
           "id": "ki.u01.l02.i09",
@@ -458,10 +407,7 @@
               ]
             ]
           },
-          "trust": "verified",
-          "reviewed_by": [
-            "owner"
-          ]
+          "trust": "pending_review"
         }
       ]
     }
