@@ -285,11 +285,14 @@ def post_attempt(
         app_version=app_version,
         idempotency_key=body.idempotency_key,
     )
+    db.add(row)
     try:
-        with db.begin_nested():
-            db.add(row)
+        db.flush()
     except IntegrityError:
-        # A concurrent request with the same key won the race: replay its attempt.
+        # A concurrent request with the same key won the race: replay its attempt. Nothing else
+        # was written in this transaction, so rolling it back loses nothing (and needs no
+        # savepoint round trips on every answer).
+        db.rollback()
         prior = (
             _prior_attempt(db, learner, body.idempotency_key)
             if body.idempotency_key is not None

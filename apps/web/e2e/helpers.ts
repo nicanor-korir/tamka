@@ -82,6 +82,9 @@ export async function answerByKeyboard(
 
   await expect(page.getByRole("button", { name: "Check", exact: true })).toBeEnabled();
   await page.keyboard.press("Enter");
+  // The feedback sheet itself, not just any status: on a resumed run the "Picking up where you
+  // left off" note is a status too, visible before the server has answered.
+  await expect(page.locator(".tk-feedback")).toHaveCount(1);
   await expect(feedback(page)).toBeVisible();
   await expect(feedback(page)).not.toContainText("Not quite");
   if (!advance) return type;
