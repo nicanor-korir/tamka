@@ -1,0 +1,56 @@
+/** GET /v1/quality and /v1/evals/runs/{id} (docs/05-API.md → Evals). */
+
+export type Split = "smoke" | "public-heldout" | "clean";
+
+export interface RunInfo {
+  id: string;
+  created_at: string;
+  git_sha: string;
+  git_dirty: boolean;
+  sets_manifest_sha: string;
+}
+
+export interface EvalResult {
+  system_id: string;
+  lang_pair: string;
+  split: Split;
+  set: string | null;
+  task: string;
+  metric: string;
+  status: "ok" | "unsupported";
+  value: number | null;
+  n: number;
+  ci: [number, number] | null;
+  ref_in_lexicon: number | null;
+}
+
+export interface Route {
+  lang: string;
+  task: string;
+  system_id: string;
+  run_id: string | null;
+}
+
+export interface Quality {
+  latest: { run: RunInfo | null; results: EvalResult[]; routes: Route[] };
+  headline_split: Split | null;
+  kpis: {
+    verified_items: number;
+    verified_languages: number;
+    reported_share_30d: number | null;
+    reviewer_agreement_kappa: number | null;
+    auto_check_reject_share: number | null;
+  };
+  reviewers: { lang: string; name: string; lead: number; regular: number }[];
+}
+
+/** The parts of a run's config /quality shows (model ids and revisions, LLM cost). */
+export interface FullRun {
+  run: RunInfo;
+  config: {
+    seed?: number;
+    bootstrap_samples?: number;
+    systems?: Record<string, { model?: string; revision?: string; cost?: { spent_usd?: number; cap_usd?: number } }>;
+  };
+  timings_s: Record<string, number> | null;
+}

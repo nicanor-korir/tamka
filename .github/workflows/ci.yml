@@ -65,6 +65,7 @@ jobs:
           uv sync --locked
           uv run alembic upgrade head
           uv run python -m tamka.content.load ../../content
+          uv run python -m tamka.evals.load ../../evals/results
       # No object storage in CI, so the TTS batch never ran and every clip is "missing".
       # Stand in for it on sw/ki listening items (they have MMS-TTS voices) so the player serves
       # them; they come without an audio_url, and the e2e never plays audio.

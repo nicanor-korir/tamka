@@ -1,0 +1,152 @@
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { QualityView } from "@/app/quality/QualityView";
+import { direction, leaderboard, percent, splitPair } from "@/lib/quality/format";
+import type { EvalResult, FullRun, Quality } from "@/lib/quality/types";
+
+vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
+
+afterEach(cleanup);
+
+// Synthetic test fixtures: the numbers are made up for the test, not results.
+function result(system: string, pair: string, metric: string, value: number | null, extra: Partial<EvalResult> = {}): EvalResult {
+  return {
+    system_id: system,
+    lang_pair: pair,
+    split: "smoke",
+    set: `${pair}/smoke`,
+    task: "translate",
+    metric,
+    status: value === null ? "unsupported" : "ok",
+    value,
+    n: 5,
+    ci: value === null ? null : [value - 4, Math.min(100, value + 4)],
+    ref_in_lexicon: null,
+    ...extra,
+  };
+}
+
+const RESULTS: EvalResult[] = [
+  result("dict-baseline", "en-sw", "chrf++", 100, { ref_in_lexicon: 1 }),
+  result("dict-baseline", "en-sw", "exact", 100, { ref_in_lexicon: 1 }),
+  result("nllb-600m-zs", "en-sw", "chrf++", 41.25),
+  result("nllb-600m-zs", "en-sw", "exact", 20),
+  result("nllb-600m-zs", "sw-kln-nandi", "chrf++", null, { n: 2 }),
+  result("nllb-600m-zs", "sw-kln-nandi", "exact", null, { n: 2 }),
+];
+
+function quality(overrides: Partial<Quality> = {}): Quality {
+  return {
+    latest: {
+      run: { id: "2026-11-23T030000Z-abc1234", created_at: "2026-11-23T03:00:00+00:00", git_sha: "abc1234def567890", git_dirty: false, sets_manifest_sha: "f33e63416f39aaaa" },
+      results: RESULTS,
+      routes: [],
+    },
+    headline_split: "smoke",
+    kpis: { verified_items: 42, verified_languages: 3, reported_share_30d: 0.0238, reviewer_agreement_kappa: null, auto_check_reject_share: null },
+    reviewers: [
+      { lang: "ki", name: "Gĩkũyũ", lead: 0, regular: 1 },
+      { lang: "kln-nandi", name: "Nandi", lead: 1, regular: 0 },
+      { lang: "sw", name: "Kiswahili", lead: 1, regular: 2 },
+    ],
+    ...overrides,
+  };
+}
+
+const RUN: FullRun = {
+  run: quality().latest.run!,
+  config: { systems: { "nllb-600m-zs": { model: "facebook/nllb-200-distilled-600M", revision: "f8d333a098d19b4fd9a8b18f94170487ad3f821d" } } },
+  timings_s: null,
+};
+
+describe("quality helpers", () => {
+  it("splits pairs whose target code has a dash", () => {
+    expect(splitPair("sw-kln-nandi")).toEqual(["sw", "kln-nandi"]);
+    expect(direction("sw-kln-nandi")).toBe("sw → kln");
+    expect(direction("en-ki")).toBe("en → ki");
+  });
+
+  it("builds one row per split, pair and system", () => {
+    const rows = leaderboard(RESULTS, []);
+    expect(rows.map((r) => `${r.pair} ${r.system} ${r.chrf} ${r.exact} ${r.status}`)).toEqual([
+      "sw-kln-nandi nllb-600m-zs null null unsupported",
+      "en-sw dict-baseline 100 100 ok",
+      "en-sw nllb-600m-zs 41.25 20 ok",
+    ]);
+    expect(rows.find((r) => r.system === "dict-baseline")?.lookup).toBe(true);
+  });
+
+  it("never picks a route from smoke sets", () => {
+    const routes = [{ lang: "sw", task: "translate", system_id: "nllb-600m-zs", run_id: "x" }];
+    expect(leaderboard(RESULTS, routes).some((r) => r.picked)).toBe(false);
+    const clean = RESULTS.map((r) => ({ ...r, split: "clean" as const }));
+    expect(leaderboard(clean, routes).filter((r) => r.picked).map((r) => r.system)).toEqual(["nllb-600m-zs"]);
+  });
+
+  it("formats shares", () => {
+    expect(percent(null)).toBeNull();
+    expect(percent(0.0238)).toBe("2%");
+    expect(percent(0.004)).toBe("0.4%");
+  });
+});
+
+describe("<QualityView>", () => {
+  it("labels smoke results and keeps the preview banner until a clean split exists", () => {
+    render(<QualityView quality={quality()} run={RUN} />);
+    expect(screen.getByRole("heading", { level: 1, name: "Model quality, in the open." })).toBeTruthy();
+    expect(screen.getByText("Layout preview: values fill from the eval harness")).toBeTruthy();
+    expect(screen.getByRole("heading", { level: 3, name: "Harness check, not a benchmark" })).toBeTruthy();
+    expect(screen.getByText(/Only smoke sets exist so far \(2–5 phrases per language pair\)/)).toBeTruthy();
+  });
+
+  it("shows real numbers, not supported instead of 0, and flags lookups", () => {
+    render(<QualityView quality={quality()} run={RUN} />);
+    const table = screen.getByRole("region", { name: "Leaderboard: Harness check, not a benchmark" });
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(rows).toHaveLength(3);
+    expect(rows[0]!.textContent).toContain("Not supported");
+    expect(rows[0]!.textContent).not.toContain("0.0 ");
+    expect(rows[2]!.textContent).toContain("41.3");
+    expect(rows[2]!.textContent).toContain("37.3–45.3");
+    expect(rows[1]!.textContent).toContain("(a lookup: see the note below)");
+    expect(screen.getByText(/score shows a lookup, not translation skill/)).toBeTruthy();
+    expect(screen.getAllByText("No pick from smoke sets")).toHaveLength(3);
+  });
+
+  it("brackets only what isn't measured", () => {
+    render(<QualityView quality={quality()} run={RUN} />);
+    const kpis = screen.getByRole("region", { name: "Content quality" });
+    expect(within(kpis).getByText("42")).toBeTruthy();
+    expect(within(kpis).getByText("across 3 languages")).toBeTruthy();
+    expect(within(kpis).getByText("2%")).toBeTruthy();
+    expect(within(kpis).getAllByText("Not measured yet")).toHaveLength(2);
+    expect(within(kpis).getByText("κ [0.00]")).toBeTruthy();
+  });
+
+  it("lists lead and regular reviewers per language, counts only", () => {
+    render(<QualityView quality={quality()} run={RUN} />);
+    const section = screen.getByRole("region", { name: "Native reviewers" });
+    const sw = within(section).getByRole("row", { name: /Kiswahili/ });
+    expect(within(sw).getAllByRole("cell").map((c) => c.textContent)).toEqual(["1", "2"]);
+  });
+
+  it("records the run's code, sets and model revisions", () => {
+    render(<QualityView quality={quality()} run={RUN} />);
+    const how = screen.getByRole("region", { name: "How we measure" });
+    expect(within(how).getByText("abc1234def56")).toBeTruthy();
+    expect(within(how).getByText("manifest f33e63416f39")).toBeTruthy();
+    expect(within(how).getByText("facebook/nllb-200-distilled-600M · rev f8d333a098")).toBeTruthy();
+  });
+
+  it("says when no run exists", () => {
+    render(<QualityView quality={quality({ latest: { run: null, results: [], routes: [] }, headline_split: null })} run={null} />);
+    expect(screen.getByText("No eval run yet")).toBeTruthy();
+    expect(screen.getByText(/No eval run has been imported yet/)).toBeTruthy();
+    expect(screen.getByText("Layout preview: values fill from the eval harness")).toBeTruthy();
+  });
+
+  it("drops the banner once a clean split is the headline", () => {
+    render(<QualityView quality={quality({ headline_split: "clean" })} run={RUN} />);
+    expect(screen.queryByText("Layout preview: values fill from the eval harness")).toBeNull();
+  });
+});
