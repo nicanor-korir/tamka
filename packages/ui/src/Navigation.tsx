@@ -23,19 +23,16 @@ export interface TabBarProps {
 }
 
 /**
- * A link with a count is named "Review, 3 due" by aria-label, and the visible badge is aria-hidden,
- * so the visible text ("Review") stays part of the name (WCAG 2.5.3; axe label-content-name-mismatch).
- * Not named from content: browsers put spaces between flex children differently ("Review , 3 due").
+ * A link with a count is named "Review, 3 due" by aria-label (exact in every browser; naming from
+ * content puts browser-specific spaces between flex children). The badge's number is drawn by CSS
+ * (`.tk-count-text::before`, from data-count), so the visible text left is "Review" and the name
+ * contains it (WCAG 2.5.3 Label in Name; axe label-content-name-mismatch counts aria-hidden text too).
  */
 const countName = (item: NavItem): string | undefined => (item.count ? `${item.label}, ${item.countLabel ?? item.count}` : undefined);
 
 function Count({ item, className, style }: { item: NavItem; className?: string; style?: CSSProperties }): ReactElement | null {
   if (!item.count) return null;
-  return (
-    <span className={className} style={style} aria-hidden="true">
-      {item.count}
-    </span>
-  );
+  return <span className={cx(className, "tk-count-text")} style={style} data-count={item.count} aria-hidden="true" />;
 }
 
 /** Mobile primary navigation. Labels are always visible. */

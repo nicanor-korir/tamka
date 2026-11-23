@@ -173,6 +173,9 @@ describe("Navigation counts (WCAG 2.5.3 label in name)", () => {
     mount();
     const link = screen.getByRole("link", { name: "Review, 3 due" });
     expect(link.getAttribute("aria-label")).toBe("Review, 3 due");
-    expect(within(link).getByText("3").getAttribute("aria-hidden")).toBe("true");
+    expect(link.textContent).toBe("Review"); // the number is CSS-drawn, so the visible text is in the name
+    const badge = link.querySelector(".tk-count-text");
+    expect(badge?.getAttribute("data-count")).toBe("3");
+    expect(badge?.getAttribute("aria-hidden")).toBe("true");
   });
 });

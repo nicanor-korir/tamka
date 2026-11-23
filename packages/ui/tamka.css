@@ -202,3 +202,6 @@ button.tk-trust:focus-visible { outline: 3px solid var(--focus); outline-offset:
 .tk-banner-action { margin-left: auto; flex: none; }
 /* Below the feedback sheet's action: the item's badge and "Report a problem". */
 .tk-feedback-extra { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); color: var(--ink); }
+/* Nav count badges: the number is drawn here, not in the DOM, so it isn't part of the link's
+   visible text and the aria-label ("Review, 3 due") contains all of it (WCAG 2.5.3). */
+.tk-count-text::before { content: attr(data-count); }
