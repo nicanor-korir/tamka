@@ -1,4 +1,4 @@
-import type { ReviewItem, TaskDetail, TaskSummary } from "@/lib/trust/types";
+import type { ItemTaskDetail, ReviewItem, ReviewLexeme, TaskDetail, TaskSummary } from "@/lib/trust/types";
 
 /** Shapes mirror GET /v1/reviewer/tasks/{id} (docs/05). Texts come from content/sw/unit-02-market.json. */
 export function summary(over: Partial<TaskSummary> = {}): TaskSummary {
@@ -81,7 +81,7 @@ const TITLES: Record<string, Partial<TaskSummary>> = {
   match_pairs: { title: "Match: nyanya, vitunguu", subtitle_en: "tomatoes, onions" },
 };
 
-export function detail(type: keyof typeof ITEMS = "choose_meaning", over: Partial<TaskDetail> = {}): TaskDetail {
+export function detail(type: keyof typeof ITEMS = "choose_meaning", over: Partial<ItemTaskDetail> = {}): ItemTaskDetail {
   const item = ITEMS[type]!;
   return {
     task: summary({ item_id: item.id, item_type: item.type, preview: item.prompt.text ?? item.prompt.text_en ?? item.prompt.hint_en ?? "", ...TITLES[type] }),
@@ -93,5 +93,43 @@ export function detail(type: keyof typeof ITEMS = "choose_meaning", over: Partia
     reports: [],
     dialects: ["standard"],
     ...over,
+  };
+}
+
+/** A word task (M7-07). Strings from content/lexicon/sw.jsonl (sw.asante) and its unit-01 items. */
+export function lexemeDetail(over: Partial<TaskDetail> = {}, lexeme: Partial<ReviewLexeme> = {}): TaskDetail & { lexeme: ReviewLexeme } {
+  const lx: ReviewLexeme = {
+    id: "sw.asante",
+    lang: "sw",
+    revision: 1,
+    text: "Asante",
+    gloss_en: "thank you",
+    gloss_sw: null,
+    pos: "interjection",
+    dialect: "standard",
+    register: "neutral",
+    notes: null,
+    sources: ["seed-kit"],
+    origin: "ai_assisted",
+    trust: "pending_review",
+    checked_by: null,
+    suggested: false,
+    ...lexeme,
+  };
+  return {
+    task: summary({ id: "task-word", kind: "lexeme", item_id: null, lexeme_id: lx.id, item_type: null, preview: lx.text, title: lx.text, subtitle_en: lx.gloss_en }),
+    item: null,
+    used_by: [
+      { id: "sw.u01.l01.i03", type: "choose_meaning", preview: "Asante", trust: "verified" },
+      { id: "sw.u01.l01.i08", type: "listen_type", preview: "thank you", trust: "verified" },
+    ],
+    lexemes: [],
+    provenance: {},
+    checks: {},
+    history: [],
+    reports: [],
+    dialects: ["standard"],
+    ...over,
+    lexeme: lx,
   };
 }

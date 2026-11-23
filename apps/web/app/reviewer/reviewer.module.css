@@ -607,6 +607,48 @@
   font: var(--text-heading);
 }
 
+/* Suggest a word (M7-07; design: Suggest a word): form, then preview and what happens next. */
+.suggestHead {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-block: 24px 0;
+}
+.suggestTitle {
+  font: var(--text-heading);
+}
+.suggest {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  padding-block: 24px 48px;
+}
+.suggestMain {
+  min-width: 0;
+}
+.suggestSide {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.previewCard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.nextList {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 @media (min-width: 768px) {
   .container {
     padding-inline: 32px;
@@ -624,6 +666,11 @@
   }
   .task {
     padding: 32px;
+  }
+}
+@media (min-width: 1024px) {
+  .suggest {
+    grid-template-columns: minmax(0, 1fr) 320px;
   }
 }
 @media (min-width: 1200px) {

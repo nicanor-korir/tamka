@@ -6,7 +6,7 @@ import { TrustInfo } from "@/components/trust/TrustInfo";
 import { langTag, languageName } from "@/lib/lesson/language";
 import { correctionFrom, draftFrom, editsAnswer, type Draft } from "@/lib/trust/correction";
 import { provenanceText, type Origin } from "@/lib/trust/provenance";
-import { REJECT_REASONS, badgeStatus, reasonLabel, type DecisionIn, type RejectReason, type TaskDetail, type TaskKind } from "@/lib/trust/types";
+import { REJECT_REASONS, badgeStatus, reasonLabel, type DecisionIn, type ItemTaskDetail, type RejectReason, type TaskKind } from "@/lib/trust/types";
 import { ProposedItem, typeLabel } from "./ProposedItem";
 import styles from "./reviewer.module.css";
 
@@ -14,16 +14,18 @@ export const KIND_LABEL: Record<TaskKind, string> = {
   new_content: "New content",
   learner_report: "Learner report",
   revision: "Revision",
+  lexeme: "Word",
+  new_lexeme: "Suggested word",
 };
 
-const DECISION_LABEL: Record<string, string> = { approve: "approved", edit: "corrected", reject: "rejected", skip: "skipped" };
+export const DECISION_LABEL: Record<string, string> = { approve: "approved", edit: "corrected", reject: "rejected", skip: "skipped" };
 
-const humanize = (key: string): string => {
+export const humanize = (key: string): string => {
   const s = key.replace(/[_-]+/g, " ").trim();
   return s.charAt(0).toUpperCase() + s.slice(1);
 };
 
-const formatDate = (iso: string): string => {
+export const formatDate = (iso: string): string => {
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? iso : d.toISOString().slice(0, 10);
 };
@@ -37,7 +39,7 @@ export function isTyping(target: EventTarget | null): boolean {
 }
 
 export interface TaskCardProps {
-  detail: TaskDetail;
+  detail: ItemTaskDetail;
   busy: boolean;
   onDecide: (body: DecisionIn) => void;
   /** Move focus to the card's heading when it appears (after a decision or picking a task). */
@@ -381,7 +383,7 @@ export function TaskCard({ detail, busy, onDecide, focusOnMount = false, lead = 
   );
 }
 
-function Section({ title, children }: { title: string; children: ReactNode }) {
+export function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section className={styles.section}>
       <h3 className={styles.sectionTitle}>{title}</h3>

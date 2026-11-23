@@ -165,7 +165,8 @@ export async function signIn(browser: Browser, email: string, testInfo: TestInfo
 
 /**
  * Makes a pending lesson servable the way the product does: a lead native reviewer for its language
- * approves every open task of the lesson (a lead's approval counts as two). Only for the throwaway e2e
+ * approves every open task of the lesson and of its pending words (a lead's approval counts as two;
+ * items are only served once their words are verified, M7-07). Only for the throwaway e2e
  * database; content/ is untouched. Gĩkũyũ is pending since the owner's trust audit (R-01), and the
  * ĩ/ũ tests (CLAUDE.md rule 4) still need a Gĩkũyũ lesson. Idempotent: approved tasks leave the queue.
  */
@@ -178,8 +179,18 @@ export async function approveLesson(browser: Browser, testInfo: TestInfo, lang: 
     expect(csrf).toBeTruthy();
     const queue = await context.request.get(`/api/v1/reviewer/queue?lang=${encodeURIComponent(lang)}&limit=100`);
     expect(queue.ok()).toBe(true);
-    const tasks = ((await queue.json()) as { tasks: Array<{ id: string; item_id: string | null }> }).tasks;
-    for (const task of tasks.filter((t) => t.item_id?.startsWith(`${lessonId}.`))) {
+    const tasks = ((await queue.json()) as { tasks: Array<{ id: string; item_id: string | null; lexeme_id?: string | null }> }).tasks;
+    const itemTasks = tasks.filter((t) => t.item_id?.startsWith(`${lessonId}.`));
+    // Items are only served once every word they practise is verified too (M7-07), so the lead
+    // also approves the lesson's pending words.
+    const words = new Set<string>();
+    for (const task of itemTasks) {
+      const detail = await context.request.get(`/api/v1/reviewer/tasks/${task.id}`);
+      if (!detail.ok()) continue;
+      for (const lx of ((await detail.json()) as { lexemes: Array<{ id: string; trust?: string }> }).lexemes) if (lx.trust !== "verified") words.add(lx.id);
+    }
+    const wordTasks = tasks.filter((t) => t.lexeme_id != null && words.has(t.lexeme_id));
+    for (const task of [...itemTasks, ...wordTasks]) {
       const res = await context.request.post(`/api/v1/reviewer/tasks/${task.id}/decision`, {
         headers: { "X-CSRF-Token": csrf! },
         data: { decision: "approve", dialect: "standard", reasons: [] },

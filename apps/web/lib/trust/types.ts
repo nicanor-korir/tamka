@@ -60,12 +60,17 @@ export interface Notification {
   message: string;
 }
 
-export type TaskKind = "new_content" | "learner_report" | "revision";
+export type TaskKind = "new_content" | "learner_report" | "revision" | "lexeme" | "new_lexeme";
+
+/** Word tasks (M7-07): a pending lexeme, or a word a reviewer suggested. */
+export const isLexemeKind = (kind: TaskKind): boolean => kind === "lexeme" || kind === "new_lexeme";
 
 export interface TaskSummary {
   id: string;
   kind: TaskKind;
   item_id: string | null;
+  /** Set for word tasks (kind lexeme | new_lexeme). */
+  lexeme_id?: string | null;
   lang: string;
   priority: number;
   created_at: string;
@@ -106,9 +111,63 @@ export interface ReviewItem {
   checked_by?: CheckedBy | null;
 }
 
+/** Part of speech and register values (content/schema/lexicon.schema.json). */
+export const POS_VALUES = ["phrase", "noun", "verb", "adjective", "number", "pronoun", "interjection", "other"] as const;
+export type Pos = (typeof POS_VALUES)[number];
+export const POS_LABEL: Record<Pos, string> = {
+  phrase: "Phrase",
+  noun: "Noun",
+  verb: "Verb",
+  adjective: "Adjective",
+  number: "Number",
+  pronoun: "Pronoun",
+  interjection: "Interjection",
+  other: "Other",
+};
+export type Register = "neutral" | "informal" | "vulgar";
+/** "How polite is it?" (design: Suggest a word). */
+export const REGISTERS: Array<{ value: Register; label: string }> = [
+  { value: "neutral", label: "Fine anywhere" },
+  { value: "informal", label: "Casual, among friends" },
+  { value: "vulgar", label: "Rude or vulgar" },
+];
+export const registerLabel = (r: string): string => REGISTERS.find((x) => x.value === r)?.label ?? r;
+
+/** The word a lexeme task is about (GET /reviewer/tasks/{id} → `lexeme`). */
+export interface ReviewLexeme {
+  id: string;
+  lang: string;
+  revision: number;
+  text: string;
+  gloss_en: string;
+  gloss_sw: string | null;
+  pos: string | null;
+  dialect: string | null;
+  register: string;
+  notes: string | null;
+  sources: string[];
+  origin?: Origin;
+  trust: string;
+  checked_by?: CheckedBy | null;
+  /** Suggested in the reviewer desk (by another reviewer: you never get your own). */
+  suggested: boolean;
+}
+
+/** A lesson item that practises the word. */
+export interface UsedBy {
+  id: string;
+  type: ExerciseType;
+  preview: string;
+  trust: string;
+}
+
 export interface TaskDetail {
   task: TaskSummary;
-  item: ReviewItem;
+  /** Null for a word task. */
+  item: ReviewItem | null;
+  /** Set for a word task. */
+  lexeme?: ReviewLexeme | null;
+  used_by?: UsedBy[];
   lexemes: Array<{ id: string; text: string; gloss_en: string; dialect: string | null; sources: string[]; origin?: Origin; trust?: string }>;
   provenance: Record<string, unknown>;
   checks: Record<string, unknown>;
@@ -125,14 +184,30 @@ export interface Correction {
   explanation?: string;
 }
 
+/** An item task (the reviewer task card for lesson items). */
+export type ItemTaskDetail = TaskDetail & { item: ReviewItem };
+export const isItemTask = (d: TaskDetail): d is ItemTaskDetail => d.item != null;
+
+/** A correction to a word (only the changed fields are sent). */
+export interface LexemeCorrection {
+  text?: string;
+  gloss_en?: string;
+  pos?: Pos | null;
+  dialect?: string | null;
+  register?: Register;
+  notes?: string | null;
+}
+
 export interface DecisionIn {
   decision: Decision;
   dialect?: string;
-  correction?: Correction;
+  correction?: Correction | LexemeCorrection;
   reasons: RejectReason[];
 }
 
 export interface DecisionOut {
+  /** What `item_trust` / `item_revision` describe: the item, or the word (M7-07). */
+  target?: "item" | "lexeme";
   task_status: string;
   item_trust: string;
   item_revision: number;
@@ -144,3 +219,25 @@ export interface DecisionOut {
 /** Items in the API can be rejected; badges only exist for what learners can see. */
 export const badgeStatus = (trust: string): BadgeTrustStatus =>
   trust === "verified" ? "verified" : trust === "ai_generated" ? "ai_generated" : "pending_review";
+
+/** POST /reviewer/lexemes ("Suggest a word", M7-07). */
+export interface SuggestionIn {
+  lang: string;
+  text: string;
+  gloss_en: string;
+  pos?: Pos;
+  dialect?: string;
+  register: Register;
+  example?: string;
+  notes?: string;
+}
+
+export interface SuggestionOut {
+  lexeme_id: string;
+  task_id: string;
+  trust: string;
+}
+
+/** Field limits, as the API enforces them (apps/api tamka/trust/lexemes.py). */
+export const WORD_MAX = 80;
+export const MEANING_MAX = 200;

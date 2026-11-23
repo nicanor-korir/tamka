@@ -1,6 +1,6 @@
 /** Browser calls for the trust loop (docs/05-API.md → Trust loop), through the same-origin proxy. */
 import { getJson, postJson } from "@/lib/api/client";
-import type { DecisionIn, DecisionOut, Notification, Queue, ReportCreated, ReportReason, TaskDetail } from "./types";
+import type { DecisionIn, DecisionOut, Notification, Queue, ReportCreated, ReportReason, SuggestionIn, SuggestionOut, TaskDetail } from "./types";
 
 export function postReport(body: { item_id: string; reason: ReportReason; details?: string }): Promise<ReportCreated> {
   return postJson<ReportCreated>("/reports", body);
@@ -16,9 +16,13 @@ export function markSeen(ids: string[]): Promise<void> {
 
 export const QUEUE_LIMIT = 50;
 
-export function getQueue(lang?: string): Promise<Queue> {
+/** `kind`: "item" (lesson items) or "lexeme" (words); omitted = everything. */
+export type QueueKind = "" | "item" | "lexeme";
+
+export function getQueue(lang?: string, kind: QueueKind = ""): Promise<Queue> {
   const q = new URLSearchParams({ limit: String(QUEUE_LIMIT) });
   if (lang) q.set("lang", lang);
+  if (kind) q.set("kind", kind);
   return getJson<Queue>(`/reviewer/queue?${q.toString()}`);
 }
 
@@ -28,4 +32,9 @@ export function getTask(id: string): Promise<TaskDetail> {
 
 export function decide(id: string, body: DecisionIn): Promise<DecisionOut> {
   return postJson<DecisionOut>(`/reviewer/tasks/${encodeURIComponent(id)}/decision`, body);
+}
+
+/** "Suggest a word" (M7-07): a pending word in one of your languages; another reviewer checks it. */
+export function suggestWord(body: SuggestionIn): Promise<SuggestionOut> {
+  return postJson<SuggestionOut>("/reviewer/lexemes", body);
 }

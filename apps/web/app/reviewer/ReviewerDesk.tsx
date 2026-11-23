@@ -1,12 +1,14 @@
 "use client";
 
 import { Banner, ProgressBar, Tag, type BannerTone } from "@tamka/ui";
+import Link from "next/link";
 import { useState } from "react";
 import { Logo } from "@/components/Logo";
 import { ApiError } from "@/lib/api/client";
 import { langTag, languageName } from "@/lib/lesson/language";
-import { QUEUE_LIMIT, decide, getQueue, getTask } from "@/lib/trust/api";
-import type { DecisionIn, DecisionOut, Queue, TaskDetail, TaskSummary } from "@/lib/trust/types";
+import { QUEUE_LIMIT, decide, getQueue, getTask, type QueueKind } from "@/lib/trust/api";
+import { isItemTask, isLexemeKind, type DecisionIn, type DecisionOut, type Queue, type TaskDetail, type TaskSummary } from "@/lib/trust/types";
+import { LexemeTaskCard } from "./LexemeTaskCard";
 import { typeLabel } from "./ProposedItem";
 import { KIND_LABEL, TaskCard } from "./TaskCard";
 import styles from "./reviewer.module.css";
@@ -23,6 +25,22 @@ type Notice = { tone: BannerTone; text: string } | null;
 /** What happened, in words (docs/05 → Trust loop → Decision rules). */
 export function decisionMessage(decision: DecisionIn["decision"], out: DecisionOut): string {
   const left = Math.max(out.approvals_needed - out.approvals, 0);
+  if (out.target === "lexeme") {
+    switch (decision) {
+      case "approve":
+        return out.task_status === "resolved" && out.item_trust === "verified"
+          ? "Approved. The word is verified now: it joins the lexicon, and lessons that use it can reach learners."
+          : `Approved: ${out.approvals} of ${out.approvals_needed} approvals. Another reviewer checks the word next.`;
+      case "edit":
+        return out.item_trust === "verified"
+          ? `Correction saved as revision ${out.item_revision} and verified.`
+          : `Correction saved as revision ${out.item_revision}. It has your approval (${out.approvals} of ${out.approvals_needed}) and needs ${left} more.`;
+      case "reject":
+        return "Rejected. Learners won't see this word, or any lesson item that uses it.";
+      default:
+        return "Skipped. Another reviewer will see it.";
+    }
+  }
   switch (decision) {
     case "approve":
       // A reported item is verified already: only a resolved task means "enough approvals".
@@ -42,7 +60,7 @@ export function decisionMessage(decision: DecisionIn["decision"], out: DecisionO
 
 /** A queue card's title (target-language text) and subtitle (English meaning · exercise type). */
 export function queueCardText(t: TaskSummary): { title: string; titleLang: string | undefined; subtitle: string } {
-  const type = typeLabel(t.item_type);
+  const type = isLexemeKind(t.kind) ? (t.kind === "new_lexeme" ? "Suggested word" : "Lexicon word") : typeLabel(t.item_type);
   return {
     title: t.title || t.preview,
     titleLang: t.title_lang || langTag(t.lang),
@@ -72,6 +90,7 @@ export function ReviewerDesk({ queue: initialQueue, lang: initialLang, task: ini
   const [notice, setNotice] = useState<Notice>(null);
   const [focusTask, setFocusTask] = useState(false);
   const [decided, setDecided] = useState(0);
+  const [kind, setKind] = useState<QueueKind>("");
   const languages = Object.keys(queue.languages);
 
   const open = async (id: string | null, focus = true) => {
@@ -88,8 +107,8 @@ export function ReviewerDesk({ queue: initialQueue, lang: initialLang, task: ini
   };
 
   /** Reload the queue (optionally for another language) and open `prefer`, else the top task. */
-  const refresh = async (forLang: string, prefer: string | null = null) => {
-    const next = await getQueue(forLang || undefined);
+  const refresh = async (forLang: string, prefer: string | null = null, forKind: QueueKind = kind) => {
+    const next = await getQueue(forLang || undefined, forKind);
     setQueue(next);
     const pick = next.tasks.find((t) => t.id === prefer)?.id ?? next.tasks[0]?.id ?? null;
     await open(pick);
@@ -116,18 +135,20 @@ export function ReviewerDesk({ queue: initialQueue, lang: initialLang, task: ini
     }
   };
 
-  const switchLanguage = async (next: string) => {
-    setLang(next);
+  const reload = async (nextLang: string, nextKind: QueueKind) => {
+    setLang(nextLang);
+    setKind(nextKind);
     setNotice(null);
     setBusy(true);
     try {
-      await refresh(next);
+      await refresh(nextLang, null, nextKind);
     } catch (e) {
       setNotice({ tone: "error", text: failure(e) });
     } finally {
       setBusy(false);
     }
   };
+  const switchLanguage = (next: string) => reload(next, kind);
 
   const left = queue.tasks.length;
   const leftLabel = `${left}${left >= QUEUE_LIMIT ? "+" : ""} ${left === 1 ? "task" : "tasks"} left`;
@@ -156,6 +177,19 @@ export function ReviewerDesk({ queue: initialQueue, lang: initialLang, task: ini
               </select>
             </div>
           ) : null}
+          <div className={styles.langPick}>
+            <label htmlFor="reviewer-kind" className="visually-hidden">
+              Show
+            </label>
+            <select id="reviewer-kind" className={`tk-input ${styles.select}`} value={kind} disabled={busy} onChange={(e) => void reload(lang, e.target.value as QueueKind)}>
+              <option value="">All tasks</option>
+              <option value="item">Lesson items</option>
+              <option value="lexeme">Words</option>
+            </select>
+          </div>
+          <Link className="tk-btn" href={lang ? `/reviewer/suggest?lang=${encodeURIComponent(lang)}` : "/reviewer/suggest"}>
+            Suggest a word
+          </Link>
           <div className={styles.left}>
             <p aria-live="polite">{leftLabel}</p>
             <ProgressBar className={styles.sessionBar} value={progress.value} max={progress.max} label={progress.label} />
@@ -184,6 +218,7 @@ export function ReviewerDesk({ queue: initialQueue, lang: initialLang, task: ini
                       disabled={busy}
                       data-task-id={t.id}
                       data-item-id={t.item_id ?? undefined}
+                      data-lexeme-id={t.lexeme_id ?? undefined}
                       onClick={() => void open(t.id)}
                     >
                       <span className={styles.preview} lang={text.titleLang}>
@@ -191,7 +226,7 @@ export function ReviewerDesk({ queue: initialQueue, lang: initialLang, task: ini
                       </span>
                       <span className={styles.queueMeta}>{text.subtitle}</span>
                       <span className={styles.queueTags}>
-                        {t.kind !== "new_content" ? <Tag>{KIND_LABEL[t.kind]}</Tag> : null}
+                        {t.kind !== "new_content" && !isLexemeKind(t.kind) ? <Tag>{KIND_LABEL[t.kind]}</Tag> : null}
                         {lang === "" ? <Tag>{languageName(t.lang)}</Tag> : null}
                         {t.reports > 0 ? <Tag>{t.reports === 1 ? "1 report" : `${t.reports} reports`}</Tag> : null}
                         {t.priority > 0 ? <Tag>Priority {t.priority}</Tag> : null}
@@ -209,10 +244,19 @@ export function ReviewerDesk({ queue: initialQueue, lang: initialLang, task: ini
 
         <main id="main" className={styles.main}>
           {notice ? <Banner tone={notice.tone}>{notice.text}</Banner> : null}
-          {detail ? (
+          {detail && isItemTask(detail) ? (
             <TaskCard
               key={`${detail.task.id}:${detail.item.revision}`}
               detail={detail}
+              busy={busy}
+              focusOnMount={focusTask}
+              lead={leads.includes(detail.task.lang)}
+              onDecide={(body) => void onDecide(body)}
+            />
+          ) : detail?.lexeme ? (
+            <LexemeTaskCard
+              key={`${detail.task.id}:${detail.lexeme.revision}`}
+              detail={{ ...detail, lexeme: detail.lexeme }}
               busy={busy}
               focusOnMount={focusTask}
               lead={leads.includes(detail.task.lang)}
@@ -233,6 +277,7 @@ export function ReviewerDesk({ queue: initialQueue, lang: initialLang, task: ini
             <li>Are ĩ and ũ in the right places?</li>
             <li>Tag your dialect if it differs from the standard.</li>
             <li>Not sure? Skip. Another reviewer will see it.</li>
+            <li>Words: is the spelling right, and does the meaning match how people use it?</li>
           </ul>
           <h3 className={styles.sectionTitle}>Keys</h3>
           <dl className={styles.keys}>

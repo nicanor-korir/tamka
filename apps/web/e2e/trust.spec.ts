@@ -5,12 +5,14 @@
  * reviewers' queues; both approve (A) → the learner's /learn shows the in-app note; (c) two
  * approvals on a pending unit-2 item put it in its lesson; (d) a correction (E) makes revision 2,
  * needing one more approval; (e) /lexicon search, chips and the no-JS form; (f) axe in light and
- * dark on /reviewer, /lexicon, the report sheet and the badge explainer.
+ * dark on /reviewer, /lexicon, the report sheet and the badge explainer; (g) M7-07: a reviewer
+ * suggests a word, the other reviewer approves it from their queue, learners don't see it yet.
  *
  * Reviewers are made with the admin CLI (`uv run python -m tamka.admin grant … reviewer --lang sw`)
  * and sign in by magic link. The API allows 5 sign-in links per IP per hour, so the two reviewers
  * sign in once per attempt (beforeAll) and the reviewer tests share them, serially.
  */
+import path from "node:path";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { SW, answerByKeyboard, current, enrolGuest, expectNoAxeViolations, grantReviewer, signIn } from "./helpers";
 
@@ -178,6 +180,40 @@ test.describe("M5 trust loop: reports, reviewer queue, decisions", () => {
     expect(revision).toMatchObject({ kind: "revision", approvals: 1, approvals_needed: 2 });
     const detail = (await (await r2.request.get(`/api/v1/reviewer/tasks/${revision!.id}`)).json()) as { item: { revision: number; trust: string; explanation: string } };
     expect(detail.item).toMatchObject({ revision: 2, trust: "pending_review", explanation: "Reviewed in an automated test." });
+  });
+
+  test("(g) M7-07: a suggested word goes to another reviewer's queue, and learners don't see it", async ({ page }, testInfo) => {
+    // A bracketed placeholder, not a Kiswahili word: tests never invent language content.
+    const word = `[e2e word ${Date.now()}-${testInfo.retry}]`;
+    await r1.goto("/reviewer?lang=sw");
+    await r1.getByRole("link", { name: "Suggest a word", exact: true }).click();
+    await r1.waitForURL((url) => url.pathname === "/reviewer/suggest");
+    await expect(r1.getByRole("heading", { level: 1, name: "Suggest a word", exact: true })).toBeVisible();
+    await expectNoAxeViolations(r1);
+    await r1.getByLabel("Word or phrase", { exact: true }).fill(word);
+    await r1.getByLabel("What it means", { exact: true }).fill("a placeholder from an automated test");
+    await r1.screenshot({ path: path.resolve(__dirname, "../screenshots/reviewer-suggest-desktop-light.png"), fullPage: true });
+    await r1.getByRole("button", { name: "Send suggestion", exact: true }).click();
+    await expect(r1.getByRole("heading", { name: "Thank you! Your word is waiting for review", exact: true })).toBeVisible();
+
+    // Not in the suggester's queue; in the other reviewer's, as a suggested word.
+    const mine = (await swQueue(r1)).filter((t) => t.kind === "new_lexeme");
+    const theirs = (await swQueue(r2)).filter((t) => t.kind === "new_lexeme");
+    const task = theirs.find((t) => !mine.some((m) => m.id === t.id));
+    expect(task, "the suggestion in reviewer 2's queue").toBeTruthy();
+    await r2.goto(`/reviewer?lang=sw&task=${task!.id}`);
+    const card = taskCard(r2, task!.id);
+    await expect(card.getByText(word, { exact: true })).toBeVisible();
+    await r2.screenshot({ path: path.resolve(__dirname, "../screenshots/reviewer-word-task-desktop-light.png"), fullPage: true });
+    await card.getByRole("heading", { level: 2 }).focus();
+    await r2.keyboard.press("a");
+    await expect(notice(r2)).toHaveText("Approved: 1 of 2 approvals. Another reviewer checks the word next.");
+
+    // Pending: the public lexicon doesn't have it.
+    const lexicon = await page.request.get(`/api/v1/lexicon?q=${encodeURIComponent("e2e word")}`);
+    expect(lexicon.ok()).toBe(true);
+    const ids = ((await lexicon.json()) as { items: Array<{ text: string }> }).items.map((w) => w.text);
+    expect(ids).not.toContain(word);
   });
 
   for (const colorScheme of ["light", "dark"] as const) {
