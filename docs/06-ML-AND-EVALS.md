@@ -126,7 +126,7 @@ Real runs need `ANTHROPIC_API_KEY` and `LLM_MODEL`, so they run in the **Generat
 | (e) grounding | (added) | The item's lexemes are verified entries that occur in the target text, at least one is a target lexeme, and the distractors are verified lexemes of the language (not the item's own). Options are the answer plus the distractors' **verified glosses** (`choose_meaning`) or **verified texts** (`choose_target`), shuffled with the seed, and must be distinct. Distractors are never generated words (docs/07 → Writing rules 4) |
 | (f) novelty | (added) | No repeat of an existing item of the same type (same tested target-language text, any trust) or of an earlier draft in the run |
 | Export | pending_review + provenance + review task | Drafts that pass every check are appended to the lesson (after its existing items, which are never changed) in `content/<lang>/unit-*.json` with id `<lesson>.g<run-short>.NN`, `trust: pending_review`, a reviewer TODO in `notes`, and `provenance` (below). The loader stores it in `items.provenance` and opens a `new_content` review task; the item's origin is `ai_generated`, and reviewers see the checks under "Automatic checks". Learners never see it until verified (CLAUDE.md rule 1) |
-| Rejections | kept for DPO | `ml/generated/<run_id>.jsonl`: a `run` line (git SHA, config SHA-256, spec, model, prompt hash, cost, back-translation system, thresholds, seed, retrieved ids), then one `draft` line per draft, accepted or rejected, with the raw draft, built item, checks, scores and reasons. Committed with the content by the lead (the location is an owner decision) |
+| Rejections | kept for DPO | `ml/generated/<run_id>.jsonl`: a `run` line (git SHA, config SHA-256, spec, model, prompt hash, cost, back-translation system, thresholds, seed, retrieved ids), then one `draft` line per draft, accepted or rejected, with the raw draft, built item, checks, scores and reasons; since M8-06 also `rejections` (`[{tag, message}]`) and `reason_tags` (below). Committed with the content by the lead (the location is an owner decision) |
 
 Item provenance (schema: `content/schema/course.schema.json` → `$defs.provenance`; not part of the content hash, so editing it never resets trust):
 
@@ -139,7 +139,46 @@ Item provenance (schema: `content/schema/course.schema.json` → `$defs.provenan
               "confidence": {"passed": true, "value": 0.0}, "characters": {"passed": true}, "grounding": {"passed": true}, "novelty": {"passed": true} } }
 ```
 
-(Numbers above are placeholders.) Thresholds are starting values, not calibrated: tune them per language on reviewer decisions once enough drafts are reviewed (Calibration, below). Config: `ml/configs/generate.v1.yaml`.
+(Numbers above are placeholders.) Thresholds are starting values, not calibrated: tune them per language on reviewer decisions once enough drafts are reviewed (Calibration, below). Config: `ml/configs/generate.v1.yaml` (M8-01 runs) and `ml/configs/generate.v2.yaml` (M8-06, below; the Generate workflow uses v2).
+
+### Generator v2 (M8-06): sentence mode and rejection tags
+
+```sh
+uv run python -m tamka_ml.generate --config configs/generate.v2.yaml --mode sentence --lang sw \
+  --lesson sw.u02.l02 --type choose_target --lexemes sw.nataka,sw.nyanya --n 5 [--dry-run]
+```
+
+**Sentence mode** (`--mode sentence`; the default `--mode phrase` is M8-01 unchanged, item for item). `choose_meaning` and `choose_target` items whose target-language text is a short sentence. Everything above still applies, with these differences:
+
+- **Config.** `generate.v2.yaml` (version 2) is v1 plus prompts per mode (`drafter.prompts.<mode>.<type>`) and `sentence: {min_words: 2, max_words: 5}`. A version 1 config refuses `--mode sentence`. The run record's `spec` has `mode`, and the `run` line has `sentence` (the bounds; `null` in phrase mode).
+- **Retrieval.** Unchanged: verified lexemes and verified items only. Examples with two or more words are shown first.
+- **Prompt** (`prompts/generate-<type>.sentence.v2.txt`). The glossary of verified entries is the only vocabulary: build each sentence by putting whole entries next to each other, each exactly as listed, with no added, dropped or changed prefix, suffix or ending; write fewer drafts rather than guess. `lexemes` lists every entry used, in order; confidence covers grammar and agreement.
+- **(a) coverage, stricter.** The sentence's tokens (NFC, casefolded, punctuation dropped, the same tokenizer as everywhere) must split, left to right, into **whole verified entries** (`checks.segment`, fewest pieces; the split is recorded as `lexicon_coverage.split`). A multi-word entry counts only as its full token sequence, so a token that only occurs inside a longer verified phrase is an unverified token. **How tokens are matched, honestly:** verbatim. There is no stemming, affix stripping, noun-class or verb morphology for Kiswahili, Gĩkũyũ or Nandi. An inflected form (another subject prefix, tense marker or noun-class agreement) that isn't itself a verified entry is rejected as `coverage_unverified_token`. That rejects many grammatical sentences, which is the safe direction; widening it needs verified word forms in the lexicon (reviewers can suggest them), not rules we'd invent. A draft whose tokens are each inside some entry but which has no left-to-right split is rejected with the same tag ("no split into whole verified entries").
+- **(g) length** (new). The sentence has `min_words`..`max_words` words (2 to 5 by default; same tokens as coverage). Recorded as `checks.length = {passed, words, min, max}`; outside the bounds → `length`. Phrase-mode drafts have no `length` check.
+- **(e) grounding.** The split's entries are the item's `lexemes` too (every word of the sentence is linked, so the item is served only when all of them are verified), plus any the model listed that are verified and occur in the text. Distractors are still verified lexemes (texts for `choose_target`, glosses for `choose_meaning`), never generated sentences, and never one of the sentence's own entries. So a sentence's options can be shorter than the answer; using verified sentence items as distractors is an open decision for the owner.
+- **Export.** As in phrase mode; the item's provenance adds `mode: "sentence"` (in the content schema; absent means phrase) and its `checks` include `length`.
+
+**Rejection tags.** Every automatic rejection has a stable machine tag next to its message (`checks.RejectionTag`), in the run record (`rejections: [{tag, message}]`, `reason_tags`: the distinct tags in order) and in the CLI output (`- [tag] message`). Tags are never renamed; a new one is added instead.
+
+| Tag | Check | When |
+| --- | --- | --- |
+| `malformed_draft` | parse | The model's JSON row lacks the target, the English, a list of lexeme or distractor ids, or a numeric confidence |
+| `coverage_unverified_token` | (a) | A token isn't in the verified lexicon (phrase mode), or isn't covered by a whole verified entry / has no split (sentence mode) |
+| `coverage_below_threshold` | (a) | No unknown token, but coverage is below `coverage_min` (e.g. a target with no words at all) |
+| `length` | (g) | Sentence mode: fewer than `min_words` or more than `max_words` words |
+| `back_translation_low` | (b) | chrF++ of the back-translation below `backtranslation_chrf_min` |
+| `back_translation_unavailable` | (b) | No second system for the language and it isn't in `unavailable_needs_lead` |
+| `back_translation_missing` | (b) | Nothing to back-translate (no target text or no English meaning) |
+| `low_confidence` | (c) | Self-rated confidence below `confidence_min` |
+| `bad_characters` | (d) | A character outside the language's set, or non-printable English |
+| `ungrounded` | (e) | A listed lexeme isn't a verified entry of the language or doesn't occur in the text, or no target lexeme is used |
+| `bad_distractors` | (e) | A distractor isn't a verified entry, is one of the item's own lexemes, or none is usable |
+| `options_not_distinct` | (e) | Two options are the same (casefolded) |
+| `duplicate` | (f) | Repeats an existing item of the type or an earlier draft of the run |
+
+Run-level failures (a refusal, a truncated reply, a reply that isn't JSON, the cost cap) are not draft rejections: the CLI exits 2 and writes nothing. M8-01 run records have messages only; the calibration report infers their tags from the (then fixed) wording (`checks.legacy_tag`), or counts them as `untagged`.
+
+**Reviewer-only reasons.** Some problems no automatic check can see: in a sentence, whether the words agree (noun class, subject and object markers) and whether the grammar holds. Reviewers can reject with `agreement_grammar` ("Agreement / grammar"; docs/05 → Trust loop), on item tasks; learners can't report it, and the word card doesn't offer it. Calibration counts reviewer reasons on drafts that passed every check, and `/quality` shows them as "What the auto-checks miss" (below).
 
 ### Calibration (`ml/tamka_ml/generate/calibrate.py`; owner decision 2026-11-23)
 
@@ -165,11 +204,13 @@ cd apps/api && uv run python -m tamka.evals.load ../../evals/results --calibrati
 - **Reviewed draft**: an accepted draft whose item is approved, edited or rejected, or a rejected draft with a label (good = the label).
 - **Approval rate of passers** (`approval_rate_passed`): approved ÷ reviewed, among drafts that passed every check.
 - **Caught by auto-checks** (`caught_by_auto_checks`): caught ÷ (caught + missed). Caught = auto-rejected drafts that are bad; an unlabelled rejection counts as bad. Missed = drafts that passed every check that reviewers rejected or edited. This is `/quality`'s "Caught by auto-checks" (docs/05 → Evals).
-- **Per check** (`lexicon_coverage`, `back_translation`, `confidence`, `characters`, `grounding`, `novelty`): passed / failed / unavailable counts (Nandi's back-translation is unavailable), the approval rate of reviewed drafts that passed it, and `wrongly_rejected`, the labelled-good drafts that failed it (`null` when no labelled draft failed it: not measured).
-- **Threshold suggestions** (per language, `backtranslation_chrf_min` and `confidence_min`): over reviewed drafts that passed every *other* check, the lowest observed score whose drafts at or above it keep reviewer approval ≥ the target (0.9). Also reported: the approval at the current threshold and how many drafts the suggestion keeps. Statuses: `ok`, `target_not_reached`, `no_scores` (Nandi chrF), `insufficient_data`. Drafts below the current threshold were rejected, so only labels can show that a lower threshold is safe. Suggestions are advice; changing `generate.v1.yaml` stays a decision with the owner.
+- **Per check** (`lexicon_coverage`, `length`, `back_translation`, `confidence`, `characters`, `grounding`, `novelty`): passed / failed / unavailable / not run counts (Nandi's back-translation is unavailable; `length` is not run on phrase drafts), the approval rate of reviewed drafts that passed it, and `wrongly_rejected`, the labelled-good drafts that failed it (`null` when no labelled draft failed it: not measured).
+- **Threshold suggestions** (per language, `backtranslation_chrf_min` and `confidence_min`): over reviewed drafts that passed every *other* check, the lowest observed score whose drafts at or above it keep reviewer approval ≥ the target (0.9). Also reported: the approval at the current threshold and how many drafts the suggestion keeps. Statuses: `ok`, `target_not_reached`, `no_scores` (Nandi chrF), `insufficient_data`. Drafts below the current threshold were rejected, so only labels can show that a lower threshold is safe. Suggestions are advice; changing `generate.v2.yaml` (the config the Generate workflow uses) stays a decision with the owner.
+- **Auto-rejections by tag** (`auto_rejections`, M8-06): auto-rejected drafts per rejection tag, most frequent first (a draft with two tags counts under both). Counts, always reported.
+- **Reviewer reasons** (`reviewer_reasons`, M8-06): among reviewed drafts that passed every check, `reviewed`, `rejected`, `edited`, `rejected_without_reason` and `reasons` (reject reason code → drafts, a draft counted once per code, from the reject decisions in the outcomes). Counts, always reported in the report; the API shows them on `/quality` ("What the auto-checks miss", reviewer-only codes tagged) only when the report is measured on ≥ 50 reviewed drafts, like the KPI.
 - **Measured.** A section (overall, or one language) is `measured: false` below `--min-reviewed` (50) reviewed drafts; then every rate, `caught`/`missed`, `wrongly_rejected` and suggestion is `null` ("insufficient data"). Counts of drafts and decisions are always reported. Nothing is estimated.
 
-**Report.** `report_id` (`calib-` + 12 hex of the content, so the same inputs give the same id), `created_at`, `min_reviewed`, `target_approval`, `inputs` (run ids, outcome items, labels), `overall` and `languages.<lang>`, each with `n_drafts`, `n_accepted`, `n_rejected`, `n_reviewed`, `reviewed` (approved / edited / rejected / labelled good / labelled bad), `awaiting_review`, `unlabelled_rejections`, the rates above and `checks`; languages also have `thresholds`. The API imports a report once per id into `generation_calibrations` and serves the newest report's `caught_by_auto_checks` as `kpis.auto_check_reject_share` only when that report is measured on ≥ 50 reviewed drafts (whatever `--min-reviewed` it was run with); otherwise `null` ("Not measured yet"). The committed report today has no outcomes (no generated draft is reviewed yet), so it is not measured.
+**Report.** `report_id` (`calib-` + 12 hex of the content, so the same inputs give the same id), `created_at`, `min_reviewed`, `target_approval`, `inputs` (run ids, outcome items, labels), `overall` and `languages.<lang>`, each with `n_drafts`, `n_accepted`, `n_rejected`, `n_reviewed`, `reviewed` (approved / edited / rejected / labelled good / labelled bad), `awaiting_review`, `unlabelled_rejections`, the rates above, `checks`, `auto_rejections` and `reviewer_reasons`; languages also have `thresholds`. The API imports a report once per id into `generation_calibrations` and serves the newest report's `caught_by_auto_checks` as `kpis.auto_check_reject_share` only when that report is measured on ≥ 50 reviewed drafts (whatever `--min-reviewed` it was run with); otherwise `null` ("Not measured yet"). The committed report today has no outcomes (no generated draft is reviewed yet), so it is not measured.
 
 ## 5. TTS batch (M1-03)
 

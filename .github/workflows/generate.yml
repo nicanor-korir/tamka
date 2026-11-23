@@ -21,6 +21,12 @@ on:
         required: true
         type: choice
         options: [choose_meaning, choose_target]
+      mode:
+        description: "phrase (M8-01) or sentence (M8-06: 2-5 words from whole verified entries)"
+        required: true
+        type: choice
+        options: [phrase, sentence]
+        default: phrase
       lexemes:
         description: "Comma-separated target lexeme ids (verified), e.g. sw.nataka,sw.nyanya"
         required: true
@@ -29,7 +35,7 @@ on:
         required: true
         default: "5"
       max_cost_usd:
-        description: "Cost cap for this run in USD (default: configs/generate.v1.yaml)"
+        description: "Cost cap for this run in USD (default: configs/generate.v2.yaml)"
         required: false
         default: ""
       dry_run:
@@ -61,6 +67,7 @@ jobs:
       IN_LANG: ${{ inputs.lang }}
       IN_LESSON: ${{ inputs.lesson }}
       IN_TYPE: ${{ inputs.type }}
+      IN_MODE: ${{ inputs.mode }}
       IN_LEXEMES: ${{ inputs.lexemes }}
       IN_N: ${{ inputs.n }}
       IN_DRY_RUN: ${{ inputs.dry_run }}
@@ -97,8 +104,8 @@ jobs:
           set -o pipefail
           dry=""
           if [ "$IN_DRY_RUN" = "true" ]; then dry="--dry-run"; fi
-          uv run python -m tamka_ml.generate --config configs/generate.v1.yaml \
-            --lang "$IN_LANG" --lesson "$IN_LESSON" --type "$IN_TYPE" \
+          uv run python -m tamka_ml.generate --config configs/generate.v2.yaml \
+            --mode "$IN_MODE" --lang "$IN_LANG" --lesson "$IN_LESSON" --type "$IN_TYPE" \
             --lexemes "$IN_LEXEMES" --n "$IN_N" $dry | tee "$RUNNER_TEMP/generate.log"
       - name: Content still validates
         run: uv run scripts/validate_content.py content
@@ -113,7 +120,7 @@ jobs:
           done
           cp "$RUNNER_TEMP/generate.log" "$RUNNER_TEMP/generated/"
           {
-            echo "## Generation: $IN_LESSON ($IN_TYPE)"
+            echo "## Generation: $IN_LESSON ($IN_TYPE, $IN_MODE)"
             echo '```'
             tail -n 40 "$RUNNER_TEMP/generate.log"
             echo '```'
