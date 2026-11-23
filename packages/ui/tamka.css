@@ -210,17 +210,15 @@ button.tk-trust:focus-visible { outline: 3px solid var(--focus); outline-offset:
    (styleguide) passes `inline` to stay visible at any width. */
 @media (min-width: 768px) { .tk-tabbar:not(.is-inline) { display: none; } }
 /* Design pass (2026-11-23; see docs/08 → Components). */
-/* Audio-playing waveform: the logo's three bars. Decorative (aria-hidden); whoever shows it also
-   says "Playing" in text for screen readers. Static bars under reduced motion. */
-@keyframes tk-wave { 0%,100% { transform: scaleY(.45); } 50% { transform: scaleY(1); } }
-.tk-wave { display: inline-flex; align-items: center; justify-content: center; gap: 3px; height: 20px; color: currentColor; flex: none; }
-.tk-wave i { display: block; width: 4px; border-radius: var(--radius-pill); background: currentColor; transform-origin: center; }
-.tk-wave i:nth-child(1) { height: 45%; } .tk-wave i:nth-child(2) { height: 75%; } .tk-wave i:nth-child(3) { height: 100%; }
-.tk-wave.is-playing i { animation: tk-wave .9s ease-in-out infinite; }
-.tk-wave.is-playing i:nth-child(2) { animation-delay: .15s; } .tk-wave.is-playing i:nth-child(3) { animation-delay: .3s; }
-@media (prefers-reduced-motion: reduce) { .tk-wave.is-playing i { animation: none !important; } }
-/* A speaker button while its clip plays: the waveform replaces the speaker icon. */
+/* Audio-playing waveform: the logo's three bars, drawn by a speaker button while its clip plays
+   (`.is-playing`), in place of the speaker icon. Pure CSS (no JS beyond the class), decorative: the
+   button's name says "Playing …". Static bars (the logo's 40/70/100 %) under reduced motion. */
+@keyframes tk-wave { 0%,100% { background-size: 4px 40%, 4px 70%, 4px 100%; } 50% { background-size: 4px 100%, 4px 45%, 4px 70%; } }
 .tk-icon-btn.is-playing { border-color: var(--jacaranda); background: var(--jacaranda-soft); }
+.tk-icon-btn.is-playing > .tk-ico { display: none; }
+.tk-icon-btn.is-playing::after { content: ""; width: 20px; height: 20px; background: linear-gradient(currentColor, currentColor) 2px 50% / 4px 40% no-repeat, linear-gradient(currentColor, currentColor) 8px 50% / 4px 70% no-repeat, linear-gradient(currentColor, currentColor) 14px 50% / 4px 100% no-repeat; animation: tk-wave .9s ease-in-out infinite; }
+.tk-icon-btn.is-voice.is-playing::after { transform: scale(1.6); }
+@media (prefers-reduced-motion: reduce) { .tk-icon-btn.is-playing::after { animation: none !important; } }
 /* No clip yet: an honest, muted placeholder where the play button would be (not a control). */
 .tk-no-audio { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; padding: 0 10px; border: 1px dashed var(--line-strong); border-radius: var(--radius-pill); color: var(--ink-muted); font: 600 13px/1 var(--font-sans); white-space: nowrap; flex: none; }
 .tk-no-audio .tk-ico { width: 16px; height: 16px; }

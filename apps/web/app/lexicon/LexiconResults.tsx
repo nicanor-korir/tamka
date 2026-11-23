@@ -7,8 +7,7 @@ import { PlayButton } from "@/components/audio/PlayButton";
 import { TrustInfo } from "@/components/trust/TrustInfo";
 import { getJson } from "@/lib/api/client";
 import { langTagFor } from "@/lib/languages";
-import { apiPath, cardTags, groupByLanguage, pageHref, wordCount, wordHref, type LexiconEntry, type LexiconPage, type LexiconQuery } from "@/lib/lexicon/types";
-import { verifiedLine } from "@/lib/trust/provenance";
+import { apiPath, cardTags, groupByLanguage, pageHref, verifiedLine, wordCount, wordHref, type LexiconEntry, type LexiconPage, type LexiconQuery } from "@/lib/lexicon/types";
 import { badgeStatus } from "@/lib/trust/types";
 import styles from "./lexicon.module.css";
 

@@ -9,7 +9,7 @@ export { ProgressBar, Stat, type ProgressBarProps, type StatProps } from "./Prog
 export { PathNode, type PathNodeProps, type PathNodeStatus } from "./PathNode";
 export { TRUST_EXPLAINER, TrustBadge, trustLabel, type BadgeTrustStatus, type TrustBadgeProps } from "./TrustBadge";
 export { Tag, WordCard, type WordCardProps } from "./WordCard";
-export { PronunciationMeter, VoiceOrb, Waveform, type PronunciationMeterProps, type SyllableScore, type VoiceOrbProps, type VoiceOrbState, type WaveformProps } from "./Voice";
+export { PronunciationMeter, VoiceOrb, type PronunciationMeterProps, type SyllableScore, type VoiceOrbProps, type VoiceOrbState } from "./Voice";
 export { Switch, type SwitchProps } from "./Switch";
 export { Sidebar, TabBar, type NavItem, type SidebarProps, type TabBarProps } from "./Navigation";
 export { Banner, type BannerProps, type BannerTone } from "./Banner";

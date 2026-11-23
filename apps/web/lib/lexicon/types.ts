@@ -46,6 +46,15 @@ export interface WordDetail {
 
 export const wordHref = (id: string): string => `/lexicon/${encodeURIComponent(id)}`;
 
+/**
+ * The word card's one-line badge (design pass item 10): "Verified · 1 Nandi speaker", or just
+ * "Verified" when no signature is recorded. Counts only, never names.
+ */
+export function verifiedLine(checked: CheckedBy | null | undefined): string {
+  if (!checked || !(checked.count >= 1)) return "Verified";
+  return `Verified · ${checked.count} ${checked.lang_name} ${checked.count === 1 ? "speaker" : "speakers"}`;
+}
+
 /** Results grouped by language, in the order the languages first appear (design pass item 12). */
 export function groupByLanguage(items: LexiconEntry[]): Array<{ lang: string; items: Array<{ entry: LexiconEntry; index: number }> }> {
   const groups = new Map<string, Array<{ entry: LexiconEntry; index: number }>>();

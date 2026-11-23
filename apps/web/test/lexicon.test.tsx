@@ -207,7 +207,7 @@ describe("LexiconResults", () => {
     await act(async () => within(card).getByRole("button", { name: "Play Nĩ wega (synthetic voice)" }).click());
     expect(played).toEqual(["https://audio.example/ni-wega.opus"]);
     // While it plays: the waveform, and the name says so.
-    expect(within(card).getByRole("button", { name: "Playing Nĩ wega (synthetic voice)" }).querySelector(".tk-wave.is-playing")).not.toBeNull();
+    expect(within(card).getByRole("button", { name: "Playing Nĩ wega (synthetic voice)" }).className).toContain("is-playing");
     // No clip: an honest "No audio yet", not a button (design pass item 9).
     expect(within(cards[1]!).queryByRole("button", { name: /Play/ })).toBeNull();
     expect(within(cards[1]!).getByText("No audio yet")).toBeTruthy();
