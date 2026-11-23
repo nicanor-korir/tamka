@@ -121,8 +121,15 @@ for (const target of PAGES) {
     test("keyboard: skip link first, visible focus on every Tab stop", async ({ page }) => {
       await page.setViewportSize(DESKTOP);
       await open(page, target);
-      // Start from the top of the document, as a keyboard user arriving on the page would.
-      await page.evaluate(() => (document.activeElement as HTMLElement | null)?.blur());
+      // Start from the top of the document, as a keyboard user arriving on the page would. (Pages
+      // that focus their first control on load move the Tab starting point, and blur() keeps it.)
+      await page.evaluate(() => {
+        const start = document.createElement("div");
+        start.tabIndex = -1;
+        document.body.prepend(start);
+        start.focus();
+        start.addEventListener("blur", () => start.remove(), { once: true });
+      });
       await page.keyboard.press("Tab");
       await expect(page.locator(":focus")).toHaveText("Skip to main content");
       const missing: string[] = [];
@@ -130,6 +137,8 @@ for (const target of PAGES) {
         const stop = await page.evaluate(() => {
           const el = document.activeElement as HTMLElement | null;
           if (!el || el === document.body) return null;
+          // Next.js dev tools (e2e runs on `next dev`); not part of the app or the production build.
+          if (el.tagName.toLowerCase() === "nextjs-portal") return { visible: true, label: "nextjs-portal" };
           const s = getComputedStyle(el);
           const outline = s.outlineStyle !== "none" && parseFloat(s.outlineWidth) >= 2;
           const shadow = s.boxShadow !== "none" && s.boxShadow !== "";
@@ -147,12 +156,23 @@ for (const target of PAGES) {
       await page.setViewportSize(PHONE);
       await open(page, target);
       const small = await page.evaluate(() => {
-        const selector = 'button, [role="button"], select, textarea, input:not([type="hidden"]):not([type="radio"]):not([type="checkbox"]), .tk-btn, .tk-tab, .tk-lang, .tk-node, summary';
+        // Controls only: decorative chips (a .tk-lang <span>) aren't targets.
+        const selector =
+          'button, [role="button"], select, textarea, summary, input:not([type="hidden"]):not([type="radio"]):not([type="checkbox"]), a.tk-btn, a.tk-tab, a.tk-lang, a.tk-node, button.tk-lang';
+        const px = (v: string) => (v.endsWith("px") ? parseFloat(v) : 0);
         const out: string[] = [];
         for (const el of Array.from(document.querySelectorAll<HTMLElement>(selector))) {
-          const r = el.getBoundingClientRect();
+          const box = el.getBoundingClientRect();
+          // A control may extend its hit area with an absolutely positioned ::after (e.g. the 28 px
+          // trust badge pill has an invisible 44 px target): count that area.
+          const after = getComputedStyle(el, "::after");
+          const extends_ = after.content !== "none" && after.position === "absolute";
+          const r = {
+            width: box.width + (extends_ ? Math.max(0, -px(after.left)) + Math.max(0, -px(after.right)) : 0),
+            height: box.height + (extends_ ? Math.max(0, -px(after.top)) + Math.max(0, -px(after.bottom)) : 0),
+          };
           const style = getComputedStyle(el);
-          if (r.width === 0 || r.height === 0 || style.visibility === "hidden" || el.closest('[aria-hidden="true"]')) continue;
+          if (box.width === 0 || box.height === 0 || style.visibility === "hidden" || el.closest('[aria-hidden="true"]')) continue;
           if (el.closest(".visually-hidden") || el.classList.contains("skip-link")) continue;
           if (r.width < 44 || r.height < 44) {
             out.push(`${el.tagName.toLowerCase()} "${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().slice(0, 30)}" ${Math.round(r.width)}×${Math.round(r.height)}`);

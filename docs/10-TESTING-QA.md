@@ -73,4 +73,7 @@ Record each pass in the log below (date, device and AT, what failed).
 
 | Date | Page | Tool / AT | Issues | Fixed in |
 | --- | --- | --- | --- | --- |
-| 2026-11-23 | all pages | code review before writing the audit | no skip link; focus rings only on design-system classes; reduced motion handled only for the voice orb; no styled 404 | `feat/M7-01-a11y-audit` |
+| 2026-11-23 | all pages | code review before writing the audit | no skip link; focus rings only on design-system classes; reduced motion handled only for the voice orb; no styled 404 | M7-01 (skip link, `:where()` focus fallback, global reduced motion, `not-found.tsx`) |
+| 2026-11-23 | 16 pages × 3 themes/sizes | axe (CI run 45129418120) | **0 critical or serious.** Moderate and minor findings are in the run's `a11y-report` artifact | — |
+| 2026-11-23 | 16 pages | reduced-motion check | none animating | — |
+| 2026-11-23 | 16 pages | keyboard and touch-target checks | failed on test logic only: Next.js dev tools (`nextjs-portal`, dev builds only) had no ring; pages that focus a control on load moved the Tab start; the trust badge's 44 px `::after` hit area and decorative `<span>` chips were measured as targets. No real issue found | check logic fixed in M7-01 |
