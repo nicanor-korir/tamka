@@ -62,7 +62,9 @@ const RUN: FullRun = {
 describe("quality helpers", () => {
   it("splits pairs whose target code has a dash", () => {
     expect(splitPair("sw-kln-nandi")).toEqual(["sw", "kln-nandi"]);
-    expect(direction("sw-kln-nandi")).toBe("sw → kln");
+    expect(direction("sw-kln-nandi")).toBe("sw → kln-nandi");
+    expect(direction("sw-kln")).toBe("sw → kln");
+    expect(splitPair("sw-kln")).toEqual(["sw", "kln"]);
     expect(direction("en-ki")).toBe("en → ki");
   });
 

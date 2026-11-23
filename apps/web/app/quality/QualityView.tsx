@@ -5,7 +5,7 @@ import { SPLIT_LABEL, direction, fmt1, leaderboard, percent, runDate, showPrevie
 import type { FullRun, Quality, Split } from "@/lib/quality/types";
 import styles from "./quality.module.css";
 
-const LANG_NAME: Record<string, string> = { sw: "Kiswahili", ki: "Gĩkũyũ", "kln-nandi": "Nandi", en: "English" };
+const LANG_NAME: Record<string, string> = { sw: "Kiswahili", ki: "Gĩkũyũ", "kln-nandi": "Nandi", kln: "Kalenjin (dialect not recorded)", en: "English" };
 
 /**
  * /quality (M6-03; design: Model quality (public)). Server-rendered and public. Every number comes

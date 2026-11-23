@@ -9,6 +9,7 @@ evals/
     sw-kln-nandi/smoke.jsonl
     en-ki/clean.jsonl            (to create with reviewers, 100–300 lines)
     en-ki/public-heldout.jsonl   (to create from a licensed parallel corpus)
+    sw-kln/public-heldout.jsonl  200 lines from the USIU-Africa et al. corpus (see sw-kln/NOTICE.md)
   results/
     {run_id}.json                immutable run outputs
 ```
@@ -22,11 +23,11 @@ evals/
 | field | required | notes |
 | --- | --- | --- |
 | `id` | yes | unique within the file |
-| `src_lang`, `tgt_lang` | yes | `en`, `sw`, `ki`, `kln-nandi` |
+| `src_lang`, `tgt_lang` | yes | `en`, `sw`, `ki`, `kln-nandi`, `kln` (Kalenjin, dialect not recorded) |
 | `src` | yes | NFC |
 | `refs` | yes | one or more reference translations, NFC |
 | `domain` | no | greetings, market, family, … |
-| `dialect` | for kln-* | `nandi`, `kipsigis`, … |
+| `dialect` | for kln and kln-* | `nandi`, `kipsigis`, `mixed` (not recorded), … |
 | `source`, `license` | yes | provenance; must be in the licence register |
 
 ## Splits

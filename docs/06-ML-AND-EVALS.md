@@ -29,6 +29,7 @@ Several key models are **non-commercial (NC)**. That's fine for a portfolio or r
 | `Rekody/whisper-large-v3-turbo-kalenjin` | ASR baseline (Nandi plan) | **Check the model card** (base Whisper is MIT) | Reported CER 0.196 on Kalenjin; uses the `sw` language token |
 | `Tonykip/chamgei-kal2sw-nllb600m` (LoRA) | MT baseline (Nandi plan) | Inherits NLLB's CC BY-NC 4.0; **check the card** | ~28k kln–sw pairs; the card notes stylistic drift in ~30% of outputs |
 | Kalenjin–Kiswahili parallel corpus (USIU-Africa; Zenodo 13355021; ~30k pairs) | MT training and eval | **Check the Zenodo record** | Also mirrored as `thinkKenya/kenyan-low-resource-language-data` |
+| USIU-Africa et al., Kalenjin–Kiswahili Parallel Corpus v1.0.0 (Lacuna Fund; doi:10.5281/zenodo.13355021) | Eval only: `evals/sets/sw-kln/public-heldout.jsonl` (200 lines, contamination risk; dialect not recorded, so `kln`, not Nandi). Never trained on | Zenodo record: CC BY 4.0; repository LICENSE: Apache-2.0 (copy + NOTICE of changes next to the set) | Built by `tamka_ml.evals.build_public_heldout` from the pinned zip |
 | Owner- and reviewer-authored content | Lessons, clean test sets | Project licence (CC BY-SA 4.0 suggested) | Contributors agree to it on joining |
 | `sacrebleu` | chrF++ | Apache 2.0 | |
 | `fsrs` (py-fsrs) | Scheduler | MIT | |
