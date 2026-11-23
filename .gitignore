@@ -31,3 +31,5 @@ apps/web/e2e/.outbox/
 .hf-cache/
 # Agent worktrees (Claude Code)
 .claude/worktrees/
+# PR screenshots from e2e (uploaded by CI)
+apps/web/screenshots/
