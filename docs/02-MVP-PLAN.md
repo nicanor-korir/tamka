@@ -161,6 +161,7 @@ Rough effort for one developer working with Claude Code: M0–M2 in about 2 week
 
 - [ ] **M6-01 Eval set format.** `evals/sets/{lang_pair}/{task}.jsonl` with fields in `evals/README.md`. Sets are frozen: a SHA256 manifest is committed, and the loader refuses mismatches.
   - AC: the manifest check runs in CI.
+  - Status: `ml/tamka_ml/evals/sets.py` (`load_sets`): files are `{lang_pair}/{split}[.vN].jsonl` with split `smoke | public-heldout | clean`; refuses a hash mismatch, a set missing from the manifest and a listed file that's gone, unless `--allow-unfrozen` (the run is then marked unfrozen). Lines are checked for required fields, NFC, known languages, a dialect for kln-*, unique ids and a licence in the register. CI: "Eval sets match their frozen manifest" in the ML job; tests in `ml/tests/test_eval_sets.py`. Tick after green CI.
 - [ ] **M6-02 Harness.** `ml/tamka_ml/evals/run.py` runs the configured systems over the sets and computes chrF++ (sacrebleu) and an exact-match rate. It writes `evals/results/{run_id}.json` and a markdown summary.
   - Systems: NLLB-200-distilled-600M zero-shot, an LLM few-shot with lexicon RAG (Anthropic API, model from env), and a dictionary-lookup baseline.
   - AC: runs locally on the sample sets in under 10 minutes on CPU (NLLB, with batching). Results are reproducible with the seed.

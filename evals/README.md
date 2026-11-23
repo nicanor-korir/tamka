@@ -41,4 +41,4 @@ evals/
 cd evals/sets && find . -name '*.jsonl' -print0 | sort -z | xargs -0 sha256sum > MANIFEST.sha256
 ```
 
-The harness verifies the manifest before every run. To change a set, add a new versioned file (`clean.v2.jsonl`); don't edit a frozen one.
+The harness verifies the manifest before every run (`uv run python -m tamka_ml.evals.sets ../evals/sets` from `ml/`; CI runs it too). It refuses a changed file, a `.jsonl` the manifest doesn't list and a listed file that's missing. `--allow-unfrozen` lets a draft run through, marked unfrozen; such runs are never published. On macOS use `shasum -a 256` in place of `sha256sum`. File names are `{split}.jsonl` or `{split}.vN.jsonl`, with split `smoke`, `public-heldout` or `clean`. To change a set, add a new versioned file (`clean.v2.jsonl`); don't edit a frozen one.
