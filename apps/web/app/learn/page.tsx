@@ -6,6 +6,7 @@ import { apiGet, hasSessionCookie } from "@/lib/api-server";
 import { pickLanguage } from "@/lib/learn/path";
 import type { CoursePath, Me } from "@/lib/learn/types";
 import type { Notification } from "@/lib/trust/types";
+import { OfflineSync } from "@/components/OfflineSync";
 import { LearnView } from "./LearnView";
 import styles from "./learn.module.css";
 
@@ -32,7 +33,12 @@ export default async function LearnPage({ searchParams }: { searchParams: Promis
   ]);
   if (!path.ok) return <LoadError />;
 
-  return <LearnView me={me.data} lang={lang} path={path.data} notifications={notes.ok ? notes.data.notifications : []} />;
+  return (
+    <>
+      <LearnView me={me.data} lang={lang} path={path.data} notifications={notes.ok ? notes.data.notifications : []} />
+      <OfflineSync />
+    </>
+  );
 }
 
 function LoadError() {

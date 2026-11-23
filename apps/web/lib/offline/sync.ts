@@ -1,6 +1,6 @@
 /**
  * Syncing the offline queue (M7-02). Runs on app load and on every `online` event (started by
- * components/OfflineSupport.tsx, loaded lazily), and from the player before it posts a new answer
+ * components/OfflineSync.tsx on /learn, loaded lazily), and from the player before it posts a new answer
  * while older ones still wait, so the server sees them in order.
  *
  * Each queued attempt goes to POST /attempts with the body it was queued with; the server

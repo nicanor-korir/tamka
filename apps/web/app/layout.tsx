@@ -4,8 +4,8 @@ import "./globals.css";
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, JetBrains_Mono, Source_Sans_3 } from "next/font/google";
 import type { ReactNode } from "react";
-import { OfflineSupport } from "@/components/OfflineSupport";
 import { themeBootScript } from "@/components/theme";
+import { SW_ENABLED, swBootScript } from "@/lib/offline/flags";
 
 const display = Bricolage_Grotesque({ subsets: ["latin", "latin-ext"], axes: ["opsz"], variable: "--font-bricolage", display: "swap" });
 // latin-ext covers ĩ and ũ.
@@ -23,6 +23,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" className={`${display.variable} ${sans.variable} ${mono.variable}`} suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+        <script dangerouslySetInnerHTML={{ __html: swBootScript(SW_ENABLED) }} />
       </head>
       <body className="tk-root">
         {/* First focusable element on every page (M7-01): jumps past the navigation. */}
@@ -30,7 +31,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
           Skip to main content
         </a>
         {children}
-        <OfflineSupport />
       </body>
     </html>
   );

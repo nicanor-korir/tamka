@@ -369,10 +369,12 @@ export function LessonPlayer({ source }: { source: PlayerSource }) {
       if (result) saveResult({ lessonId: lesson.id, lang: lesson.lang, title: lesson.title, result });
       setSyncState(result ? "synced" : "failed");
     };
-    // components/OfflineSupport syncs on `online` too; syncNow runs one flush at a time.
+    // Answers left by an earlier offline visit go now; later ones when the browser is back online.
+    // syncNow runs one flush at a time (and across tabs).
     const flush = () => void syncNow().catch(() => undefined);
     window.addEventListener(LESSON_SYNCED_EVENT, onSynced);
     window.addEventListener("online", flush);
+    if (navigator.onLine !== false) flush();
     return () => {
       window.removeEventListener(LESSON_SYNCED_EVENT, onSynced);
       window.removeEventListener("online", flush);
