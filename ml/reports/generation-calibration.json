@@ -1,6 +1,6 @@
 {
-  "report_id": "calib-bc17dfbd3450",
-  "created_at": "2026-11-23T20:57:56+00:00",
+  "report_id": "calib-f9e93560686d",
+  "created_at": "2026-11-23T21:42:28+00:00",
   "kind": "generation-calibration",
   "version": 1,
   "min_reviewed": 50,
@@ -10,23 +10,23 @@
       "2026-11-23T1102Z-93dc69"
     ],
     "outcome_items": 0,
-    "labels": 0
+    "labels": 1
   },
   "overall": {
     "measured": false,
     "n_drafts": 5,
     "n_accepted": 4,
     "n_rejected": 1,
-    "n_reviewed": 0,
+    "n_reviewed": 1,
     "reviewed": {
       "approved": 0,
       "edited": 0,
       "rejected": 0,
-      "labelled_good": 0,
+      "labelled_good": 1,
       "labelled_bad": 0
     },
     "awaiting_review": 4,
-    "unlabelled_rejections": 1,
+    "unlabelled_rejections": 0,
     "approval_rate_passed": null,
     "caught_by_auto_checks": null,
     "caught": null,
@@ -37,7 +37,7 @@
         "failed": 0,
         "unavailable": 0,
         "not_run": 0,
-        "reviewed_passed": 0,
+        "reviewed_passed": 1,
         "approval_rate_passed": null,
         "labelled_failed": 0,
         "wrongly_rejected": null
@@ -59,7 +59,7 @@
         "not_run": 0,
         "reviewed_passed": 0,
         "approval_rate_passed": null,
-        "labelled_failed": 0,
+        "labelled_failed": 1,
         "wrongly_rejected": null
       },
       "confidence": {
@@ -67,7 +67,7 @@
         "failed": 0,
         "unavailable": 0,
         "not_run": 0,
-        "reviewed_passed": 0,
+        "reviewed_passed": 1,
         "approval_rate_passed": null,
         "labelled_failed": 0,
         "wrongly_rejected": null
@@ -77,7 +77,7 @@
         "failed": 0,
         "unavailable": 0,
         "not_run": 0,
-        "reviewed_passed": 0,
+        "reviewed_passed": 1,
         "approval_rate_passed": null,
         "labelled_failed": 0,
         "wrongly_rejected": null
@@ -87,7 +87,7 @@
         "failed": 0,
         "unavailable": 0,
         "not_run": 0,
-        "reviewed_passed": 0,
+        "reviewed_passed": 1,
         "approval_rate_passed": null,
         "labelled_failed": 0,
         "wrongly_rejected": null
@@ -97,7 +97,7 @@
         "failed": 0,
         "unavailable": 0,
         "not_run": 0,
-        "reviewed_passed": 0,
+        "reviewed_passed": 1,
         "approval_rate_passed": null,
         "labelled_failed": 0,
         "wrongly_rejected": null
@@ -120,16 +120,16 @@
       "n_drafts": 5,
       "n_accepted": 4,
       "n_rejected": 1,
-      "n_reviewed": 0,
+      "n_reviewed": 1,
       "reviewed": {
         "approved": 0,
         "edited": 0,
         "rejected": 0,
-        "labelled_good": 0,
+        "labelled_good": 1,
         "labelled_bad": 0
       },
       "awaiting_review": 4,
-      "unlabelled_rejections": 1,
+      "unlabelled_rejections": 0,
       "approval_rate_passed": null,
       "caught_by_auto_checks": null,
       "caught": null,
@@ -140,7 +140,7 @@
           "failed": 0,
           "unavailable": 0,
           "not_run": 0,
-          "reviewed_passed": 0,
+          "reviewed_passed": 1,
           "approval_rate_passed": null,
           "labelled_failed": 0,
           "wrongly_rejected": null
@@ -162,7 +162,7 @@
           "not_run": 0,
           "reviewed_passed": 0,
           "approval_rate_passed": null,
-          "labelled_failed": 0,
+          "labelled_failed": 1,
           "wrongly_rejected": null
         },
         "confidence": {
@@ -170,7 +170,7 @@
           "failed": 0,
           "unavailable": 0,
           "not_run": 0,
-          "reviewed_passed": 0,
+          "reviewed_passed": 1,
           "approval_rate_passed": null,
           "labelled_failed": 0,
           "wrongly_rejected": null
@@ -180,7 +180,7 @@
           "failed": 0,
           "unavailable": 0,
           "not_run": 0,
-          "reviewed_passed": 0,
+          "reviewed_passed": 1,
           "approval_rate_passed": null,
           "labelled_failed": 0,
           "wrongly_rejected": null
@@ -190,7 +190,7 @@
           "failed": 0,
           "unavailable": 0,
           "not_run": 0,
-          "reviewed_passed": 0,
+          "reviewed_passed": 1,
           "approval_rate_passed": null,
           "labelled_failed": 0,
           "wrongly_rejected": null
@@ -200,7 +200,7 @@
           "failed": 0,
           "unavailable": 0,
           "not_run": 0,
-          "reviewed_passed": 0,
+          "reviewed_passed": 1,
           "approval_rate_passed": null,
           "labelled_failed": 0,
           "wrongly_rejected": null

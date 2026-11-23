@@ -145,6 +145,22 @@ def test_verdicts() -> None:
     assert verdict_of(outcome("x", "verified", "edit", "approve")) == "edited"
     assert verdict_of(outcome("x", "rejected", "reject")) == "rejected"
     assert verdict_of(outcome("x", "pending_review", "approve", "revoke")) == "pending"
+    # Edited drafts are bad as soon as a reviewer edits them (owner decision 2026-11-23), even
+    # while the corrected revision is still in review.
+    assert verdict_of(outcome("x", "pending_review", "edit")) == "edited"
+    assert verdict_of(outcome("x", "rejected", "edit", "reject")) == "rejected"
+
+
+def test_an_edit_still_in_review_counts_as_bad(inputs: dict[str, Path]) -> None:
+    outs = [json.loads(x) for x in inputs["outcomes"].read_text(encoding="utf-8").splitlines()]
+    edited = next(o for o in outs if any(d["decision"] == "edit" for d in o["decisions"]))
+    edited["trust"] = "pending_review"  # corrected revision not verified yet
+    edited["decisions"] = edited["decisions"][:1]
+    write_jsonl(inputs["outcomes"], outs)
+    sw = report(inputs)["languages"]["sw"]
+    # Same numbers as when the corrected revision was verified: the edit is what counts.
+    assert sw["reviewed"]["edited"] == 1 and sw["n_reviewed"] == 50
+    assert sw["approval_rate_passed"] == round(37 / 40, 4)
 
 
 def test_no_outcomes_is_not_measured(inputs: dict[str, Path]) -> None:
@@ -243,6 +259,22 @@ def test_labels_validation(tmp_path: Path, inputs: dict[str, Path]) -> None:
     clash = [{"run_id": SW_RUN, "index": 41, "good": g} for g in (True, False)]
     with pytest.raises(CalibrationError, match="conflicting"):
         read_labels(write_jsonl(tmp_path / "l2" / "x.jsonl", clash).parent)
+    mismatch = [{"run_id": SW_RUN, "index": 41, "good": False, "label": "false_rejection"}]
+    with pytest.raises(CalibrationError, match="agree with `good`"):
+        read_labels(write_jsonl(tmp_path / "l3" / "x.jsonl", mismatch).parent)
+    owner = [
+        {
+            "run_id": SW_RUN,
+            "index": 41,
+            "good": True,
+            "label": "false_rejection",
+            "source": "owner",
+            "date": "2026-11-23",
+        }
+    ]
+    assert read_labels(write_jsonl(tmp_path / "l4" / "x.jsonl", owner).parent) == {
+        (SW_RUN, 41): True
+    }
     drafts, _, _ = read_records(inputs["records"])
     warnings = attach(drafts, {}, {(SW_RUN, 0): True, ("nope", 0): False})
     assert len(warnings) == 2 and "accepted" in warnings[0]

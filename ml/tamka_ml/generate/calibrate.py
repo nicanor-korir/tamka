@@ -14,11 +14,18 @@ Inputs (docs/06 §4 → Calibration):
   trust and its decisions;
 - optional labels `<labels>/*.jsonl`, lines `{"run_id", "index", "good": bool}`, written by a lead
   who read auto-rejected drafts. They are the only way to know a check rejected a good draft.
+  `good: true` means usable as drafted (a false rejection); a draft that would need an edit is
+  labelled `good: false`, as for reviewed drafts. Optional fields: `label` (`false_rejection` or
+  `true_rejection`, which must agree with `good`), `source` (who labelled it, e.g. `owner`),
+  `date` and `note`.
 
 Definitions:
-- a reviewed draft is an accepted draft whose item is now verified or rejected, or a rejected
-  draft with a label. It is good when the item was verified with no reviewer edit (approved as
-  drafted) or the label says good; an item verified after an edit is bad (it needed a fix).
+- a reviewed draft is an accepted draft whose item is now verified or rejected, or that a
+  reviewer edited (whatever its trust now), or a rejected draft with a label. It is good when the
+  item was verified with no reviewer edit (approved as drafted) or the label says good. An edited
+  draft is bad (owner decision 2026-11-23): it needed a fix, so it counts as not approved in
+  `approval_rate_passed`, as a miss in `caught_by_auto_checks` and in the threshold sweeps, and
+  the edit counts as soon as it's made (the corrected revision's review doesn't change it).
 - `approval_rate_passed`: good ÷ reviewed, among drafts that passed every check.
 - `caught_by_auto_checks`: caught ÷ (caught + missed); caught = auto-rejected drafts that are bad
   (an unlabelled rejection counts as bad), missed = drafts that passed every check and reviewers
@@ -179,14 +186,16 @@ def _tags(line: dict[str, Any]) -> tuple[str, ...]:
 
 
 def verdict_of(outcome: dict[str, Any]) -> Verdict:
-    """Final trust + decisions → approved (verified, never edited), edited (verified after a
-    reviewer edit), rejected, or pending (still in review, or revoked back to review)."""
+    """Final trust + decisions → rejected; edited (a reviewer edited the draft: bad, owner
+    decision 2026-11-23, even while the corrected revision is still in review); approved
+    (verified, never edited); or pending (still in review, or revoked back to review)."""
     trust = outcome.get("trust")
     if trust == "rejected":
         return "rejected"
+    if any(d.get("decision") == "edit" for d in outcome.get("decisions") or []):
+        return "edited"
     if trust == "verified":
-        edited = any(d.get("decision") == "edit" for d in outcome.get("decisions") or [])
-        return "edited" if edited else "approved"
+        return "approved"
     return "pending"
 
 
@@ -222,6 +231,10 @@ def read_review_reasons(path: Path | None) -> dict[str, tuple[str, ...]]:
     return out
 
 
+# `label` → the `good` it must come with
+LABELS = {"false_rejection": True, "true_rejection": False}
+
+
 def read_labels(path: Path | None) -> dict[tuple[str, int], bool]:
     labels: dict[tuple[str, int], bool] = {}
     for file in _files(path):
@@ -229,6 +242,11 @@ def read_labels(path: Path | None) -> dict[tuple[str, int], bool]:
             good = line.get("good")
             if not isinstance(good, bool):
                 raise CalibrationError(f"{file}:{n}: `good` must be true or false")
+            kind = line.get("label")
+            if kind is not None and LABELS.get(kind) is not good:
+                raise CalibrationError(
+                    f"{file}:{n}: `label` must be one of {sorted(LABELS)} and agree with `good`"
+                )
             key = (str(line["run_id"]), int(line["index"]))
             if labels.get(key, good) != good:
                 raise CalibrationError(f"{file}:{n}: conflicting labels for {key[0]} #{key[1]}")
