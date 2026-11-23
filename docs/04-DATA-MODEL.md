@@ -75,7 +75,9 @@ The content JSON format, which is the authoring source, is defined in `docs/07-C
   - Strong ≥ 0.85;
   - Fading 0.60–0.85;
   - Weak < 0.60.
-- **Streak:** consecutive local days (user timezone) where the sum of lesson and review minutes ≥ `daily_min`.
+- **Streak:** consecutive local days (user timezone) with at least one completed lesson (`lesson_completions`) or review session (`review_sessions`) (owner decision 2026-11-23).
+- **Daily goal:** today's lesson and review minutes (`duration_ms`) against `enrolments.daily_min`; shown as a ring on /learn, separate from the streak.
+- **Cards:** written when a lesson is completed, one review per lexeme of the run rated by its first attempt; review answers update them one by one. Attempts are logged either way (append-only).
 - **XP:** see M3-05 in the MVP plan.
 
 ## Retention and deletion

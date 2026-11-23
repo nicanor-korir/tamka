@@ -99,9 +99,10 @@ Rough effort for one developer working with Claude Code: M0–M2 in about 2 week
 - [x] **M3-04 Home and path.** Unit banner, nodes (done / current / locked, with an unlock rule: finish the previous lesson), reviews-due card, streak and XP. Desktop uses the sidebar; mobile uses the tab bar.
   - AC: matches the Home and MobileHome artboards. Locked nodes explain why on tap.
   - Notes: `/learn` + `GET /v1/courses/{lang}/path`. Unit banner uses the full language colour with surface-raised text (owner decision 2026-11-22; docs/08 exception, contrast-tested for all five tokens in both themes). Green CI on ad465d3.
-- [x] **M3-05 Streaks and XP.** XP = 10 per lesson + 1 per correct answer + 5 for a perfect lesson. A streak day is any local day the daily goal is met; the user's timezone is used. Missed days never produce shame copy.
+- [x] **M3-05 Streaks and XP.** XP = 10 per lesson + 1 per correct answer + 5 for a perfect lesson. A streak day is any local day with at least one completed lesson or review session (owner decision 2026-11-23); the user's timezone is used. The daily-minutes goal is a separate progress ring on /learn (today's lesson and review minutes vs `daily_min`). Missed days never produce shame copy.
   - AC: unit tests cover timezone edges (Africa/Nairobi and Europe/Berlin).
   - Notes: `apps/api/tamka/progress/streaks.py`, `tests/test_streaks.py` (23:50/00:10 Nairobi, Berlin DST both ways); guests got a `timezone` column (migration 0003); no-shame copy on /learn.
+  - Owner decision 2026-11-23: the streak no longer needs `daily_min` minutes; one completed lesson or review session makes the day. Path stats add `practised_today` and `minutes_today`; `goal_met_today` now means the ring is full. Tests: a review session alone, a lesson just after local midnight, the same instants on different days in Nairobi and Berlin.
 - [x] **M3-06 Save progress (auth).** Email magic link (signed, 15-minute expiry) that creates the user and merges guest progress (attempts, cards, enrolments, streak). Rate-limited.
   - AC: e2e: guest does a lesson → signs up → the same progress is on a second browser.
   - Notes: `apps/api/tamka/auth/magic.py` + `/save`, `/auth/callback`. Resend in production (owner decision), console + JSON outbox in dev/CI; the attempts trigger allows only a pure guest→user re-own during a merge (migration 0004); `TRUSTED_PROXY_HOPS` gives per-learner rate limits behind the proxy. Second-browser e2e green on ad465d3.
@@ -114,7 +115,7 @@ Rough effort for one developer working with Claude Code: M0–M2 in about 2 week
 
 ## M4 — Memory (FSRS)
 
-- [x] **M4-01 Cards.** On a lexeme's first correct exposure, create a card for (user, lexeme). Each attempt maps to an FSRS rating:
+- [x] **M4-01 Cards.** When a lesson is completed, create or update the card for (user, lexeme) of every word the lesson practised, in one batch (owner decision 2026-11-23: an unfinished lesson creates no cards; reopening it resumes where the learner left off). Review answers keep updating cards one by one. Each attempt maps to an FSRS rating:
   - incorrect → Again;
   - almost or hint used → Hard;
   - correct → Good;
@@ -122,12 +123,13 @@ Rough effort for one developer working with Claude Code: M0–M2 in about 2 week
 
   Use the `fsrs` Python package, with desired retention 0.9 from config.
   - AC: unit tests for each rating mapping. Card state survives a reload.
-  - Notes: `apps/api/tamka/srs/cards.py` (+ `scheduler.py` mapping), wired into `POST /v1/attempts` (`card_updates`). "First correct exposure" = first accepted answer (correct or almost). Review logs store rating, elapsed and scheduled days, and retrievability before the review. Lesson-complete `next_review_at` now reports the stored card's due date. Tests: 13-row rating table, Again<Hard<Good<Easy monotonic dues, creation, logs, JSON round trip.
+  - Notes: `apps/api/tamka/srs/cards.py` (+ `scheduler.py` mapping). Lessons: `apply_lesson_run` from `POST /v1/lessons/{id}/complete`; each word gets one review, rated by its *first* attempt in the run (the honest recall signal; re-queued retries come right after seeing the answer), logged against that attempt. Reviews: `POST /v1/attempts` with `context: "review"` (`card_updates`), where a card is created on a word's first accepted answer. Lesson answers return `card_updates: []`. Resume: `GET /v1/lessons/{id}` → `resume.done_item_ids`. (Before 2026-11-23 a card was created on the first accepted lesson answer.) Review logs store rating, elapsed and scheduled days, and retrievability before the review. Lesson-complete `next_review_at` now reports the stored card's due date. Tests: 13-row rating table, Again<Hard<Good<Easy monotonic dues, creation, logs, JSON round trip.
 - [x] **M4-02 Review session.** `GET /v1/reviews/session?lang=` returns due cards (lowest retrievability first, max 20) rendered as items. It reuses the lesson player.
   - AC: an e2e review session updates due dates. Review logs are written.
   - Status: API done (`apps/api/tamka/reviews/api.py`: `GET /v1/reviews/session`, `POST /v1/reviews/complete`; review minutes count toward streaks via a new `review_sessions` table, migration 0005, as docs/04 says). API tests show due dates move and logs are written. UI: `/review/session` runs the same `LessonPlayer` with a review source (context "review", `/reviews/complete`); e2e `apps/web/e2e/review.spec.ts` ages cards with the dev-only `tamka.dev.age_cards` CLI. Ticked by the owner 2026-11-23 (green CI on 40495f8).
 - [x] **M4-03 Review hub and counts.** Due-now list with memory strength (Strong ≥ 0.85, Fading 0.6–0.85, Weak < 0.6), counts for tomorrow and this week, and a "why now" explainer. Due counts appear in the nav.
   - AC: matches the ReviewHub artboard. Counts equal the API.
+  - Owner decision 2026-11-23: one source of truth for due counts. The nav badge and the hub headline both show `due_now` (= due_fading + due_learning); a breakdown line says "N fading · M still learning" (a zero part left out). Mixed headline "N words to review"; all fading "N words are fading"; all learning "Still learning: practise again". /learn's reviews card says "N words to review".
   - Status: API done (`GET /v1/reviews/summary`, `GET /v1/lexemes/{id}/memory`; path `reviews_due` now per language). UI: `/review` hub (amber hero, Mixed/Listening, strength bars with text labels, Tomorrow/This week tiles, "Why now?" SVG chart with a text summary and data table), live Review nav badge. e2e compares every count with the API. Ticked by the owner 2026-11-23 (green CI on 40495f8).
 
 **DoD M4:** finishing lessons creates cards; reviews come due and can be completed; memory strength is shown.
