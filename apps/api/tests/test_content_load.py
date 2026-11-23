@@ -25,11 +25,11 @@ from tamka.models import (
     TrustStatus,
     Unit,
 )
-from tests.dbutil import API_DIR, alembic_config, scratch_database
+from tests.dbutil import FIXTURE_CONTENT, LIVE_CONTENT, alembic_config, scratch_database
 
 pytestmark = pytest.mark.usefixtures("require_db")
 
-REAL_CONTENT = API_DIR.parent.parent / "content"
+REAL_CONTENT = FIXTURE_CONTENT
 KI_UNIT = "ki/unit-01-greetings.json"
 
 
@@ -105,6 +105,14 @@ def test_loads_real_content(db: Session, content: Path) -> None:
     assert lx is not None
     assert lx.text == "Nĩ wega"
     assert lx.text_folded == "ni wega"
+
+
+def test_live_content_loads(db: Session) -> None:
+    """The real content/ (not the fixture copy) loads cleanly and reloads as a no-op."""
+    first = load(db, LIVE_CONTENT)
+    assert first.counts["items"].changed + first.counts["items"].unchanged > 0
+    assert first.behind == [] and first.stale == []
+    assert load(db, LIVE_CONTENT).changed == 0
 
 
 def test_second_run_changes_nothing(db: Session, content: Path) -> None:

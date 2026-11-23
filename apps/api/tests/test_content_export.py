@@ -15,10 +15,10 @@ from tamka.content.export import export_content
 from tamka.content.load import load_content
 from tamka.models import DecisionKind, Item, ReviewTask, TrustStatus, User
 from tamka.trust.service import decide
-from tests.dbutil import API_DIR, alembic_config, scratch_database
+from tests.dbutil import FIXTURE_CONTENT, alembic_config, scratch_database
 
 pytestmark = pytest.mark.usefixtures("require_db")
-REAL_CONTENT = API_DIR.parent.parent / "content"
+REAL_CONTENT = FIXTURE_CONTENT
 
 
 @pytest.fixture

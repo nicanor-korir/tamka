@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamka.dev/schema/lexicon.schema.json",
+  "title": "Tamka lexicon line (one JSON object per line in content/lexicon/{lang}.jsonl)",
+  "type": "object",
+  "required": ["id", "lang", "text", "gloss_en", "trust", "sources"],
+  "additionalProperties": false,
+  "properties": {
+    "id": { "type": "string", "pattern": "^[a-z-]+\\.[a-z0-9_]+$" },
+    "lang": { "enum": ["sw", "ki", "kln-nandi", "sheng", "en-KE"] },
+    "text": { "type": "string", "minLength": 1 },
+    "gloss_en": { "type": "string", "minLength": 1 },
+    "gloss_sw": { "type": "string" },
+    "pos": { "enum": ["phrase", "noun", "verb", "adjective", "number", "pronoun", "interjection", "other"] },
+    "dialect": { "type": "string" },
+    "register": { "enum": ["neutral", "informal", "vulgar"] },
+    "first_seen": { "type": "string", "format": "date" },
+    "last_seen": { "type": "string", "format": "date" },
+    "trust": { "enum": ["verified", "pending_review", "rejected", "ai_generated"] },
+    "sources": { "type": "array", "minItems": 1, "items": { "type": "string" } },
+    "reviewed_by": { "type": "array", "items": { "type": "string" } },
+    "reviewed_revision": { "type": "integer", "minimum": 1, "description": "Revision the reviewers in reviewed_by signed. Default 1." },
+    "notes": { "type": "string" }
+  },
+  "allOf": [
+    { "if": { "properties": { "lang": { "const": "kln-nandi" } } }, "then": { "required": ["dialect"] } }
+  ]
+}

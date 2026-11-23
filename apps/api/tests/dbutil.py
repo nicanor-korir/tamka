@@ -11,6 +11,9 @@ from sqlalchemy import create_engine, make_url, text
 from tamka.core.settings import get_settings
 
 API_DIR = Path(__file__).resolve().parents[1]
+# Frozen test copy of content/ (see tests/fixtures/README.md); the live tree is LIVE_CONTENT.
+FIXTURE_CONTENT = API_DIR / "tests" / "fixtures" / "content"
+LIVE_CONTENT = API_DIR.parent.parent / "content"
 
 
 @contextmanager

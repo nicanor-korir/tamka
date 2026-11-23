@@ -1,0 +1,469 @@
+{
+  "id": "ki.u01",
+  "lang": "ki",
+  "position": 1,
+  "title": "Greetings",
+  "subtitle": "Are you well, thank you, goodbye",
+  "guidebook_md": "## Greetings\n\n*Wĩ mwega?* (Are you well?) is the everyday greeting. Say *Nĩ wega* to thank someone.\n\n**Two special vowels:** ĩ is close to the *e* in 'bed', ũ is close to the *o* in 'more'. The tilde changes the sound, so keep it when you write.\n\n**Tone** isn't written in Gĩkũyũ. Copy the rise and fall of the recordings.\n\n*Tigwo na wega* (stay well) is what you say to people who are staying when you leave.",
+  "lessons": [
+    {
+      "id": "ki.u01.l01",
+      "position": 1,
+      "title": "Saying hello",
+      "est_minutes": 5,
+      "items": [
+        {
+          "id": "ki.u01.l01.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "ki.wi_mwega"
+          ],
+          "prompt": {
+            "text": "Wĩ mwega?",
+            "audio": true
+          },
+          "answer": {
+            "options": [
+              "Are you well?",
+              "Thank you",
+              "Goodbye",
+              "Good night"
+            ],
+            "correct": 0
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ],
+          "explanation": "Wĩ mwega? is the everyday greeting."
+        },
+        {
+          "id": "ki.u01.l01.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "ki.ni_wega"
+          ],
+          "prompt": {
+            "text": "Nĩ wega",
+            "audio": true
+          },
+          "answer": {
+            "options": [
+              "Thank you",
+              "Are you well?",
+              "Yes",
+              "How much is it?"
+            ],
+            "correct": 0
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ],
+          "explanation": "Nĩ wega means 'thank you'."
+        },
+        {
+          "id": "ki.u01.l01.i03",
+          "type": "choose_target",
+          "lexemes": [
+            "ki.wi_mwega"
+          ],
+          "prompt": {
+            "text_en": "Are you well?"
+          },
+          "answer": {
+            "options": [
+              "Nĩ wega",
+              "Wĩ mwega?",
+              "Tigwo na wega"
+            ],
+            "correct": 1
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ]
+        },
+        {
+          "id": "ki.u01.l01.i04",
+          "type": "choose_meaning",
+          "lexemes": [
+            "ki.tigwo_na_wega"
+          ],
+          "prompt": {
+            "text": "Tigwo na wega",
+            "audio": true
+          },
+          "answer": {
+            "options": [
+              "Goodbye (to those staying)",
+              "Thank you",
+              "Are you well?",
+              "Welcome"
+            ],
+            "correct": 0
+          },
+          "reviewed_by": [
+            "owner"
+          ],
+          "trust": "verified"
+        },
+        {
+          "id": "ki.u01.l01.i05",
+          "type": "listen_type",
+          "lexemes": [
+            "ki.wi_mwega"
+          ],
+          "prompt": {
+            "audio": true,
+            "hint_en": "Are you well?"
+          },
+          "answer": {
+            "accepted": [
+              "Wĩ mwega?"
+            ],
+            "strict_diacritics": false
+          },
+          "reviewed_by": [
+            "owner"
+          ],
+          "trust": "verified"
+        },
+        {
+          "id": "ki.u01.l01.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "ki.ni_wega"
+          ],
+          "prompt": {
+            "text_en": "Thank you"
+          },
+          "answer": {
+            "options": [
+              "Nĩ wega",
+              "Ũhoro waku?",
+              "Aca"
+            ],
+            "correct": 0
+          },
+          "reviewed_by": [
+            "owner"
+          ],
+          "trust": "verified"
+        },
+        {
+          "id": "ki.u01.l01.i07",
+          "type": "choose_meaning",
+          "lexemes": [
+            "ki.uhoro_waku"
+          ],
+          "prompt": {
+            "text": "Ũhoro waku?",
+            "audio": true
+          },
+          "answer": {
+            "options": [
+              "How are you? (your news?)",
+              "Thank you",
+              "No",
+              "Two"
+            ],
+            "correct": 0
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ]
+        },
+        {
+          "id": "ki.u01.l01.i08",
+          "type": "listen_type",
+          "lexemes": [
+            "ki.ni_wega"
+          ],
+          "prompt": {
+            "audio": true,
+            "hint_en": "Thank you"
+          },
+          "answer": {
+            "accepted": [
+              "Nĩ wega"
+            ],
+            "strict_diacritics": false
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ]
+        },
+        {
+          "id": "ki.u01.l01.i09",
+          "type": "match_pairs",
+          "lexemes": [
+            "ki.wi_mwega",
+            "ki.ni_wega",
+            "ki.tigwo_na_wega",
+            "ki.uhoro_waku"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "Wĩ mwega?",
+                "Are you well?"
+              ],
+              [
+                "Nĩ wega",
+                "thank you"
+              ],
+              [
+                "Tigwo na wega",
+                "goodbye"
+              ],
+              [
+                "Ũhoro waku?",
+                "How are you?"
+              ]
+            ]
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ki.u01.l02",
+      "position": 2,
+      "title": "Numbers 1–5, yes and no",
+      "est_minutes": 5,
+      "items": [
+        {
+          "id": "ki.u01.l02.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "ki.ithatu"
+          ],
+          "prompt": {
+            "text": "ithatũ",
+            "audio": true
+          },
+          "answer": {
+            "options": [
+              "three",
+              "two",
+              "four",
+              "one"
+            ],
+            "correct": 0
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ]
+        },
+        {
+          "id": "ki.u01.l02.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "ki.igiri"
+          ],
+          "prompt": {
+            "text": "igĩrĩ",
+            "audio": true
+          },
+          "answer": {
+            "options": [
+              "two",
+              "three",
+              "one",
+              "five"
+            ],
+            "correct": 0
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ]
+        },
+        {
+          "id": "ki.u01.l02.i03",
+          "type": "choose_target",
+          "lexemes": [
+            "ki.imwe"
+          ],
+          "prompt": {
+            "text_en": "one"
+          },
+          "answer": {
+            "options": [
+              "ĩmwe",
+              "inya",
+              "ithano"
+            ],
+            "correct": 0
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ]
+        },
+        {
+          "id": "ki.u01.l02.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "ki.inya"
+          ],
+          "prompt": {
+            "text_en": "four"
+          },
+          "answer": {
+            "options": [
+              "igĩrĩ",
+              "inya",
+              "ithatũ"
+            ],
+            "correct": 1
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ]
+        },
+        {
+          "id": "ki.u01.l02.i05",
+          "type": "choose_meaning",
+          "lexemes": [
+            "ki.ithano"
+          ],
+          "prompt": {
+            "text": "ithano",
+            "audio": true
+          },
+          "answer": {
+            "options": [
+              "five",
+              "four",
+              "one",
+              "three"
+            ],
+            "correct": 0
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ]
+        },
+        {
+          "id": "ki.u01.l02.i06",
+          "type": "choose_meaning",
+          "lexemes": [
+            "ki.ii"
+          ],
+          "prompt": {
+            "text": "Ĩĩ",
+            "audio": true
+          },
+          "answer": {
+            "options": [
+              "yes",
+              "no",
+              "thank you",
+              "one"
+            ],
+            "correct": 0
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ]
+        },
+        {
+          "id": "ki.u01.l02.i07",
+          "type": "choose_meaning",
+          "lexemes": [
+            "ki.aca"
+          ],
+          "prompt": {
+            "text": "Aca",
+            "audio": true
+          },
+          "answer": {
+            "options": [
+              "no",
+              "yes",
+              "goodbye",
+              "two"
+            ],
+            "correct": 0
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ]
+        },
+        {
+          "id": "ki.u01.l02.i08",
+          "type": "listen_type",
+          "lexemes": [
+            "ki.ithatu"
+          ],
+          "prompt": {
+            "audio": true,
+            "hint_en": "three"
+          },
+          "answer": {
+            "accepted": [
+              "ithatũ"
+            ],
+            "strict_diacritics": false
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ]
+        },
+        {
+          "id": "ki.u01.l02.i09",
+          "type": "match_pairs",
+          "lexemes": [
+            "ki.imwe",
+            "ki.igiri",
+            "ki.ithatu",
+            "ki.inya"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "ĩmwe",
+                "one"
+              ],
+              [
+                "igĩrĩ",
+                "two"
+              ],
+              [
+                "ithatũ",
+                "three"
+              ],
+              [
+                "inya",
+                "four"
+              ]
+            ]
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ]
+        }
+      ]
+    }
+  ]
+}

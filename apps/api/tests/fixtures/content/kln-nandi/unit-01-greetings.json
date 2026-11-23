@@ -1,0 +1,217 @@
+{
+  "id": "kln-nandi.u01",
+  "lang": "kln-nandi",
+  "position": 1,
+  "title": "Greetings",
+  "subtitle": "Hello, how are you, goodbye",
+  "guidebook_md": "## Greetings (Nandi)\n\n- **Chamgei!**: hello\n- **Iamunee?**: how are you doing?\n- **Saisere!**: bye bye\n\nKongoi = thank you; Kongoi missing = thank you very much ('missing' is Nandi for 'very much').\n\nThis unit is in **beta**. Native recordings are being added; until then, listening exercises are skipped.",
+  "lessons": [
+    {
+      "id": "kln-nandi.u01.l01",
+      "position": 1,
+      "title": "Saying hello",
+      "est_minutes": 3,
+      "items": [
+        {
+          "id": "kln-nandi.u01.l01.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.chamgei"
+          ],
+          "prompt": {
+            "text": "Chamgei",
+            "audio": true
+          },
+          "answer": {
+            "options": [
+              "Hello",
+              "Bye bye",
+              "How are you doing?"
+            ],
+            "correct": 0
+          },
+          "trust": "verified",
+          "explanation": "Chamgei is the everyday hello.",
+          "reviewed_by": [
+            "owner"
+          ]
+        },
+        {
+          "id": "kln-nandi.u01.l01.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.iamunee"
+          ],
+          "prompt": {
+            "text": "Iamunee?",
+            "audio": true
+          },
+          "answer": {
+            "options": [
+              "How are you doing?",
+              "Hello",
+              "Bye bye"
+            ],
+            "correct": 0
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ]
+        },
+        {
+          "id": "kln-nandi.u01.l01.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.saisere"
+          ],
+          "prompt": {
+            "text": "Saisere",
+            "audio": true
+          },
+          "answer": {
+            "options": [
+              "Bye bye",
+              "Hello",
+              "How are you doing?"
+            ],
+            "correct": 0
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ]
+        },
+        {
+          "id": "kln-nandi.u01.l01.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.chamgei"
+          ],
+          "prompt": {
+            "text_en": "Hello"
+          },
+          "answer": {
+            "options": [
+              "Saisere",
+              "Chamgei",
+              "Iamunee?"
+            ],
+            "correct": 1
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ]
+        },
+        {
+          "id": "kln-nandi.u01.l01.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.iamunee"
+          ],
+          "prompt": {
+            "text_en": "How are you doing?"
+          },
+          "answer": {
+            "options": [
+              "Iamunee?",
+              "Saisere",
+              "Chamgei"
+            ],
+            "correct": 0
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ]
+        },
+        {
+          "id": "kln-nandi.u01.l01.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.saisere"
+          ],
+          "prompt": {
+            "text_en": "Bye bye"
+          },
+          "answer": {
+            "options": [
+              "Chamgei",
+              "Iamunee?",
+              "Saisere"
+            ],
+            "correct": 2
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ]
+        },
+        {
+          "id": "kln-nandi.u01.l01.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.chamgei",
+            "kln-nandi.iamunee",
+            "kln-nandi.saisere"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "Chamgei",
+                "hello"
+              ],
+              [
+                "Iamunee?",
+                "how are you doing?"
+              ],
+              [
+                "Saisere",
+                "bye bye"
+              ]
+            ]
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u01.l02", 
+      "position": 2,
+      "title": "Saying thank you",
+      "est_minutes": 3,
+      "items": [
+        { "id": "kln-nandi.u01.l02.i01", "type": "choose_meaning", "lexemes": ["kln-nandi.kongoi"],
+          "prompt": { "text": "Kongoi", "audio": true },
+          "answer": { "options": ["Thank you", "Hello", "Bye bye"], "correct": 0 },
+          "explanation": "Kongoi means 'thank you'.",
+          "trust": "verified", "reviewed_by": ["owner"], "reviewed_revision": 1 },
+        { "id": "kln-nandi.u01.l02.i02", "type": "choose_meaning", "lexemes": ["kln-nandi.kongoi_missing"],
+          "prompt": { "text": "Kongoi missing", "audio": true },
+          "answer": { "options": ["Thank you very much", "How are you doing?", "Thank you"], "correct": 0 },
+          "explanation": "Here 'missing' is Nandi for 'very much'.",
+          "trust": "verified", "reviewed_by": ["owner"], "reviewed_revision": 1 },
+        { "id": "kln-nandi.u01.l02.i03", "type": "choose_target", "lexemes": ["kln-nandi.kongoi"],
+          "prompt": { "text_en": "Thank you" },
+          "answer": { "options": ["Saisere", "Kongoi", "Chamgei"], "correct": 1 },
+          "trust": "verified", "reviewed_by": ["owner"], "reviewed_revision": 1 },
+        { "id": "kln-nandi.u01.l02.i04", "type": "choose_target", "lexemes": ["kln-nandi.kongoi_missing"],
+          "prompt": { "text_en": "Thank you very much" },
+          "answer": { "options": ["Kongoi", "Iamunee?", "Kongoi missing"], "correct": 2 },
+          "trust": "verified", "reviewed_by": ["owner"], "reviewed_revision": 1 },
+        { "id": "kln-nandi.u01.l02.i05", "type": "match_pairs",
+          "lexemes": ["kln-nandi.chamgei", "kln-nandi.iamunee", "kln-nandi.kongoi", "kln-nandi.saisere"],
+          "prompt": { "instruction": "Match the pairs" },
+          "answer": { "pairs": [["Chamgei", "hello"], ["Iamunee?", "how are you doing?"], ["Kongoi", "thank you"], ["Saisere", "bye bye"]] },
+          "trust": "verified", "reviewed_by": ["owner"], "reviewed_revision": 1 }
+      ]
+    }
+  ]
+}

@@ -24,11 +24,11 @@ from tamka.models import (
 from tamka.storage import InMemoryObjectStore
 from tamka.trust.api import report_limiter
 from tamka.trust.service import ensure_task
-from tests.dbutil import API_DIR, loaded_template, scratch_database
+from tests.dbutil import FIXTURE_CONTENT, loaded_template, scratch_database
 from tests.test_lessons_api import SECRET, make_client
 
 pytestmark = pytest.mark.usefixtures("require_db")
-CONTENT = API_DIR.parent.parent / "content"
+CONTENT = FIXTURE_CONTENT
 
 
 @pytest.fixture(scope="module")

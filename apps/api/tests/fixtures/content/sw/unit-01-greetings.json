@@ -1,0 +1,443 @@
+{
+  "id": "sw.u01",
+  "lang": "sw",
+  "position": 1,
+  "title": "Greetings",
+  "subtitle": "Hello, how are you, thank you, goodbye",
+  "guidebook_md": "## Greetings\n\nKenyans greet before anything else. *Habari?* literally asks for your news; the usual reply is *Nzuri* (good).\n\n| Kiswahili | English |\n|---|---|\n| Habari yako? | How are you? |\n| Nzuri | Good / fine |\n| Asante (sana) | Thank you (very much) |\n| Karibu | Welcome / you're welcome |\n| Kwaheri | Goodbye |\n\n**Tip:** Kiswahili is spelled as it sounds. Stress is almost always on the second-to-last syllable: ha-**BA**-ri.",
+  "lessons": [
+    {
+      "id": "sw.u01.l01",
+      "position": 1,
+      "title": "Saying hello",
+      "est_minutes": 5,
+      "items": [
+        {
+          "id": "sw.u01.l01.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "sw.habari_yako"
+          ],
+          "prompt": {
+            "text": "Habari yako?",
+            "audio": true
+          },
+          "answer": {
+            "options": [
+              "How are you?",
+              "Thank you",
+              "Goodbye",
+              "Welcome"
+            ],
+            "correct": 0
+          },
+          "trust": "verified",
+          "explanation": "Habari yako? asks for your news: it's 'How are you?'.",
+          "reviewed_by": [
+            "owner"
+          ]
+        },
+        {
+          "id": "sw.u01.l01.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "sw.nzuri"
+          ],
+          "prompt": {
+            "text": "Nzuri",
+            "audio": true
+          },
+          "answer": {
+            "options": [
+              "Good, fine",
+              "No",
+              "Welcome",
+              "Three"
+            ],
+            "correct": 0
+          },
+          "trust": "verified",
+          "explanation": "Nzuri is the usual reply to Habari.",
+          "reviewed_by": [
+            "owner"
+          ]
+        },
+        {
+          "id": "sw.u01.l01.i03",
+          "type": "choose_target",
+          "lexemes": [
+            "sw.asante"
+          ],
+          "prompt": {
+            "text_en": "Thank you"
+          },
+          "answer": {
+            "options": [
+              "Karibu",
+              "Asante",
+              "Kwaheri"
+            ],
+            "correct": 1
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ]
+        },
+        {
+          "id": "sw.u01.l01.i04",
+          "type": "choose_meaning",
+          "lexemes": [
+            "sw.karibu"
+          ],
+          "prompt": {
+            "text": "Karibu",
+            "audio": true
+          },
+          "answer": {
+            "options": [
+              "Welcome",
+              "Goodbye",
+              "Yes",
+              "Good morning"
+            ],
+            "correct": 0
+          },
+          "trust": "verified",
+          "explanation": "Karibu also means 'you're welcome' after Asante.",
+          "reviewed_by": [
+            "owner"
+          ]
+        },
+        {
+          "id": "sw.u01.l01.i05",
+          "type": "listen_type",
+          "lexemes": [
+            "sw.habari_yako"
+          ],
+          "prompt": {
+            "audio": true,
+            "hint_en": "How are you?"
+          },
+          "answer": {
+            "accepted": [
+              "Habari yako?"
+            ],
+            "strict_diacritics": false
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ]
+        },
+        {
+          "id": "sw.u01.l01.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "sw.habari_ya_asubuhi"
+          ],
+          "prompt": {
+            "text_en": "Good morning"
+          },
+          "answer": {
+            "options": [
+              "Habari ya asubuhi",
+              "Asante sana",
+              "Kwaheri"
+            ],
+            "correct": 0
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ]
+        },
+        {
+          "id": "sw.u01.l01.i07",
+          "type": "choose_meaning",
+          "lexemes": [
+            "sw.asante_sana"
+          ],
+          "prompt": {
+            "text": "Asante sana",
+            "audio": true
+          },
+          "answer": {
+            "options": [
+              "Thank you very much",
+              "How much is it?",
+              "My name is…",
+              "Good, fine"
+            ],
+            "correct": 0
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ]
+        },
+        {
+          "id": "sw.u01.l01.i08",
+          "type": "listen_type",
+          "lexemes": [
+            "sw.asante"
+          ],
+          "prompt": {
+            "audio": true,
+            "hint_en": "Thank you"
+          },
+          "answer": {
+            "accepted": [
+              "Asante"
+            ],
+            "strict_diacritics": false
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ]
+        },
+        {
+          "id": "sw.u01.l01.i09",
+          "type": "match_pairs",
+          "lexemes": [
+            "sw.habari_yako",
+            "sw.nzuri",
+            "sw.asante",
+            "sw.karibu"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "Habari yako?",
+                "How are you?"
+              ],
+              [
+                "Nzuri",
+                "good, fine"
+              ],
+              [
+                "Asante",
+                "thank you"
+              ],
+              [
+                "Karibu",
+                "welcome"
+              ]
+            ]
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sw.u01.l02",
+      "position": 2,
+      "title": "Names, yes and no",
+      "est_minutes": 5,
+      "items": [
+        {
+          "id": "sw.u01.l02.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "sw.unaitwa_nani"
+          ],
+          "prompt": {
+            "text": "Unaitwa nani?",
+            "audio": true
+          },
+          "answer": {
+            "options": [
+              "What is your name?",
+              "How are you?",
+              "How much is it?",
+              "Where are you going?"
+            ],
+            "correct": 0
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ]
+        },
+        {
+          "id": "sw.u01.l02.i02",
+          "type": "choose_target",
+          "lexemes": [
+            "sw.jina_langu_ni"
+          ],
+          "prompt": {
+            "text_en": "My name is …"
+          },
+          "answer": {
+            "options": [
+              "Jina langu ni …",
+              "Unaitwa nani?",
+              "Habari yako?"
+            ],
+            "correct": 0
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ]
+        },
+        {
+          "id": "sw.u01.l02.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "sw.ndiyo"
+          ],
+          "prompt": {
+            "text": "Ndiyo",
+            "audio": true
+          },
+          "answer": {
+            "options": [
+              "Yes",
+              "No",
+              "Thank you",
+              "Goodbye"
+            ],
+            "correct": 0
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ]
+        },
+        {
+          "id": "sw.u01.l02.i04",
+          "type": "choose_meaning",
+          "lexemes": [
+            "sw.hapana"
+          ],
+          "prompt": {
+            "text": "Hapana",
+            "audio": true
+          },
+          "answer": {
+            "options": [
+              "No",
+              "Yes",
+              "Welcome",
+              "Five"
+            ],
+            "correct": 0
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ]
+        },
+        {
+          "id": "sw.u01.l02.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "sw.kwaheri"
+          ],
+          "prompt": {
+            "text_en": "Goodbye"
+          },
+          "answer": {
+            "options": [
+              "Karibu",
+              "Kwaheri",
+              "Nzuri"
+            ],
+            "correct": 1
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ]
+        },
+        {
+          "id": "sw.u01.l02.i06",
+          "type": "listen_type",
+          "lexemes": [
+            "sw.kwaheri"
+          ],
+          "prompt": {
+            "audio": true,
+            "hint_en": "Goodbye"
+          },
+          "answer": {
+            "accepted": [
+              "Kwaheri"
+            ],
+            "strict_diacritics": false
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ]
+        },
+        {
+          "id": "sw.u01.l02.i07",
+          "type": "listen_type",
+          "lexemes": [
+            "sw.hapana"
+          ],
+          "prompt": {
+            "audio": true,
+            "hint_en": "No"
+          },
+          "answer": {
+            "accepted": [
+              "Hapana"
+            ],
+            "strict_diacritics": false
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ]
+        },
+        {
+          "id": "sw.u01.l02.i08",
+          "type": "match_pairs",
+          "lexemes": [
+            "sw.ndiyo",
+            "sw.hapana",
+            "sw.kwaheri",
+            "sw.unaitwa_nani"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "Ndiyo",
+                "yes"
+              ],
+              [
+                "Hapana",
+                "no"
+              ],
+              [
+                "Kwaheri",
+                "goodbye"
+              ],
+              [
+                "Unaitwa nani?",
+                "What is your name?"
+              ]
+            ]
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ]
+        }
+      ]
+    }
+  ]
+}

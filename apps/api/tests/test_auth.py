@@ -30,7 +30,7 @@ from tamka.core.settings import Settings, get_settings
 from tamka.main import create_app
 from tamka.models import Attempt, Guest, MagicLink, User
 from tamka.storage import InMemoryObjectStore, get_object_store
-from tests.dbutil import API_DIR, alembic_config, scratch_database
+from tests.dbutil import FIXTURE_CONTENT, alembic_config, scratch_database
 from tests.test_lessons_api import SECRET, play
 
 pytestmark = pytest.mark.usefixtures("require_db")
@@ -42,7 +42,7 @@ def engine() -> Iterator[Engine]:
         command.upgrade(alembic_config(url), "head")
         eng = create_engine(url)
         with Session(eng) as db:
-            load_content(db, API_DIR.parent.parent / "content")
+            load_content(db, FIXTURE_CONTENT)
             db.commit()
         yield eng
         eng.dispose()
