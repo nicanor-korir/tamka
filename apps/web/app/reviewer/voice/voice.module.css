@@ -1,0 +1,228 @@
+/* Reviewer recorder and the voice consent dialog (M7-08; design: Donate your voice). Tokens only. */
+
+.recorder {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.title {
+  margin: 0;
+  font: 700 16px/24px var(--font-sans);
+}
+.muted {
+  margin: 0;
+  color: var(--ink-muted);
+}
+.readText {
+  margin: 0;
+  font: var(--text-target);
+  color: var(--ink);
+}
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.recordButton :global(.tk-ico),
+.controls :global(.tk-ico) {
+  width: 20px;
+  height: 20px;
+}
+.timer {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  font: var(--text-label);
+  color: var(--ink);
+}
+.dot {
+  width: 12px;
+  height: 12px;
+  border-radius: var(--radius-pill);
+  background: var(--clay);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .dot {
+    animation: pulse 1s ease-in-out infinite alternate;
+  }
+}
+@keyframes pulse {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0.35;
+  }
+}
+.status {
+  margin: 0;
+  min-height: 1.5em;
+  color: var(--ink);
+}
+.status:empty {
+  min-height: 0;
+}
+.error {
+  margin: 0;
+  color: var(--clay-deep);
+  font-weight: 700;
+}
+.uploaded {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--line);
+}
+.uploaded p {
+  margin: 0;
+}
+.danger {
+  color: var(--clay-deep);
+}
+
+/* ───── consent dialog ───── */
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.micTile {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: var(--radius-lg);
+  background: var(--jacaranda-soft);
+  color: var(--jacaranda);
+}
+.micTile :global(.tk-ico) {
+  width: 32px;
+  height: 32px;
+}
+.dialogTitle {
+  margin: 0;
+  padding-right: 52px;
+  font: 700 28px/34px var(--font-display);
+  letter-spacing: -0.02em;
+}
+.lede {
+  margin: 0;
+  font: var(--text-body-l);
+  color: var(--ink-muted);
+}
+.facts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  margin: 0;
+}
+.facts div {
+  display: grid;
+  grid-template-columns: 8.5em 1fr;
+  gap: var(--space-3);
+}
+.facts dt {
+  font-weight: 700;
+}
+.facts dd {
+  margin: 0;
+}
+@media (max-width: 420px) {
+  .facts div {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+}
+.dialogActions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.legend {
+  margin-bottom: var(--space-2);
+  font: var(--text-label);
+  font-weight: 700;
+}
+.check {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+  min-height: 44px;
+  padding: var(--space-2) var(--space-3);
+  border: 2px solid var(--line);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+}
+.check input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 1px 0 0;
+  accent-color: var(--jacaranda);
+}
+.check:has(input:checked) {
+  border-color: var(--jacaranda);
+  background: var(--jacaranda-soft);
+}
+.check:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.warning {
+  display: flex;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  background: var(--amber-soft);
+  color: var(--ink);
+}
+.warning :global(.tk-ico) {
+  flex: none;
+  width: 20px;
+  height: 20px;
+}
+.formRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.field {
+  display: flex;
+  flex: 1 1 200px;
+  flex-direction: column;
+  gap: 6px;
+}
+.label {
+  font: var(--text-label);
+  font-weight: 700;
+}
+.select {
+  appearance: auto;
+}
+
+/* ───── voice consent status (desk sidebar) ───── */
+
+.consentStatus {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+.consentStatus p {
+  margin: 0;
+}

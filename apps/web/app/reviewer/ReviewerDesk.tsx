@@ -7,17 +7,20 @@ import { Logo } from "@/components/Logo";
 import { ApiError } from "@/lib/api/client";
 import { langTag, languageName } from "@/lib/lesson/language";
 import { QUEUE_LIMIT, decide, getQueue, getTask, type QueueKind } from "@/lib/trust/api";
-import { isItemTask, isLexemeKind, type DecisionIn, type DecisionOut, type Queue, type TaskDetail, type TaskSummary } from "@/lib/trust/types";
+import { isItemTask, isLexemeKind, type ConsentStatus, type DecisionIn, type DecisionOut, type Queue, type TaskDetail, type TaskSummary } from "@/lib/trust/types";
 import { LexemeTaskCard } from "./LexemeTaskCard";
 import { typeLabel } from "./ProposedItem";
 import { KIND_LABEL, TaskCard } from "./TaskCard";
 import styles from "./reviewer.module.css";
+import { VoiceConsentStatus } from "./voice/VoiceConsentStatus";
 
 export interface ReviewerDeskProps {
   queue: Queue;
   /** "" = all the reviewer's languages. */
   lang: string;
   task: TaskDetail | null;
+  /** GET /reviewer/voice-consent (M7-08); the "Your voice" box is left out when missing. */
+  voice?: ConsentStatus | null;
 }
 
 type Notice = { tone: BannerTone; text: string } | null;
@@ -82,7 +85,7 @@ const failure = (e: unknown): string =>
  * server-rendered; deciding, picking and switching language happen here. After a decision the
  * queue reloads (the API leaves out tasks you've decided) and the next task opens.
  */
-export function ReviewerDesk({ queue: initialQueue, lang: initialLang, task: initialTask }: ReviewerDeskProps) {
+export function ReviewerDesk({ queue: initialQueue, lang: initialLang, task: initialTask, voice }: ReviewerDeskProps) {
   const [queue, setQueue] = useState(initialQueue);
   const [lang, setLang] = useState(initialLang);
   const [detail, setDetail] = useState<TaskDetail | null>(initialTask);
@@ -91,6 +94,9 @@ export function ReviewerDesk({ queue: initialQueue, lang: initialLang, task: ini
   const [focusTask, setFocusTask] = useState(false);
   const [decided, setDecided] = useState(0);
   const [kind, setKind] = useState<QueueKind>("");
+  // M7-08: the recorder changed something → refetch "Your voice"; a withdrawal → reload the card.
+  const [voiceTick, setVoiceTick] = useState(0);
+  const [cardEpoch, setCardEpoch] = useState(0);
   const languages = Object.keys(queue.languages);
 
   const open = async (id: string | null, focus = true) => {
@@ -246,12 +252,13 @@ export function ReviewerDesk({ queue: initialQueue, lang: initialLang, task: ini
           {notice ? <Banner tone={notice.tone}>{notice.text}</Banner> : null}
           {detail && isItemTask(detail) ? (
             <TaskCard
-              key={`${detail.task.id}:${detail.item.revision}`}
+              key={`${detail.task.id}:${detail.item.revision}:${cardEpoch}`}
               detail={detail}
               busy={busy}
               focusOnMount={focusTask}
               lead={leads.includes(detail.task.lang)}
               onDecide={(body) => void onDecide(body)}
+              onVoiceChange={() => setVoiceTick((n) => n + 1)}
             />
           ) : detail?.lexeme ? (
             <LexemeTaskCard
@@ -307,6 +314,23 @@ export function ReviewerDesk({ queue: initialQueue, lang: initialLang, task: ini
             </div>
           </dl>
           <p className={styles.muted}>Keys don&apos;t work while you&apos;re typing in a field.</p>
+          {voice ? (
+            <VoiceConsentStatus
+              initial={voice}
+              refreshKey={voiceTick}
+              onWithdrawn={() => {
+                // The open card may show a recording that's gone now: fetch it again.
+                const open = detail?.task.id;
+                if (open)
+                  void getTask(open)
+                    .then((d) => {
+                      setDetail(d);
+                      setCardEpoch((n) => n + 1);
+                    })
+                    .catch(() => undefined);
+              }}
+            />
+          ) : null}
         </aside>
       </div>
     </div>

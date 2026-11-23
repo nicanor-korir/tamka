@@ -161,6 +161,57 @@ export interface UsedBy {
   trust: string;
 }
 
+/** A reviewer's own recording of an item (M7-08, docs/05 → Voice). `url` is signed for an hour. */
+export interface Recording {
+  id: string;
+  item_id: string;
+  url: string;
+  content_type: string;
+  /** Your credit name if you chose credit, else null. */
+  speaker: string | null;
+  created_at: string;
+}
+
+/** The recorder on an item task card (GET /reviewer/tasks/{id} → `voice`). */
+export interface VoiceInfo {
+  needs_audio: boolean;
+  /** Exactly what to read aloud: the item's audio text. */
+  text: string | null;
+  /** You have a current voice consent. */
+  consent: boolean;
+  recording: Recording | null;
+}
+
+export const AGE_RANGES = ["18-24", "25-34", "35-44", "45-54", "55-64", "65+"] as const;
+export type AgeRange = (typeof AGE_RANGES)[number];
+
+export interface ConsentIn {
+  adult: boolean;
+  training: boolean;
+  open_dataset: boolean;
+  credit: boolean;
+  credit_name?: string | null;
+  dialect?: string | null;
+  age_range?: AgeRange | null;
+}
+
+export interface ConsentStatus {
+  consent: {
+    id: string;
+    adult: boolean;
+    training: boolean;
+    open_dataset: boolean;
+    credit: boolean;
+    credit_name: string | null;
+    dialect: string | null;
+    age_range: string | null;
+    consent_version: string;
+    created_at: string;
+  } | null;
+  /** Your recordings in Tamka right now. */
+  recordings: number;
+}
+
 export interface TaskDetail {
   task: TaskSummary;
   /** Null for a word task. */
@@ -174,6 +225,8 @@ export interface TaskDetail {
   history: Array<{ reviewer: "you" | "another reviewer"; decision: string; dialect: string | null; reasons: string[]; item_revision: number | null; created_at: string }>;
   reports: Array<{ reason: string; details: string | null; created_at: string }>;
   dialects: string[];
+  /** Item tasks (M7-08): the recorder. */
+  voice?: VoiceInfo | null;
 }
 
 export type Decision = "approve" | "edit" | "reject" | "skip";

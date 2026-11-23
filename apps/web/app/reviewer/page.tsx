@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { Logo } from "@/components/Logo";
 import { apiGet, hasSessionCookie } from "@/lib/api-server";
 import { QUEUE_LIMIT } from "@/lib/trust/api";
-import type { Queue, TaskDetail } from "@/lib/trust/types";
+import type { ConsentStatus, Queue, TaskDetail } from "@/lib/trust/types";
 import { ReviewerDesk } from "./ReviewerDesk";
 import styles from "./reviewer.module.css";
 
@@ -33,9 +33,12 @@ export default async function ReviewerPage({ searchParams }: { searchParams: Pro
   }
 
   const wanted = typeof params.task === "string" ? params.task : (queue.data.tasks[0]?.id ?? null);
-  const task = wanted ? await apiGet<TaskDetail>(`/v1/reviewer/tasks/${encodeURIComponent(wanted)}`, { session: true }) : null;
+  const [task, voice] = await Promise.all([
+    wanted ? apiGet<TaskDetail>(`/v1/reviewer/tasks/${encodeURIComponent(wanted)}`, { session: true }) : null,
+    apiGet<ConsentStatus>("/v1/reviewer/voice-consent", { session: true }),
+  ]);
 
-  return <ReviewerDesk queue={queue.data} lang={lang} task={task?.ok ? task.data : null} />;
+  return <ReviewerDesk queue={queue.data} lang={lang} task={task?.ok ? task.data : null} voice={voice.ok ? voice.data : null} />;
 }
 
 function NotReviewer() {

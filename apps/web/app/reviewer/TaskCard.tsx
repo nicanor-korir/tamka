@@ -1,6 +1,7 @@
 "use client";
 
 import { AudioSourceLabel, Button, Icon, ProgressBar, SpeakerButton, Tag, cx } from "@tamka/ui";
+import dynamic from "next/dynamic";
 import { useEffect, useEffectEvent, useId, useRef, useState, type ReactNode } from "react";
 import { TrustInfo } from "@/components/trust/TrustInfo";
 import { langTag, languageName } from "@/lib/lesson/language";
@@ -9,6 +10,12 @@ import { provenanceText, type Origin } from "@/lib/trust/provenance";
 import { REJECT_REASONS, badgeStatus, reasonLabel, type DecisionIn, type ItemTaskDetail, type RejectReason, type TaskKind } from "@/lib/trust/types";
 import { ProposedItem, typeLabel } from "./ProposedItem";
 import styles from "./reviewer.module.css";
+
+/** The recorder (M7-08) is loaded only when an item card that needs audio is shown. */
+const VoiceRecorder = dynamic(() => import("./voice/VoiceRecorder").then((m) => m.VoiceRecorder), {
+  ssr: false,
+  loading: () => <p className={styles.muted}>Loading the recorder…</p>,
+});
 
 export const KIND_LABEL: Record<TaskKind, string> = {
   new_content: "New content",
@@ -46,6 +53,8 @@ export interface TaskCardProps {
   focusOnMount?: boolean;
   /** The reviewer leads this language: their approval counts as two (the server weights it). */
   lead?: boolean;
+  /** The recorder gave consent, uploaded or deleted a recording (M7-08). */
+  onVoiceChange?: () => void;
 }
 
 /**
@@ -53,7 +62,7 @@ export interface TaskCardProps {
  * correction (E), rejects with reasons (R) or skips (S). The card is keyed per task revision, so
  * its form starts fresh on every task.
  */
-export function TaskCard({ detail, busy, onDecide, focusOnMount = false, lead = false }: TaskCardProps) {
+export function TaskCard({ detail, busy, onDecide, focusOnMount = false, lead = false, onVoiceChange }: TaskCardProps) {
   const id = useId();
   const { task, item } = detail;
   const lang = task.lang;
@@ -146,6 +155,10 @@ export function TaskCard({ detail, busy, onDecide, focusOnMount = false, lead = 
           )
         }
       />
+
+      {detail.voice?.needs_audio ? (
+        <VoiceRecorder taskId={task.id} lang={lang} dialects={detail.dialects} voice={detail.voice} verified={item.trust === "verified"} onChange={onVoiceChange} />
+      ) : null}
 
       {item.explanation ? (
         <p className={styles.explanation}>
