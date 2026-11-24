@@ -1,5 +1,7 @@
 """Runtime configuration, read from the environment (and `.env` in dev). See `.env.example`."""
 
+import hashlib
+import hmac
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -58,6 +60,23 @@ class Settings(BaseSettings):
     # nobody is emailed; the sign-up still shows on /reviewer/applications.
     reviewer_signup_notify: str = ""
 
+    # M7-03 product analytics (docs/09 → Product analytics): first-party events in Postgres,
+    # keyed by a pseudonymous actor key = HMAC(ANALYTICS_SECRET, learner) that changes every
+    # ANALYTICS_KEY_ROTATION_DAYS days (0 = never), so events can't be joined back to an account.
+    # ANALYTICS_SECRET empty = derived from SESSION_SECRET (set its own in staging/production).
+    analytics_enabled: bool = True
+    analytics_secret: str = ""
+    analytics_key_rotation_days: int = Field(default=30, ge=0, le=400)
+    # M7-03 error tracking (docs/11 → Observability). Errors are always logged (JSON, scrubbed) and
+    # kept first-party for /admin/errors. ERROR_TRACKING_DSN empty = no vendor; a Sentry or
+    # GlitchTip adapter plugs in at `tamka.observability.errors.reporter_for` (owner decision).
+    error_tracking_dsn: str = ""
+    # Browser error reports (POST /v1/client-errors) per IP per hour; e2e uses the default.
+    client_errors_per_hour: int = Field(default=20, ge=1, le=1000)
+    # GET /metrics (Prometheus text): only from inside the Docker network (a direct, unproxied
+    # request from a private address), and with this bearer token when it is set.
+    metrics_token: str = ""
+
     # FSRS (ADR 0003). Fuzzing spreads due dates; tests turn it off for determinism.
     fsrs_desired_retention: float = Field(default=0.9, gt=0.5, lt=1.0)
     fsrs_fuzzing: bool = True
@@ -89,6 +108,16 @@ class Settings(BaseSettings):
     @property
     def cors_origins(self) -> list[str]:
         return [o.strip() for o in self.web_origins.split(",") if o.strip()]
+
+    @property
+    def analytics_key(self) -> bytes:
+        """The HMAC key for actor keys: ANALYTICS_SECRET, else one derived from SESSION_SECRET
+        (so changing the session secret also rotates actor keys)."""
+        if self.analytics_secret:
+            return self.analytics_secret.encode()
+        return hmac.new(
+            self.session_secret.encode(), b"tamka.analytics-secret.v1", hashlib.sha256
+        ).digest()
 
     @property
     def reviewer_signup_notify_list(self) -> list[str]:

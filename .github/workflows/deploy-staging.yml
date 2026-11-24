@@ -83,7 +83,10 @@ jobs:
           context: .
           file: ${{ matrix.dockerfile }}
           push: true
-          build-args: API_ORIGIN=http://api:8000
+          # RELEASE: the web build stamps browser error reports with the sha (M7-03).
+          build-args: |
+            API_ORIGIN=http://api:8000
+            RELEASE=${{ env.TAG }}
           tags: ${{ env.IMAGE_PREFIX }}/${{ matrix.name }}:${{ env.TAG }}
           cache-from: type=gha,scope=${{ matrix.name }}
           cache-to: type=gha,mode=max,scope=${{ matrix.name }}
@@ -154,6 +157,9 @@ jobs:
           curl -fsS "https://$SITE/api/health"; echo
           curl -fsS -o /dev/null -w "landing page: %{http_code}\n" "https://$SITE/"
           curl -fsS -o /dev/null -w "lesson page: %{http_code}\n" "https://$SITE/lesson/sw.u01.l01"
+          # M7-03: the API's metrics are internal only; the public site must answer 404.
+          metrics=$(curl -s -o /dev/null -w "%{http_code}" "https://$SITE/api/metrics")
+          echo "metrics (must be 404): $metrics"; [ "$metrics" = 404 ]
           {
             echo "### Staging deployed"
             echo ""

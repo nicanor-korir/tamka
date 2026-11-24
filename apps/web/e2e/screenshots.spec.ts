@@ -257,6 +257,9 @@ test.describe("screenshots: admin console", () => {
     { name: "admin-audit", url: "/admin/audit", h1: "Audit log" },
     { name: "admin-reviewers", url: "/admin/reviewers", h1: "Reviewer quality" },
     { name: "admin-audio", url: "/admin/audio", h1: "Audio" },
+    // M7-03: product analytics and caught errors (real rows from the rest of the e2e run).
+    { name: "admin-usage", url: "/admin/usage", h1: "Usage" },
+    { name: "admin-errors", url: "/admin/errors", h1: "Errors" },
   ];
   for (const colorScheme of ["light", "dark"] as const) {
     for (const viewport of VIEWPORTS) {

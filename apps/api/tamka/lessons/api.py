@@ -14,6 +14,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from tamka.account.settings import PlayerPrefs, learner_settings, player_prefs
+from tamka.analytics.events import AnalyticsDep, Client, lesson_ref, session_bucket
 from tamka.auth.session import (
     AppSettings,
     Csrf,
@@ -138,6 +139,8 @@ class AttemptIn(BaseModel):
     # key from the same learner returns the original verdict and logs nothing new. Optional, so
     # older clients still work (without the guarantee).
     idempotency_key: uuid.UUID | None = None
+    # M7-03 analytics only: "offline_sync" when the offline queue sends an answer given earlier.
+    client: Client = "web"
 
 
 class DiffOut(BaseModel):
@@ -247,6 +250,7 @@ def post_attempt(
     _csrf: Annotated[None, Csrf],  # after the session check: no session → 401, then CSRF → 403
     db: DbSession,
     settings: AppSettings,
+    analytics: AnalyticsDep,
     app_version: Annotated[str | None, Header(alias="X-App-Version", max_length=32)] = None,
 ) -> AttemptResult:
     # A retry (the offline queue, a lost response): answer with what was logged, before anything
@@ -324,6 +328,8 @@ def post_attempt(
         if body.context == "review"
         else []
     )
+    # M7-03: lesson_started (a run's first answer) and answer_checked, in this transaction.
+    analytics.answer_checked(db, learner, item, row, client=body.client)
     db.commit()
     return _result(
         db, item, grade, hints_used, [CardUpdate(lexeme_id=u.lexeme_id, due=u.due) for u in updates]
@@ -409,6 +415,7 @@ def _replay(db: Session, row: Attempt, body: AttemptIn, secret: str) -> AttemptR
 class CompleteIn(BaseModel):
     duration_ms: int = Field(ge=0, le=6 * 3600 * 1000)
     lesson_session_id: str = Field(min_length=10, max_length=400)
+    client: Client = "web"  # M7-03 analytics only, as on AttemptIn
 
 
 class NewWordOut(BaseModel):
@@ -432,6 +439,7 @@ def complete_lesson(
     _csrf: Annotated[None, Csrf],
     db: DbSession,
     settings: AppSettings,
+    analytics: AnalyticsDep,
 ) -> LessonComplete:
     if service.lesson_with_lang(db, lesson_id) is None:
         raise ApiError(404, "lesson_not_found", f"Lesson {lesson_id} does not exist")
@@ -482,6 +490,15 @@ def complete_lesson(
                 accuracy=summary.accuracy,
                 duration_ms=body.duration_ms,
             )
+        )
+        analytics.emit(
+            db,
+            learner,
+            "lesson_completed",
+            ref=lesson_ref(db, lesson_id),
+            duration_bucket=session_bucket(body.duration_ms),
+            item_count=len({att.item_id for att, _ in rows}),
+            client=body.client,
         )
         db.commit()
 

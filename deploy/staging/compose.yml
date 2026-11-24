@@ -46,7 +46,8 @@ services:
 
   # One-shot, before `up`: migrations, then the content (all trust levels: reviewers need the
   # pending drafts; learners still see verified only, SERVE_PENDING_CONTENT=false), then eval
-  # results and the generation calibration report for /quality.
+  # results and the generation calibration report for /quality, then the analytics retention
+  # purge (M7-03: events older than about 13 months, caught errors older than 30 days).
   release:
     image: ${IMAGE_PREFIX:-ghcr.io/nicanor-korir}/tamka-api:${TAG:?set TAG to the git sha}
     env_file: .env
@@ -59,7 +60,8 @@ services:
       - >
         alembic upgrade head &&
         python -m tamka.content.load /srv/content &&
-        python -m tamka.evals.load /srv/evals/results --calibration /srv/ml/reports/generation-calibration.json
+        python -m tamka.evals.load /srv/evals/results --calibration /srv/ml/reports/generation-calibration.json &&
+        python -m tamka.admin purge-analytics --older-than 400d
 
   db:
     <<: *restart

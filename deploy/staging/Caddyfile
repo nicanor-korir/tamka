@@ -14,6 +14,10 @@
 		X-Robots-Tag "noindex, nofollow"
 		-Server
 	}
+	# M7-03: the API's Prometheus metrics are internal only (docs/11 → Observability). The API
+	# refuses proxied requests for them too; this keeps them off the public site twice over.
+	@metrics path /api/metrics /api/metrics/* /metrics /metrics/*
+	respond @metrics 404
 	reverse_proxy web:3000
 }
 

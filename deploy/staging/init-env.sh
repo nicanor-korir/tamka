@@ -57,6 +57,8 @@ LOG_LEVEL=INFO
 DATABASE_URL=postgresql+psycopg://tamka:$DB_PASSWORD@db:5432/tamka
 WEB_ORIGINS=https://$SITE_HOST
 SESSION_SECRET=$(rand 64)
+# M7-03 product analytics: the key for pseudonymous actor keys (docs/09 → Product analytics).
+ANALYTICS_SECRET=$(rand 64)
 SERVE_PENDING_CONTENT=false
 WEB_BASE_URL=https://$SITE_HOST
 # $HOPS_NOTE

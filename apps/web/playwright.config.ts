@@ -54,6 +54,9 @@ export default defineConfig({
         // "new reviewer sign-up" email goes to the outbox too (e2e/reviewer-signup.spec.ts).
         REVIEWER_INTEREST_PER_DAY: "100",
         REVIEWER_SIGNUP_NOTIFY: "e2e-owner@example.com",
+        // M7-03: browser error reports per IP per hour (20 in production); every e2e browser
+        // reports through the same proxy address.
+        CLIENT_ERRORS_PER_HOUR: "1000",
         WEB_BASE_URL: webOrigin,
       },
     },

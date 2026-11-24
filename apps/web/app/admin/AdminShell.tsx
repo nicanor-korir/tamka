@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Logo } from "@/components/Logo";
 import styles from "./admin.module.css";
 
-export type AdminSection = "overview" | "people" | "audit" | "reviewers" | "audio";
+export type AdminSection = "overview" | "people" | "audit" | "reviewers" | "audio" | "usage" | "errors";
 
 export const ADMIN_NAV: Array<{ id: AdminSection; href: string; label: string }> = [
   { id: "overview", href: "/admin", label: "Overview" },
@@ -12,6 +12,8 @@ export const ADMIN_NAV: Array<{ id: AdminSection; href: string; label: string }>
   { id: "audit", href: "/admin/audit", label: "Audit log" },
   { id: "reviewers", href: "/admin/reviewers", label: "Reviewer quality" },
   { id: "audio", href: "/admin/audio", label: "Audio" },
+  { id: "usage", href: "/admin/usage", label: "Usage" },
+  { id: "errors", href: "/admin/errors", label: "Errors" },
 ];
 
 export const LOGIN = "/save?intent=login";

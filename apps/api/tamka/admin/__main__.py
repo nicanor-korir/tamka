@@ -10,6 +10,7 @@
     uv run python -m tamka.admin transcode-clips [--dry-run]
     uv run python -m tamka.admin delete-account <email>
     uv run python -m tamka.admin reapply-deletion <subject_sha256>
+    uv run python -m tamka.admin purge-analytics [--older-than 400d] [--dry-run]
 
 The user is created if the email has no account yet; they sign in with a magic link.
 `--lead` makes the reviewer a lead for that language: one approval from a lead counts as two.
@@ -35,13 +36,18 @@ admin, as the console does.
 refuses the last admin's account. It prints the deletion's subject hash. `reapply-deletion` is for
 after restoring a backup (docs/11 → B5): it deletes the restored account whose id hashes to a
 subject from an `account deleted` log line or an `account_deletions` row made after the snapshot.
+
+`purge-analytics` (M7-03) enforces retention (docs/09 → Product analytics): it deletes product
+analytics events older than `--older-than` (default 400d, about 13 months) and caught errors
+older than 30 days. The deploy's release step runs it on every deploy; `--dry-run` only counts.
 """
 
 from __future__ import annotations
 
 import argparse
+import re
 import sys
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
@@ -228,6 +234,25 @@ def reapply_deletion(db: Session, store: ObjectStore, subject: str) -> str:
     return f"deleted again: subject {erased.subject_sha256}"
 
 
+def parse_days(value: str) -> timedelta:
+    """`400d` → 400 days (at least 1)."""
+    match = re.fullmatch(r"(\d{1,5})d", value.strip())
+    if match is None or int(match.group(1)) < 1:
+        raise argparse.ArgumentTypeError("use whole days, e.g. 400d")
+    return timedelta(days=int(match.group(1)))
+
+
+def purge_analytics(db: Session, older_than: timedelta, *, dry_run: bool = False) -> str:
+    from tamka.analytics.usage import purge
+
+    events, errors = purge(db, older_than=older_than, dry_run=dry_run)
+    verb = "would delete" if dry_run else "deleted"
+    return (
+        f"{verb} {events} analytics event(s) older than {older_than.days} days "
+        f"and {errors} caught error(s) older than 30 days"
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m tamka.admin", description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -256,7 +281,15 @@ def main(argv: list[str] | None = None) -> int:
     da.add_argument("email")
     ra = sub.add_parser("reapply-deletion", help="after a restore: delete an account again")
     ra.add_argument("subject", help="the subject hash from the log or account_deletions")
+    pa = sub.add_parser("purge-analytics", help="delete analytics events past retention")
+    pa.add_argument("--older-than", type=parse_days, default=timedelta(days=400))
+    pa.add_argument("--dry-run", action="store_true", help="only count")
     args = parser.parse_args(argv)
+    if args.cmd == "purge-analytics":
+        with Session(get_engine()) as db:
+            print(purge_analytics(db, args.older_than, dry_run=args.dry_run))
+            db.commit()
+        return 0
     if args.cmd in ("delete-account", "reapply-deletion"):
         from tamka.storage import get_object_store
 

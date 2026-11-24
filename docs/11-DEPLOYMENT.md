@@ -283,6 +283,7 @@ Logs: `cd /opt/tamka && docker compose logs -f --tail=200 api web caddy`.
 - **Restart one service after editing `.env`:** `docker compose up -d api` (or `web`, `caddy`).
 - **Audio:** Kiswahili is native-only (owner, 2026-11-24): `tts.yml` (MMS-TTS) is not wired to staging and won't be. Nandi gets reviewer-gated Kakara drafts: see [Kakara drafts on staging](#kakara-drafts-on-staging-p2). Reviewer recordings are transcoded to Opus by the API (ffmpeg is in the API image); recordings stored before P2 are converted once on `/admin/audio` (or with `transcode-clips`, same section).
 - **The owner's console:** `https://SITE_HOST/admin`; see [Admin console (A-01)](#admin-console-a-01).
+- **Logs, usage, errors, metrics:** `/admin/usage`, `/admin/errors` and `docker compose logs api`; see [Observability](#observability-m7-03).
 
 ## Admin console (A-01)
 
@@ -295,9 +296,73 @@ Logs: `cd /opt/tamka && docker compose logs -f --tail=200 api web caddy`.
 | **Audit log** (`/admin/audit`) | Every invitation, decline, grant and revoke (applications page, console and CLI), newest first, filtered by language, action and role; "Admin CLI" when it came from the terminal |
 | **Reviewer quality** (`/admin/reviewers`) | Per reviewer and language: decisions, approvals, approvals someone else later rejected or corrected (a hint, not a rule), last active |
 | **Audio** (`/admin/audio`) | Clips by source and listen status; recordings still not Opus with **Check first (dry run)** and **Transcode to Opus** (1–20 per click, oldest first, safe to repeat) |
+| **Usage** (`/admin/usage`, M7-03) | Product analytics for the last 7 or 30 days: lessons started and completed per day, language and lesson (completion rate), answer accuracy per exercise, review sessions, reports per 100 lessons, learners; and the API's requests per route (count, 4xx, 5xx, p50, p95) since the worker started. See [Observability](#observability-m7-03) |
+| **Errors** (`/admin/errors`, M7-03) | Unhandled API errors and browser error reports of the last 7 or 30 days, grouped, newest first, scrubbed, with the request id to find the log line |
 | **Applications** (header) | `/reviewer/applications`, P7: invite or decline sign-ups for every language |
 
 **The CLI is the fallback** (e.g. the console is down, or to make the first admin), with the same rules: `docker compose exec api python -m tamka.admin grant|revoke|list|interest|interest-contacted|interest-delete|transcode-clips` (step 9 and the sections above). `revoke … admin` refuses the last admin there too.
+
+## Observability (M7-03)
+
+Everything runs on the server; no third-party service (adding one is the owner's call, below). What's collected and why: docs/09 → Product analytics, Error tracking. Endpoints: docs/05 → Observability.
+
+**Logs.** The API writes one JSON object per line to stdout, with a `request_id` on every line (also in the `X-Request-ID` response header and on `/admin/errors`), and scrubs every string first (emails, tokens, signed cookies, IP addresses). Docker keeps 5 × 10 MB per container.
+
+```sh
+docker compose logs --since 1h api | grep '"level": "error"'          # errors of the last hour
+docker compose logs api | grep 01JDQ0Z6Y8D6KXG3W0K3T8S2QF               # one request, by its id
+```
+
+**Product analytics** go to `analytics_events` in Postgres and show on `/admin/usage`. The dashboard queries are documented in `apps/api/tamka/analytics/queries.sql` (the page runs them as written); to run one by hand, replace `:since` and `:until`:
+
+```sh
+docker compose exec db psql -U tamka -d tamka
+```
+
+Retention: the release step of every deploy runs `python -m tamka.admin purge-analytics --older-than 400d` (events older than about 13 months, caught errors older than 30 days). By hand, with a dry run first:
+
+```sh
+docker compose run --rm release python -m tamka.admin purge-analytics --dry-run
+docker compose run --rm release python -m tamka.admin purge-analytics --older-than 400d
+```
+
+**Request metrics** (`GET /metrics`, Prometheus text format) are **internal only**: the API answers them only for a direct request from inside the Docker network or the container (no proxy headers, a private or loopback address), and Caddy answers `404` for `/api/metrics` on the public site (both Caddyfiles; the deploy's smoke test checks the 404). They are kept in memory per API worker (staging runs 2) and reset on every deploy; `/admin/usage` shows a summary. To read them:
+
+```sh
+docker compose exec api python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/metrics').read().decode())"
+```
+
+Set `METRICS_TOKEN` in `.env` to also require `Authorization: Bearer <token>` (for a Prometheus scraper you add to the Docker network later).
+
+**Settings** (`.env`, then `docker compose up -d api`):
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `ANALYTICS_SECRET` | derived from `SESSION_SECRET` | The key of the pseudonymous actor keys. `init-env.sh` generates one for a new server; on the existing staging server, add a random 64-character value once (`head -c 48 /dev/urandom \| base64`). Changing it later only starts new keys |
+| `ANALYTICS_KEY_ROTATION_DAYS` | `30` | Actor keys change every N days (0 = never) |
+| `ANALYTICS_ENABLED` | `true` | `false` stops recording product events |
+| `ERROR_TRACKING_DSN` | empty | Empty = no vendor. See below before setting it |
+| `CLIENT_ERRORS_PER_HOUR` | `20` | Browser error reports per IP per hour |
+| `METRICS_TOKEN` | empty | Optional bearer token for `/metrics` |
+
+The web image is built with `RELEASE` = the git sha (`apps/web/Dockerfile`, the deploy passes it), so browser error reports name the release.
+
+**Caddy after this change (once).** The deploy copies the new Caddyfile but doesn't restart Caddy. Restart it once so `/api/metrics` is refused at the edge too (the API already refuses it):
+
+```sh
+cd /opt/tamka && sudo -u deploy docker compose restart tamka-edge    # shared-proxy mode (staging)
+cd /opt/tamka && sudo -u deploy docker compose restart caddy         # own-proxy mode
+curl -s -o /dev/null -w "%{http_code}\n" https://SITE_HOST/api/metrics   # expect 404
+```
+
+**Turning on an error-tracking vendor later** (owner decision: Sentry's free tier, or a self-hosted GlitchTip, which speaks Sentry's protocol):
+
+1. Add the SDK (`sentry-sdk`) to `apps/api/pyproject.toml` and its licence to docs/06 → Licence register.
+2. Write an adapter in `apps/api/tamka/observability/errors.py` (the `ErrorReporter` protocol: `name`, `report(report, exc)`) and return it from `reporter_for` when the DSN is set. Initialise the SDK with `send_default_pii=False`, `traces_sample_rate=0` and a `before_send` that drops the request and user and runs `tamka.core.scrub.scrub` over the message and exception values; send `capture_exception(exc)` for API errors and `capture_message(report.message)` for browser ones (they are scrubbed already).
+3. Put `ERROR_TRACKING_DSN=…` in `.env` and restart the API. `/admin/errors` keeps working and names the vendor; errors still go to the log and the table.
+4. Add the vendor to the privacy notice as a processor (docs/09 → Error tracking).
+
+Without step 2, a DSN only logs a warning and changes nothing.
 
 ## Reviewer sign-ups (P7)
 
@@ -703,6 +768,7 @@ Without dry run, on `main`, the job commits `evals/results/<run_id>.json`, `prob
 Store them in GitHub Actions secrets and in the host's secret stores. Never commit them. See `.env.example` for the full list.
 
 - **Email (M3-06):** production uses Resend (`EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM` on a verified sending domain, `WEB_BASE_URL` = the public web URL). Local and CI use `EMAIL_PROVIDER=console`; set `EMAIL_OUTBOX_DIR` to have emails written as JSON (the e2e reads links from there). P7: `REVIEWER_SIGNUP_NOTIFY` (comma-separated addresses told about each new reviewer sign-up; empty = nobody) and `REVIEWER_INTEREST_PER_DAY` (default 5; e2e raises it). Not secrets, but they live in the same `.env`.
+- **Observability (M7-03):** `ANALYTICS_SECRET` (the key of the pseudonymous analytics actor keys; random, like `SESSION_SECRET`), optional `METRICS_TOKEN`, and `ERROR_TRACKING_DSN` only once a vendor is chosen. See [Observability](#observability-m7-03).
 - **Startup safety checks:** with `ENV=staging` or `ENV=production` the API refuses to start if `EMAIL_PROVIDER=console` (it would log live sign-in links), if `SESSION_SECRET` is the dev default, or (production only) if `SERVE_PENDING_CONTENT=true`.
 - **Client IPs for rate limits:** learners reach the API through the Next proxy (and possibly the host's load balancer), so set `TRUSTED_PROXY_HOPS` to the number of proxies that append `X-Forwarded-For` (Next = 1, + a load balancer = 2). With the default 0 every learner shares the proxy's IP, and the magic-link limit (5/h per IP) would apply to everyone at once. Verify the header chain on staging before launch.
 
