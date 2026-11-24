@@ -129,9 +129,12 @@ export function skillTip(p: Pick<Progress, "lang" | "reviews_due" | "current_les
   return { text: TIP[id], action: practiceAction(p, id) };
 }
 
-/** "72%" or "Not enough answers yet", and "of 14 answers". */
+/** Answers a skill needs before it's scored (the API's MIN_ANSWERS, tamka.progress.summary). */
+export const SKILL_MIN_ANSWERS = 5;
+
+/** "72%" and "of 14 answers", or "Not yet" and "2 of 5 answers" (short: the bars stay aligned). */
 export function skillValue(skill: Skill): { value: string; detail: string } {
-  if (skill.score === null) return { value: "Not enough answers yet", detail: skill.answers > 0 ? `${plural(skill.answers, "answer")} so far` : "No answers yet" };
+  if (skill.score === null) return { value: "Not yet", detail: skill.answers > 0 ? `${skill.answers} of ${SKILL_MIN_ANSWERS} answers` : "No answers yet" };
   return { value: percent(skill.score), detail: `of ${plural(skill.answers, "answer")}` };
 }
 

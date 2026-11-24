@@ -177,10 +177,10 @@ describe("progress helpers", () => {
     expect(skillTip(progress({ weakest_skill: "matching" }))).toBeNull(); // matching has no score
   });
 
-  it("skill values say when there aren't enough answers", () => {
+  it("skill values say when there aren't enough answers yet", () => {
     expect(skillValue(skill("reading", 20, 0.9))).toEqual({ value: "90%", detail: "of 20 answers" });
-    expect(skillValue(skill("matching", 2, null))).toEqual({ value: "Not enough answers yet", detail: "2 answers so far" });
-    expect(skillValue(skill("matching", 1, null)).detail).toBe("1 answer so far");
+    expect(skillValue(skill("matching", 2, null))).toEqual({ value: "Not yet", detail: "2 of 5 answers" });
+    expect(skillValue(skill("matching", 1, null)).detail).toBe("1 of 5 answers");
     expect(skillValue(skill("matching", 0, null)).detail).toBe("No answers yet");
   });
 
@@ -266,7 +266,8 @@ describe("<ProgressView>", () => {
     // Skills: five scored types plus Speaking, not scored; the tip links to a real page.
     const skills = screen.getByRole("heading", { level: 2, name: "Skills" }).closest("section")!;
     expect(within(skills).getByText("90%")).toBeTruthy();
-    expect(within(skills).getAllByText("Not enough answers yet")).toHaveLength(1);
+    expect(within(skills).getAllByText("Not yet")).toHaveLength(1);
+    expect(within(skills).getByText("2 of 5 answers")).toBeTruthy();
     expect(within(skills).getByText("Not scored")).toBeTruthy();
     expect(within(skills).getByRole("link", { name: "Practise listening" }).getAttribute("href")).toBe("/review?lang=sw&mode=listening");
 

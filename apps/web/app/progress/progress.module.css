@@ -463,12 +463,13 @@
 .words {
   table-layout: auto;
 }
+/* Phones: headers may wrap ("Memory / strength") so the word column keeps its room. */
 .words th {
-  white-space: nowrap;
-  padding: 4px 8px;
+  padding: 4px 6px;
+  vertical-align: bottom;
 }
 .words td {
-  padding: 8px;
+  padding: 8px 6px;
   vertical-align: middle;
 }
 .sortLink {
@@ -629,8 +630,9 @@
   .save {
     padding: 24px 28px;
   }
+  /* A fixed value column, so every bar starts and ends at the same x. */
   .skill {
-    grid-template-columns: minmax(120px, 1.1fr) minmax(0, 2fr) minmax(88px, auto);
+    grid-template-columns: minmax(112px, 1fr) minmax(0, 1.6fr) 104px;
     grid-template-areas: "name bar value";
     gap: 16px;
   }
@@ -645,6 +647,9 @@
   }
   .strengthBar {
     display: block;
+  }
+  .words th {
+    white-space: nowrap;
   }
   .words th,
   .words td {
