@@ -26,7 +26,20 @@ http://{$SITE_HOST}:80 {
 }
 
 # Signed audio URLs. Every request still needs a valid signature: the bucket is private.
+# S-01: only GET/HEAD of the bucket's audio/ objects pass (see Caddyfile).
 http://{$MEDIA_HOST}:80 {
-	header -Server
-	reverse_proxy storage:9000
+	header {
+		X-Content-Type-Options "nosniff"
+		-Server
+	}
+	@audio {
+		method GET HEAD
+		path /{$S3_BUCKET}/audio/*
+	}
+	handle @audio {
+		reverse_proxy storage:9000
+	}
+	handle {
+		respond 403
+	}
 }
