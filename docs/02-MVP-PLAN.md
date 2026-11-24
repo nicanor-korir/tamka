@@ -208,7 +208,7 @@ Order: finish **M8-06**, then P1 → P7. Report to the owner after each step; CI
   - A nightly automated export of review decisions to git.
   - docs/06 §8 no longer points at N-tasks that don't exist.
   - AC: a restore test from the off-server copy (DB + one audio object); a bot commit of the export appears on main after a nightly run.
-- [ ] **P2 Audio.**
+- [x] **P2 Audio.**
   - ~~`tts.yml` targets staging (Kiswahili).~~ Dropped (owner, 2026-11-24): **Kiswahili is native-only.** Sauti TTS passed 2 of 23 clips in the owner's listening test, even clips Whisper scored CER 0.0 were "no" (docs/12 → Listening results), and MMS-TTS is non-commercial. No synthetic Kiswahili in lessons; the MMS code stays ("to be replaced"), its clips are `retired` and never served.
   - Word-level recording in the reviewer desk, plus a "Needs audio" queue (Nandi first).
   - Every upload is transcoded to Opus 24 kbps (Safari MP4 included).
@@ -217,6 +217,7 @@ Order: finish **M8-06**, then P1 → P7. Report to the owner after each step; CI
   - The owner is granted kln-nandi lead.
   - AC (updated 2026-11-24): a reviewer can record a word from the "Needs audio" queue and learners hear it (in the lesson items that say the word too); stored clips are Opus; a Kakara draft is never served until a Nandi reviewer approves it, and approvals/rejections are stored. ~~Verified Kiswahili items on staging have synthetic audio.~~
   - Built on branch `p2-audio`: migration `0016_p2_audio` (`audio_assets.lexeme_revision`, `audio_assets.listen_status`, `audio_ratings`, `voice_events.lexeme_id`; MMS clips retired); word recordings pinned to the lexeme revision; word fan-out at serve time (`tamka.voice.clips`); `POST /v1/reviewer/{tasks|items|lexemes}/{id}/recording` transcoded to Ogg Opus by ffmpeg (bounded: one at a time, one thread, 20 s, ≤ 15 s audio); `python -m tamka.admin transcode-clips`; `/reviewer/audio` ("Needs audio" with counts); listen checks (`POST /v1/reviewer/clips/{id}/listen`); `python -m tamka_ml.tts.kakara` and the `TTS Kakara` workflow (docs/11 → Kakara drafts on staging). The owner's ratings are in `research/voices/ratings/2026-11-24-owner.csv`.
+  - Done 2026-11-24 (main CI 45348319647 and Deploy staging 45351687875 on acf9f01): word recording, the Needs audio queue (`/reviewer/audio`, Nandi first), every upload transcoded to Opus 24 kbps, Kakara male-voice drafts for Nandi behind a reviewer listen check (`tts-kakara.yml`), native > approved synthetic > none. Kiswahili is native-only (owner, after the stock-voice listening test: Sauti 2/23; MMS retired). Checked live on staging: all 23 Kiswahili and 5 Nandi words have native Opus recordings by the owner, and every lesson item that needs audio plays one. No Kakara drafts were needed yet. Open owner decisions: lead-only or two checks for Kakara drafts; synthetic clips on /quality before P6.
 - [ ] **P3 Candidate-word queue.**
   - A CLI plus a workflow propose candidate lexemes per topic of the unit outline: greetings, introductions, numbers, market, food, family, directions, time, work, feelings.
   - Candidates are `pending_review` with provenance, at most 30 per batch per language, from a cheap model.
