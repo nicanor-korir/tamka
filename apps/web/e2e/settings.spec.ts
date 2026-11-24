@@ -102,13 +102,13 @@ test.describe("settings", () => {
     expect(res.ok(), await res.text()).toBe(true);
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto("/settings#learning");
-    const sw = page.getByRole("radiogroup", { name: "Kiswahili Daily goal" });
-    const nandi = page.getByRole("radiogroup", { name: "Nandi Daily goal" });
-    await expect(sw.getByRole("radio", { name: "10 min" })).toBeChecked();
-    await expect(nandi.getByRole("radio", { name: "5 min" })).toBeChecked();
-    await sw.getByRole("radio", { name: "15 min" }).check();
+    const sw = page.getByRole("radiogroup", { name: "Kiswahili Daily goal", exact: true });
+    const nandi = page.getByRole("radiogroup", { name: "Nandi Daily goal", exact: true });
+    await expect(sw.getByRole("radio", { name: "10 min", exact: true })).toBeChecked();
+    await expect(nandi.getByRole("radio", { name: "5 min", exact: true })).toBeChecked();
+    await sw.getByRole("radio", { name: "15 min", exact: true }).check();
     await saved(page, "Kiswahili daily goal: 15 minutes. Saved.");
-    await expect(nandi.getByRole("radio", { name: "5 min" })).toBeChecked();
+    await expect(nandi.getByRole("radio", { name: "5 min", exact: true })).toBeChecked();
     await page.getByRole("combobox", { name: "Nandi Why you're learning" }).selectOption("school");
     await saved(page, "Nandi: School or exams. Saved.");
     for (const colorScheme of ["light", "dark"] as const) {
