@@ -35,6 +35,10 @@ class ObjectStore(Protocol):
         """User metadata of `key`, or None if it doesn't exist."""
         ...
 
+    def get(self, key: str) -> bytes | None:
+        """The object's bytes, or None if it doesn't exist."""
+        ...
+
     def presigned_get_url(self, key: str, expires_in: int = SIGNED_URL_TTL_S) -> str: ...
 
     def delete(self, key: str) -> None:
@@ -42,9 +46,10 @@ class ObjectStore(Protocol):
         ...
 
 
-# File extensions an audio key may end in: Opus from the TTS batch and the native uploader, and
-# browser recordings stored as recorded (M7-08): WebM/Opus (Chrome, Firefox), Ogg/Opus, MP4/AAC
-# (Safari).
+# File extensions an audio key may end in: Opus (everything stored since P2: the TTS batch, the
+# native uploader and transcoded reviewer recordings), and reviewer recordings stored as recorded
+# before P2 (M7-08): WebM/Opus (Chrome, Firefox), Ogg/Opus, MP4/AAC (Safari). `python -m
+# tamka.admin transcode-clips` turns those into Opus.
 AUDIO_EXTENSIONS = frozenset({"opus", "webm", "ogg", "m4a"})
 
 

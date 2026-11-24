@@ -10,7 +10,8 @@ day and the clip that speaks a phrase all come from content/ through the databas
   or `hint_en`.
 - **Clips.** A phrase's clip is its lexeme's own recording if there is one, else the clip of a
   servable item whose target text is exactly that phrase (NFC; same words, same voice). Native
-  recordings beat synthetic ones, as everywhere else.
+  recordings beat synthetic ones, and only servable, current clips count (`tamka.voice.clips`:
+  native, or synthetic approved in a listen check), as everywhere else.
 """
 
 from __future__ import annotations
@@ -29,6 +30,7 @@ from tamka.core.settings import Settings
 from tamka.lessons.service import best_audio_by_item, servable_item
 from tamka.models import AudioAsset, AudioSource, ExerciseType, Item, ItemLexeme, Lesson, Unit
 from tamka.text import fold, nfc
+from tamka.voice.clips import best_audio_by_lexeme
 
 
 def target_text(kind: ExerciseType, prompt: dict[str, Any], answer: dict[str, Any]) -> str | None:
@@ -157,14 +159,8 @@ def clips_for(
     best: dict[str, AudioAsset] = {}
     if not phrases:
         return best
-    for own in db.scalars(
-        select(AudioAsset)
-        .where(AudioAsset.lexeme_id.in_(list(phrases)))
-        .order_by(AudioAsset.created_at.desc())
-    ):
-        assert own.lexeme_id is not None
-        if _better(best.get(own.lexeme_id), own):
-            best[own.lexeme_id] = own
+    # Servable, current clips only (tamka.voice.clips): native, or synthetic a reviewer approved.
+    best.update(best_audio_by_lexeme(db, list(phrases)))
     missing = {lid: nfc(text) for lid, text in phrases.items() if lid not in best}
     if not missing:
         return best

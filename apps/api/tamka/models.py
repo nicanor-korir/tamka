@@ -361,6 +361,17 @@ class AudioAsset(Base):
         CheckConstraint(
             "item_revision IS NULL OR item_id IS NOT NULL", name="audio_assets_pin_check"
         ),
+        # ... and a word pin needs a word (P2).
+        CheckConstraint(
+            "lexeme_revision IS NULL OR lexeme_id IS NOT NULL",
+            name="audio_assets_lexeme_pin_check",
+        ),
+        # Native clips need no listen check; every synthetic clip has a listen status (P2).
+        CheckConstraint(
+            "(source = 'native' AND listen_status IS NULL) OR (source = 'synthetic' AND "
+            "listen_status IN ('pending', 'approved', 'rejected', 'retired'))",
+            name="audio_assets_listen_status_check",
+        ),
         # One recording per reviewer and item: recording again replaces it (M7-08).
         Index(
             "audio_assets_one_per_recorder_item",
@@ -368,6 +379,14 @@ class AudioAsset(Base):
             "item_id",
             unique=True,
             postgresql_where=sql("recorded_by IS NOT NULL"),
+        ),
+        # ... and per reviewer and word (P2).
+        Index(
+            "audio_assets_one_per_recorder_lexeme",
+            "recorded_by",
+            "lexeme_id",
+            unique=True,
+            postgresql_where=sql("recorded_by IS NOT NULL AND lexeme_id IS NOT NULL"),
         ),
     )
     id: Mapped[uuid.UUID] = _uuid_pk()
@@ -387,7 +406,19 @@ class AudioAsset(Base):
     # stale: learners don't get it until the recorder or a lead confirms it. NULL (TTS, the
     # offline native uploader, lexeme clips) is never stale.
     item_revision: Mapped[int | None] = mapped_column(Integer)
+    # The same for a word clip (P2): the lexeme revision a reviewer recorded (or a lead confirmed)
+    # it for, or the revision Kakara voiced. NULL (the offline uploader): never stale.
+    lexeme_revision: Mapped[int | None] = mapped_column(Integer)
+    # Synthetic clips only (P2, owner 2026-11-24): `pending` = a draft nobody has listened to yet
+    # (never served); `approved` = a reviewer of the language said it sounds right (served when
+    # there's no native clip); `rejected` = it doesn't sound right (never served; kept so the
+    # same draft isn't made again); `retired` = taken out of lessons by an owner decision (the
+    # MMS-TTS clips: Kiswahili is native-only and MMS is non-commercial). NULL for native clips.
+    listen_status: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = _created()
+
+
+LISTEN_STATUSES = ("pending", "approved", "rejected", "retired")
 
 
 def audio_is_current() -> ColumnElement[bool]:
@@ -456,6 +487,40 @@ class VoiceEvent(Base):
     kind: Mapped[str] = mapped_column(Text, nullable=False)
     asset_id: Mapped[uuid.UUID | None] = mapped_column(UUID(as_uuid=True))
     item_id: Mapped[str | None] = mapped_column(Text)
+    lexeme_id: Mapped[str | None] = mapped_column(Text)  # a word recording (P2)
+    created_at: Mapped[datetime] = _created()
+
+
+AUDIO_VERDICTS = ("sounds_right", "doesnt_sound_right")
+
+
+class AudioRating(Base):
+    """A reviewer's listen check of a synthetic clip (P2, owner 2026-11-24): "Sounds right" or
+    "Doesn't sound right", with an optional note. Append-only: these are Tamka's human audio
+    ratings, counted per language and voice (later on /quality). They outlive the clip, so there
+    is no foreign key to `audio_assets`; `speaker` and `text` keep what was heard."""
+
+    __tablename__ = "audio_ratings"
+    __table_args__ = (
+        CheckConstraint(
+            "verdict IN ('sounds_right', 'doesnt_sound_right')", name="audio_ratings_verdict_check"
+        ),
+        CheckConstraint(
+            "(item_id IS NULL) <> (lexeme_id IS NULL)", name="audio_ratings_target_check"
+        ),
+        Index("audio_ratings_lang", "lang", "created_at"),
+    )
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    asset_id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), nullable=False)
+    user_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id"), nullable=False)
+    lang: Mapped[str] = mapped_column(Text, nullable=False)
+    item_id: Mapped[str | None] = mapped_column(Text)
+    lexeme_id: Mapped[str | None] = mapped_column(Text)
+    revision: Mapped[int] = mapped_column(Integer, nullable=False)  # of the item or word heard
+    text: Mapped[str] = mapped_column(Text, nullable=False)  # what the clip says (verified text)
+    speaker: Mapped[str | None] = mapped_column(Text)  # the voice, e.g. Kakara's label
+    verdict: Mapped[str] = mapped_column(Text, nullable=False)
+    note: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = _created()
 
 

@@ -178,13 +178,25 @@ CREATE TABLE audio_assets (
   -- was recorded or last confirmed for. When the item has a newer revision the clip is stale and
   -- isn't served until the recorder or a lead confirms it. NULL (TTS, offline uploader): never stale.
   item_revision int,
+  -- P2 (migration 0016_p2_audio): the same pin for a word clip (lexeme revision). NULL: never stale.
+  lexeme_revision int,
+  -- P2 (owner 2026-11-24): synthetic clips only. pending = a draft, never served; approved = a
+  -- reviewer of the language said it sounds right (served when there's no native clip);
+  -- rejected = never served; retired = taken out by an owner decision (MMS-TTS). NULL for native.
+  listen_status text,
   created_at  timestamptz NOT NULL DEFAULT now(),
   CHECK (lexeme_id IS NOT NULL OR item_id IS NOT NULL),
-  CONSTRAINT audio_assets_pin_check CHECK (item_revision IS NULL OR item_id IS NOT NULL)
+  CONSTRAINT audio_assets_pin_check CHECK (item_revision IS NULL OR item_id IS NOT NULL),
+  CONSTRAINT audio_assets_lexeme_pin_check CHECK (lexeme_revision IS NULL OR lexeme_id IS NOT NULL),
+  CONSTRAINT audio_assets_listen_status_check CHECK (
+    (source = 'native' AND listen_status IS NULL) OR
+    (source = 'synthetic' AND listen_status IN ('pending', 'approved', 'rejected', 'retired')))
 );
--- One recording per reviewer and item: recording again replaces it.
+-- One recording per reviewer and item (and per reviewer and word): recording again replaces it.
 CREATE UNIQUE INDEX audio_assets_one_per_recorder_item ON audio_assets (recorded_by, item_id)
   WHERE recorded_by IS NOT NULL;
+CREATE UNIQUE INDEX audio_assets_one_per_recorder_lexeme ON audio_assets (recorded_by, lexeme_id)
+  WHERE recorded_by IS NOT NULL AND lexeme_id IS NOT NULL;
 
 -- ───────────── Learner progress ─────────────
 CREATE TABLE enrolments (
@@ -403,6 +415,7 @@ CREATE TABLE voice_events (
                 'recording_confirmed')),
   asset_id   uuid,
   item_id    text,
+  lexeme_id  text,                     -- P2: a word recording
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX voice_events_user ON voice_events (user_id);
@@ -411,6 +424,30 @@ BEGIN RAISE EXCEPTION '% is append-only', TG_TABLE_NAME; END; $$ LANGUAGE plpgsq
 CREATE TRIGGER voice_events_no_update BEFORE UPDATE OR DELETE ON voice_events
   FOR EACH ROW EXECUTE FUNCTION forbid_any_mutation();
 CREATE TRIGGER voice_events_no_truncate BEFORE TRUNCATE ON voice_events
+  FOR EACH STATEMENT EXECUTE FUNCTION forbid_any_mutation();
+
+-- P2 (owner 2026-11-24): listen checks of synthetic clips, the human audio ratings. Append-only.
+-- No FK to audio_assets: a rating outlives its clip (speaker and text keep what was heard).
+CREATE TABLE audio_ratings (
+  id         bigserial PRIMARY KEY,
+  asset_id   uuid NOT NULL,
+  user_id    uuid NOT NULL REFERENCES users(id),
+  lang       text NOT NULL,
+  item_id    text,
+  lexeme_id  text,
+  revision   int  NOT NULL,            -- of the item or word heard
+  text       text NOT NULL,            -- what the clip says (verified content)
+  speaker    text,                     -- the voice, e.g. 'Kakara (KalenjinAI), synthetic'
+  verdict    text NOT NULL CONSTRAINT audio_ratings_verdict_check
+               CHECK (verdict IN ('sounds_right', 'doesnt_sound_right')),
+  note       text,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT audio_ratings_target_check CHECK ((item_id IS NULL) <> (lexeme_id IS NULL))
+);
+CREATE INDEX audio_ratings_lang ON audio_ratings (lang, created_at);
+CREATE TRIGGER audio_ratings_no_update BEFORE UPDATE OR DELETE ON audio_ratings
+  FOR EACH ROW EXECUTE FUNCTION forbid_any_mutation();
+CREATE TRIGGER audio_ratings_no_truncate BEFORE TRUNCATE ON audio_ratings
   FOR EACH STATEMENT EXECUTE FUNCTION forbid_any_mutation();
 
 -- ───────────── Evals ─────────────

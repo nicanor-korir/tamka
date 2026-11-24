@@ -45,7 +45,8 @@ from tamka.trust.provenance import (
 )
 from tamka.trust.reasons import REASONS, REPORT_REASONS
 from tamka.trust.service import DecisionError
-from tamka.voice.api import VoiceInfo, voice_info
+from tamka.voice.api import VoiceInfo, item_voice_info, voice_info
+from tamka.voice.service import lexeme_target
 
 router = APIRouter(prefix="/v1", tags=["trust"])
 Store = Annotated[ObjectStore, Depends(get_object_store)]
@@ -205,7 +206,7 @@ class TaskDetail(BaseModel):
     history: list[HistoryEntry]
     reports: list[ReportOut]
     dialects: list[str]
-    # Item tasks: the recorder (M7-08): what to read, your consent and your recording.
+    # The recorder (M7-08; words too, P2): what to read, your consent and your recording.
     voice: VoiceInfo | None = None
 
 
@@ -420,7 +421,7 @@ def reviewer_task(
 ) -> TaskDetail:
     task = _task_for(db, reviewer, task_id)
     if task.item_id is None and task.lexeme_id is not None:
-        return _lexeme_task_detail(db, reviewer, task)
+        return _lexeme_task_detail(db, store, reviewer, task)
     item = db.get(Item, task.item_id) if task.item_id else None
     if item is None:
         raise ApiError(404, "item_not_found", "The task's item no longer exists.")
@@ -490,11 +491,13 @@ def reviewer_task(
             ReportOut(reason=r.reason, details=r.details, created_at=r.created_at) for r in reports
         ],
         dialects=sorted(reviewer.languages.get(task.lang, {"standard"})),
-        voice=voice_info(db, store, reviewer.user_id, item, lead=task.lang in reviewer.leads),
+        voice=item_voice_info(db, store, reviewer.user_id, item, lead=task.lang in reviewer.leads),
     )
 
 
-def _lexeme_task_detail(db: Session, reviewer: Any, task: ReviewTask) -> TaskDetail:
+def _lexeme_task_detail(
+    db: Session, store: ObjectStore, reviewer: Any, task: ReviewTask
+) -> TaskDetail:
     lexeme = db.get(Lexeme, task.lexeme_id)
     if lexeme is None:
         raise ApiError(404, "lexeme_not_found", "The task's word no longer exists.")
@@ -553,6 +556,10 @@ def _lexeme_task_detail(db: Session, reviewer: Any, task: ReviewTask) -> TaskDet
         ],
         reports=[],
         dialects=sorted(reviewer.languages.get(task.lang, {"standard"})),
+        # P2: words can be recorded too; their clip also plays for items that say the word.
+        voice=voice_info(
+            db, store, reviewer.user_id, lexeme_target(lexeme), lead=task.lang in reviewer.leads
+        ),
     )
 
 

@@ -52,6 +52,7 @@ from tamka.trust.service import (
     open_task,
     resolve_task,
 )
+from tamka.voice.clips import refresh_word_items
 
 # content/schema/lexicon.schema.json
 POS = ("phrase", "noun", "verb", "adjective", "number", "pronoun", "interjection", "other")
@@ -317,6 +318,8 @@ def revise_lexeme(db: Session, lexeme: Lexeme, correction: dict[str, Any]) -> No
     lexeme.updated_at = datetime.now(UTC)
     db.flush()
     snapshot_lexeme(db, lexeme)
+    # Word clips pinned to the old revision are stale now (P2): the items using them too.
+    refresh_word_items(db, lexeme.id)
 
 
 def spelling_reason(old_text: str, new_text: str) -> str:

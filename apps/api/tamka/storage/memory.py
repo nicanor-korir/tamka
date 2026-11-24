@@ -28,6 +28,10 @@ class InMemoryObjectStore:
         obj = self.objects.get(key)
         return None if obj is None else dict(obj.metadata)
 
+    def get(self, key: str) -> bytes | None:
+        obj = self.objects.get(key)
+        return None if obj is None else obj.data
+
     def delete(self, key: str) -> None:
         self.objects.pop(key, None)
         self.deletes += 1

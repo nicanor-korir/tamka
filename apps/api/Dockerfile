@@ -12,6 +12,11 @@ COPY apps/api/ ./
 RUN uv sync --frozen --no-dev
 
 FROM python:3.12-slim-bookworm
+# ffmpeg (P2): reviewer recordings are transcoded to Ogg Opus 24 kbps on upload (tamka.voice.transcode).
+# Debian's package (a system tool, not a model or dataset); roughly 200 MB uncompressed.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends ffmpeg \
+ && rm -rf /var/lib/apt/lists/*
 RUN useradd --system --uid 10001 --home /srv tamka
 WORKDIR /srv/apps/api
 COPY --from=build /srv/apps/api /srv/apps/api

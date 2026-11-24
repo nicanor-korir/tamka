@@ -60,13 +60,16 @@ def test_batch_gives_every_sw_and_ki_item_audio(db: Session, tmp_path: Path) -> 
     assert ("item", "sw.u01.l01.i02") not in targets  # rejected
     assert ("item", "ki.u01.l01.i02") not in targets  # choose_target has no audio
 
+    # Owner, 2026-11-24: Kiswahili is native-only and MMS-TTS is non-commercial, so the batch's
+    # clips are stored `retired` and never served: the items stay `missing` (docs/12).
     s = statuses(db)
-    assert s["ki.u01.l01.i01"] == s["ki.u01.l01.i03"] == s["sw.u01.l01.i01"] == "ready"
+    assert s["ki.u01.l01.i01"] == s["ki.u01.l01.i03"] == s["sw.u01.l01.i01"] == "missing"
     assert s["ki.u01.l01.i02"] == "not_needed"
     assert s["kln-nandi.u01.l01.i01"] == "missing"
 
     rows = assets(db)
     assert {r.source for r in rows} == {AudioSource.synthetic}
+    assert {r.listen_status for r in rows} == {"retired"}
     assert all(r.speaker and r.speaker.startswith("mms-tts-") for r in rows)
     assert all(r.duration_ms == 1000 for r in rows)
     for r in rows:
@@ -77,7 +80,7 @@ def test_batch_gives_every_sw_and_ki_item_audio(db: Session, tmp_path: Path) -> 
         assert meta["licence"] == "CC-BY-NC-4.0"
 
     rep = report(db)
-    assert rep["verified_items_missing_audio"] == {"kln-nandi": 1}
+    assert rep["verified_items_missing_audio"] == {"ki": 2, "sw": 1, "kln-nandi": 1}
 
 
 def test_second_run_is_a_no_op(db: Session, tmp_path: Path) -> None:
@@ -174,7 +177,8 @@ def test_a_stale_reviewer_clip_doesnt_block_synthetic_audio(db: Session, tmp_pat
     assert ("item", item.id) in {(j.kind, j.target_id) for j in jobs}
     rows = [r for r in assets(db) if r.item_id == item.id]
     assert {r.source for r in rows} == {AudioSource.native, AudioSource.synthetic}
-    assert statuses(db)[item.id] == "ready"
+    # Neither is served: the reviewer clip is stale and the MMS clip is retired (P2).
+    assert statuses(db)[item.id] == "missing"
 
 
 def test_nandi_lexeme_recording_covers_its_items(db: Session, tmp_path: Path) -> None:

@@ -42,6 +42,7 @@ from tamka.models import (
     Unit,
 )
 from tamka.text import nfc_deep
+from tamka.voice.clips import refresh_audio_status
 
 REPORT_PRIORITY = 10
 PULL_AFTER_REPORTERS = 3
@@ -322,6 +323,8 @@ def revise_item(db: Session, item: Item, correction: dict[str, Any]) -> None:
             content_hash=digest,
         )
     )
+    # Clips pinned to the old revision are stale now; a word's or an unpinned clip may still fit.
+    refresh_audio_status(db, [item])
 
 
 def _check_answer_shape(item: Item, answer: Any) -> None:

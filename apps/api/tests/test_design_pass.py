@@ -52,6 +52,7 @@ def db(engine: Engine) -> Iterator[Session]:
 
 
 def _clip(db: Session, **kw: object) -> AudioAsset:
+    kw.setdefault("listen_status", "approved")  # P2: only approved synthetic clips are served
     asset = AudioAsset(source=AudioSource.synthetic, sha256="x", **kw)
     db.add(asset)
     db.commit()

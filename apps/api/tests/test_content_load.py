@@ -256,11 +256,29 @@ def test_audio_status(db: Session, content: Path) -> None:
     assert item(db, "ki.u01.l01.i01").audio_status == "missing"  # prompt.audio true
     choose_target = db.scalars(select(Item).where(Item.type == "choose_target")).first()
     assert choose_target is not None and choose_target.audio_status == "not_needed"
-    # The audio pipeline marks an item ready; a re-run must not undo that.
-    db.execute(text("UPDATE items SET audio_status = 'ready' WHERE id = 'ki.u01.l01.i01'"))
+    # A servable clip makes an item ready (P2: the status follows the clips); a re-run keeps it.
+    db.execute(
+        text(
+            "INSERT INTO audio_assets (item_id, source, storage_key, sha256)"
+            " VALUES ('ki.u01.l01.i01', 'native', 'audio/ki/x/native-aaaaaaaaaaaa.opus', 'a')"
+        )
+    )
     db.commit()
     load(db, content)
     assert item(db, "ki.u01.l01.i01").audio_status == "ready"
+    load(db, content)
+    assert item(db, "ki.u01.l01.i01").audio_status == "ready"
+    # Only clips learners may hear count: a draft nobody approved doesn't.
+    db.execute(text("DELETE FROM audio_assets"))
+    db.execute(
+        text(
+            "INSERT INTO audio_assets (item_id, source, storage_key, sha256, listen_status)"
+            " VALUES ('ki.u01.l01.i01', 'synthetic', 'audio/ki/x/s.opus', 's', 'pending')"
+        )
+    )
+    db.commit()
+    load(db, content)
+    assert item(db, "ki.u01.l01.i01").audio_status == "missing"
 
 
 def test_only_verified_skips_pending_items(db: Session, content: Path) -> None:

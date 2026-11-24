@@ -582,6 +582,11 @@ def load_content(session: Session, root: Path, *, only_verified: bool = False) -
         report.stale += _stale(session, Lesson.id, lessons_seen, "lesson")
         report.stale += _stale(session, Item.id, items_seen, "item")
     report.stale += _stale(session, Lexeme.id, lexemes_seen, "lexeme")
+    # Audio status from the clips that are really servable (P2: native or approved synthetic,
+    # current, an item's own or its word's).
+    from tamka.voice.clips import refresh_all
+
+    refresh_all(session)
     return report
 
 

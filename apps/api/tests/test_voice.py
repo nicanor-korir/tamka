@@ -32,6 +32,7 @@ from tamka.trust.service import ensure_task, open_task, revise_item
 from tamka.voice.api import recording_limiter
 from tamka.voice.service import MAX_RECORDING_BYTES, VoiceError, check_audio, sniff
 from tests.dbutil import FIXTURE_CONTENT, loaded_template, scratch_database
+from tests.fakes import fake_transcode
 from tests.test_lessons_api import SECRET, lesson_item, make_client
 
 WEBM = b"\x1a\x45\xdf\xa3" + b"\x00" * 200
@@ -43,6 +44,7 @@ PENDING_SILENT = "sw.u02.l02.i03"  # pending choose_target: no audio
 VERIFIED_AUDIO = "sw.u01.l01.i01"  # verified choose_meaning with audio, in lessons
 
 CONSENT = {"adult": True, "training": True}
+OPUS = "audio/ogg; codecs=opus"
 
 
 # ───────────── pure checks (no database) ─────────────
@@ -242,12 +244,14 @@ def test_upload_replay_rerecord_and_delete(
     first = upload(r, task, ctype="audio/webm;codecs=opus")
     assert first.status_code == 201, first.text
     rec = first.json()
+    # Stored as Ogg Opus whatever the browser sent (P2).
     assert (rec["item_id"], rec["content_type"], rec["speaker"]) == (
-        PENDING_AUDIO, "audio/webm", "A. Reviewer",
+        PENDING_AUDIO, OPUS, "A. Reviewer",
     )  # fmt: skip
     (key,) = store.objects
-    assert key.startswith(f"audio/sw/{PENDING_AUDIO}/native-") and key.endswith(".webm")
-    assert store.objects[key].content_type == "audio/webm"
+    assert key.startswith(f"audio/sw/{PENDING_AUDIO}/native-") and key.endswith(".opus")
+    assert store.objects[key].content_type == OPUS
+    assert store.objects[key].data == fake_transcode(WEBM, "audio/webm").data
     item = db.get(Item, PENDING_AUDIO)
     assert item is not None and item.audio_status == "ready"
 
@@ -256,9 +260,10 @@ def test_upload_replay_rerecord_and_delete(
     assert detail["item"]["audio_source"] == "native"
 
     # Recording again replaces the previous one (object and row).
-    second = upload(r, task, data=MP4, ctype="audio/mp4").json()
-    assert second["id"] != rec["id"] and second["content_type"] == "audio/mp4"
-    assert [k.rsplit(".", 1)[1] for k in store.objects] == ["m4a"]
+    second = upload(r, task, data=MP4, ctype="audio/mp4").json()  # Safari
+    assert second["id"] != rec["id"] and second["content_type"] == OPUS
+    assert [k.rsplit(".", 1)[1] for k in store.objects] == ["opus"]
+    assert next(iter(store.objects.values())).data == fake_transcode(MP4, "audio/mp4").data
     rows = db.scalars(select(AudioAsset).where(AudioAsset.item_id == PENDING_AUDIO)).all()
     assert len(rows) == 1
 
@@ -290,7 +295,11 @@ def test_only_the_recorder_or_an_admin_deletes(
     res = r2.delete(f"/v1/reviewer/recordings/{rec['id']}")
     assert (res.status_code, res.json()["error"]["code"]) == (403, "not_your_recording")
     synthetic = AudioAsset(
-        item_id=PENDING_AUDIO, source=AudioSource.synthetic, storage_key="s.opus", sha256="s"
+        item_id=PENDING_AUDIO,
+        source=AudioSource.synthetic,
+        storage_key="s.opus",
+        sha256="s",
+        listen_status="approved",
     )
     db.add(synthetic)
     db.commit()
@@ -357,6 +366,7 @@ def test_learners_hear_the_native_clip_then_synthetic_after_delete(
             storage_key=synthetic_key,
             sha256="a" * 64,
             speaker="mms-tts-swh@x",
+            listen_status="approved",
         )
     )
     db.commit()
@@ -389,6 +399,7 @@ def add_synthetic(db: Session, item_id: str) -> str:
             storage_key=key,
             sha256="b" * 64,
             speaker="mms-tts-swh@x",
+            listen_status="approved",
         )
     )
     db.commit()
@@ -491,8 +502,8 @@ def test_a_pin_needs_an_item_and_unpinned_clips_never_go_stale(
     with pytest.raises(DBAPIError, match="audio_assets_pin_check"), engine.begin() as conn:
         conn.execute(
             text(
-                "INSERT INTO audio_assets (lexeme_id, source, storage_key, sha256, item_revision) "
-                "VALUES ('sw.asante', 'synthetic', 'k', 's', 1)"
+                "INSERT INTO audio_assets (lexeme_id, source, storage_key, sha256, item_revision,"
+                " listen_status) VALUES ('sw.asante', 'synthetic', 'k', 's', 1, 'approved')"
             )
         )
     add_synthetic(db, VERIFIED_AUDIO)

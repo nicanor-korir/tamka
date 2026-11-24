@@ -302,8 +302,10 @@ def test_audio_url_is_signed_native_first(
         s.add_all(
             [
                 AudioAsset(lexeme_id="sw.asante", source=AudioSource.synthetic,
+                           listen_status="approved",
                            storage_key="audio/sw/sw.asante/synthetic-a.opus", sha256="a"),
                 AudioAsset(lexeme_id="ki.ni_wega", source=AudioSource.synthetic,
+                           listen_status="approved",
                            storage_key="audio/ki/ki.ni_wega/synthetic-b.opus", sha256="b"),
                 AudioAsset(lexeme_id="ki.ni_wega", source=AudioSource.native,
                            storage_key="audio/ki/ki.ni_wega/native-c.opus", sha256="c"),

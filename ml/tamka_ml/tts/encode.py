@@ -5,14 +5,15 @@ from __future__ import annotations
 import hashlib
 import os
 import shutil
-import struct
 import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
+# The API transcodes reviewer uploads with the same settings (P2): one definition for both.
+from tamka.voice.transcode import OPUS_ARGS as OPUS_ARGS
+from tamka.voice.transcode import ogg_opus_duration_ms as ogg_opus_duration_ms
+
 MAX_AUDIO_BYTES = 40 * 1024  # docs/03 → Quality targets: audio ≤ 40 KB per item
-OPUS_ARGS = ("-c:a", "libopus", "-b:a", "24k", "-ac", "1", "-ar", "24000", "-application", "voip")
-_OGG_RATE = 48_000  # Opus granule positions always count 48 kHz samples
 
 
 class AudioTooLargeError(ValueError):
@@ -71,14 +72,3 @@ def check_encoded(data: bytes, *, label: str, max_bytes: int = MAX_AUDIO_BYTES) 
             "Shorten the clip or split the item."
         )
     return EncodedAudio(data, hashlib.sha256(data).hexdigest(), ogg_opus_duration_ms(data))
-
-
-def ogg_opus_duration_ms(data: bytes) -> int:
-    """Duration from the last page's granule position minus the OpusHead pre-skip."""
-    last = data.rfind(b"OggS")
-    if last < 0 or len(data) < last + 14:
-        raise ValueError("not an Ogg stream")
-    granule: int = struct.unpack_from("<q", data, last + 6)[0]
-    head = data.find(b"OpusHead")
-    pre_skip: int = struct.unpack_from("<H", data, head + 10)[0] if head >= 0 else 0
-    return max(0, round((granule - pre_skip) * 1000 / _OGG_RATE))

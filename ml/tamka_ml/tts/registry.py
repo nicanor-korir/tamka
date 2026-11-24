@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from tamka.models import AudioAsset, AudioSource, Item, Lesson, Lexeme, Unit, audio_is_current
 from tamka.text import nfc
+from tamka.voice.clips import best_audio_by_item
 from tamka_ml.tts.targets import (
     AssetInfo,
     AudioTarget,
@@ -109,8 +110,12 @@ def register_asset(
     sha256: str,
     duration_ms: int | None,
     speaker: str | None,
+    listen_status: str | None = None,
 ) -> bool:
     """Record one clip for one target. Returns False if that exact clip was already recorded.
+
+    `listen_status` is required for synthetic clips (P2): learners hear a synthetic clip only once
+    a reviewer approved it in a listen check (`tamka.voice.clips`).
 
     Native beats synthetic: registering a native clip deletes the target's synthetic rows, and a
     synthetic clip is never registered for a target that has a native one (a reviewer clip
@@ -119,6 +124,8 @@ def register_asset(
     bucket are left alone: keys are content-addressed and tiny, and signed URLs already handed out
     stay valid. Several native clips per target may coexist (different speakers).
     """
+    if (source == "synthetic") != (listen_status is not None):
+        raise ValueError("synthetic clips need a listen_status, native clips none")
     where = _target_filter(kind, target_id)
     rows = list(session.scalars(select(AudioAsset).where(where)))
     if any(r.storage_key == storage_key for r in rows):
@@ -147,6 +154,7 @@ def register_asset(
             sha256=sha256,
             duration_ms=duration_ms,
             speaker=speaker,
+            listen_status=listen_status,
         )
     )
     session.flush()
@@ -154,14 +162,10 @@ def register_asset(
 
 
 def refresh_audio_status(session: Session, items: list[AudioTarget]) -> dict[str, int]:
-    """Set `items.audio_status` from the assets present. Only writes rows that change."""
-    with_audio = set(
-        session.scalars(
-            select(AudioAsset.item_id)
-            .join(Item, Item.id == AudioAsset.item_id)
-            .where(audio_is_current())
-        )
-    )
+    """Set `items.audio_status` from the clips learners may hear (`tamka.voice.clips`: native or
+    approved synthetic, current, the item's own or its word's). Only writes rows that change."""
+    session.flush()
+    with_audio = set(best_audio_by_item(session, [t.id for t in items if t.needs_audio]))
     current = {i: s for i, s in session.execute(select(Item.id, Item.audio_status))}
     changed = 0
     for t in items:

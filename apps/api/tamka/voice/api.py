@@ -1,7 +1,8 @@
-"""Reviewer recording routes (M7-08). docs/05-API.md → Voice (reviewer recordings).
+"""Reviewer recording routes (M7-08, P2). docs/05-API.md → Voice (reviewer recordings).
 
-Reviewers only, with the session cookie and the CSRF header on every change. The recording is the
-raw request body (no multipart), Content-Type audio/webm, audio/ogg or audio/mp4.
+Reviewers only, with the session cookie and the CSRF header on every change. A recording is the
+raw request body (no multipart), Content-Type audio/webm, audio/ogg or audio/mp4; it's stored as
+Ogg Opus. Items and words can be recorded from a review task or from the "Needs audio" queue.
 """
 
 from __future__ import annotations
@@ -11,27 +12,34 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Path, Query, Request, Response
 from pydantic import BaseModel, Field
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
-from tamka.auth.roles import CurrentReviewer
+from tamka.auth.roles import CurrentReviewer, Reviewer
 from tamka.auth.session import Csrf, DbSession
 from tamka.core.errors import ApiError
 from tamka.core.ratelimit import RateLimiter
-from tamka.models import AudioAsset, Item, ReviewTask, VoiceConsent
+from tamka.models import AudioAsset, Item, Lexeme, ReviewTask, VoiceConsent
 from tamka.storage import ObjectStore, get_object_store
-from tamka.trust.service import item_lang
-from tamka.voice import service
-from tamka.voice.service import MAX_RECORDING_BYTES, VoiceError
+from tamka.voice import needs, service
+from tamka.voice.service import MAX_RECORDING_BYTES, Target, VoiceError
+from tamka.voice.transcode import TranscodeError, Transcoder, get_transcoder
 
 router = APIRouter(prefix="/v1", tags=["voice"])
 Store = Annotated[ObjectStore, Depends(get_object_store)]
+Transcode = Annotated[Transcoder, Depends(get_transcoder)]
 
 recording_limiter = RateLimiter(limit=200, window_s=24 * 3600)
 
 AgeRange = Literal["18-24", "25-34", "35-44", "45-54", "55-64", "65+"]
+TRANSCODE_STATUS = {
+    "invalid_audio": 400,
+    "recording_too_long": 413,
+    "transcoder_busy": 503,
+    "transcoder_unavailable": 503,
+}
 
 
 def _error(exc: VoiceError) -> ApiError:
@@ -75,61 +83,163 @@ class Withdrawn(BaseModel):
 
 class RecordingOut(BaseModel):
     id: uuid.UUID
-    item_id: str
+    item_id: str | None  # an item recording ...
+    lexeme_id: str | None = None  # ... or a word recording (P2)
     url: str  # signed, 1 h
     content_type: str
     speaker: str | None  # the recorder's credit name if they chose credit, else null
     created_at: datetime
     item_revision: int | None  # the item revision it was recorded (or last confirmed) for
-    # Recorded for an earlier version of the item: hidden from learners until it's confirmed.
+    lexeme_revision: int | None = None  # the same for a word
+    # Recorded for an earlier version of the item or word: hidden from learners until confirmed.
     stale: bool = False
 
 
+ListenStatus = Literal["pending", "approved", "rejected"]
+SHOWN_STATUS: dict[str, ListenStatus] = {
+    "pending": "pending",
+    "approved": "approved",
+    "rejected": "rejected",
+}
+
+
+class ListenClip(BaseModel):
+    """A synthetic draft for a listen check (P2): learners hear it only once it's approved."""
+
+    id: uuid.UUID
+    url: str  # signed, 1 h
+    content_type: str
+    speaker: str | None  # e.g. "Kakara (KalenjinAI), synthetic"
+    status: ListenStatus
+    sounds_right: int  # listen checks so far
+    doesnt_sound_right: int
+    created_at: datetime
+
+
+class ServedClip(BaseModel):
+    """What learners hear for this item or word now."""
+
+    url: str
+    source: Literal["native", "synthetic"]
+    speaker: str | None
+
+
 class VoiceInfo(BaseModel):
-    """The recorder on an item task card."""
+    """The recorder (and listen check) on an item or word card."""
 
+    target: Literal["item", "lexeme"] = "item"
+    target_id: str | None = None
     needs_audio: bool
-    text: str | None  # exactly what to read (the item's audio text), if it needs audio
+    text: str | None  # exactly what to read (the item's audio text or the word), if any
     consent: bool  # you have a current consent
-    recording: RecordingOut | None  # your recording of this item
-    # Leads: other reviewers' clips of this item recorded for an earlier version, to confirm.
+    recording: RecordingOut | None  # your recording of this item or word
+    # Leads: other reviewers' clips of this target recorded for an earlier version, to confirm.
     earlier_version: list[RecordingOut] = Field(default_factory=list)
+    # The newest synthetic draft, where reviewers may approve synthetic audio (Nandi).
+    listen: ListenClip | None = None
+    served: ServedClip | None = None
+    # A word: lesson items that say exactly the word, so its recording plays for them too.
+    covers: int = 0
 
 
-CONTENT_TYPES = {f.ext: f.content_type for f in service.FORMATS.values()}
+def content_type_of(key: str) -> str:
+    ext = key.rsplit(".", 1)[-1]
+    if ext == "opus":
+        return "audio/ogg; codecs=opus"
+    return {f.ext: f.content_type for f in service.FORMATS.values()}.get(ext, "audio/ogg")
 
 
-def recording_out(store: ObjectStore, asset: AudioAsset, item: Item) -> RecordingOut:
-    ext = asset.storage_key.rsplit(".", 1)[-1]
-    assert asset.item_id is not None
+def recording_out(store: ObjectStore, asset: AudioAsset, target: Target) -> RecordingOut:
     return RecordingOut(
         id=asset.id,
         item_id=asset.item_id,
+        lexeme_id=asset.lexeme_id,
         url=store.presigned_get_url(asset.storage_key),
-        content_type=CONTENT_TYPES.get(ext, "audio/ogg"),
+        content_type=content_type_of(asset.storage_key),
         speaker=asset.speaker,
         created_at=asset.created_at,
         item_revision=asset.item_revision,
-        stale=service.is_stale(asset, item),
+        lexeme_revision=asset.lexeme_revision,
+        stale=service.is_stale(asset, target),
+    )
+
+
+def listen_out(db: Session, store: ObjectStore, asset: AudioAsset) -> ListenClip:
+    yes, no = service.ratings_count(db, asset.id)
+    status = SHOWN_STATUS.get(asset.listen_status or "")
+    if status is None:
+        raise ApiError(404, "clip_not_found", "No such synthetic clip.")
+    return ListenClip(
+        id=asset.id,
+        url=store.presigned_get_url(asset.storage_key),
+        content_type=content_type_of(asset.storage_key),
+        speaker=asset.speaker,
+        status=status,
+        sounds_right=yes,
+        doesnt_sound_right=no,
+        created_at=asset.created_at,
+    )
+
+
+def _served(db: Session, store: ObjectStore, target: Target) -> ServedClip | None:
+    from tamka.voice.clips import best_audio_by_item, best_audio_by_lexeme
+
+    best = (
+        best_audio_by_item(db, [target.id])
+        if target.kind == "item"
+        else best_audio_by_lexeme(db, [target.id])
+    ).get(target.id)
+    if best is None:
+        return None
+    return ServedClip(
+        url=store.presigned_get_url(best.storage_key),
+        source=best.source.value,
+        speaker=best.speaker,
     )
 
 
 def voice_info(
+    db: Session,
+    store: ObjectStore,
+    user_id: uuid.UUID,
+    target: Target,
+    *,
+    lead: bool = False,
+    served: bool = False,
+) -> VoiceInfo:
+    """`lead`: the viewer is a lead for the language, so they may confirm other reviewers'
+    clips recorded for an earlier version. `served`: include what learners hear now."""
+    from tamka.voice.clips import items_using_word
+
+    mine = service.own_recording(db, user_id, target)
+    others = (
+        [a for a in service.stale_recordings(db, target) if a.recorded_by != user_id]
+        if lead
+        else []
+    )
+    draft = service.listen_clip(db, target)
+    covers = 0
+    if target.kind == "lexeme":
+        lexeme = db.get(Lexeme, target.id)
+        covers = len(items_using_word(db, lexeme)) if lexeme else 0
+    return VoiceInfo(
+        target=target.kind,
+        target_id=target.id,
+        needs_audio=target.needs_audio,
+        text=target.text,
+        consent=service.current_consent(db, user_id) is not None,
+        recording=recording_out(store, mine, target) if mine else None,
+        earlier_version=[recording_out(store, a, target) for a in others],
+        listen=listen_out(db, store, draft) if draft else None,
+        served=_served(db, store, target) if served else None,
+        covers=covers,
+    )
+
+
+def item_voice_info(
     db: Session, store: ObjectStore, user_id: uuid.UUID, item: Item, *, lead: bool = False
 ) -> VoiceInfo:
-    """`lead`: the viewer is a lead for the item's language, so they may confirm other
-    reviewers' clips recorded for an earlier version."""
-    mine = service.own_recording(db, user_id, item.id)
-    others = (
-        [a for a in service.stale_recordings(db, item) if a.recorded_by != user_id] if lead else []
-    )
-    return VoiceInfo(
-        needs_audio=service.item_needs_audio(item),
-        text=service.item_audio_text(item),
-        consent=service.current_consent(db, user_id) is not None,
-        recording=recording_out(store, mine, item) if mine else None,
-        earlier_version=[recording_out(store, a, item) for a in others],
-    )
+    return voice_info(db, store, user_id, service.item_target(db, item), lead=lead)
 
 
 def _consent_out(c: VoiceConsent) -> ConsentOut:
@@ -223,6 +333,55 @@ async def raw_audio(request: Request) -> RawAudio:
     return RawAudio(request.headers.get("content-type"), bytes(data))
 
 
+def _item_target(db: Session, reviewer: Reviewer, item_id: str) -> Target:
+    item = db.get(Item, item_id)
+    if item is None:
+        raise ApiError(404, "item_not_found", "No such item.")
+    target = service.item_target(db, item)
+    reviewer.check(target.lang)
+    return target
+
+
+def _lexeme_target(db: Session, reviewer: Reviewer, lexeme_id: str) -> Target:
+    lexeme = db.get(Lexeme, lexeme_id)
+    if lexeme is None:
+        raise ApiError(404, "lexeme_not_found", "No such word.")
+    reviewer.check(lexeme.lang)
+    return service.lexeme_target(lexeme)
+
+
+def _record(
+    db: Session,
+    store: ObjectStore,
+    transcode: Transcoder,
+    reviewer: Reviewer,
+    target: Target,
+    audio: RawAudio,
+) -> RecordingOut:
+    if not target.needs_audio:
+        raise ApiError(400, "audio_not_needed", "Only lesson items with audio can be recorded.")
+    consent = service.current_consent(db, reviewer.user_id)
+    if consent is None:
+        raise ApiError(403, "consent_required", "Agree to the voice consent before recording.")
+    try:
+        service.check_audio(audio.content_type, audio.data)
+    except VoiceError as exc:
+        raise _error(exc) from exc
+    container = service.sniff(audio.data)
+    assert container is not None  # check_audio made sure
+    if not recording_limiter.allow(f"user:{reviewer.user_id}"):
+        raise ApiError(
+            429, "rate_limited", "That's a lot of recordings today. Thank you! Try tomorrow."
+        )
+    try:
+        clip = transcode(audio.data, container)
+    except TranscodeError as exc:
+        raise ApiError(TRANSCODE_STATUS.get(exc.code, 400), exc.code, exc.message) from exc
+    asset = service.save_recording(db, store, consent=consent, target=target, clip=clip)
+    db.commit()
+    return recording_out(store, asset, target)
+
+
 @router.post("/reviewer/tasks/{task_id}/recording", response_model=RecordingOut, status_code=201)
 def upload_recording(
     task_id: uuid.UUID,
@@ -230,31 +389,87 @@ def upload_recording(
     _csrf: Annotated[None, Csrf],
     db: DbSession,
     store: Store,
+    transcode: Transcode,
     audio: Annotated[RawAudio, Depends(raw_audio)],
 ) -> RecordingOut:
+    """Record the task's item, or its word for a word task (P2)."""
     task = db.get(ReviewTask, task_id)
     if task is None:
         raise ApiError(404, "task_not_found", "No such review task.")
     reviewer.check(task.lang)
-    item = db.get(Item, task.item_id) if task.item_id else None
-    if item is None or not service.item_needs_audio(item):
+    if task.item_id is not None:
+        target = _item_target(db, reviewer, task.item_id)
+    elif task.lexeme_id is not None:
+        target = _lexeme_target(db, reviewer, task.lexeme_id)
+    else:
         raise ApiError(400, "audio_not_needed", "Only lesson items with audio can be recorded.")
-    consent = service.current_consent(db, reviewer.user_id)
-    if consent is None:
-        raise ApiError(403, "consent_required", "Agree to the voice consent before recording.")
-    try:
-        fmt = service.check_audio(audio.content_type, audio.data)
-    except VoiceError as exc:
-        raise _error(exc) from exc
-    if not recording_limiter.allow(f"user:{reviewer.user_id}"):
-        raise ApiError(
-            429, "rate_limited", "That's a lot of recordings today. Thank you! Try tomorrow."
-        )
-    asset = service.save_recording(
-        db, store, consent=consent, item=item, lang=task.lang, fmt=fmt, data=audio.data
-    )
-    db.commit()
-    return recording_out(store, asset, item)
+    return _record(db, store, transcode, reviewer, target, audio)
+
+
+@router.post("/reviewer/items/{item_id}/recording", response_model=RecordingOut, status_code=201)
+def upload_item_recording(
+    item_id: Annotated[str, Path(max_length=128)],
+    reviewer: CurrentReviewer,
+    _csrf: Annotated[None, Csrf],
+    db: DbSession,
+    store: Store,
+    transcode: Transcode,
+    audio: Annotated[RawAudio, Depends(raw_audio)],
+) -> RecordingOut:
+    """Record a lesson item from the "Needs audio" queue (no review task needed)."""
+    target = _item_target(db, reviewer, item_id)
+    return _record(db, store, transcode, reviewer, target, audio)
+
+
+@router.post(
+    "/reviewer/lexemes/{lexeme_id}/recording", response_model=RecordingOut, status_code=201
+)
+def upload_lexeme_recording(
+    lexeme_id: Annotated[str, Path(max_length=128)],
+    reviewer: CurrentReviewer,
+    _csrf: Annotated[None, Csrf],
+    db: DbSession,
+    store: Store,
+    transcode: Transcode,
+    audio: Annotated[RawAudio, Depends(raw_audio)],
+) -> RecordingOut:
+    """Record a word (P2). Items that say exactly the word play this clip too."""
+    target = _lexeme_target(db, reviewer, lexeme_id)
+    return _record(db, store, transcode, reviewer, target, audio)
+
+
+@router.get("/reviewer/items/{item_id}/voice", response_model=VoiceInfo)
+def item_voice(
+    item_id: Annotated[str, Path(max_length=128)],
+    reviewer: CurrentReviewer,
+    db: DbSession,
+    store: Store,
+) -> VoiceInfo:
+    """The recorder and listen check for an item in the "Needs audio" queue."""
+    target = _item_target(db, reviewer, item_id)
+    lead = target.lang in reviewer.leads
+    return voice_info(db, store, reviewer.user_id, target, lead=lead, served=True)
+
+
+@router.get("/reviewer/lexemes/{lexeme_id}/voice", response_model=VoiceInfo)
+def lexeme_voice(
+    lexeme_id: Annotated[str, Path(max_length=128)],
+    reviewer: CurrentReviewer,
+    db: DbSession,
+    store: Store,
+) -> VoiceInfo:
+    """The recorder and listen check for a word."""
+    target = _lexeme_target(db, reviewer, lexeme_id)
+    lead = target.lang in reviewer.leads
+    return voice_info(db, store, reviewer.user_id, target, lead=lead, served=True)
+
+
+def _clip_target(db: Session, asset_id: uuid.UUID, missing: str) -> tuple[AudioAsset, Target]:
+    asset = db.get(AudioAsset, asset_id, with_for_update=True)
+    target = service.target_of(db, asset) if asset is not None else None
+    if asset is None or target is None:
+        raise ApiError(404, missing, "No such recording.")
+    return asset, target
 
 
 @router.post("/reviewer/recordings/{asset_id}/confirm", response_model=RecordingOut)
@@ -265,28 +480,24 @@ def confirm_recording(
     db: DbSession,
     store: Store,
 ) -> RecordingOut:
-    """A clip recorded for an earlier version of its item still fits the current text: pin it to
-    the current revision so learners hear it again (owner decision 2026-11-23). The person who
-    recorded it or a lead reviewer for the item's language. Already current: no change."""
-    asset = db.get(AudioAsset, asset_id, with_for_update=True)
-    if asset is None or asset.recorded_by is None or asset.item_id is None:
+    """A clip recorded for an earlier version of its item or word still fits the current text:
+    pin it to the current revision so learners hear it again (owner decision 2026-11-23). The
+    person who recorded it or a lead reviewer for the language. Already current: no change."""
+    asset, target = _clip_target(db, asset_id, "recording_not_found")
+    if asset.recorded_by is None:
         raise ApiError(404, "recording_not_found", "No such recording.")
-    item = db.get(Item, asset.item_id)
-    if item is None:
-        raise ApiError(404, "recording_not_found", "No such recording.")
-    lang = item_lang(db, item.id)
-    reviewer.check(lang)
-    if asset.recorded_by != reviewer.user_id and lang not in reviewer.leads:
+    reviewer.check(target.lang)
+    if asset.recorded_by != reviewer.user_id and target.lang not in reviewer.leads:
         raise ApiError(
             403,
             "not_your_recording",
             "Only the person who recorded it or a lead reviewer can confirm it.",
         )
-    if not service.item_needs_audio(item):
+    if not target.needs_audio:
         raise ApiError(400, "audio_not_needed", "This item has no audio any more.")
-    service.confirm_recording(db, asset, item, reviewer.user_id)
+    service.confirm_recording(db, asset, target, reviewer.user_id)
     db.commit()
-    return recording_out(store, asset, item)
+    return recording_out(store, asset, target)
 
 
 @router.delete("/reviewer/recordings/{asset_id}", status_code=204)
@@ -297,7 +508,8 @@ def delete_recording(
     db: DbSession,
     store: Store,
 ) -> Response:
-    """Delete one of your recordings (admins: anyone's). Learners fall back to synthetic audio."""
+    """Delete one of your recordings (admins: anyone's). Learners fall back to an approved
+    synthetic clip, if there is one."""
     asset = db.get(AudioAsset, asset_id, with_for_update=True)
     if asset is None or asset.recorded_by is None:
         raise ApiError(404, "recording_not_found", "No such recording.")
@@ -306,3 +518,100 @@ def delete_recording(
     service.delete_recording(db, store, asset)
     db.commit()
     return Response(status_code=204)
+
+
+# ───────────── listen checks (P2) ─────────────
+
+
+class ListenIn(BaseModel):
+    verdict: Literal["sounds_right", "doesnt_sound_right"]
+    note: str | None = Field(default=None, max_length=service.NOTE_MAX)
+
+
+@router.post("/reviewer/clips/{asset_id}/listen", response_model=ListenClip)
+def listen_check(
+    asset_id: uuid.UUID,
+    body: ListenIn,
+    reviewer: CurrentReviewer,
+    _csrf: Annotated[None, Csrf],
+    db: DbSession,
+    store: Store,
+) -> ListenClip:
+    """A reviewer of the clip's language listened to a synthetic draft: "Sounds right" approves
+    it (learners hear it, labelled "Synthetic voice"); "Doesn't sound right" rejects it. Every
+    check is stored as a human audio rating."""
+    asset, target = _clip_target(db, asset_id, "clip_not_found")
+    reviewer.check(target.lang)
+    try:
+        service.rate_clip(db, asset, target, reviewer.user_id, body.verdict, body.note)
+    except VoiceError as exc:
+        db.rollback()
+        raise _error(exc) from exc
+    db.commit()
+    return listen_out(db, store, asset)
+
+
+# ───────────── the "Needs audio" queue (P2) ─────────────
+
+
+class LanguageAudioOut(BaseModel):
+    lang: str
+    name: str
+    words: int  # verified words
+    words_native: int  # ... with native audio
+    items: int  # verified lesson items with audio
+    items_native: int
+    drafts_to_check: int  # synthetic drafts waiting for a listen check
+
+
+class NeedsAudioOut(BaseModel):
+    kind: Literal["item", "lexeme"]
+    id: str
+    lang: str
+    text: str  # what to read
+    gloss_en: str | None
+    covers: int  # a word: lesson items that play its clip
+    served: Literal["synthetic"] | None  # what learners hear now (never native here)
+    listen: ListenStatus | None  # the newest synthetic draft
+
+
+class NeedsAudioPage(BaseModel):
+    languages: list[LanguageAudioOut]
+    targets: list[NeedsAudioOut]
+    total: int  # targets before `limit`
+
+
+@router.get("/reviewer/needs-audio", response_model=NeedsAudioPage)
+def needs_audio(
+    reviewer: CurrentReviewer,
+    db: DbSession,
+    lang: Annotated[str | None, Query(max_length=16)] = None,
+    kind: Literal["item", "lexeme"] | None = None,
+    limit: Annotated[int, Query(ge=1, le=500)] = 200,
+) -> NeedsAudioPage:
+    """Verified words and lesson items in your languages without native audio, Nandi first,
+    then course order; with per-language counts ("12 of 100 words have native audio")."""
+    if lang is not None:
+        reviewer.check(lang)
+        langs = [lang]
+    else:
+        langs = sorted(reviewer.languages)
+    result = needs.overview(db, langs)
+    targets = [t for t in result.targets if kind is None or t.kind == kind]
+    return NeedsAudioPage(
+        languages=[LanguageAudioOut(**vars(c)) for c in result.languages],
+        targets=[
+            NeedsAudioOut(
+                kind=t.kind,
+                id=t.id,
+                lang=t.lang,
+                text=t.text,
+                gloss_en=t.gloss_en,
+                covers=len(t.covers),
+                served="synthetic" if t.served is not None else None,
+                listen=SHOWN_STATUS.get(t.listen.listen_status or "") if t.listen else None,
+            )
+            for t in targets[:limit]
+        ],
+        total=len(targets),
+    )

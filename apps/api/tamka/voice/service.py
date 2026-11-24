@@ -1,44 +1,57 @@
-"""Consent, recordings and the audit log behind the reviewer recorder (M7-08).
+"""Consent, recordings, listen checks and the audit log behind the reviewer desk (M7-08, P2).
 
-Rules (docs/09 → Voice recording (reviewers)):
+Rules (docs/09 → Voice recording (reviewers); docs/05 → Voice):
 - Nothing is uploaded without a current consent: 18 or over and training use (both required);
   open dataset and credit are optional. Consent rows are never deleted; withdrawing marks them.
-- A recording is stored exactly as the browser made it (WebM/Opus, Ogg/Opus or MP4/AAC, checked by
-  its magic bytes), as a `native` audio asset of the item, credited only if the reviewer chose
-  credit. One recording per reviewer and item: recording again replaces it.
-- Synthetic rows are kept, so deleting the native clip falls back to TTS; learners get the native
-  clip first (`lessons.service.best_audio_by_item`).
+- A recording is a lesson item's audio or a word (P2). The browser's file (WebM/Opus, Ogg/Opus
+  or MP4/AAC, checked by its magic bytes) is transcoded to Ogg Opus 24 kbps mono
+  (`tamka.voice.transcode`) and stored as a `native` clip of the item or word, credited only if
+  the reviewer chose credit. One recording per reviewer and item (or word): recording again
+  replaces it.
+- Learners hear native first, then a synthetic clip a reviewer approved, else nothing
+  (`tamka.voice.clips`). A word's clip also plays for items that say exactly the word.
 - Deleting a recording removes the object and the row. Withdrawing consent deletes all of the
-  reviewer's recordings. Every consent, upload and deletion is logged in `voice_events`.
-- A recording is pinned to the item revision it was made for (`audio_assets.item_revision`).
-  When the item gets a newer revision the clip is stale: learners don't get it (synthetic or no
-  audio instead) until the recorder or a lead for the language confirms it still fits, which
-  re-pins it and logs `recording_confirmed` (owner decision 2026-11-23). Recording again also
-  replaces a stale clip.
+  reviewer's recordings. Every consent, upload, deletion and confirmation is logged in
+  `voice_events`.
+- A recording is pinned to the revision of its item (`item_revision`) or word
+  (`lexeme_revision`). When that gets a newer revision the clip is stale: learners don't get it
+  until the recorder or a lead for the language confirms it still fits, which re-pins it and logs
+  `recording_confirmed` (owner decision 2026-11-23). Recording again also replaces a stale clip.
+- Listen checks (P2, owner 2026-11-24): a synthetic draft (Kakara, Nandi) is `pending` until a
+  reviewer of its language says "Sounds right" (`approved`: learners may hear it, labelled
+  "Synthetic voice") or "Doesn't sound right" (`rejected`). Every check is an append-only
+  `audio_ratings` row: Tamka's human audio ratings.
 """
 
 from __future__ import annotations
 
-import hashlib
 import uuid
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from typing import Literal
 
-from sqlalchemy import exists, or_, select
+from sqlalchemy import ColumnElement, exists, func, select
 from sqlalchemy.orm import Session
 
-from tamka.content.load import needs_audio
 from tamka.models import (
     AGE_RANGES,
     AudioAsset,
+    AudioRating,
     AudioSource,
-    ExerciseType,
     Item,
+    Lexeme,
     VoiceConsent,
     VoiceEvent,
 )
 from tamka.storage import IMMUTABLE_CACHE_CONTROL, ObjectStore, audio_key
 from tamka.text import nfc
+from tamka.trust.service import item_lang
+from tamka.voice.clips import (
+    item_audio_text,
+    refresh_audio_status,
+    refresh_word_items,
+)
+from tamka.voice.transcode import OPUS_CONTENT_TYPE, OPUS_EXT, OpusClip
 
 # Bump when the consent wording changes in a way that needs people to agree again.
 CONSENT_VERSION = "voice-v1"
@@ -46,6 +59,14 @@ CONSENT_VERSION = "voice-v1"
 MAX_RECORDING_BYTES = 512 * 1024
 CREDIT_NAME_MAX = 80
 DIALECT_MAX = 40
+NOTE_MAX = 280
+
+# Languages whose synthetic drafts reviewers may approve for learners (owner, 2026-11-24): Nandi
+# (Kakara's male voice). Kiswahili is native-only: Sauti TTS failed the listening test.
+LISTEN_CHECK_LANGS = frozenset({"kln-nandi"})
+
+TargetKind = Literal["item", "lexeme"]
+Verdict = Literal["sounds_right", "doesnt_sound_right"]
 
 
 class VoiceError(Exception):
@@ -63,7 +84,7 @@ class AudioFormat:
 
 
 # What browsers' MediaRecorder produces: Chrome/Firefox WebM (Opus), Firefox Ogg (Opus),
-# Safari MP4 (AAC).
+# Safari MP4 (AAC). All of them are transcoded to Ogg Opus before they're stored.
 FORMATS: dict[str, AudioFormat] = {
     "audio/webm": AudioFormat("audio/webm", "webm"),
     "audio/ogg": AudioFormat("audio/ogg", "ogg"),
@@ -96,6 +117,86 @@ def check_audio(content_type: str | None, data: bytes) -> AudioFormat:
     return fmt
 
 
+# ───────────── what is recorded ─────────────
+
+
+@dataclass(frozen=True)
+class Target:
+    """A lesson item or a word, as the recorder and the listen check see it."""
+
+    kind: TargetKind
+    id: str
+    lang: str
+    revision: int
+    text: str | None  # exactly what to read (NFC), or None if it needs no audio
+    verified: bool
+
+    @property
+    def needs_audio(self) -> bool:
+        return self.text is not None
+
+    def where(self) -> ColumnElement[bool]:
+        """SQL: clips of this target (its own, not a word's fan-out)."""
+        if self.kind == "item":
+            return AudioAsset.item_id == self.id
+        return AudioAsset.lexeme_id == self.id
+
+
+def item_target(db: Session, item: Item, lang: str | None = None) -> Target:
+    return Target(
+        kind="item",
+        id=item.id,
+        lang=lang or item_lang(db, item.id),
+        revision=item.revision,
+        text=item_audio_text(item),
+        verified=item.trust.value == "verified",
+    )
+
+
+def lexeme_target(lexeme: Lexeme) -> Target:
+    text = nfc(lexeme.text).strip()
+    return Target(
+        kind="lexeme",
+        id=lexeme.id,
+        lang=lexeme.lang,
+        revision=lexeme.revision,
+        text=text or None,
+        verified=lexeme.trust.value == "verified",
+    )
+
+
+def target_of(db: Session, asset: AudioAsset) -> Target | None:
+    """The item or word a clip belongs to (None if it's gone)."""
+    if asset.item_id is not None:
+        item = db.get(Item, asset.item_id)
+        return item_target(db, item) if item is not None else None
+    if asset.lexeme_id is not None:
+        lexeme = db.get(Lexeme, asset.lexeme_id)
+        return lexeme_target(lexeme) if lexeme is not None else None
+    return None
+
+
+def pinned_revision(asset: AudioAsset) -> int | None:
+    return asset.item_revision if asset.item_id is not None else asset.lexeme_revision
+
+
+def is_stale(asset: AudioAsset, target: Target) -> bool:
+    """A clip recorded (or last confirmed, or voiced) for an earlier revision of its target."""
+    pin = pinned_revision(asset)
+    return pin is not None and pin != target.revision
+
+
+def refresh(db: Session, target: Target) -> None:
+    """`items.audio_status` after the target's clips changed (a word's clip plays for items that
+    say exactly the word)."""
+    if target.kind == "item":
+        item = db.get(Item, target.id)
+        if item is not None:
+            refresh_audio_status(db, [item])
+    else:
+        refresh_word_items(db, target.id)
+
+
 # ───────────── audit log ─────────────
 
 
@@ -106,8 +207,17 @@ def log(
     *,
     asset_id: uuid.UUID | None = None,
     item_id: str | None = None,
+    lexeme_id: str | None = None,
 ) -> None:
-    db.add(VoiceEvent(user_id=user_id, kind=kind, asset_id=asset_id, item_id=item_id))
+    db.add(
+        VoiceEvent(
+            user_id=user_id, kind=kind, asset_id=asset_id, item_id=item_id, lexeme_id=lexeme_id
+        )
+    )
+
+
+def _log_for(db: Session, user_id: uuid.UUID, kind: str, asset: AudioAsset) -> None:
+    log(db, user_id, kind, asset_id=asset.id, item_id=asset.item_id, lexeme_id=asset.lexeme_id)
 
 
 # ───────────── consent ─────────────
@@ -200,84 +310,35 @@ def withdraw(db: Session, store: ObjectStore, user_id: uuid.UUID) -> int:
 # ───────────── recordings ─────────────
 
 
-def item_needs_audio(item: Item) -> bool:
-    return needs_audio({"type": item.type.value, "prompt": item.prompt})
-
-
-def item_audio_text(item: Item) -> str | None:
-    """What the item's audio says (NFC): listen_type → the first accepted answer; anything else
-    with `prompt.audio` → the prompt text. Same rule as the TTS batch (tamka_ml.tts.targets)."""
-    if not item_needs_audio(item):
-        return None
-    if item.type is ExerciseType.listen_type:
-        accepted = item.answer.get("accepted") or []
-        text = accepted[0] if accepted else None
-    else:
-        text = item.prompt.get("text")
-    if not isinstance(text, str) or not nfc(text).strip():
-        return None
-    return nfc(text).strip()
-
-
-def refresh_audio_status(db: Session, item: Item) -> None:
-    """`items.audio_status` from the assets present (as the TTS registry does)."""
-    db.flush()
-    if not item_needs_audio(item):
-        status = "not_needed"
-    else:
-        # A stale reviewer clip doesn't count (it isn't served).
-        has = db.scalar(
-            select(
-                exists().where(
-                    AudioAsset.item_id == item.id,
-                    or_(
-                        AudioAsset.item_revision.is_(None),
-                        AudioAsset.item_revision == item.revision,
-                    ),
-                )
-            )
-        )
-        status = "ready" if has else "missing"
-    if item.audio_status != status:
-        item.audio_status = status
-
-
-def is_stale(asset: AudioAsset, item: Item) -> bool:
-    """A reviewer clip recorded (or last confirmed) for an earlier revision of its item."""
-    return asset.item_revision is not None and asset.item_revision != item.revision
-
-
-def stale_recordings(db: Session, item: Item) -> list[AudioAsset]:
-    """The item's reviewer clips recorded for an earlier revision, oldest first."""
+def stale_recordings(db: Session, target: Target) -> list[AudioAsset]:
+    """The target's reviewer clips recorded for an earlier revision, oldest first."""
+    pin = AudioAsset.item_revision if target.kind == "item" else AudioAsset.lexeme_revision
     return list(
         db.scalars(
             select(AudioAsset)
-            .where(
-                AudioAsset.item_id == item.id,
-                AudioAsset.recorded_by.is_not(None),
-                AudioAsset.item_revision != item.revision,
-            )
+            .where(target.where(), AudioAsset.recorded_by.is_not(None), pin != target.revision)
             .order_by(AudioAsset.created_at, AudioAsset.id)
         )
     )
 
 
-def confirm_recording(db: Session, asset: AudioAsset, item: Item, by: uuid.UUID) -> bool:
-    """Re-pin a stale clip to the item's current revision (the caller checks who may). Logged as
-    `recording_confirmed` against the person who confirmed it. False if it was already current."""
-    if not is_stale(asset, item):
+def confirm_recording(db: Session, asset: AudioAsset, target: Target, by: uuid.UUID) -> bool:
+    """Re-pin a stale clip to the target's current revision (the caller checks who may). Logged
+    as `recording_confirmed` against the person who confirmed it. False if already current."""
+    if not is_stale(asset, target):
         return False
-    asset.item_revision = item.revision
+    if target.kind == "item":
+        asset.item_revision = target.revision
+    else:
+        asset.lexeme_revision = target.revision
     db.flush()
-    log(db, by, "recording_confirmed", asset_id=asset.id, item_id=item.id)
-    refresh_audio_status(db, item)
+    _log_for(db, by, "recording_confirmed", asset)
+    refresh(db, target)
     return True
 
 
-def own_recording(db: Session, user_id: uuid.UUID, item_id: str) -> AudioAsset | None:
-    return db.scalar(
-        select(AudioAsset).where(AudioAsset.recorded_by == user_id, AudioAsset.item_id == item_id)
-    )
+def own_recording(db: Session, user_id: uuid.UUID, target: Target) -> AudioAsset | None:
+    return db.scalar(select(AudioAsset).where(AudioAsset.recorded_by == user_id, target.where()))
 
 
 def save_recording(
@@ -285,47 +346,47 @@ def save_recording(
     store: ObjectStore,
     *,
     consent: VoiceConsent,
-    item: Item,
-    lang: str,
-    fmt: AudioFormat,
-    data: bytes,
+    target: Target,
+    clip: OpusClip,
 ) -> AudioAsset:
-    """Store a reviewer's recording of `item`, replacing their previous one."""
+    """Store a reviewer's recording (already transcoded to Opus), replacing their previous one."""
     user_id = consent.user_id
-    sha = hashlib.sha256(data).hexdigest()
-    key = audio_key(lang, item.id, "native", sha, fmt.ext)
+    key = audio_key(target.lang, target.id, "native", clip.sha256, OPUS_EXT)
     previous = db.scalar(
         select(AudioAsset)
-        .where(AudioAsset.recorded_by == user_id, AudioAsset.item_id == item.id)
+        .where(AudioAsset.recorded_by == user_id, target.where())
         .with_for_update()
     )
     if previous is not None and previous.storage_key == key:
-        # The same bytes again: nothing to store; for a stale clip it reads as a confirmation.
-        confirm_recording(db, previous, item, user_id)
+        # The same audio again: nothing to store; for a stale clip it reads as a confirmation.
+        confirm_recording(db, previous, target, user_id)
         return previous
     store.put(
         key,
-        data,
-        content_type=fmt.content_type,
+        clip.data,
+        content_type=OPUS_CONTENT_TYPE,
         cache_control=IMMUTABLE_CACHE_CONTROL,
         metadata={"source": "native"},
     )
     if previous is not None:
         delete_recording(db, store, previous)
     asset = AudioAsset(
-        item_id=item.id,
+        item_id=target.id if target.kind == "item" else None,
+        lexeme_id=target.id if target.kind == "lexeme" else None,
         source=AudioSource.native,
         storage_key=key,
-        sha256=sha,
+        sha256=clip.sha256,
+        duration_ms=clip.duration_ms,
         speaker=consent.credit_name if consent.credit else None,
         recorded_by=user_id,
         consent_id=consent.id,
-        item_revision=item.revision,
+        item_revision=target.revision if target.kind == "item" else None,
+        lexeme_revision=target.revision if target.kind == "lexeme" else None,
     )
     db.add(asset)
     db.flush()
-    log(db, user_id, "recording_uploaded", asset_id=asset.id, item_id=item.id)
-    refresh_audio_status(db, item)
+    _log_for(db, user_id, "recording_uploaded", asset)
+    refresh(db, target)
     return asset
 
 
@@ -340,11 +401,97 @@ def delete_recording(db: Session, store: ObjectStore, asset: AudioAsset) -> None
     )
     if not shared:
         store.delete(asset.storage_key)
-    asset_id, item_id, user_id = asset.id, asset.item_id, asset.recorded_by
+    target = target_of(db, asset)
+    user_id = asset.recorded_by
+    asset_id, item_id, lexeme_id = asset.id, asset.item_id, asset.lexeme_id
     db.delete(asset)
     db.flush()
-    log(db, user_id, "recording_deleted", asset_id=asset_id, item_id=item_id)
-    if item_id is not None:
-        item = db.get(Item, item_id)
-        if item is not None:
-            refresh_audio_status(db, item)
+    log(db, user_id, "recording_deleted", asset_id=asset_id, item_id=item_id, lexeme_id=lexeme_id)
+    if target is not None:
+        refresh(db, target)
+
+
+# ───────────── listen checks (synthetic drafts) ─────────────
+
+
+def listen_clip(db: Session, target: Target) -> AudioAsset | None:
+    """The target's newest current synthetic clip that a listen check is about (pending, approved
+    or rejected), in a language whose drafts reviewers may approve; else None."""
+    if target.lang not in LISTEN_CHECK_LANGS:
+        return None
+    pin = AudioAsset.item_revision if target.kind == "item" else AudioAsset.lexeme_revision
+    return db.scalar(
+        select(AudioAsset)
+        .where(
+            target.where(),
+            AudioAsset.source == AudioSource.synthetic,
+            AudioAsset.listen_status.in_(("pending", "approved", "rejected")),
+            pin.is_(None) | (pin == target.revision),
+        )
+        .order_by(AudioAsset.created_at.desc(), AudioAsset.id)
+        .limit(1)
+    )
+
+
+def ratings_count(db: Session, asset_id: uuid.UUID) -> tuple[int, int]:
+    """(sounds right, doesn't sound right) for one clip."""
+    rows = dict(
+        db.execute(
+            select(AudioRating.verdict, func.count())
+            .where(AudioRating.asset_id == asset_id)
+            .group_by(AudioRating.verdict)
+        ).all()
+    )
+    return int(rows.get("sounds_right", 0)), int(rows.get("doesnt_sound_right", 0))
+
+
+def rate_clip(
+    db: Session,
+    asset: AudioAsset,
+    target: Target,
+    user_id: uuid.UUID,
+    verdict: Verdict,
+    note: str | None = None,
+) -> AudioAsset:
+    """A reviewer's listen check (the caller checks they review the language). One "Sounds right"
+    makes a pending draft servable; "Doesn't sound right" rejects a pending or approved clip, so
+    the target stays in "Needs audio". A rejected or retired clip can't be rated."""
+    if asset.source is not AudioSource.synthetic:
+        raise VoiceError(404, "clip_not_found", "No such synthetic clip.")
+    if target.lang not in LISTEN_CHECK_LANGS:
+        raise VoiceError(
+            400,
+            "listen_check_unavailable",
+            "Synthetic audio isn't used for this language: it needs native recordings.",
+        )
+    if target.text is None:
+        raise VoiceError(400, "audio_not_needed", "This item has no audio any more.")
+    if is_stale(asset, target):
+        raise VoiceError(
+            409, "clip_outdated", "The text changed after this clip was made. It won't be used."
+        )
+    if asset.listen_status in ("rejected", "retired"):
+        raise VoiceError(409, "clip_rejected", "This clip was already taken out.")
+    clean_note = _clean(note, NOTE_MAX, "note")
+    if verdict == "sounds_right":
+        if asset.listen_status == "pending":
+            asset.listen_status = "approved"
+    else:
+        asset.listen_status = "rejected"
+    db.add(
+        AudioRating(
+            asset_id=asset.id,
+            user_id=user_id,
+            lang=target.lang,
+            item_id=target.id if target.kind == "item" else None,
+            lexeme_id=target.id if target.kind == "lexeme" else None,
+            revision=target.revision,
+            text=target.text,
+            speaker=asset.speaker,
+            verdict=verdict,
+            note=clean_note,
+        )
+    )
+    db.flush()
+    refresh(db, target)
+    return asset

@@ -66,6 +66,15 @@ class S3ObjectStore:
             raise
         return dict(head.get("Metadata", {}))
 
+    def get(self, key: str) -> bytes | None:
+        try:
+            obj = self.client.get_object(Bucket=self.bucket, Key=key)
+        except ClientError as exc:
+            if exc.response.get("Error", {}).get("Code") in {"404", "NoSuchKey", "NotFound"}:
+                return None
+            raise
+        return obj["Body"].read()
+
     def delete(self, key: str) -> None:
         # S3 (and R2, SeaweedFS) answer 204 for a missing key too, so this is idempotent.
         self.client.delete_object(Bucket=self.bucket, Key=key)

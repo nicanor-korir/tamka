@@ -196,3 +196,59 @@ def test_reference_schema_sql_matches_migrations(migrated: tuple[str, Engine]) -
         engine.dispose()
     assert reference == _columns(migrated_engine)
     assert reference_triggers == _triggers(migrated_engine)
+
+
+def test_p2_retires_existing_synthetic_clips_and_drops_unapproved_drafts_on_downgrade() -> None:
+    """Migration 0016_p2_audio: synthetic clips made before P2 (MMS-TTS) are `retired` (owner
+    2026-11-24: Kiswahili is native-only; MMS is non-commercial), so an item whose only clip was
+    one of them is `missing` again. A downgrade deletes drafts nobody approved (they would be
+    served again without the listen status) and keeps the rest."""
+    with scratch_database("tamka_test_p2_audio") as url:
+        cfg = alembic_config(url)
+        command.upgrade(cfg, "0014_clip_revision")
+        engine = create_engine(url)
+        with engine.begin() as conn:
+            for stmt in (
+                "INSERT INTO languages VALUES ('sw','Kiswahili','core','lang-swahili')",
+                "INSERT INTO units VALUES ('sw.u01','sw',1,'Greetings',NULL,NULL)",
+                "INSERT INTO lessons VALUES ('sw.u01.l01','sw.u01',1,'Hello',4)",
+                "INSERT INTO items (id, lesson_id, position, type, prompt, answer, content_hash,"
+                " audio_status) VALUES ('sw.u01.l01.i01','sw.u01.l01',1,'listen_type','{}','{}',"
+                "'h','ready')",
+                "INSERT INTO audio_assets (item_id, source, storage_key, sha256) VALUES"
+                " ('sw.u01.l01.i01', 'synthetic', 'mms', 'mms')",
+            ):
+                conn.execute(text(stmt))
+        engine.dispose()
+        command.upgrade(cfg, "head")
+        engine = create_engine(url)
+        with engine.begin() as conn:
+            status = conn.execute(text("SELECT listen_status FROM audio_assets")).scalar_one()
+            assert status == "retired"
+            audio = conn.execute(text("SELECT audio_status FROM items")).scalar_one()
+            assert audio == "missing"
+            conn.execute(
+                text(
+                    "INSERT INTO audio_assets (item_id, source, storage_key, sha256,"
+                    " listen_status) VALUES ('sw.u01.l01.i01', 'synthetic', 'draft', 'd',"
+                    " 'pending')"
+                )
+            )
+        with (
+            pytest.raises(DBAPIError, match="audio_assets_listen_status_check"),
+            engine.begin() as conn,
+        ):
+            conn.execute(
+                text(
+                    "INSERT INTO audio_assets (item_id, source, storage_key, sha256)"
+                    " VALUES ('sw.u01.l01.i01', 'synthetic', 'x', 'x')"
+                )
+            )
+        engine.dispose()
+        command.downgrade(cfg, "0014_clip_revision")
+        engine = create_engine(url)
+        with engine.connect() as conn:
+            keys = conn.execute(text("SELECT storage_key FROM audio_assets")).scalars().all()
+            assert keys == ["mms"]
+        engine.dispose()
+        command.upgrade(cfg, "head")

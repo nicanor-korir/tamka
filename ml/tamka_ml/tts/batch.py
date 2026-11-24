@@ -135,6 +135,9 @@ def apply_jobs(
             sha256=audio.sha256,
             duration_ms=audio.duration_ms,
             speaker=model.speaker,
+            # Owner, 2026-11-24: Kiswahili is native-only and MMS-TTS is non-commercial, so MMS
+            # clips are kept for research and never served (docs/12).
+            listen_status="retired",
         ):
             result.registered += 1
         else:

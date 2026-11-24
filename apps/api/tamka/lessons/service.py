@@ -29,7 +29,6 @@ from tamka.grading import Grade, grade_choice, grade_taps, grade_text
 from tamka.models import (
     Attempt,
     AudioAsset,
-    AudioSource,
     Card,
     ExerciseType,
     Item,
@@ -41,11 +40,11 @@ from tamka.models import (
     TrustStatus,
     Unit,
     Verdict,
-    audio_is_current,
 )
 from tamka.srs.scheduler import Review, rating_for, replay
 from tamka.storage import ObjectStore
 from tamka.trust.provenance import CheckedBy
+from tamka.voice.clips import best_audio_by_item as best_audio_by_item  # re-exported
 
 CHOICE_TYPES = (ExerciseType.choose_meaning, ExerciseType.choose_target)
 ACCEPTED = (Verdict.correct, Verdict.almost)
@@ -175,26 +174,6 @@ def lexeme_ids_by_item(db: Session, item_ids: list[str]) -> dict[str, list[str]]
     for item_id, lexeme_id in rows:
         out[item_id].append(lexeme_id)
     return out
-
-
-def best_audio_by_item(db: Session, item_ids: list[str]) -> dict[str, AudioAsset]:
-    """Native recordings first, then the newest synthetic clip. A reviewer clip recorded for an
-    earlier revision of its item is left out until it's confirmed (owner decision 2026-11-23)."""
-    rows = db.scalars(
-        select(AudioAsset)
-        .join(Item, Item.id == AudioAsset.item_id)
-        .where(AudioAsset.item_id.in_(item_ids), audio_is_current())
-        .order_by(AudioAsset.created_at.desc())
-    )
-    best: dict[str, AudioAsset] = {}
-    for asset in rows:
-        assert asset.item_id is not None
-        current = best.get(asset.item_id)
-        if current is None or (
-            current.source is not AudioSource.native and asset.source is AudioSource.native
-        ):
-            best[asset.item_id] = asset
-    return best
 
 
 def item_dto(

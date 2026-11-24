@@ -32,7 +32,9 @@ from tamka.models import (
     TrustStatus,
 )
 from tamka.storage import InMemoryObjectStore, get_object_store
+from tamka.voice.transcode import get_transcoder
 from tests.dbutil import FIXTURE_CONTENT, alembic_config, scratch_database
+from tests.fakes import fake_transcode
 
 pytestmark = pytest.mark.usefixtures("require_db")
 
@@ -71,6 +73,7 @@ def make_client(engine: Engine, store: InMemoryObjectStore, *, pending: bool) ->
     app.dependency_overrides[get_session] = session
     app.dependency_overrides[get_settings] = lambda: settings
     app.dependency_overrides[get_object_store] = lambda: store
+    app.dependency_overrides[get_transcoder] = lambda: fake_transcode
     return TestClient(app)
 
 
@@ -222,7 +225,7 @@ def test_audio_url_is_signed_and_native_preferred(
     target = item_in_db(db, lesson_id="ki.u01.l01", type=ExerciseType.choose_meaning)
     db.add_all(
         [
-            AudioAsset(item_id=target.id, source=AudioSource.synthetic,
+            AudioAsset(item_id=target.id, source=AudioSource.synthetic, listen_status="approved",
                        storage_key=f"audio/ki/{target.id}/synthetic-aaa.opus", sha256="a"),
             AudioAsset(item_id=target.id, source=AudioSource.native,
                        storage_key=f"audio/ki/{target.id}/native-bbb.opus", sha256="b"),
