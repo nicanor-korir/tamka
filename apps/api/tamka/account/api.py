@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
-from tamka.account.erase import AccountNotFound, delete_account
+from tamka.account.erase import AccountError, AccountNotFound, delete_account
 from tamka.account.export import build_export
 from tamka.account.settings import (
     LearnerSettings,
@@ -154,7 +154,8 @@ def delete_me(
     store: Store,
 ) -> Response:
     """Delete the account now (tamka.account.erase). The body must say `{"confirm": "delete"}`.
-    Signs this browser out; every other session of the account stops working too."""
+    Signs this browser out; every other session of the account stops working too.
+    `409 last_admin` for the only admin account (make someone else an admin first)."""
     if learner.kind != "user":
         raise ApiError(400, "account_required", "Guests have no account to delete.")
     if body.confirm.strip().casefold() != CONFIRM_WORD:
@@ -164,6 +165,9 @@ def delete_me(
     except AccountNotFound as exc:
         db.rollback()
         raise ApiError(401, "auth_required", "This account no longer exists.") from exc
+    except AccountError as exc:  # the last admin (A-01's rule)
+        db.rollback()
+        raise ApiError(exc.status, exc.code, exc.message) from exc
     db.commit()
     out = Response(status_code=204)
     out.delete_cookie(SESSION_COOKIE)

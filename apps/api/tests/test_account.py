@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 from tamka.account.api import export_limiter
 from tamka.account.erase import subject_hash
 from tamka.account.settings import LearnerSettings, merged, resolve
+from tamka.admin.__main__ import delete_account_cmd, reapply_deletion
 from tamka.auth.magic import merge_guest
 from tamka.auth.session import Learner, encode_session
 from tamka.core.settings import Settings
@@ -48,6 +49,7 @@ from tamka.models import (
 from tamka.storage import InMemoryObjectStore
 from tamka.voice.clips import refresh_audio_status
 from tests.dbutil import FIXTURE_CONTENT, loaded_template, scratch_database
+from tests.test_admin_console import Clients
 from tests.test_lessons_api import SECRET, attempt, complete, lesson_item, make_client, play
 from tests.test_voice import CONSENT, PENDING_AUDIO, WEBM, as_user, task_for, upload
 
@@ -321,7 +323,9 @@ def test_export_has_own_rows_only(engine: Engine, store: InMemoryObjectStore, db
     assert data["cards"] and data["lesson_completions"] and data["enrolments"]
     assert [d["task_id"] for d in data["review_decisions"]] == [task]
     assert data["roles"] == ["reviewer"]
-    assert {e["event"] for e in data["role_events"]} == {"granted"}
+    assert [(e["event"], e["role"], e["lang"], e["about_you"]) for e in data["role_events"]] == [
+        ("granted", "reviewer", "sw", True)
+    ]
     raw = json.dumps(data)
     assert "b@example.com" not in raw and str(b_id) not in raw
 
@@ -373,6 +377,12 @@ def test_delete_account(engine: Engine, store: InMemoryObjectStore, db: Session)
     db.add(Report(item_id="sw.u01.l01.i01", user_id=uid, reason="wrong_translation"))
     db.execute(update(Lexeme).where(Lexeme.id == "sw.asante").values(suggested_by=uid))
     db.add(ReviewerInterest(email=email, lang="kln-nandi", proficiency="fluent"))
+    invitee = User(email="invitee@example.com")
+    db.add(invitee)
+    db.flush()
+    invitee_id = invitee.id
+    # As a lead they invited someone (P7): the event names them as the actor.
+    db.add(RoleEvent(event="invited", role="reviewer", lang="sw", user_id=invitee_id, actor_id=uid))
     merged_guest = Guest(merged_into=uid)
     db.add(merged_guest)
     db.flush()
@@ -449,7 +459,17 @@ def test_delete_account(engine: Engine, store: InMemoryObjectStore, db: Session)
     assert db.scalar(select(Report.user_id).where(Report.reason == "wrong_translation")) == t
     lexeme = db.get(Lexeme, "sw.asante")
     assert lexeme is not None and lexeme.suggested_by == t
-    assert set(db.scalars(select(RoleEvent.user_id))) == {t}
+    # Role audit log (P7/A-01): every row that named them now names the tombstone, none deleted;
+    # their roles end with a `revoked` event (the lead role in sw), by them.
+    rows = [
+        (e.event, e.role, e.lang, e.user_id, e.actor_id)
+        for e in db.scalars(select(RoleEvent).order_by(RoleEvent.id))
+    ]
+    assert rows == [
+        ("granted", "lead", "sw", t, None),
+        ("invited", "reviewer", "sw", invitee_id, t),
+        ("revoked", "lead", "sw", t, t),
+    ]
     # A non-personal record of the deletion.
     record = db.scalar(select(AccountDeletion))
     assert record is not None and record.subject_sha256 == subject_hash(uid)
@@ -493,3 +513,84 @@ def test_append_only_guards_allow_only_the_move_to_a_tombstone(
         conn.execute(text("SET LOCAL tamka.erasing = 'on'"))
         moved = conn.execute(text("UPDATE attempts SET user_id = :t WHERE user_id = :u"), p)
         assert moved.rowcount > 0
+
+
+# ───────────── the admin console (A-01) and deletion ─────────────
+
+
+@db_only
+def test_the_last_admin_cant_delete_their_account(
+    engine: Engine, store: InMemoryObjectStore, db: Session
+) -> None:
+    owner = as_user(engine, db, store, "owner@example.com", admin=True)
+    refused = owner.post("/v1/me/delete", json={"confirm": "delete"})
+    assert refused.status_code == 409 and refused.json()["error"]["code"] == "last_admin"
+    db.expire_all()
+    assert user_id(db, "owner@example.com")  # nothing happened
+    assert db.scalar(select(func.count()).select_from(AccountDeletion)) == 0
+    with pytest.raises(SystemExit, match="last admin"):
+        delete_account_cmd(db, store, "owner@example.com")
+    db.rollback()
+
+    # With a second admin, either can go.
+    as_user(engine, db, store, "second@example.com", admin=True)
+    assert owner.post("/v1/me/delete", json={"confirm": "delete"}).status_code == 204
+    db.expire_all()
+    assert db.scalar(select(User).where(User.email == "owner@example.com")) is None
+    revoked = db.scalars(select(RoleEvent).where(RoleEvent.event == "revoked")).all()
+    assert [(e.role, e.lang) for e in revoked] == [("admin", None)]
+
+    # Re-applying a deletion after a restore isn't stopped by the rule (it already happened).
+    second = user_id(db, "second@example.com")
+    out = reapply_deletion(db, store, subject_hash(second))
+    db.commit()
+    assert out.startswith("deleted again") and db.get(User, second) is None
+
+
+@db_only
+def test_the_admin_console_never_shows_a_tombstone(
+    engine: Engine, store: InMemoryObjectStore, db: Session
+) -> None:
+    clients = Clients(engine, db, store)
+    admin = clients.user("owner@example.com", admin=True)
+    leaving = clients.user("leaving@example.com", "sw")
+    clients.user("staying@example.com", "sw")
+    task = task_for(db, PENDING_AUDIO)
+    decided = leaving.post(
+        f"/v1/reviewer/tasks/{task}/decision",
+        json={"decision": "approve", "dialect": "standard", "reasons": []},
+    )
+    assert decided.status_code == 200, decided.text
+    sw = next(r for r in admin.get("/v1/admin/overview").json()["languages"] if r["code"] == "sw")
+    before = sw["reviewers"]
+    assert leaving.post("/v1/me/delete", json={"confirm": "delete"}).status_code == 204
+    db.expire_all()
+    tomb = db.scalar(select(User.id).where(User.deleted_at.is_not(None)))
+    assert tomb is not None
+
+    # People: not in the default list, nor any filter or search.
+    emails = [p["email"] for p in admin.get("/v1/admin/people").json()["people"]]
+    assert emails == ["owner@example.com", "staying@example.com"]
+    for params in ({"role": "reviewer"}, {"lang": "sw"}, {"q": "@"}, {"q": "leaving"}):
+        listed = admin.get("/v1/admin/people", params=params).json()["people"]
+        assert str(tomb) not in {p["id"] for p in listed}, params
+        assert "leaving@example.com" not in {p["email"] for p in listed}, params
+    gone = admin.post("/v1/admin/roles/revoke", json={"user_id": str(tomb), "role": "reviewer"})
+    assert gone.status_code == 404 and gone.json()["error"]["code"] == "user_not_found"
+
+    # Overview: one Kiswahili reviewer fewer.
+    sw = next(r for r in admin.get("/v1/admin/overview").json()["languages"] if r["code"] == "sw")
+    assert sw["reviewers"]["regular"] == before["regular"] - 1
+
+    # Audit log and reviewer quality: the tombstone is labelled, never an email.
+    events = admin.get("/v1/admin/role-events").json()["events"]
+    theirs = [e for e in events if e["user"] and e["user"]["id"] == str(tomb)]
+    assert {(e["event"], e["role"]) for e in theirs} == {
+        ("granted", "reviewer"),
+        ("revoked", "reviewer"),
+    }
+    assert all(e["user"] == {"id": str(tomb), "email": None, "deleted": True} for e in theirs)
+    quality = admin.get("/v1/admin/reviewers", params={"lang": "sw"}).json()["reviewers"]
+    ghost = next(r for r in quality if r["user_id"] == str(tomb))
+    assert ghost["deleted"] is True and ghost["email"] is None and ghost["decisions"] == 1
+    assert all(not r["deleted"] for r in quality if r["user_id"] != str(tomb))

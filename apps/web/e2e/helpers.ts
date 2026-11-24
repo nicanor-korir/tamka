@@ -172,6 +172,11 @@ export function grantReviewer(email: string, lang: string, { lead = false }: { l
   execFileSync("uv", args, { stdio: "pipe" });
 }
 
+/** Makes `email` an admin with the admin CLI (`uv run python -m tamka.admin grant <email> admin`; A-01). */
+export function grantAdmin(email: string): void {
+  execFileSync("uv", ["--directory", API_DIR, "run", "python", "-m", "tamka.admin", "grant", email, "admin"], { stdio: "pipe" });
+}
+
 /** A browser context signed in as `email` via the magic-link outbox (same flow as journey.spec.ts). */
 export async function signIn(browser: Browser, email: string, testInfo: TestInfo): Promise<BrowserContext> {
   const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL });

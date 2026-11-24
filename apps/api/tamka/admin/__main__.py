@@ -26,11 +26,15 @@ or ask for it. Every grant and revoke is logged in `role_events` (no email addre
 uploaded, the row is switched to it and committed, and only then is the old object deleted (unless
 another row still uses it). One line per clip is printed; nothing else changes.
 
+The admin console (`/admin`, A-01) does all of this in the browser and is the usual way in; this
+CLI stays as the fallback (docs/11 → Admin console). `revoke … admin` refuses to remove the last
+admin, as the console does.
+
 `delete-account` (M8-03) deletes an account exactly as "Delete my account" in /settings does
-(tamka.account.erase; docs/09 → User rights), for someone who asks by email. It prints the
-deletion's subject hash. `reapply-deletion` is for after restoring a backup (docs/11 → B5): it
-deletes the restored account whose id hashes to a subject from an `account deleted` log line or
-an `account_deletions` row made after the snapshot.
+(tamka.account.erase; docs/09 → User rights), for someone who asks by email; like /settings it
+refuses the last admin's account. It prints the deletion's subject hash. `reapply-deletion` is for
+after restoring a backup (docs/11 → B5): it deletes the restored account whose id hashes to a
+subject from an `account deleted` log line or an `account_deletions` row made after the snapshot.
 """
 
 from __future__ import annotations
@@ -39,20 +43,24 @@ import argparse
 import sys
 from datetime import UTC, datetime
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from tamka.admin import audio
 from tamka.auth.grants import (
     EventRole,
+    RoleError,
     find_or_create_user,
     find_user,
     grant_reviewer,
     grant_role,
     log_role_event,
+    revoke_language,
+    revoke_lead,
+    revoke_role,
 )
 from tamka.core.db import get_engine
 from tamka.models import (
-    AudioAsset,
     Language,
     ReviewerInterest,
     ReviewerLanguage,
@@ -60,16 +68,9 @@ from tamka.models import (
     UserRole,
     UserRoleGrant,
 )
-from tamka.storage import IMMUTABLE_CACHE_CONTROL, ObjectStore, audio_key
+from tamka.storage import ObjectStore
 from tamka.text import nfc
-from tamka.voice.service import sniff, target_of
-from tamka.voice.transcode import (
-    OPUS_CONTENT_TYPE,
-    OPUS_EXT,
-    TranscodeError,
-    Transcoder,
-    ffmpeg_transcode,
-)
+from tamka.voice.transcode import Transcoder, ffmpeg_transcode
 
 
 def _user(db: Session, email: str, *, create: bool) -> User | None:
@@ -115,30 +116,17 @@ def revoke(
     if lead:
         if role != "reviewer" or lang is None:
             raise SystemExit("--lead needs: revoke <email> reviewer --lang <code> --lead")
-        unlead = update(ReviewerLanguage).where(
-            ReviewerLanguage.user_id == user.id, ReviewerLanguage.lang == lang
-        )
-        if dialect is not None:
-            unlead = unlead.where(ReviewerLanguage.dialect == dialect)
-        db.execute(unlead.values(is_lead=False))
+        revoke_lead(db, user, lang, dialect)
         log_role_event(db, "revoked", "lead", lang=lang, user_id=user.id, actor_id=None)
         return f"{user.email} is no longer a lead for {lang}"
     if role == "reviewer" and lang is not None:
-        stmt = delete(ReviewerLanguage).where(
-            ReviewerLanguage.user_id == user.id, ReviewerLanguage.lang == lang
-        )
-        if dialect is not None:
-            stmt = stmt.where(ReviewerLanguage.dialect == dialect)
-        db.execute(stmt)
+        revoke_language(db, user, lang, dialect)
         log_role_event(db, "revoked", "reviewer", lang=lang, user_id=user.id, actor_id=None)
         return f"removed {lang}{'/' + dialect if dialect else ''} from {user.email}"
-    db.execute(
-        delete(UserRoleGrant).where(
-            UserRoleGrant.user_id == user.id, UserRoleGrant.role == UserRole(role)
-        )
-    )
-    if role == "reviewer":
-        db.execute(delete(ReviewerLanguage).where(ReviewerLanguage.user_id == user.id))
+    try:
+        revoke_role(db, user, UserRole(role), actor_id=None)  # never the last admin (A-01)
+    except RoleError as exc:
+        raise SystemExit(exc.message) from exc
     revoked: EventRole = "admin" if role == "admin" else "reviewer"
     log_role_event(db, "revoked", revoked, lang=None, user_id=user.id, actor_id=None)
     return f"revoked {role} from {user.email}"
@@ -208,56 +196,21 @@ def transcode_clips(
     *,
     dry_run: bool = False,
 ) -> list[str]:
-    """Every clip not stored as Opus → Opus, in place (module doc). Commits per clip."""
-    out: list[str] = []
-    rows = db.scalars(
-        select(AudioAsset)
-        .where(AudioAsset.storage_key.not_like(f"%.{OPUS_EXT}"))
-        .order_by(AudioAsset.created_at, AudioAsset.id)
-    ).all()
-    for asset in rows:
-        old = asset.storage_key
-        target = target_of(db, asset)
-        data = store.get(old)
-        container = sniff(data) if data else None
-        if target is None or data is None or container is None:
-            why = "no item or word" if target is None else "object missing or unreadable"
-            out.append(f"skip {asset.id} {old}: {why}")
-            continue
-        try:
-            clip = transcode(data, container)
-        except TranscodeError as exc:
-            out.append(f"skip {asset.id} {old}: {exc.code}")
-            continue
-        new = audio_key(target.lang, target.id, asset.source.value, clip.sha256, OPUS_EXT)
-        line = f"{asset.id} {old} ({len(data)} B) -> {new} ({len(clip.data)} B)"
-        if dry_run:
-            out.append(f"would transcode {line}")
-            continue
-        if store.head_metadata(new) is None:
-            store.put(
-                new,
-                clip.data,
-                content_type=OPUS_CONTENT_TYPE,
-                cache_control=IMMUTABLE_CACHE_CONTROL,
-                metadata={"source": asset.source.value},
-            )
-        asset.storage_key, asset.sha256, asset.duration_ms = new, clip.sha256, clip.duration_ms
-        db.commit()  # the row points at the Opus object before the old one goes
-        still_used = db.scalar(select(AudioAsset.id).where(AudioAsset.storage_key == old).limit(1))
-        if still_used is None:
-            store.delete(old)
-        out.append(f"transcoded {line}")
-    return out
+    """Every clip not stored as Opus → Opus, in place (module doc; `tamka.admin.audio`, shared
+    with the admin console). Commits per clip. One line per clip."""
+    return [r.line() for r in audio.transcode_clips(db, store, transcode, dry_run=dry_run)]
 
 
 def delete_account_cmd(db: Session, store: ObjectStore, email: str) -> str:
-    from tamka.account.erase import delete_account
+    from tamka.account.erase import AccountError, delete_account
 
     user = find_user(db, nfc(email).strip().lower())
     if user is None or user.deleted_at is not None:
         return f"no account for {email}"
-    erased = delete_account(db, store, user.id)
+    try:
+        erased = delete_account(db, store, user.id, by_self=False)
+    except AccountError as exc:
+        raise SystemExit(exc.message) from exc
     return (
         f"deleted the account of {email}: subject {erased.subject_sha256}, "
         f"{erased.recordings_deleted} recording(s) deleted"
@@ -265,12 +218,13 @@ def delete_account_cmd(db: Session, store: ObjectStore, email: str) -> str:
 
 
 def reapply_deletion(db: Session, store: ObjectStore, subject: str) -> str:
+    """After a restore the deletion happened already, so the last-admin rule doesn't stop it."""
     from tamka.account.erase import delete_account, find_by_subject
 
     uid = find_by_subject(db, subject.strip().lower())
     if uid is None:
         return f"no live account matches {subject} (already deleted, or never restored)"
-    erased = delete_account(db, store, uid)
+    erased = delete_account(db, store, uid, by_self=False, allow_last_admin=True)
     return f"deleted again: subject {erased.subject_sha256}"
 
 

@@ -105,6 +105,7 @@ export function settingsErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.code === "rate_limited") return "You've downloaded your data a few times in the last hour. Try again later.";
     if (error.code === "confirmation_required") return `Type “${DELETE_WORD}” to confirm.`;
+    if (error.code === "last_admin") return "This is the last admin account. Make someone else an admin before deleting it.";
     if (error.status === 401) return "Your session has ended. Reload the page and sign in again.";
   }
   return "That didn't save. Check your connection and try again.";

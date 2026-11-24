@@ -25,6 +25,8 @@ export interface ReviewerDeskProps {
   welcome?: boolean;
   /** P7: a lead or admin: link to /reviewer/applications. */
   canManage?: boolean;
+  /** A-01: an admin: link to the admin console (/admin). */
+  isAdmin?: boolean;
 }
 
 type Notice = { tone: BannerTone; text: string } | null;
@@ -89,7 +91,15 @@ const failure = (e: unknown): string =>
  * server-rendered; deciding, picking and switching language happen here. After a decision the
  * queue reloads (the API leaves out tasks you've decided) and the next task opens.
  */
-export function ReviewerDesk({ queue: initialQueue, lang: initialLang, task: initialTask, voice, welcome = false, canManage = false }: ReviewerDeskProps) {
+export function ReviewerDesk({
+  queue: initialQueue,
+  lang: initialLang,
+  task: initialTask,
+  voice,
+  welcome = false,
+  canManage = false,
+  isAdmin = false,
+}: ReviewerDeskProps) {
   const [queue, setQueue] = useState(initialQueue);
   const [lang, setLang] = useState(initialLang);
   const [detail, setDetail] = useState<TaskDetail | null>(initialTask);
@@ -208,6 +218,11 @@ export function ReviewerDesk({ queue: initialQueue, lang: initialLang, task: ini
           {canManage ? (
             <Link className="tk-btn" href={lang ? `/reviewer/applications?lang=${encodeURIComponent(lang)}` : "/reviewer/applications"}>
               Applications
+            </Link>
+          ) : null}
+          {isAdmin ? (
+            <Link className="tk-btn" href="/admin">
+              Admin
             </Link>
           ) : null}
           <div className={styles.left}>

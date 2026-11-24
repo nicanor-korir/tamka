@@ -240,7 +240,7 @@ curl -s https://SITE_HOST/api/health   # {"status":"ok",…}
 ### 9. Make yourself admin, then add reviewers 🌐 + 🖥️
 
 1. 🌐 Open `https://SITE_HOST`, choose **Sign in**, enter `YOUR_EMAIL`, click the link in the email. (No email? See below.)
-2. 🖥️ Grant roles. `grant` also works for people who haven't signed in yet; they see `/reviewer` on their next page load:
+2. 🖥️ Make yourself admin, **once**, with the CLI (the console needs an admin to open it): `docker compose exec api python -m tamka.admin grant YOUR_EMAIL admin`. From then on, grant and revoke roles in the browser: see [Admin console (A-01)](#admin-console-a-01). The CLI below still works as the fallback. `grant` also works for people who haven't signed in yet; they see `/reviewer` on their next page load:
 
 ```sh
 cd /opt/tamka
@@ -254,7 +254,7 @@ docker compose exec api python -m tamka.admin interest --lang ki     # people wh
 ```
 
 3. 🌐 Open `https://SITE_HOST/reviewer`. The pending items (including the four generated Kiswahili drafts) and pending words are in the queue.
-4. 🌐 From then on, new reviewers come through the sign-up: see *Reviewer sign-ups (P7)* below. No terminal needed.
+4. 🌐 From then on, new reviewers come through the sign-up: see *Reviewer sign-ups (P7)* below. Everything else (roles, the audit log, content health, audio) is in `https://SITE_HOST/admin`. No terminal needed.
 
 ### When something fails
 
@@ -281,7 +281,23 @@ Logs: `cd /opt/tamka && docker compose logs -f --tail=200 api web caddy`.
 - **New words for reviewers:** the **Candidates** workflow; see [Candidate words](#candidate-words-p3).
 - **Image version:** each deploy writes `TAG` (the git sha) and `IMAGE_PREFIX` into `.env`, so `docker compose …` commands you run by hand use the deployed images. Don't edit those two lines.
 - **Restart one service after editing `.env`:** `docker compose up -d api` (or `web`, `caddy`).
-- **Audio:** Kiswahili is native-only (owner, 2026-11-24): `tts.yml` (MMS-TTS) is not wired to staging and won't be. Nandi gets reviewer-gated Kakara drafts: see [Kakara drafts on staging](#kakara-drafts-on-staging-p2). Reviewer recordings are transcoded to Opus by the API (ffmpeg is in the API image); recordings stored before P2 are converted once with `transcode-clips` (same section).
+- **Audio:** Kiswahili is native-only (owner, 2026-11-24): `tts.yml` (MMS-TTS) is not wired to staging and won't be. Nandi gets reviewer-gated Kakara drafts: see [Kakara drafts on staging](#kakara-drafts-on-staging-p2). Reviewer recordings are transcoded to Opus by the API (ffmpeg is in the API image); recordings stored before P2 are converted once on `/admin/audio` (or with `transcode-clips`, same section).
+- **The owner's console:** `https://SITE_HOST/admin`; see [Admin console (A-01)](#admin-console-a-01).
+
+## Admin console (A-01)
+
+`https://SITE_HOST/admin` is how you run Tamka day to day, from the browser. It opens for admins only (every `/v1/admin` call is checked on the server; anyone else gets "The admin console is for admins"). The reviewer desk has an **Admin** button for admins. API: docs/05 → Admin. Who sees what: docs/09 → Who sees what.
+
+| Page | What it's for |
+| --- | --- |
+| **Overview** (`/admin`) | Per language: words and lesson items by trust status, open review tasks (items and words), AI-proposed words waiting, lead and other reviewers, decisions in the last 7 days, sign-ups waiting (links to the applications), and audio coverage of verified items (native, approved synthetic, none). **Operations:** the deployed commit (`TAG`, linked to GitHub), API version, database migration, the newest eval run and word probe. The nightly review export and the backups aren't visible to the app: the page links to the **Export reviews** runs and to [Backups and restore](#backups-and-restore-p1) instead of guessing |
+| **People and roles** (`/admin/people`) | Everyone with a role (admins first); search any account by email. **Grant a role** by email: Reviewer, Lead reviewer or Admin, with the language and dialect (`standard` unless you know better). An email with no account gets one (they sign in at `/save`; nothing is emailed: to email a sign-in link, invite their sign-up instead). **Change roles** on a row: make or remove a lead, remove a language, remove the reviewer role, make or remove an admin; each asks first. You can't remove your own admin role, and Tamka never removes its last admin |
+| **Audit log** (`/admin/audit`) | Every invitation, decline, grant and revoke (applications page, console and CLI), newest first, filtered by language, action and role; "Admin CLI" when it came from the terminal |
+| **Reviewer quality** (`/admin/reviewers`) | Per reviewer and language: decisions, approvals, approvals someone else later rejected or corrected (a hint, not a rule), last active |
+| **Audio** (`/admin/audio`) | Clips by source and listen status; recordings still not Opus with **Check first (dry run)** and **Transcode to Opus** (1–20 per click, oldest first, safe to repeat) |
+| **Applications** (header) | `/reviewer/applications`, P7: invite or decline sign-ups for every language |
+
+**The CLI is the fallback** (e.g. the console is down, or to make the first admin), with the same rules: `docker compose exec api python -m tamka.admin grant|revoke|list|interest|interest-contacted|interest-delete|transcode-clips` (step 9 and the sections above). `revoke … admin` refuses the last admin there too.
 
 ## Reviewer sign-ups (P7)
 
@@ -304,7 +320,7 @@ Leave it out (or empty) and nobody is emailed; sign-ups still wait on the page. 
 3. **Decline…**: leave "Send them a polite email" ticked (or untick it), then **Decline and delete**.
 4. Below the cards, **Reviewers** lists each reviewer of the language with "N of M approvals later rejected or corrected": approvals that someone else later rejected or corrected. It's a hint for leads, not a rule (two approvals still verify; a lead's counts as two).
 
-An invited reviewer whose link expired signs in at `https://SITE_HOST/save?intent=login` with the same email, then opens `/reviewer`. Every invite, decline, grant and revoke (app or CLI) is in `role_events`, without email addresses. The CLI (`grant`, `revoke`, `interest`, `interest-delete`) still works for anything the page doesn't do, such as revoking a reviewer or making an existing reviewer a lead.
+An invited reviewer whose link expired signs in at `https://SITE_HOST/save?intent=login` with the same email, then opens `/reviewer`. Every invite, decline, grant and revoke (app or CLI) is in `role_events`, without email addresses. Revoking a reviewer or making an existing reviewer a lead is on `/admin/people` (A-01); the CLI (`grant`, `revoke`, `interest`, `interest-delete`) still works as the fallback.
 
 ## Backups and restore (P1)
 
@@ -530,7 +546,7 @@ Nandi reviewers can now listen to them in /reviewer/audio.
 
 A word or item that already has a native recording, or a draft (pending, approved or rejected) for its current text, is never voiced again; after a text change it is. Prerequisites: staging deployed from a commit that has this section (the workflow stops with "staging runs a commit without P2's Kakara runner" otherwise) and the four `STAGING_SSH_*` secrets. By hand on the server (🖥️, as root): `cd /opt/tamka && sudo -u deploy docker compose --profile tts run --rm tts --dry-run` (needs the image pulled first, as the workflow does).
 
-**Old recordings to Opus (once)** 🖥️. Recordings made before P2 were stored as the browser made them (WebM, Ogg or MP4). Convert them in place (each clip: upload the Opus file, switch the row and commit, then delete the old object):
+**Old recordings to Opus (once)** 🌐 (or 🖥️). Recordings made before P2 were stored as the browser made them (WebM, Ogg or MP4). Convert them in place (each clip: upload the Opus file, switch the row and commit, then delete the old object). In the browser: `/admin/audio` → **Check first (dry run)**, then **Transcode to Opus** (a few clips per click; repeat until the list is empty). Or on the server:
 
 ```sh
 cd /opt/tamka

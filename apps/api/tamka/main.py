@@ -7,6 +7,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from tamka import __version__
 from tamka.account.api import router as account_router
+from tamka.admin.api import router as admin_router
 from tamka.auth.magic import router as auth_router
 from tamka.auth.session import router as session_router
 from tamka.core import db
@@ -75,6 +76,7 @@ def create_app() -> FastAPI:
     app.include_router(applications_router)
     app.include_router(voice_router)
     app.include_router(evals_router)
+    app.include_router(admin_router)
 
     return app
 

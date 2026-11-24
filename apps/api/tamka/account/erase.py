@@ -17,7 +17,13 @@ In one transaction (the caller commits):
    sign-in links, reviewer sign-ups under its email, and the guest sessions merged into it. Every
    session cookie of the account stops working (its user id no longer exists).
 4. **Recorded:** an `account_deletions` row and a log line with only a SHA-256 of the deleted
-   account's id (to re-apply the deletion after a backup restore, docs/11 → B5).
+   account's id (to re-apply the deletion after a backup restore, docs/11 → B5), and a `revoked`
+   role event (about the tombstone) for each role the account held, so the A-01 audit log shows
+   where they ended.
+
+**The last admin** (A-01's rule, `tamka.auth.grants.check_admin_removal`): an account that is the
+only admin can't be deleted (`409 last_admin`); make someone else an admin first. Re-applying a
+deletion after a restore skips this (the deletion already happened).
 
 Backups keep a copy until they rotate out (docs/09 → Backups).
 """
@@ -33,7 +39,17 @@ from datetime import UTC, datetime
 from sqlalchemy import delete, select, text
 from sqlalchemy.orm import Session
 
-from tamka.models import AccountDeletion, Guest, MagicLink, ReviewerInterest, User
+from tamka.auth import grants
+from tamka.models import (
+    AccountDeletion,
+    Guest,
+    MagicLink,
+    ReviewerInterest,
+    ReviewerLanguage,
+    User,
+    UserRole,
+    UserRoleGrant,
+)
 from tamka.storage import ObjectStore
 from tamka.voice import service as voice
 
@@ -66,6 +82,16 @@ class AccountNotFound(LookupError):
     """No such account (or it is already a tombstone)."""
 
 
+class AccountError(Exception):
+    """A deletion the rules refuse (the last admin). The API answers `status`/`code`."""
+
+    def __init__(self, status: int, code: str, message: str) -> None:
+        super().__init__(message)
+        self.status = status
+        self.code = code
+        self.message = message
+
+
 @dataclass(frozen=True)
 class Erased:
     subject_sha256: str
@@ -83,12 +109,52 @@ def _tag(user_id: uuid.UUID) -> str:
     return f"user:{user_id}"  # as in tamka.trust.service / tamka.trust.lexemes
 
 
-def delete_account(db: Session, store: ObjectStore, user_id: uuid.UUID) -> Erased:
-    """See the module doc. Raises AccountNotFound. The caller commits."""
+def _held_roles(db: Session, user_id: uuid.UUID) -> list[tuple[grants.EventRole, str | None]]:
+    """(role, lang) for each role the account holds: admin, and reviewer (or lead) per language."""
+    roles = set(db.scalars(select(UserRoleGrant.role).where(UserRoleGrant.user_id == user_id)))
+    out: list[tuple[grants.EventRole, str | None]] = []
+    if UserRole.admin in roles:
+        out.append(("admin", None))
+    if UserRole.reviewer in roles:
+        leads: dict[str, bool] = {}
+        for lang, is_lead in db.execute(
+            select(ReviewerLanguage.lang, ReviewerLanguage.is_lead).where(
+                ReviewerLanguage.user_id == user_id
+            )
+        ):
+            leads[lang] = leads.get(lang, False) or is_lead
+        out += [("lead" if lead else "reviewer", lang) for lang, lead in sorted(leads.items())]
+        if not leads:
+            out.append(("reviewer", None))
+    return out
+
+
+def delete_account(
+    db: Session,
+    store: ObjectStore,
+    user_id: uuid.UUID,
+    *,
+    by_self: bool = True,
+    allow_last_admin: bool = False,
+) -> Erased:
+    """See the module doc. Raises AccountNotFound, or AccountError for the last admin (unless
+    `allow_last_admin`, for re-applying a deletion after a restore). `by_self`: the person asked in
+    the app (the role events name them, as the tombstone); else the admin CLI (no actor).
+    The caller commits."""
     user = db.get(User, user_id, with_for_update=True)
     if user is None or user.deleted_at is not None:
         raise AccountNotFound(str(user_id))
+    if not allow_last_admin and db.get(UserRoleGrant, (user_id, UserRole.admin)) is not None:
+        try:
+            grants.check_admin_removal(db, user, actor_id=None)
+        except grants.RoleError as exc:
+            raise AccountError(
+                409,
+                "last_admin",
+                "This is the last admin account. Make someone else an admin before deleting it.",
+            ) from exc
     email = user.email
+    held = _held_roles(db, user_id)
 
     recordings = voice.withdraw(db, store, user_id)
 
@@ -124,6 +190,9 @@ def delete_account(db: Session, store: ObjectStore, user_id: uuid.UUID) -> Erase
     db.expunge(user)
     db.execute(text("DELETE FROM users WHERE id = :u"), p)
 
+    for role, lang in held:
+        actor = tombstone.id if by_self else None
+        grants.log_role_event(db, "revoked", role, lang=lang, user_id=tombstone.id, actor_id=actor)
     subject = subject_hash(user_id)
     db.add(AccountDeletion(subject_sha256=subject, recordings_deleted=recordings))
     db.flush()

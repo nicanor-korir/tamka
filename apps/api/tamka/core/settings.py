@@ -20,6 +20,10 @@ class Settings(BaseSettings):
 
     env: Literal["local", "test", "staging", "production"] = "local"
     log_level: str = "INFO"
+    # The deployed git sha. The deploy writes `TAG=<sha>` into the server's `.env` (docs/11 → 8.
+    # Deploy), which the API container reads; the admin console shows it (`/v1/admin/status`).
+    # Empty locally.
+    tag: str = ""
 
     database_url: str = "postgresql+psycopg://tamka:tamka@localhost:5432/tamka"
 
