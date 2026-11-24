@@ -149,6 +149,24 @@ def test_kalenjin_reads_the_nandi_lexicon(workspace: Path) -> None:
     assert "## public-heldout: Public held-out (contamination risk)" in summary_markdown(record)
 
 
+def test_dry_run_estimates_the_llm_and_calls_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """P6: the Measure workflow's default dry run: the real config on public-heldout, the LLM's
+    cost estimated from its prompts, no API call (no key needed), nothing written."""
+    monkeypatch.delenv("GITHUB_EVENT_NAME", raising=False)
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setenv("LLM_MODEL", "claude-haiku-5-5")
+    out = tmp_path / "results"
+    argv = ["--config", str(CONFIG), "--splits", "public-heldout", "--out", str(out), "--dry-run"]
+    assert main(argv) == 0
+    text = capsys.readouterr().out
+    assert "dict-baseline: 200 lines on public-heldout: no API cost" in text
+    assert "llm-fewshot-rag: 200 lines on public-heldout: about $" in text
+    assert "on claude-haiku-5-5, cap $2.00" in text and "no API call made" in text
+    assert not out.exists()
+
+
 def test_cli_splits(workspace: Path, capsys: pytest.CaptureFixture[str]) -> None:
     config = _two_splits(workspace)
     assert main(["--config", str(config), "--splits", "public-heldout"]) == 0

@@ -5,6 +5,7 @@
 | Component | MVP role | Where |
 | --- | --- | --- |
 | **Eval harness and leaderboard** | Measures candidate systems per language pair on frozen test sets; feeds `/quality` and the router | `ml/tamka_ml/evals` |
+| **Word-knowledge probe** (P6) | Asks the model the meaning of each verified word and scores it against the gloss (no LLM judge); feeds `/quality` | `ml/tamka_ml/evals/probe.py` |
 | **TTS batch** | MMS-TTS for Kiswahili and Gĩkũyũ. **Retired** (owner 2026-11-24): Kiswahili is native-only and MMS is non-commercial; its clips are stored `retired` and never served | `ml/tamka_ml/tts` |
 | **Kakara drafts** (P2) | Draft synthetic clips (Kakara male voice) for verified Nandi words and items without native audio; never served until a Nandi reviewer approves each one | `ml/tamka_ml/tts/kakara.py` |
 | **FSRS scheduler** | Review timing and memory strength | `apps/api/tamka/srs` |
@@ -27,14 +28,14 @@ Tamka is commercial, so a **non-commercial (NC)** licence is a blocker for anyth
 | *Own voices:* `msingiai/sauti-asr` @ `84af696e0f2f797cee942960a0cf3a6661276004` | Swahili ASR checker (research/voices) | **`license: other`, no licence text anywhere** (card, no LICENSE file; source repo `Msingi-AI/sauti-asr` not public). Base `microsoft/paza-whisper-large-v3-turbo`: MIT (its card: "released for research purposes", not recommended for commercial use without further testing) | **BLOCKED (2026-11-23): do not download.** The card also says its data summary "omits restricted internal sources". Needs a published licence from Msingi-AI and the owner's OK. https://huggingface.co/msingiai/sauti-asr |
 | `lelapa/InkubaLM-0.4B` | Optional small-LM experiment | CC BY-NC 4.0 | Trained on 5 African languages, including Swahili; not Gĩkũyũ or Nandi |
 | `intfloat/multilingual-e5-small` | Lexicon embeddings for RAG (M8) | MIT (verify on the model card) | |
-| Anthropic API (model in `LLM_MODEL`; candidate words: `CANDIDATES_MODEL`, default Claude Haiku 5.5 `claude-haiku-5-5`) | Few-shot drafting and evaluation system; the candidate-word queue (P3) | Commercial API terms | Never send learner PII. The candidate prompt carries only course words (the language's lexicon texts and glosses) |
+| Anthropic API (model in `LLM_MODEL`; candidate words: `CANDIDATES_MODEL`, default Claude Haiku 5.5 `claude-haiku-5-5`) | Few-shot drafting and evaluation system; the candidate-word queue (P3); the word-knowledge probe (P6, `PROBE_MODEL`, in the workflow = `CANDIDATES_MODEL`, default the same Haiku 5.5) | Commercial API terms | Never send learner PII. The candidate prompt carries only course words (the language's lexicon texts and glosses); the probe prompt only one verified word and its language name |
 | `google/WaxalNLP` (WAXAL) | ASR/TTS data (v2) | CC BY 4.0 | Includes Kikuyu and Swahili |
 | AfriVoices-KE (2026; ~3,000 h; Dholuo, Kikuyu, Kalenjin, Maasai, Somali) | ASR and TTS data (Nandi plan, §8) | CC BY 4.0 (paper §7) | arXiv 2604.08448. HF org `Anv-ke`, access by request form. Kalenjin: 521 h (122 scripted, 399 unscripted); Nandi 43.3%, Kipsigis 56.7% |
 | `KalenjinAI/kakara` @ `0d9262cc95ff79e3c97641b274863fccf64b12ca` (Kokoro-82M fine-tuned on ~290 h of Kalenjin) | **Product pipeline since P2 (owner 2026-11-24):** draft Nandi clips, male voice only, reviewer-gated (`tamka_ml.tts.kakara`; pin and file hashes in `ml/tamka_ml/tts/kakara.lock.json` = `research/voices/models.lock`). Also the stock Nandi TTS in research/voices | **Apache-2.0** (card, checked 2026-11-23). Base `hexgrad/Kokoro-82M`: Apache-2.0. Training data ANV Kalenjin (`Anv-ke/Kalenjin`, gated): CC BY 4.0 as stated on the card (the AfriVoices-KE row) | Attribution: "Kakara by KalenjinAI (Apache-2.0), a fine-tune of Kokoro-82M by hexgrad (Apache-2.0), trained on the ANV Kalenjin dataset (CC BY 4.0)". CPU-friendly ONNX (onnxruntime, no PyTorch); rule-based G2P. Dialect mix of the data is Kalenjin, not Nandi-only. Recipe: `semidark/kikiri-tts` (GitHub, Apache-2.0). Owner-approved 2026-11-23; approved for drafts reaching learners after a Nandi reviewer's listen check 2026-11-24. Its card asks that synthetic speech be labelled: learners see "Synthetic voice" (`AudioSourceLabel`); `audio_assets.speaker` = "Kakara (KalenjinAI), synthetic". Runtime deps (ml/Dockerfile.kakara, hash-pinned): `onnxruntime` 1.31.1 (MIT), `numpy` (BSD-3-Clause), `protobuf` (BSD-3-Clause), `flatbuffers` (Apache-2.0), `packaging` (Apache-2.0/BSD). https://huggingface.co/KalenjinAI/kakara |
 | `Rekody/whisper-large-v3-turbo-kalenjin` | ASR baseline (Nandi plan) | **Check the model card** (base Whisper is MIT) | Reported CER 0.196 on Kalenjin; uses the `sw` language token |
 | `Tonykip/chamgei-kal2sw-nllb600m` (LoRA) | MT baseline (Nandi plan) | Inherits NLLB's CC BY-NC 4.0; **check the card** | ~28k kln–sw pairs; the card notes stylistic drift in ~30% of outputs |
 | Kalenjin–Kiswahili parallel corpus (USIU-Africa; Zenodo 13355021; ~30k pairs) | MT training and eval | **Check the Zenodo record** | Also mirrored as `thinkKenya/kenyan-low-resource-language-data` |
-| USIU-Africa et al., Kalenjin–Kiswahili Parallel Corpus v1.0.0 (Lacuna Fund; doi:10.5281/zenodo.13355021) | Eval only: `evals/sets/sw-kln/public-heldout.jsonl` (200 lines, contamination risk; dialect not recorded, so `kln`, not Nandi). Never trained on | Zenodo record: CC BY 4.0; repository LICENSE: Apache-2.0 (copy + NOTICE of changes next to the set) | Built by `tamka_ml.evals.build_public_heldout` from the pinned zip |
+| USIU-Africa et al., Kalenjin–Kiswahili Parallel Corpus v1.0.0 (Lacuna Fund; doi:10.5281/zenodo.13355021) | Eval only: `evals/sets/sw-kln/public-heldout.jsonl` (200 lines, contamination risk; dialect not recorded, so `kln`, not Nandi). Never trained on. Run on demand by the Measure workflow (P6) | Zenodo record: CC BY 4.0; repository LICENSE: Apache-2.0 (copy + NOTICE of changes next to the set) | Built by `tamka_ml.evals.build_public_heldout` from the pinned zip |
 | A. C. Hollis, *The Nandi: Their Language and Folk-lore*, Oxford: Clarendon Press, 1909 (source id `hollis1909`) | 275 Nandi words in `content/lexicon/kln-nandi.jsonl` (`sources: ["hollis1909"]`, all `pending_review` until the Nandi lead approves or corrects each one in `/reviewer`), and 274 of those words plus 53 sentences in the studio script `research/voices/studio/scripts/kln-nandi/10-owner-candidates.tsv` | Public domain in the US (published before 1930) and Kenya; UK status to confirm before a UK launch (author's death year to confirm — believed 1961, which would mean UK protection until end of 2031) | Added by the owner (Nandi lead) 2026-11-24, typed in by hand from the book. Credit: "Source: A. C. Hollis, The Nandi (1909)", shown on the word page of every word whose `sources` include `hollis1909` (`tamka.trust.provenance.PUBLISHED_SOURCES`). 1909 spellings (e.g. *pek*, *cheko*) are kept as written; the lead may modernise them in review |
 | Owner- and reviewer-authored content | Lessons, clean test sets | Project licence (CC BY-SA 4.0 suggested) | Contributors agree to it on joining |
 | `sacrebleu` | chrF++ | Apache 2.0 | |
@@ -47,17 +48,17 @@ Tamka is commercial, so a **non-commercial (NC)** licence is a blocker for anyth
 - Location: `evals/sets/{lang_pair}/{split}.jsonl`. The format is in `evals/README.md`.
 - **Two kinds of set per pair:**
   - `public-heldout`: a held-out slice of a public parallel corpus. Easy to build, but **contamination risk**, because LLMs may have seen it.
-  - `clean`: 100–300 sentences newly written or translated by our reviewers and never published before the run. This is the headline number.
+  - `clean`: 100–300 sentences newly written or translated by our reviewers and never published before the run. This is the headline number. The Nandi clean set's format, validator and privacy rules are in §8.2 → Clean set format (P6).
 - Freezing: `evals/sets/MANIFEST.sha256` is committed. The harness refuses to run if a file's hash doesn't match, unless you pass `--allow-unfrozen` for drafts.
 
 ### Systems (v1)
 
 | system_id | Description |
 | --- | --- |
-| `dict-baseline` | Word-by-word lexicon lookup (a floor) |
+| `dict-baseline` | Word-by-word lexicon lookup (a floor). For `kln` (the public-heldout target) it reads the verified Nandi lexicon (`lang_fallbacks: {kln: kln-nandi}`, P6), so on sw→kln it is mostly a copy of the Kiswahili source: a floor, not skill |
 | `nllb-600m-zs` | NLLB-200-distilled-600M zero-shot (sw, ki; not Kalenjin), HF revision `f8d333a098d19b4fd9a8b18f94170487ad3f821d`, beam 4, no sampling. Runs in the `Evals` workflow (`uv sync --extra nllb`) |
 | `llm-fewshot` | LLM with 5 fixed examples |
-| `llm-fewshot-rag` | LLM (`LLM_MODEL`, Anthropic API) with 5 retrieved verified lexicon examples plus the lexicon entries for the source words; prompt `ml/configs/prompts/llm-fewshot-rag.v1.txt`; per-run cost cap ($2 default), responses cached on disk; schedule and workflow_dispatch only, never pull_request |
+| `llm-fewshot-rag` | LLM (`LLM_MODEL`, Anthropic API) with 5 retrieved verified lexicon examples plus the lexicon entries for the source words; prompt `ml/configs/prompts/llm-fewshot-rag.v1.txt`; per-run cost cap ($2 default), responses cached on disk; schedule and workflow_dispatch only, never pull_request. Since P6 it runs on **smoke only by default** (`splits: [smoke]` in its config), so the nightly schedule never pays for the 200 public-heldout lines; `--splits public-heldout` (the Measure workflow) runs it there. For `kln` it is prompted with the target named "Kalenjin" and verified **Nandi** examples (`lang_fallbacks`), the closest verified Kalenjin data we have |
 | `nllb-600m-lora-{pair}` (M8 / v2) | Our LoRA fine-tune |
 
 ### Metrics
@@ -82,6 +83,45 @@ Tamka is commercial, so a **non-commercial (NC)** licence is a blocker for anyth
 
 - Nightly on main and on demand: dict-baseline + NLLB, plus the LLM on the schedule when its secret and model variable exist. Results are an artifact; to publish a run, download it into `evals/results/` and commit it (`gh run download <id> -n eval-results -D evals/results`). CI imports that directory, and so does every deploy.
 - Pull requests that touch `ml/` or `evals/`: dict-baseline + NLLB on the PR and on its base, and one comment with the deltas. Never the LLM.
+- **Measure** (`.github/workflows/measure.yml`, P6, manual only, dry run by default): the public held-out run and the word-knowledge probe (below), committed to `evals/results/` on main, then CI and Deploy staging (docs/11 → Measure).
+
+Harness flags (P6): `--splits a,b` runs every chosen system on exactly those splits (a system's own `splits` in the config otherwise narrows the config's); `--sets DIR` reads another sets directory (the private Nandi clean set, §8.2); `--dry-run` makes no API call and writes nothing: it prints each system's line count and, for LLM systems, the estimated cost from the real prompts (expected: ~4 characters per input token and 150 output tokens per line; worst case: the cost cap's own check).
+
+### Public held-out run (P6)
+
+```sh
+cd ml && uv run python -m tamka_ml.evals.run --config configs/eval.v1.yaml \
+  --systems dict-baseline,nllb-600m-zs,llm-fewshot-rag --splits public-heldout [--dry-run]
+```
+
+On `evals/sets/sw-kln/public-heldout.jsonl` (200 lines, Kiswahili → Kalenjin): `dict-baseline` is the floor (its output is mostly the copied Kiswahili, since only a handful of Nandi words are verified), `nllb-600m-zs` is "unsupported" (no Kalenjin in NLLB), and `llm-fewshot-rag` runs with `LLM_MODEL`. Estimated LLM cost from the dry run: about **$0.77** on Claude Opus 5.5 (worst case $8.56, so the $2 cap stops it first) or about **$0.02** on Haiku 5.5. The run is written to `evals/results/<run_id>.json` like any other and imported by `tamka.evals.load`; `/quality` shows its rows under "Public held-out set (contamination risk)" with the caveat "Public data: models may have seen it" (docs/05 → `public_heldout`). It is a **Kalenjin** score (dialect not recorded), not a Nandi one. Routes may be picked from it (clean beats it once a clean set runs). **Results: none committed yet** (the first real run is dispatched after merge).
+
+### Word-knowledge probe (P6; `ml/tamka_ml/evals/probe.py`)
+
+Does the model know the words Tamka teaches? A direct, cheap measure of the "AI is unreliable in low-resource languages" premise.
+
+```sh
+cd ml && uv run python -m tamka_ml.evals.probe [--lang sw,kln-nandi] [--dry-run] [--max-cost 0.50] \
+  [--labels DIR] [--run-id probe-…] [--out ../evals/results]
+```
+
+- **What is asked.** For each **verified** lexeme of each language in `configs/probe.v1.yaml` (`sw`, `kln-nandi`; Gĩkũyũ has none since the trust audit), one request: "What does this {language} word or phrase mean in English? … If you do not know this word, reply with exactly: I don't know" (`configs/prompts/probe.v1.txt`). Only the language name and the word: **the gloss is never shown**. Words verified through the owner verification file count once the Units workflow has applied it to `content/lexicon`.
+- **Never in a drafting run.** Its own module, run id (`probe-<UTC time>-<6 hex>`; anything else is refused), config, prompt and record. The generator and the candidate queue never read probe results.
+- **Model and cost.** `PROBE_MODEL`, default `claude-haiku-5-5` (the candidate queue's model, so the two findings are about the same model; the Measure workflow passes `CANDIDATES_MODEL`). Through `CachedLlm`: the per-run **cost cap $0.50** (owner, 2026-11-24; `--max-cost` or `PROBE_MAX_COST_USD`; the worst case of each next call is checked first, and at the cap the run stops and writes nothing), the shared disk cache (a re-run, e.g. to apply labels, is free), never on pull_request, a model without a price row is refused. `effort: low`, `max_tokens` 1024. Today (23 sw + 5 Nandi verified words): about **$0.003**, worst case $0.015. `--dry-run` makes no call: it lists the words and the estimate.
+- **Scoring** (`probe_score.py`, version `probe-score.v1`, deterministic, no LLM judge). The answer is the reply's first non-empty line. Both the answer and the verified gloss are NFC-normalised, casefolded, curly apostrophes straightened, parenthesised notes dropped ("hello (greeting)" → "hello"), and split into **senses** on `;` `,` `/` and "or". A sense's words: punctuation dropped (the eval tokenizer), a light plural rule (a final "s" dropped from words of 4+ letters not ending in "ss"), and the stop words *a, an, the, to* removed (a sense of stop words only keeps them). Every gloss sense G is compared with every answer sense A as word sets: recall = |G ∩ A| ÷ |G|, extra = words of A not in G; two senses spelled the same without spaces ("good bye" / "goodbye") are equal.
+
+| Verdict | Rule |
+| --- | --- |
+| `abstained` | The answer is empty or says it doesn't know ("I don't know", "unknown", "not sure", "no idea", "N/A", …), or the model refused (`refusal`) or ran out of tokens before answering (`truncated`) |
+| `correct` | Some pair has recall ≥ 0.75 and at most 2 extra words, and the answer lists at most 3 senses |
+| `partial` | Some pair has recall ≥ 0.5, or a correct match inside an answer of more than 3 senses (`hedged`) |
+| `wrong` | Otherwise |
+
+  Every word's record keeps the raw reply (cut at 500 characters), the answer, the verdict, the rule (`match`, `hedged`, `overlap`, `no_match`, `abstained`, `refusal`, `truncated`), the matched gloss and answer senses, recall and extra words, and a one-line explanation, so anyone can re-check a verdict by hand. Known limits: no synonyms ("thanks" for "thank you" is partial), and "news" and "new" share a stem.
+- **Owner labels** (optional). `ml/generated/labels/probe/*.jsonl`, one line per label: `{"lexeme_id", "answer", "verdict"}` plus optional `source`, `date`, `note`. A label overrules the automatic verdict for that exact answer (whitespace-insensitive) in the next run, which is free from the cache; the record keeps both (`verdict_source: "label"`, `auto`). Two different labels for one answer are an error.
+- **Record** `evals/results/probe-<run_id>.json` (+ `.md`): `kind: "word-probe"`, `version: 1`, run id, time, git sha, config and prompt SHA-256, model and response models, request settings, cost, the scorer settings, `summary` per language (`n`, `correct`, `partial`, `wrong`, `abstained`, `refusals`, `truncated`, `labelled`), `words` (above) and `candidate_runs`: the `run` line of every P3 candidate record in `ml/generated/candidates/` (language, topic, model, proposed, accepted), so /quality can show where the model declines to propose words at all. Immutable; imported by `tamka.evals.load` into `word_probe_runs`.
+- **/quality** (docs/05 → `word_probe`, `candidate_runs`): per language, the newest run that probed it; n and each verdict's count always, its share with a **95% Wilson interval only from n ≥ 20** (below that an interval is wider than ±0.2; the counts are exact and still shown). Abstentions are counted on their own, never as wrong.
+- **First finding (P3, already measured).** The candidate queue's first runs with Claude Haiku 5.5: Kiswahili greetings, 27 words proposed (run `2026-11-24T1314Z-614ff1`); **Nandi greetings, 0 proposed** (run `2026-11-24T1316Z-e338e1`): the model declines to propose Nandi words. The probe measures the same thing word by word. **Probe results: none committed yet** (the first real run is dispatched after merge).
 
 ### Output (`evals/results/{run_id}.json`)
 
@@ -274,7 +314,7 @@ Real runs go through the **Units** workflow (`.github/workflows/units.yml`, work
 - **Audio.** `--audio-from <API base>` reads the public `GET /v1/lexicon?lang=…` (verified words; an entry with `audio_url` has a servable clip: native, or synthetic a reviewer approved), `--audio-ids FILE` takes a list of word ids. Without either, no listen_type item and no `audio` flag is made. The lexicon's clip can also be an item's clip that says exactly the word; a new item doesn't inherit that one (it plays the word's own clip only), so such a listen_type item would wait for a word recording ("Needs audio"). Today every Kiswahili and Nandi verified word has its own native recording.
 - **Writing.** New unit files are written with 2-space JSON; an existing file only gets lessons appended to its `lessons` array, every byte before them unchanged (the hand-formatted Nandi unit stays as it is). Ids `<unit>.lNN.iKK` continue the file's numbering. The content still passes `scripts/validate_content.py`.
 - **Sentence drafts** (`--sentences`): for each unit with at least `min_unit_words` (6) verified words, one generator call per lesson that teaches verified words and has no sentence drafts yet (any trust): `--mode sentence`, `configs/generate.v2.yaml`, `per_lesson` (3) drafts, choose_meaning and choose_target alternating by lesson, targets = the lesson's words then the rest of the unit's words (so retrieval stays on the unit; the glossary is still every verified entry). Everything else is the generator's: checks, tagged rejections, provenance, `<lesson>.g<run>.NN` ids, Nandi drafts with `needs_lead`, one run record per call in `ml/generated/`. **One cost cap for the whole build** (a shared ledger): `max_cost_usd` $0.50, `--max-cost` or `UNITS_MAX_COST_USD`; the worst case of each next call is checked first, and at the cap the build stops cleanly (what's done stays, the record says where it stopped). A lesson whose reply is unusable (refusal, truncation, not JSON) is recorded with its error and skipped; the build goes on. Never on pull_request (refused before anything is written). A template-only build makes no LLM call.
-- **Cost.** `plan` estimates the sentence calls from the prompt length (characters ÷ 2, as the cap does) and `est_output_tokens` (1,500) at the price of `LLM_MODEL` (else `estimate_model`), and the worst case at `max_tokens`. For today's Kiswahili (4 lessons in units 1–2) with Claude Opus 5.5: about $0.16, worst case $0.37. A full 10-unit Kiswahili build at ~300 words is about 35–40 lessons and a longer glossary: roughly $1.50–2 on Opus 5.5, so raise the cap deliberately or run a few units at a time.
+- **Cost.** `plan` estimates the sentence calls from the prompt length (characters ÷ 2, as the cap does) and `est_output_tokens` (1,500) at the price of `LLM_MODEL` (else `estimate_model`), and the worst case at `max_tokens`. For today's Kiswahili (4 lessons in units 1–2) with Claude Opus 5.5: about $0.16, worst case $0.37. A full 10-unit Kiswahili build at ~300 words is about 35–40 lessons and a longer glossary: roughly $1.50–2 on Opus 5.5, so raise the cap deliberately or run a few units at a time. **Decided (owner, 2026-11-24): a few units at a time, $0.50 cap per run**; the Kiswahili unit order stays as built.
 - **Run record** `ml/generated/units/<run_id>.json`: run id, time, git sha, config and its SHA-256, lang, units, audio source, auto-verify flag, template version, per unit the taught / new / waiting / skipped words and the lessons and items made, the unassigned words, and the sentence runs (generator run ids, accepted / rejected, cost) with the total cost and where the cap stopped it.
 
 ## 5. TTS batch (M1-03)
@@ -284,7 +324,7 @@ Real runs go through the **Units** workflow (`.github/workflows/units.yml`, work
 - Nandi: MMS TTS coverage for Nandi or Kalenjin is not confirmed. Use native recordings only, and show "Audio coming soon" if missing.
 - MMS-TTS is CC BY-NC 4.0: **non-commercial - to be replaced**. Since P2 (owner 2026-11-24) the batch registers its clips as `retired` (never served): **Kiswahili is native-only**. Sauti TTS, the commercial candidate, failed the owner's listening test (2 of 23; [docs/12](12-OWN-VOICES.md) → Listening results).
 - **Nandi: Kakara drafts (P2).** `python -m tamka_ml.tts.kakara` voices the Nandi entries of the reviewer desk's "Needs audio" queue that have no synthetic clip yet, with Kakara's male voice (it passed 4 of 5 texts; female 1, blend 3) at the card's speed rule (1.2 for ≤ 3 words), and registers each as `source='synthetic'`, `listen_status='pending'`, `speaker='Kakara (KalenjinAI), synthetic'`, pinned to the word's or item's revision. A draft reaches learners only after a Nandi reviewer says "Sounds right" (docs/07 → Listen check); native recordings always win. Run on staging by the `TTS Kakara` workflow (docs/11).
-- **Human audio ratings.** Whisper CER is not a quality score: the owner approved 1 of the 5 Kiswahili clips Whisper passed (docs/12). What counts is people: every listen check is an `audio_ratings` row (verdict, note, language, voice, text). P6 shows them on `/quality` (pass rate per language and voice with n).
+- **Human audio ratings.** Whisper CER is not a quality score: the owner approved 1 of the 5 Kiswahili clips Whisper passed (docs/12). What counts is people: every listen check is an `audio_ratings` row (verdict, note, language, voice, text). They are to be shown on `/quality` (pass rate per language and voice with n); not built in P6 (2026-11-24: no Kakara draft has been needed or rated yet), so it waits for the first ratings (owner decision, docs/02 → P6).
 
 ## 6. Roadmap beyond the MVP (the portfolio showpieces)
 
@@ -325,6 +365,40 @@ Nandi is the hardest of the core languages: little data, mixed-dialect labels an
 | `evals/sets/kln-nandi/tts-rating.jsonl` | 50 sentences | For listening tests (MOS 1–5 plus "sounds Nandi?" yes/no) |
 
 These sets are frozen in the manifest and never used for training. Speaker consent follows `docs/09-DATA-ETHICS-PRIVACY.md` (voice-donation rules).
+
+#### Clean set format (P6; `ml/tamka_ml/evals/clean_set.py`)
+
+The owner writes the 150-line Nandi clean set by hand. **One file gives both text sets**: each row is a Nandi sentence with its Kiswahili and English meaning, so `build` writes `sw-kln-nandi/clean.jsonl` (Kiswahili → Nandi) and `en-kln-nandi/clean.jsonl` (English → Nandi).
+
+1. **Template.** Copy `evals/templates/kln-nandi-clean.tsv` to `evals/private/kln-nandi-clean.tsv` and fill it in a spreadsheet (save as TSV, UTF-8) or a text editor. Tab-separated, the header kept exactly as it is; lines starting with `#` are comments.
+
+| Column | | Rule |
+| --- | --- | --- |
+| `id` | optional | your own short id (up to 32 lowercase letters, digits, dashes); blank = the row number |
+| `topic` | required | `greetings`, `family`, `market`, `directions` or `everyday` (the topics above) |
+| `kln_nandi` | required | the Nandi sentence, 2 to 25 words, written fresh |
+| `sw`, `en` | at least one | its Kiswahili and English meaning (both is best: each makes a line of its own set) |
+| `alt_kln_nandi` | optional | other correct Nandi renderings, separated by `\|` (extra references for chrF++) |
+| `notes` | optional | for readers only; never sent to a model |
+
+2. **Check** while writing (`--draft` skips the size rule), then **build** when done:
+
+   ```sh
+   cd ml
+   uv run python -m tamka_ml.evals.clean_set check ../evals/private/kln-nandi-clean.tsv --draft
+   uv run python -m tamka_ml.evals.clean_set build ../evals/private/kln-nandi-clean.tsv  # → ../evals/private/sets
+   uv run python -m tamka_ml.evals.clean_set normalize ../evals/private/kln-nandi-clean.tsv  # only if check says "not NFC"
+   ```
+
+   The validator lists **every** problem with its line and column and rejects the file for: a header that isn't the template's; a missing topic or Nandi sentence, or neither Kiswahili nor English; any cell that isn't NFC (CLAUDE.md rule 3; `normalize` rewrites the file as NFC); characters outside the language's set (`checks.CHARSETS`: Nandi and Kiswahili are Latin letters, space, `. , ? ! - …` and apostrophes; no digits, write numbers as words); a topic outside the five; a Nandi sentence under 2 or over 25 words, or any text over 200 characters; a bad or duplicate id; a duplicate Nandi sentence, Kiswahili or English source (NFC, casefolded, punctuation dropped; a second way to say the same thing goes in `alt_kln_nandi`); **a Nandi sentence or alternative that is already public**: any Nandi text in `content/` (lexicon and unit files, any trust), the voice-studio scripts (`research/voices/studio/scripts/kln-nandi/*.tsv`) or another eval set's references (a published sentence is not clean); and, unless `--draft`, a set outside 150 to 300 lines.
+3. **Lines** follow `evals/schema/clean-line.schema.json` (the general format in `evals/README.md`): `{"id": "sw-kln-nandi.clean.<id>", "src_lang": "sw"|"en", "tgt_lang": "kln-nandi", "src", "refs": [Nandi, …alternatives], "domain": <topic>, "dialect": "nandi", "source": "owner", "license": "CC-BY-SA-4.0", "notes"}`. `build` also writes a `MANIFEST.sha256` for the two files, so the harness loads them frozen, and refuses to overwrite an existing set (a frozen set is never edited; add `clean.v2`).
+4. **Private until its first run.** `evals/private/` is git-ignored (`.gitignore`), `build` refuses to write into the public `evals/sets/`, and `check`/`build` warn when the input file is somewhere git would track. Run it locally with `--sets`; the results JSON carries each set's SHA-256 and the model outputs, never the references (but `dict-baseline`'s outputs echo the source words it can't translate, so committed results reveal much of the Kiswahili and English sources, never the Nandi), so it can be committed and shown on `/quality` (split `clean`, the headline):
+
+   ```sh
+   uv run python -m tamka_ml.evals.run --config configs/eval.v1.yaml --sets ../evals/private/sets --splits clean
+   ```
+
+   Running it in Actions needs the file there without publishing it (e.g. a base64 repository secret decoded in the job); that, and whether to publish the set after its first run, are owner decisions (docs/02 → P6).
 
 ### 8.3 Speech recognition
 

@@ -332,6 +332,74 @@ def write_results(record: dict[str, Any], out_dir: Path) -> tuple[Path, Path]:
     return json_path, md_path
 
 
+# Dry-run estimate only: a one-line translation plus a little thinking at effort "low".
+EST_OUTPUT_TOKENS = 150
+
+
+def estimate(
+    config_path: Path,
+    *,
+    systems: Sequence[str] | None = None,
+    splits: Sequence[str] | None = None,
+    sets_dir: Path | None = None,
+) -> list[dict[str, Any]]:
+    """`--dry-run`: what each system would cost on these splits, with no API call and nothing
+    written. LLM systems: expected = ~4 characters per input token and EST_OUTPUT_TOKENS out per
+    line; worst = the cost cap's own check (2 characters per token, `max_tokens` out). Other
+    systems run locally and cost nothing."""
+    from tamka_ml.evals.systems.llm import CHARS_PER_TOKEN_ESTIMATE, LlmFewshotRag
+
+    config = load_config(config_path)
+    base = config_path.resolve().parent
+    wanted = list(systems) if systems else list(config["systems"])
+    unknown = [s for s in wanted if s not in config["systems"]]
+    if unknown:
+        raise ConfigError(f"unknown systems: {', '.join(unknown)}")
+    bundle = load_sets(sets_dir or base / config["sets_dir"])
+    rows: list[dict[str, Any]] = []
+    for system_id in wanted:
+        spec = config["systems"][system_id]
+        mine = system_splits(spec, config["splits"], splits)
+        sets = [s for s in bundle.sets if s.split in mine]
+        row: dict[str, Any] = {"system_id": system_id, "kind": spec.get("kind"), "splits": mine}
+        if spec.get("kind") != "llm":
+            rows.append(row | {"lines": sum(len(s.lines) for s in sets), "expected_usd": 0.0})
+            continue
+        llm = build_system(system_id, spec, base, int(config["seed"]))
+        assert isinstance(llm, LlmFewshotRag)
+        lines = [
+            line
+            for s in sets
+            if llm.supports(s.lines[0].src_lang, s.lines[0].tgt_lang)
+            for line in s.lines
+        ]
+        chars = [len(llm.prompt(line)) for line in lines]
+        expected = sum(
+            llm.price.cost({"input_tokens": c // 4 + 10, "output_tokens": EST_OUTPUT_TOKENS})
+            for c in chars
+        )
+        worst = sum(
+            llm.price.cost(
+                {
+                    "input_tokens": c // CHARS_PER_TOKEN_ESTIMATE + 50,
+                    "output_tokens": llm.max_tokens,
+                }
+            )
+            for c in chars
+        )
+        rows.append(
+            row
+            | {
+                "model": llm.model,
+                "lines": len(lines),
+                "expected_usd": round(expected, 4),
+                "worst_usd": round(worst, 4),
+                "cap_usd": llm.ledger.cap_usd,
+            }
+        )
+    return rows
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m tamka_ml.evals.run", description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
@@ -342,9 +410,28 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--sets", type=Path, help="sets directory (default: from config)")
     parser.add_argument("--out", type=Path, help="results directory (default: from config)")
     parser.add_argument("--allow-unfrozen", action="store_true")
+    parser.add_argument(
+        "--dry-run", action="store_true", help="estimate the LLM cost; no API call, write nothing"
+    )
     args = parser.parse_args(argv)
     systems = [s for s in (args.systems or "").split(",") if s] or None
     splits = [s for s in (args.splits or "").split(",") if s] or None
+    if args.dry_run:
+        try:
+            rows = estimate(args.config, systems=systems, splits=splits, sets_dir=args.sets)
+        except (ConfigError, ValueError) as exc:
+            print(f"error: {exc}", file=sys.stderr)
+            return 1
+        for r in rows:
+            cost = (
+                f"about ${r['expected_usd']:.4f} (worst case ${r['worst_usd']:.4f}) on "
+                f"{r['model']}, cap ${r['cap_usd']:.2f}"
+                if r["kind"] == "llm"
+                else "no API cost"
+            )
+            print(f"{r['system_id']}: {r['lines']} lines on {', '.join(r['splits'])}: {cost}")
+        print("dry run: no API call made, nothing written")
+        return 0
     try:
         record = run(
             args.config,

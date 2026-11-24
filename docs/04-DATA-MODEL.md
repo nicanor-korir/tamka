@@ -23,6 +23,7 @@ users 1─* voice_consents 1─* audio_assets (recorded_by, consent_id)   # revi
 users 1─* voice_events (append-only: consent_given | consent_withdrawn | recording_uploaded | recording_deleted | recording_confirmed)
 users 1─* audio_ratings (append-only listen checks of synthetic clips, P2; asset_id without FK: a rating outlives its clip)
 eval_runs 1─* eval_results ;  model_routes (lang, task → system_id)
+word_probe_runs (P6, migration 0018: imported word-knowledge probe records, the whole record as jsonb; immutable per id)
 # eval_results: one metric per (run, system, pair, split, task); status 'unsupported' has no value (never 0) — migration 0008
 ```
 

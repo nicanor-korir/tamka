@@ -12,7 +12,15 @@ evals/
     sw-kln/public-heldout.jsonl  200 lines from the USIU-Africa et al. corpus (see sw-kln/NOTICE.md)
   results/
     {run_id}.json                immutable run outputs
+    probe-{run_id}.json          word-knowledge probe records (P6, `kind: "word-probe"`)
+  templates/
+    kln-nandi-clean.tsv          the owner's template for the Nandi clean set (P6)
+  schema/
+    clean-line.schema.json       a clean-set line, as built from that template
+  private/                       git-ignored: the owner's clean set and its built sets until their first run
 ```
+
+The Nandi clean set (`sw-kln-nandi/clean.jsonl` and `en-kln-nandi/clean.jsonl`, 150–300 lines each) is written by the owner from `templates/kln-nandi-clean.tsv`, checked and built by `python -m tamka_ml.evals.clean_set` into `private/sets/`, and never published before its first run: docs/06 §8.2 → Clean set format.
 
 ## Line format
 

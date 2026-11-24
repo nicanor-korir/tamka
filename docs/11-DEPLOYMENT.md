@@ -628,6 +628,24 @@ Without dry run, on `main`, the job then validates the content, commits `content
 
 **Plan by hand** 💻 (free, writes nothing): `cd ml && uv run python -m tamka_ml.units plan --lang sw --audio-from https://<site host>/api` prints the units, words per unit, the words waiting for a topic or a second word, the items a build would make and the estimated LLM cost. `uv run python -m tamka_ml.units topics --lang sw` adds missing topic lines locally.
 
+## Measure (P6)
+
+The public held-out eval and the word-knowledge probe (docs/06 §3 → Public held-out run, Word-knowledge probe). The **Measure** workflow (`.github/workflows/measure.yml`, manual only, **dry run by default**) runs them and commits the results to `evals/results/` on `main`; CI then runs, Deploy staging imports them, and `/quality` shows them.
+
+**Once** 🌐: the secret `ANTHROPIC_API_KEY` and the variable `LLM_MODEL` (as for Evals and Generate). The probe uses the variable `CANDIDATES_MODEL` if set, else `claude-haiku-5-5`. `main` must accept pushes from `github-actions[bot]` (as for Candidates).
+
+**Run it** 🌐: GitHub → **Actions** → **Measure** → **Run workflow**, branch `main`:
+
+- **measure**: `both` (default), `public-heldout` or `probe`;
+- **systems**: `dict-baseline,nllb-600m-zs,llm-fewshot-rag` (NLLB has no Kalenjin: "not supported");
+- **eval_model**: empty = the `LLM_MODEL` variable (Opus 5.5: about $0.77 for the 200 lines; `claude-haiku-5-5`: about $0.02);
+- **eval_max_cost_usd**: empty = $2 (the eval config's cap);
+- **probe_lang**: `all`, `sw` or `kln-nandi`;
+- **probe_max_cost_usd**: empty = $0.50 (owner, 2026-11-24; today's 28 words cost well under a cent);
+- **dry_run**: on by default: no API call, no secret needed; the log shows each system's line count and estimated cost and the words the probe would ask about. Untick it for the real run.
+
+Without dry run, on `main`, the job commits `evals/results/<run_id>.json`, `probe-<run_id>.json` and their `.md` summaries as `github-actions[bot]` (**`Measure: both (<run ids>)`**) and starts **CI** on main; when CI passes, **Deploy staging** imports them (`tamka.evals.load` reads `evals/results/`). The job summary shows the summaries; the artifact `measure` has the logs and results. A re-run is free for answers already in the LLM response cache, and makes new, immutable run ids.
+
 ## CI/CD (GitHub Actions)
 
 - `ci.yml` (every PR): install → lint → typecheck → unit tests (web, api, ml) → content validate → build → e2e smoke (Playwright, against a docker-compose stack) → axe → bundle budget.
@@ -635,7 +653,8 @@ Without dry run, on `main`, the job then validates the content, commits `content
   - on merge to `main`: build the API image → push → run `alembic upgrade head` as a release step → deploy the API → Vercel deploys the web automatically → load content (`tamka.content.load --only-verified` in production) → smoke test the production URL.
 - `export-reviews.yml` (nightly + manual): review decisions from staging into `content/` on main; see [Nightly export of review decisions](#nightly-export-of-review-decisions-p1).
 - `candidates.yml` (manual): AI candidate words for reviewers, committed to main, then CI and Deploy staging; see [Candidate words](#candidate-words-p3).
-- `evals.yml` (nightly + manual): run evals on the small sets → upload the results artifact → import into the DB (staging) → comment the deltas on open PRs that touch `ml/`.
+- `evals.yml` (nightly + manual): run evals on the small sets → upload the results artifact → import into the DB (staging) → comment the deltas on open PRs that touch `ml/`. The LLM runs on smoke sets only there (P6).
+- `measure.yml` (manual, dry run by default): the public held-out eval and the word-knowledge probe, committed to main, then CI and Deploy staging; see [Measure](#measure-p6).
 - `tts.yml` (manual): the MMS-TTS batch. Not wired to staging or production (owner, 2026-11-24: Kiswahili is native-only); its clips are registered `retired` and never served. See `docs/07-CONTENT-GUIDE.md` → Audio.
 - `tts-kakara.yml` (manual, dry run by default): Kakara drafts for Nandi on the staging server; see [Kakara drafts on staging](#kakara-drafts-on-staging-p2).
 
