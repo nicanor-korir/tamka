@@ -82,18 +82,5 @@ export function deleteRecording(id: string): Promise<void> {
   return sendWithCsrf<void>("DELETE", `/reviewer/recordings/${encodeURIComponent(id)}`);
 }
 
-/** What MediaRecorder should produce, in the server's order of preference (Safari only has mp4). */
-export const RECORDING_TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/ogg;codecs=opus", "audio/mp4"] as const;
-
-export function pickRecordingType(isSupported: (type: string) => boolean): string | undefined {
-  return RECORDING_TYPES.find((t) => {
-    try {
-      return isSupported(t);
-    } catch {
-      return false;
-    }
-  });
-}
-
-/** The longest take, in seconds. */
-export const MAX_SECONDS = 10;
+// The recording core (MIME types, the 10 s cap) is shared with the learner's Speak (M7-06).
+export { MAX_SECONDS, RECORDING_TYPES, pickRecordingType } from "./recorder";

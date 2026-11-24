@@ -14,10 +14,10 @@ import {
   type OptionStatus,
 } from "@tamka/ui";
 import Link from "next/link";
-import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ReportButton, TrustInfo } from "@/components/trust/TrustInfo";
+import { lazyComponent } from "@/lib/lazy";
 import { ApiError, completeLesson, newIdempotencyKey, postAttempt } from "@/lib/lesson/api";
 import { langTag, languageName, praiseFor, usesTildeVowels } from "@/lib/lesson/language";
 import {
@@ -39,8 +39,8 @@ import type { AnswerKeys } from "@/lib/offline/provisional";
 import type { LessonSyncedDetail } from "@/lib/offline/sync";
 
 // Shown only after an action or at the end; loaded then (M7-02 JS budget).
-const QuitDialog = dynamic(() => import("./PlayerExtras").then((m) => m.QuitDialog), { ssr: false });
-const ReviewDone = dynamic(() => import("@/app/review/session/ReviewDone").then((m) => m.ReviewDone), { ssr: false });
+const QuitDialog = lazyComponent(() => import("./PlayerExtras").then((m) => m.QuitDialog));
+const ReviewDone = lazyComponent(() => import("@/app/review/session/ReviewDone").then((m) => m.ReviewDone));
 import { OFFLINE_DONE_COPY, SYNC_FAILED_COPY, SYNCED_COPY } from "@/lib/lesson/offline-copy";
 export { OFFLINE_DONE_COPY, SYNC_FAILED_COPY, SYNCED_COPY };
 
@@ -53,6 +53,7 @@ import { exitHref, runPayload, type PlayerSource } from "@/lib/lesson/source";
 import { isListeningSkipped, skipListening } from "@/lib/lesson/skipListening";
 import { SPECIAL_LETTERS, insertAtCaret, markDiff, nfc, nfcCaret } from "@/lib/lesson/text";
 import type { AttemptResult, ItemDTO } from "@/lib/lesson/types";
+import type { SpeakPanel } from "./SpeakPanel";
 import { completeReview } from "@/lib/review/api";
 import type { ReviewCompleteResult } from "@/lib/review/types";
 import { reportTarget } from "@/lib/trust/target";
@@ -572,6 +573,23 @@ function AudioComingSoon() {
   );
 }
 
+/**
+ * M7-06: record yourself and compare with the item's clip (SpeakPanel). Hidden where the browser
+ * can't record. Not graded, sends nothing. The recorder's code loads on the first tap (M7-02 JS
+ * budget), and the button stays until it has.
+ */
+function Speak({ item }: { item: ItemDTO }) {
+  const [Panel, setPanel] = useState<typeof SpeakPanel | null>(null);
+  if (Panel) return <Panel clipUrl={item.audio_url!} source={item.audio_source} />;
+  if (typeof MediaRecorder == "undefined") return null;
+  return (
+    <Button onClick={() => void import("./SpeakPanel").then((m) => setPanel(() => m.SpeakPanel))}>
+      <Icon name="mic" />
+      Speak
+    </Button>
+  );
+}
+
 function ChooseItem({ item, lang, selection, feedback, disabled, promptRef, onSelect, play, playing }: ItemViewProps) {
   const meaning = item.type === "choose_meaning";
   const options = item.options ?? [];
@@ -602,6 +620,7 @@ function ChooseItem({ item, lang, selection, feedback, disabled, promptRef, onSe
         {meaning && item.audio_url && item.audio_source ? <AudioSourceLabel source={item.audio_source} /> : null}
         {meaning && item.audio_status === "missing" ? <AudioComingSoon /> : null}
       </div>
+      {meaning && item.audio_url ? <Speak item={item} /> : null}
       <div className={styles.options} role="group" aria-label="Answers">
         {options.map((text, i) => (
           <ExerciseOption
@@ -648,6 +667,7 @@ function ListenType({ item, lang, lessonLang, selection, feedback, disabled, pro
           <AudioSourceLabel source={item.audio_source} />
         </p>
       ) : null}
+      {url ? <Speak item={item} /> : null}
       {item.prompt.hint_en ? <p className={styles.instruction}>Hint: it means “{item.prompt.hint_en}”</p> : null}
       <div className={styles.field}>
         <label htmlFor={`answer-${item.id}`} className={styles.label}>

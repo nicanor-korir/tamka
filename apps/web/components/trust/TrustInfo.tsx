@@ -4,11 +4,11 @@ import { Button, TRUST_EXPLAINER, TrustBadge, type BadgeTrustStatus } from "@tam
 import { useId, useRef, useState } from "react";
 import { checkedByText, provenanceText, type CheckedBy, type Origin } from "@/lib/trust/provenance";
 import type { ReportTarget } from "@/lib/trust/types";
-import dynamic from "next/dynamic";
+import { lazyComponent } from "@/lib/lazy";
 
 // Opened only on a tap, so they load then (M7-02 JS budget: not in a lesson's first load).
-const Sheet = dynamic(() => import("./Sheet").then((m) => m.Sheet), { ssr: false });
-const ReportSheet = dynamic(() => import("./ReportSheet").then((m) => m.ReportSheet), { ssr: false });
+const Sheet = lazyComponent(() => import("./Sheet").then((m) => m.Sheet));
+const ReportSheet = lazyComponent(() => import("./ReportSheet").then((m) => m.ReportSheet));
 import styles from "./trust.module.css";
 
 export interface TrustInfoProps {

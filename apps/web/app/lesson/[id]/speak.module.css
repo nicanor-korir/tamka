@@ -1,0 +1,124 @@
+/* M7-06 Speak (self-compare), design: "Lesson — say it" (record button, waveform, privacy line).
+ * Tokens only. The orb is the design system's .tk-orb; its motion stops under reduced motion
+ * (tamka.css), and the text label always carries the state. */
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.title {
+  margin: 0;
+  font: var(--text-title);
+  color: var(--ink);
+}
+.muted {
+  margin: 0;
+  color: var(--ink-muted);
+  font: var(--text-body);
+}
+
+.orbRow {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) 0 0;
+}
+/* Smaller than Talk's orb; still far above the 44px touch target. */
+.panel .orb {
+  width: 80px;
+  height: 80px;
+  box-shadow: 0 0 0 8px var(--jacaranda-soft);
+}
+.panel .orb :global(.tk-ico) {
+  width: 32px;
+  height: 32px;
+}
+.panel .orb :global(.eq) {
+  height: 32px;
+}
+.panel .orb:disabled {
+  cursor: progress;
+  box-shadow: none;
+}
+.panel .isRecording {
+  box-shadow: 0 0 0 8px var(--clay-soft);
+}
+.orbLabel {
+  margin-top: var(--space-2);
+  font: var(--text-label);
+  color: var(--ink);
+}
+.timer {
+  font: var(--text-caption);
+  color: var(--ink-muted);
+  min-height: 18px;
+}
+
+.compare {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
+}
+.compare :global(.tk-ico) {
+  width: 20px;
+  height: 20px;
+}
+/* The clip or take that's playing: the jacaranda border, like the speaker's playing state. */
+.isPlaying {
+  border-color: var(--jacaranda);
+  color: var(--jacaranda);
+}
+
+.status {
+  margin: 0;
+  min-height: 1.5em;
+  color: var(--ink);
+  text-align: center;
+}
+.status:empty {
+  min-height: 0;
+}
+
+.problem {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  padding: var(--space-3) var(--space-4);
+  border: 2px solid var(--clay);
+  border-radius: var(--radius-md);
+  color: var(--ink);
+}
+.problem p {
+  margin: 0;
+}
+.problemTitle {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-weight: 700;
+}
+.problemTitle :global(.tk-ico) {
+  color: var(--clay);
+  flex: none;
+}
+
+.privacy {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+.privacy :global(.tk-ico) {
+  flex: none;
+  width: 16px;
+  height: 16px;
+}

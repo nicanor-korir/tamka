@@ -393,3 +393,9 @@
     transition: none;
   }
 }
+
+/* M7-06: the "Speak" button that opens the self-compare recorder (speak.module.css), the only
+ * non-block button directly in the body. A selector, not a class: no bytes in the lesson's JS. */
+.body > :global(.tk-btn:not(.tk-btn-block)) {
+  align-self: flex-start;
+}
