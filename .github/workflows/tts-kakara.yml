@@ -74,20 +74,20 @@ jobs:
           esac
           echo "TAG=$TAG" >> "$GITHUB_ENV"
           echo "Staging runs $TAG."
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ env.TAG }}
       - name: The deployed commit has the Kakara runner
         run: |
           test -f ml/Dockerfile.kakara && grep -q '^  tts:' deploy/staging/compose.yml || {
             echo "::error::staging runs a commit without P2's Kakara runner; deploy a newer commit first"; exit 1; }
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: .
           file: ml/Dockerfile.kakara
@@ -113,11 +113,13 @@ jobs:
              && docker compose --profile tts run --rm -T tts $ARGS" | tee "$RUNNER_TEMP/kakara.log"
       - name: Summary
         if: always()
+        env:
+          DRY_RUN: ${{ inputs.dry_run }} # S-01: inputs reach run: only through env
         run: |
           {
             echo "### Kakara drafts on staging"
             echo ""
-            echo "Staging runs \`${TAG:-unknown}\`. Dry run: ${{ inputs.dry_run }}."
+            echo "Staging runs \`${TAG:-unknown}\`. Dry run: ${DRY_RUN}."
             echo ""
             echo '```'
             tail -n 40 "$RUNNER_TEMP/kakara.log" 2>/dev/null || echo "(no output)"
