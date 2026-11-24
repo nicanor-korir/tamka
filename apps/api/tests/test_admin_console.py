@@ -209,7 +209,7 @@ def test_every_admin_route_is_for_admins_only(clients: Clients) -> None:
 def test_status_shows_whats_deployed_and_nothing_else(clients: Clients, db: Session) -> None:
     admin = clients.user("owner@example.com", admin=True)
     got = admin.get("/v1/admin/status").json()
-    assert got["git_sha"] == SHA and got["env"] == "local" and got["version"]
+    assert got["git_sha"] == SHA and got["env"] == clients.settings.env and got["version"]
     assert got["migration"] and got["latest_eval_run"] is None and got["latest_probe_run"] is None
     t0 = datetime(2026, 11, 24, 12, tzinfo=UTC)
     old = t0 - timedelta(days=1)
