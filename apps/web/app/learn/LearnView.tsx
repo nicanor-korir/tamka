@@ -21,6 +21,7 @@ import {
 } from "@/lib/learn/path";
 import type { CoursePath, KeyPhrase, Me, PathUnit, PhraseOfTheDay } from "@/lib/learn/types";
 import { languageName } from "@/lib/lesson/language";
+import { REVIEW_SIGNUP_LANGS, helpReviewCopy, reviewerJoinHref } from "@/lib/reviewers";
 import { reviewHref } from "@/lib/review/api";
 import { Notes } from "@/components/trust/Notes";
 import { SignOut } from "@/components/SignOut";
@@ -217,6 +218,18 @@ export function LearnView({ me, lang, path, notifications = [], phrase = null }:
             <p className={styles.cardText}>Keep your streak on any device. All it takes is your email.</p>
             <Link className="tk-btn tk-btn-block" href="/save">
               Save progress
+            </Link>
+          </section>
+        ) : null}
+
+        {!fresh && REVIEW_SIGNUP_LANGS.includes(lang) ? (
+          <section className={`tk-card ${styles.card}`} aria-labelledby="help-review-title" data-help-review={lang}>
+            <h2 id="help-review-title" className={styles.cardTitle}>
+              Help check {name}
+            </h2>
+            <p className={styles.cardText}>Native speakers check every lesson before learners see it. Fluent speakers are welcome too.</p>
+            <Link className={`tk-link ${styles.cardLink}`} href={reviewerJoinHref(lang)}>
+              {helpReviewCopy(name)}
             </Link>
           </section>
         ) : null}

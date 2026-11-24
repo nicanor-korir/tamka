@@ -2,6 +2,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/Logo";
 import { langColorStyle } from "@/lib/languages";
+import { languageName } from "@/lib/lesson/language";
+import { REVIEW_SIGNUP_LANGS, helpReviewCopy, reviewerJoinHref } from "@/lib/reviewers";
 import { SPLIT_LABEL, direction, fmt1, leaderboard, percent, runDate, showPreviewBanner, systemLabel, type LeaderRow } from "@/lib/quality/format";
 import type { AutoCheckMisses, CandidateRejection, CandidateRun, FullRun, HeldoutResult, Quality, Split, WordProbe } from "@/lib/quality/types";
 import { rejectReasonLabel, wordReasonLabel } from "@/lib/trust/wordReasons";
@@ -153,6 +155,15 @@ export function QualityView({ quality, run }: { quality: Quality; run: FullRun |
               ))}
             </tbody>
           </table>
+          <ul className={styles.joinLinks} aria-label="Offer to review a language">
+            {REVIEW_SIGNUP_LANGS.map((code) => (
+              <li key={code}>
+                <Link className={`tk-link ${styles.joinLink}`} href={reviewerJoinHref(code)}>
+                  {helpReviewCopy(languageName(code))}
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <div className={styles.bottom}>

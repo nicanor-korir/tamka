@@ -6,7 +6,7 @@ import { ThemeToggle } from "@/components/ThemeToggle";
 import { apiGet } from "@/lib/api-server";
 import type { Demo } from "@/lib/landing/demo";
 import { BLURB, FALLBACK_LANGUAGES, GREETING, STATUS_LABEL, availability, isAvailable, langColorStyle, langTagFor, listOf, orderLanguages, type Language } from "@/lib/languages";
-import { REVIEWERS_WANTED, helpWantedCopy, reviewerJoinHref } from "@/lib/reviewers";
+import { REVIEWERS_WANTED, REVIEW_SIGNUP_LANGS, helpReviewCopy, helpWantedCopy, reviewerJoinHref } from "@/lib/reviewers";
 import { HeroLesson } from "./HeroLesson";
 import styles from "./landing.module.css";
 
@@ -247,6 +247,15 @@ export default async function LandingPage() {
                 Speak Gĩkũyũ, Nandi or Sheng? Help check the course.
               </h2>
               <p className={styles.sub}>Review a few sentences a day from your phone. Your name goes on every item you approve.</p>
+              <ul className={styles.joinLinks} aria-label="Offer to review a language">
+                {REVIEW_SIGNUP_LANGS.map((code) => (
+                  <li key={code}>
+                    <Link className={`tk-link ${styles.help}`} href={reviewerJoinHref(code)}>
+                      {helpReviewCopy(all.find((l) => l.code === code)?.name ?? code)}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </div>
             <Link className="tk-btn" href={reviewerJoinHref()}>
               Become a reviewer

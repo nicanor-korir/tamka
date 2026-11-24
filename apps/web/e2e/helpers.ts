@@ -140,6 +140,29 @@ export function newestLink(email: string): string | null {
   return links.at(-1) ?? null;
 }
 
+export interface OutboxEmail {
+  to: string;
+  subject: string;
+  text: string;
+  html: string;
+  link: string | null;
+}
+
+/** Every email sent to `email` so far (P7: thank-you, owner notice, invitation, decline), oldest first. */
+export function emailsTo(email: string): OutboxEmail[] {
+  let files: string[];
+  try {
+    files = readdirSync(OUTBOX)
+      .filter((f) => f.endsWith(".json"))
+      .sort();
+  } catch {
+    return [];
+  }
+  return files
+    .map((f) => JSON.parse(readFileSync(path.join(OUTBOX, f), "utf8")) as OutboxEmail)
+    .filter((m) => m.to.toLowerCase() === email.toLowerCase());
+}
+
 const API_DIR = path.resolve(__dirname, "../../api");
 
 /** Grants `email` a reviewer role with the admin CLI (`uv run python -m tamka.admin grant …`). */

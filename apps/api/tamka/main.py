@@ -19,6 +19,7 @@ from tamka.lessons.demo import router as demo_router
 from tamka.lexicon.api import router as lexicon_router
 from tamka.reviews.api import router as reviews_router
 from tamka.trust.api import router as trust_router
+from tamka.trust.applications import router as applications_router
 from tamka.trust.interest import router as interest_router
 from tamka.voice.api import router as voice_router
 
@@ -67,6 +68,7 @@ def create_app() -> FastAPI:
     app.include_router(reviews_router)
     app.include_router(trust_router)
     app.include_router(interest_router)
+    app.include_router(applications_router)
     app.include_router(voice_router)
     app.include_router(evals_router)
 

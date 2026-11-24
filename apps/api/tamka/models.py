@@ -752,12 +752,24 @@ class Report(Base):
     seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+PROFICIENCIES = ("native", "fluent")
+
+
 class ReviewerInterest(Base):
     """Someone offered to review a language (docs/09 → Reviewer interest: personal data, kept
-    until they're contacted or decline)."""
+    until they're invited or declined, then deleted)."""
 
     __tablename__ = "reviewer_interest"
-    __table_args__ = (UniqueConstraint("email", "lang"),)
+    __table_args__ = (
+        UniqueConstraint("email", "lang"),
+        CheckConstraint(
+            "proficiency IS NULL OR proficiency IN ('native', 'fluent')",
+            name="reviewer_interest_proficiency_check",
+        ),
+        CheckConstraint(
+            "dialect IS NULL OR char_length(dialect) <= 80", name="reviewer_interest_dialect_check"
+        ),
+    )
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     email: Mapped[str] = mapped_column(CITEXT, nullable=False)
     lang: Mapped[str] = mapped_column(ForeignKey("languages.code"), nullable=False)
@@ -766,6 +778,38 @@ class ReviewerInterest(Base):
         DateTime(timezone=True), nullable=False, server_default=NOW
     )
     contacted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # P7: how well they speak it (NULL on rows from before P7), the area or dialect in their own
+    # words (≤ 80), and whether they can record audio.
+    proficiency: Mapped[str | None] = mapped_column(Text)
+    dialect: Mapped[str | None] = mapped_column(Text)
+    can_record: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=sql("false"))
+
+
+ROLE_EVENTS = ("invited", "declined", "granted", "revoked")
+
+
+class RoleEvent(Base):
+    """Append-only audit log of reviewer applications and role grants (P7). No email address:
+    `user_id` is the person (NULL for a declined applicant, who has no account) and `actor_id` who
+    did it (NULL = the admin CLI). `role` is `reviewer`, `lead` or `admin`."""
+
+    __tablename__ = "role_events"
+    __table_args__ = (
+        CheckConstraint(
+            "event IN ('invited', 'declined', 'granted', 'revoked')",
+            name="role_events_event_check",
+        ),
+        CheckConstraint("role IN ('reviewer', 'lead', 'admin')", name="role_events_role_check"),
+        Index("role_events_lang", "lang", "created_at"),
+    )
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    event: Mapped[str] = mapped_column(Text, nullable=False)
+    role: Mapped[str] = mapped_column(Text, nullable=False)
+    lang: Mapped[str | None] = mapped_column(ForeignKey("languages.code"))
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    actor_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
+    emailed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=sql("false"))
+    created_at: Mapped[datetime] = _created()
 
 
 # ───────────── Evals ─────────────

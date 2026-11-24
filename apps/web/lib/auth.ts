@@ -26,3 +26,12 @@ export function magicLinkErrorMessage(error: unknown): string {
   }
   return "We couldn't send your link. Check your connection and try again.";
 }
+
+/**
+ * Where to go after signing in: `next` if it is a path on this site (one leading slash, no scheme
+ * or host, no backslash), else /learn. Stops a crafted link from sending people elsewhere.
+ */
+export function safeNext(next: string | null | undefined): string {
+  if (!next || !next.startsWith("/") || next.startsWith("//") || /[\\\s]/.test(next) || next.length > 200) return "/learn";
+  return next;
+}

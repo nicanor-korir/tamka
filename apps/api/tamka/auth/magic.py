@@ -78,6 +78,23 @@ class VerifyOut(BaseModel):
     user: UserOut
 
 
+def create_magic_link(
+    db: Session, email: str, *, ttl: timedelta, guest_id: uuid.UUID | None = None
+) -> str:
+    """Store a one-time sign-in link for `email` (only its SHA-256) and return the raw token.
+    The caller commits. Sign-in links last LINK_TTL; reviewer invitations (P7) longer."""
+    token = secrets.token_urlsafe(32)
+    db.add(
+        MagicLink(
+            token_hash=_hash(token),
+            email=email,
+            guest_id=guest_id,
+            expires_at=datetime.now(UTC) + ttl,
+        )
+    )
+    return token
+
+
 # ───────────── merge ─────────────
 
 
@@ -159,14 +176,8 @@ def request_magic_link(
         f"ip:{ip}", f"email:{body.email}", limit=settings.magic_link_per_hour
     ):
         raise ApiError(429, "rate_limited", "Too many sign-in links. Try again in an hour.")
-    token = secrets.token_urlsafe(32)
-    db.add(
-        MagicLink(
-            token_hash=_hash(token),
-            email=body.email,
-            guest_id=learner.id if learner.kind == "guest" else None,
-            expires_at=datetime.now(UTC) + LINK_TTL,
-        )
+    token = create_magic_link(
+        db, body.email, ttl=LINK_TTL, guest_id=learner.id if learner.kind == "guest" else None
     )
     db.commit()
     link = f"{settings.web_base_url.rstrip('/')}/auth/callback?token={token}"

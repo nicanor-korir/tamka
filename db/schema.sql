@@ -355,16 +355,39 @@ CREATE TABLE reports (
   seen_at     timestamptz             -- the learner saw the in-app note (M5-04)
 );
 -- People who offered to review a language (owner decision 2026-11-23, docs/09 → Reviewer
--- interest). Personal data: kept until the person is contacted or declines, then deleted.
+-- interest). Personal data: kept until the person is invited or declined (P7: /reviewer/
+-- applications or the admin CLI), then deleted.
 CREATE TABLE reviewer_interest (
   id           bigserial PRIMARY KEY,
   email        citext NOT NULL,
   lang         text NOT NULL REFERENCES languages(code),
-  note         text,                    -- optional: dialect, where they're from (max 500)
+  note         text,                    -- optional: anything else (max 500)
   created_at   timestamptz NOT NULL DEFAULT now(),
   contacted_at timestamptz,             -- set by the admin CLI once someone wrote to them
+  proficiency  text CONSTRAINT reviewer_interest_proficiency_check
+                 CHECK (proficiency IS NULL OR proficiency IN ('native', 'fluent')),  -- P7; NULL before
+  dialect      text CONSTRAINT reviewer_interest_dialect_check
+                 CHECK (dialect IS NULL OR char_length(dialect) <= 80),  -- P7: area, city or estate
+  can_record   boolean NOT NULL DEFAULT false,                         -- P7: "I can record audio"
   UNIQUE (email, lang)
 );
+
+-- P7: append-only audit of reviewer applications and role changes. No email address: user_id is
+-- the person (NULL for a declined applicant, who has no account), actor_id who did it (NULL = the
+-- admin CLI). Never updated or deleted (trigger below, after forbid_any_mutation()).
+CREATE TABLE role_events (
+  id         bigserial PRIMARY KEY,
+  event      text NOT NULL CONSTRAINT role_events_event_check
+               CHECK (event IN ('invited', 'declined', 'granted', 'revoked')),
+  role       text NOT NULL CONSTRAINT role_events_role_check
+               CHECK (role IN ('reviewer', 'lead', 'admin')),
+  lang       text REFERENCES languages(code),   -- NULL for admin
+  user_id    uuid REFERENCES users(id),
+  actor_id   uuid REFERENCES users(id),
+  emailed    boolean NOT NULL DEFAULT false,    -- the invitation or decline email went out
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX role_events_lang ON role_events (lang, created_at);
 
 -- ───────────── Voice (reviewer recordings, M7-08; docs/09 → Voice recording) ─────────────
 -- One row per consent given. The current consent is the user's latest row not withdrawn.
@@ -426,6 +449,10 @@ BEGIN RAISE EXCEPTION '% is append-only', TG_TABLE_NAME; END; $$ LANGUAGE plpgsq
 CREATE TRIGGER voice_events_no_update BEFORE UPDATE OR DELETE ON voice_events
   FOR EACH ROW EXECUTE FUNCTION forbid_any_mutation();
 CREATE TRIGGER voice_events_no_truncate BEFORE TRUNCATE ON voice_events
+  FOR EACH STATEMENT EXECUTE FUNCTION forbid_any_mutation();
+CREATE TRIGGER role_events_no_update BEFORE UPDATE OR DELETE ON role_events
+  FOR EACH ROW EXECUTE FUNCTION forbid_any_mutation();
+CREATE TRIGGER role_events_no_truncate BEFORE TRUNCATE ON role_events
   FOR EACH STATEMENT EXECUTE FUNCTION forbid_any_mutation();
 
 -- P2 (owner 2026-11-24): listen checks of synthetic clips, the human audio ratings. Append-only.

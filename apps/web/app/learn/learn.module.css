@@ -325,6 +325,13 @@
   font-size: 15px;
   line-height: 22px;
 }
+/* A link on its own line in a card: a 44 px target (P7 "Help review it"). */
+.cardLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  align-self: flex-start;
+}
 
 /* Daily-minutes ring (role="img" with a text label; the arc is decorative). */
 .ring {

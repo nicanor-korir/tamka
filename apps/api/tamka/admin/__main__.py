@@ -14,8 +14,10 @@ The user is created if the email has no account yet; they sign in with a magic l
 `revoke ... --lead --lang ki` removes only the lead flag.
 
 `interest` lists reviewer sign-ups (POST /v1/reviewer-interest). They are personal data (docs/09 →
-Reviewer interest): mark one contacted once someone wrote to them, and delete a person's rows when
-they decline, have been onboarded (`grant`), or ask for it.
+Reviewer interest). Usually a lead or the owner invites or declines them on /reviewer/applications
+(P7), which grants the role, emails the person and deletes the row. By hand: mark one contacted once
+someone wrote to them, and delete a person's rows when they decline, have been onboarded (`grant`),
+or ask for it. Every grant and revoke is logged in `role_events` (no email address).
 
 `transcode-clips` (P2, one-off): reviewer recordings stored before P2 as the browser made them
 (WebM, Ogg or MP4) are transcoded to Ogg Opus 24 kbps in place. For each clip: the Opus object is
@@ -32,6 +34,14 @@ from datetime import UTC, datetime
 from sqlalchemy import delete, select, update
 from sqlalchemy.orm import Session
 
+from tamka.auth.grants import (
+    EventRole,
+    find_or_create_user,
+    find_user,
+    grant_reviewer,
+    grant_role,
+    log_role_event,
+)
 from tamka.core.db import get_engine
 from tamka.models import (
     AudioAsset,
@@ -55,36 +65,30 @@ from tamka.voice.transcode import (
 
 
 def _user(db: Session, email: str, *, create: bool) -> User | None:
-    email = nfc(email).strip().lower()
-    user = db.scalar(select(User).where(User.email == email))
-    if user is None and create:
-        user = User(email=email)
-        db.add(user)
-        db.flush()
-    return user
+    return find_or_create_user(db, email) if create else find_user(db, email)
 
 
 def grant(
     db: Session, email: str, role: str, lang: str | None, dialect: str, lead: bool = False
 ) -> str:
-    user = _user(db, email, create=True)
-    assert user is not None
     role_enum = UserRole(role)
-    if db.get(UserRoleGrant, (user.id, role_enum)) is None:
-        db.add(UserRoleGrant(user_id=user.id, role=role_enum))
     if role_enum is UserRole.reviewer:
         if lang is None:
             raise SystemExit("reviewers need --lang (e.g. --lang ki)")
         if db.get(Language, lang) is None:
             raise SystemExit(f"unknown language {lang}")
-        row = db.get(ReviewerLanguage, (user.id, lang, dialect))
-        if row is None:
-            row = ReviewerLanguage(user_id=user.id, lang=lang, dialect=dialect, is_lead=lead)
-            db.add(row)
-        elif lead:
-            row.is_lead = True
     elif lead:
         raise SystemExit("--lead only applies to reviewers")
+    user = find_or_create_user(db, email)
+    if role_enum is UserRole.reviewer:
+        assert lang is not None
+        grant_reviewer(db, user, lang, dialect, lead=lead)
+        log_role_event(
+            db, "granted", "lead" if lead else "reviewer", lang=lang, user_id=user.id, actor_id=None
+        )
+    else:
+        grant_role(db, user, role_enum)
+        log_role_event(db, "granted", "admin", lang=None, user_id=user.id, actor_id=None)
     suffix = f" for {lang}/{dialect}" if lang else ""
     return f"granted {role}{' (lead)' if lead else ''} to {user.email}{suffix}"
 
@@ -109,6 +113,7 @@ def revoke(
         if dialect is not None:
             unlead = unlead.where(ReviewerLanguage.dialect == dialect)
         db.execute(unlead.values(is_lead=False))
+        log_role_event(db, "revoked", "lead", lang=lang, user_id=user.id, actor_id=None)
         return f"{user.email} is no longer a lead for {lang}"
     if role == "reviewer" and lang is not None:
         stmt = delete(ReviewerLanguage).where(
@@ -117,6 +122,7 @@ def revoke(
         if dialect is not None:
             stmt = stmt.where(ReviewerLanguage.dialect == dialect)
         db.execute(stmt)
+        log_role_event(db, "revoked", "reviewer", lang=lang, user_id=user.id, actor_id=None)
         return f"removed {lang}{'/' + dialect if dialect else ''} from {user.email}"
     db.execute(
         delete(UserRoleGrant).where(
@@ -125,6 +131,8 @@ def revoke(
     )
     if role == "reviewer":
         db.execute(delete(ReviewerLanguage).where(ReviewerLanguage.user_id == user.id))
+    revoked: EventRole = "admin" if role == "admin" else "reviewer"
+    log_role_event(db, "revoked", revoked, lang=None, user_id=user.id, actor_id=None)
     return f"revoked {role} from {user.email}"
 
 
@@ -157,8 +165,12 @@ def interest(db: Session, lang: str | None) -> list[str]:
     lines = []
     for row in db.scalars(stmt):
         status = f"contacted {row.contacted_at:%Y-%m-%d}" if row.contacted_at else "new"
+        about = [row.proficiency or "", row.dialect or "", "can record" if row.can_record else ""]
+        details = f" [{', '.join(a for a in about if a)}]" if any(about) else ""
         note = f" · {row.note}" if row.note else ""
-        lines.append(f"#{row.id} {row.created_at:%Y-%m-%d} {row.lang} {row.email} ({status}){note}")
+        lines.append(
+            f"#{row.id} {row.created_at:%Y-%m-%d} {row.lang} {row.email} ({status}){details}{note}"
+        )
     return lines
 
 

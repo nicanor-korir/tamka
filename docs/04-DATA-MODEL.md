@@ -18,7 +18,8 @@ languages 1─* units 1─* lessons 1─* items *─* lexemes 1─* audio_assets
 users 1─* user_roles (reviewer | admin; learner is implicit)
 users 1─* reviewer_languages (lang, dialect)
 guests ─(merge)─► users
-reviewer_interest (email, lang, note?) ─► languages   # sign-ups to review; personal data, docs/09 (migration 0010)
+reviewer_interest (email, lang, note?, proficiency?, dialect?, can_record) ─► languages   # sign-ups to review; personal data, docs/09 (migrations 0010, 0019)
+role_events (append-only: invited | declined | granted | revoked; role, lang, user_id?, actor_id?, emailed)   # P7, migration 0019; no email address
 users 1─* voice_consents 1─* audio_assets (recorded_by, consent_id)   # reviewer recordings, M7-08 (migration 0013)
 users 1─* voice_events (append-only: consent_given | consent_withdrawn | recording_uploaded | recording_deleted | recording_confirmed)
 users 1─* audio_ratings (append-only listen checks of synthetic clips, P2; asset_id without FK: a rating outlives its clip)
@@ -39,6 +40,12 @@ word_probe_runs (P6, migration 0018: imported word-knowledge probe records, the 
 - `user_roles(user_id, role)`, PK `(user_id, role)`: at most one row per role per user. Every user is a learner; rows are stored for `reviewer` and `admin` (a `learner` row is allowed but not required).
 - `reviewer_languages(user_id, lang, dialect, is_lead)`, PK `(user_id, lang, dialect)`, `dialect NOT NULL DEFAULT 'standard'`, `is_lead NOT NULL DEFAULT false`: the languages and dialects a reviewer may review. A lead's approval counts as two for that language (migration 0007). A reviewer can hold several (e.g. `kln-nandi/nandi` and `sw/standard`). Rows are only meaningful while the user holds the `reviewer` role; the app enforces this when granting and revoking.
 - The reviewer queue filters tasks by `lang` in the reviewer's `reviewer_languages`; the dialect is shown and preselected on decisions.
+- Roles are granted with the admin CLI (`python -m tamka.admin grant …`) or, since P7, by inviting a sign-up on `/reviewer/applications` (an admin, or a lead for that language; only admins invite leads). Both use `tamka.auth.grants`.
+- `role_events` (P7, migration `0019_reviewer_signup`): an append-only audit (row and truncate triggers, `forbid_any_mutation()`, like `voice_events`) of `invited`, `declined`, `granted` and `revoked`, with `role` (`reviewer | lead | admin`), `lang` (NULL for admin, or a revoke of every language), `user_id` (the person; NULL for a declined applicant, who has no account), `actor_id` (who did it; NULL = the admin CLI), `emailed` (the invitation or decline email went out) and `created_at`. No email address: the person's address lives only in `users` (and, until handled, `reviewer_interest`). Account deletion (M8) will need the same narrow exception as `voice_events`.
+
+## Reviewer interest
+
+`reviewer_interest(id, email citext, lang → languages, note?, created_at, contacted_at?, proficiency?, dialect?, can_record)`, one row per `(email, lang)` (migration 0010; P7 added `proficiency` (`native | fluent`, CHECK; NULL on rows from before P7, required by the API since), `dialect` (free text, at most 80 characters, CHECK: the area for Nandi, the city or estate for Sheng) and `can_record` (boolean, default false) in migration `0019_reviewer_signup`). Personal data: docs/09 → Reviewer interest.
 
 ## IDs
 
@@ -94,7 +101,7 @@ The content JSON format, which is the authoring source, is defined in `docs/07-C
 
 - Attempts and review logs are kept for as long as the account exists; on deletion they're anonymised (see `docs/09-DATA-ETHICS-PRIVACY.md`).
 - Magic-link tokens are purged 24 h after they expire.
-- `reviewer_interest` rows are deleted once the person has been contacted and onboarded or has declined, or on request (`python -m tamka.admin interest-delete <email>`; docs/09 → Reviewer interest).
+- `reviewer_interest` rows are deleted once the person has been invited (the invitation email went out) or declined on `/reviewer/applications` (P7), or on request (`python -m tamka.admin interest-delete <email>`; docs/09 → Reviewer interest). What stays is the `role_events` row (no email) and, for an invited person, their account.
 - No learner audio is stored in the MVP.
 - Reviewer recordings (M7-08) carry `audio_assets.item_revision` (migration `0014_clip_revision`, owner decision 2026-11-23): the item revision the clip was recorded or last confirmed for (backfilled from `item_revisions.created_at`). A clip pinned to an earlier revision than the item's is stale and not served until it's confirmed; NULL (TTS, the offline uploader, lexeme clips) is never stale. A check (`audio_assets_pin_check`) keeps pins on item clips.
 - P2 (migration `0016_p2_audio`): `audio_assets.lexeme_revision` pins a word clip (a reviewer's word recording, or a Kakara draft) to the lexeme revision, like `item_revision` (`audio_assets_lexeme_pin_check`); one recording per reviewer and word (`audio_assets_one_per_recorder_lexeme`). `audio_assets.listen_status` is NULL for native clips and `pending | approved | rejected | retired` for synthetic ones (`audio_assets_listen_status_check`): learners hear only native or `approved` clips (`tamka.voice.clips`); MMS-TTS clips are `retired` (owner 2026-11-24). `audio_ratings` (append-only, trigger) holds each listen check: reviewer, verdict `sounds_right | doesnt_sound_right`, optional note, language, item or word id and revision, the text and the voice (`speaker`). `voice_events.lexeme_id` records word recordings.
