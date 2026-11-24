@@ -21,6 +21,11 @@ content/
 
 Required: `id`, `lang`, `text`, `gloss_en`, `trust`, `sources`. Use `dialect` for every Kalenjin entry (`nandi`, `kipsigis`, …). For Sheng (v2), set `first_seen` and `last_seen`. AI candidate words (P3) also carry `sources: ["ai-candidate"]` and a `provenance` object written by `python -m tamka_ml.candidates` (docs/06 §4 → Candidate words); don't hand-edit it (it isn't part of the content hash).
 
+- **`pos`** is one of `phrase`, `noun`, `verb`, `adjective`, `number`, `pronoun`, `interjection`, `other` (the reviewer desk offers the same list). Numerals are `number`; anything else, adverbs included, is `other`.
+- **`sources`** says where the word came from: `owner`, `contributor` (suggested in the app), `seed-kit` (AI-assisted starter kit), or a **published source** with a row in docs/06 → Licence register, e.g. `hollis1909` (A. C. Hollis, *The Nandi*, 1909). A published source counts as written by a person (origin `person`), and the word page shows its credit line ("Source: A. C. Hollis, The Nandi (1909)"; `tamka.trust.provenance.PUBLISHED_SOURCES`). Add the licence row before you add a new source id.
+- **`form_short`** (string) and **`variants`** (array of strings, at least one, unique) are optional and record forms a source gives: Hollis lists most Nandi nouns with a short (construct) form, and a few words with an alternative form. Copy them exactly as the source has them (NFC); never make one up. They are **content only**: the loader doesn't store them and they aren't part of the content hash, so adding or editing one never resets trust. The export writes them back untouched (like `sources`), and they stay at the source's spelling when a reviewer corrects the word in the app.
+- **Homographs.** Two words with the same spelling but different meanings (Nandi `ui` "hard" and `ui` "go") are two lines with different ids (`kln-nandi.ui`, `kln-nandi.ui_go`). Ids must be unique; texts may repeat. Each is reviewed and verified on its own.
+
 ## Unit file (`content/ki/unit-01-greetings.json`)
 
 ```json
@@ -136,5 +141,6 @@ On Linux, `uv run --extra tts python -m tamka_ml.tts.batch run` does all three s
 | Kiswahili | `content/sw/unit-01-greetings.json`, `unit-02-market.json` | Seeds | `verified` by the owner (2026-11-22), except 7 unit-02 items still `pending_review` |
 | Gĩkũyũ | `content/ki/unit-01-greetings.json` | Seeds | `verified` by the owner (2026-11-22). Unit 2 (market) is to be written with reviewers |
 | Nandi | `content/kln-nandi/unit-01-greetings.json` | Seeds | Chamgei, Iamunee and Saisere come from the owner and are proposed `verified`, with the owner as reviewer (PRD open question 3). Everything else is pending |
+| Nandi words | `content/lexicon/kln-nandi.jsonl` | 275 words from Hollis 1909 (owner, 2026-11-24) | `pending_review`, `sources: ["hollis1909"]`, in 1909 spellings: each one waits in `/reviewer` (filter "Words") for the Nandi lead to approve, correct (e.g. modernise a spelling) or reject. No lesson uses them yet. The owner's 5 verified words are unchanged |
 
 The MVP target is 2 units × 3 lessons × 10 items for sw and ki, and 1 unit for Nandi. Grow the content with reviewers, not ahead of them.

@@ -12,6 +12,8 @@
     "gloss_en": { "type": "string", "minLength": 1 },
     "gloss_sw": { "type": "string" },
     "pos": { "enum": ["phrase", "noun", "verb", "adjective", "number", "pronoun", "interjection", "other"] },
+    "form_short": { "type": "string", "minLength": 1, "description": "The short (construct) form a source gives, e.g. Hollis 1909 for Nandi nouns. As in the source; content only (not loaded into the database)." },
+    "variants": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string", "minLength": 1 }, "description": "Alternative forms a source gives. As in the source; content only (not loaded into the database)." },
     "dialect": { "type": "string" },
     "register": { "enum": ["neutral", "informal", "vulgar"] },
     "first_seen": { "type": "string", "format": "date" },

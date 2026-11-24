@@ -24,7 +24,13 @@ from tamka.reviews.api import Phase, Strength, phase_of, strength_of
 from tamka.srs.cards import to_fsrs
 from tamka.srs.scheduler import get_scheduler
 from tamka.storage import ObjectStore, get_object_store
-from tamka.trust.provenance import CheckedBy, checked_by, language_names, lexeme_origin
+from tamka.trust.provenance import (
+    CheckedBy,
+    checked_by,
+    language_names,
+    lexeme_origin,
+    source_credits,
+)
 
 router = APIRouter(prefix="/v1", tags=["lexicon"])
 MaybeLearner = Annotated[Learner | None, Depends(optional_learner)]
@@ -182,6 +188,9 @@ class WordDetail(BaseModel):
     lessons: list[WordLesson]  # lessons whose servable items practise it, in course order
     report_item_id: str | None  # the item a "Report a problem" on this word attaches to
     memory: WordMemoryOut | None  # with a session and a card for the word, else null
+    # Credit lines for the published sources the word comes from (docs/06 → Licence register),
+    # e.g. "Source: A. C. Hollis, The Nandi (1909)"; [] when there are none.
+    credits: list[str] = Field(default_factory=list)
 
 
 @router.get("/lexicon/{lexeme_id}", response_model=WordDetail, summary="One word, for its page")
@@ -232,6 +241,7 @@ def get_word(
         lessons=list(lessons.values()),
         report_item_id=report.item.id if report else None,
         memory=_memory(session, settings, learner, lx.id) if learner else None,
+        credits=source_credits(lx.sources),
     )
 
 

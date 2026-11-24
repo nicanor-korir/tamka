@@ -244,6 +244,7 @@ def test_word_page(client: TestClient) -> None:
     }
     assert body["report_item_id"] == "sw.u01.l01.i03"  # the first item practising only Asante
     assert body["memory"] is None  # no session
+    assert body["credits"] == []  # seed-kit: no published source to credit
 
 
 def test_word_page_memory_after_a_lesson(guest: TestClient, db: Session) -> None:

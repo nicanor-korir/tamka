@@ -139,7 +139,7 @@ id	text	gloss_en	source
 | `id` | Unique in the language, letters/digits/`.`/`_`/`-`, at most 64 characters, e.g. `sw-own-0001`. **Don't change an id once you've recorded it**: the audio file is named after it |
 | `text` | The sentence exactly as you'll read it. No tab and no pipe character (\|) |
 | `gloss_en` | The English meaning (optional, can be empty) |
-| `source` | `owner` |
+| `source` | `owner`, or a comma-separated list: the content id, then the origin, e.g. `kln-nandi.toiyat,hollis1909` or `kln-nandi.s.owner_0001,owner`. The page shows it as written ("Source: …") |
 
 Lines starting with `#` are comments. Files are read in name order, so `10-owner-*.tsv` comes after
 the verified lines. Reload the page to see new lines. A duplicate id, a repeated text or a bad row
@@ -149,6 +149,16 @@ Tips for training sentences: 4–15 words, everyday topics, a mix of statements 
 numbers written as words, and no rare names. Cover all the sounds of the language. As a rough guide, aim for
 **at least 30 minutes, ideally 1–2 hours**, of accepted audio per language. The training task
 will set the real target for the base model it picks.
+
+**Nandi: `10-owner-candidates.tsv`** (owner, 2026-11-24) holds 329 lines: 274 words and 53
+sentences from A. C. Hollis, *The Nandi* (1909; licence row in docs/06), and 2 of your own
+sentences. Hollis lines use the **1909 spellings** (e.g. *pek*, *cheko*). Recording them as
+written is fine for voice training: the audio matches the text it's saved with. The words are
+also in `content/lexicon/kln-nandi.jsonl` as `pending_review` words; if you modernise a spelling
+when you review the word in `/reviewer`, you can update the studio line's text to match. Keep its
+`id` (the audio file is named after it), and re-record the line if you'd already recorded it, so
+audio and text agree (`studio report` counts accepted takes whose line now reads differently).
+The homographs `ui` "hard" and `ui` "go" share one line: a repeated text is recorded once.
 
 The `10-owner-*.tsv` files are committed like any other file. If you'd rather keep some lines
 private, name the file `*.local.tsv` (e.g. `10-owner-diary.local.tsv`): those are git-ignored.

@@ -42,6 +42,8 @@ export interface WordDetail {
   report_item_id: string | null;
   /** The learner's FSRS card for the word (with a session and a card), else null. */
   memory: { strength: "strong" | "fading" | "weak"; retrievability: number; state: "learning" | "review" | "relearning"; due: string } | null;
+  /** Credit lines for the published sources the word comes from (docs/06 → Licence register). */
+  credits?: string[];
 }
 
 export const wordHref = (id: string): string => `/lexicon/${encodeURIComponent(id)}`;

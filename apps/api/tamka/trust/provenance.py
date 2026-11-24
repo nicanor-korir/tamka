@@ -3,7 +3,8 @@
 `origin` is computed from lexeme `sources` (and an item's own provenance) and shown next to the
 trust badge, so learners and reviewers can tell hand-written content from AI-assisted drafts:
 
-- person: every lexeme was written by a person (sources `owner` or `contributor`);
+- person: every lexeme was written by a person (sources `owner` or `contributor`, or a published
+  source in `PUBLISHED_SOURCES`, e.g. `hollis1909`, credited on the word page);
 - ai_assisted: any lexeme comes from the starter kit (`seed-kit`), drafted with AI assistance;
 - ai_generated: produced by the generation pipeline (item provenance source `gen`, or `ai`), or
   a word proposed by the candidate-word queue (P3: lexeme source `ai-candidate`);
@@ -23,7 +24,12 @@ from sqlalchemy.orm import Session
 from tamka.models import Item, ItemLexeme, Language, Lexeme, TrustStatus
 
 Origin = Literal["person", "ai_assisted", "ai_generated", "unknown"]
-PERSON_SOURCES = frozenset({"owner", "contributor"})
+# Published, human-written sources (each has a row in docs/06 → Licence register) and the credit
+# line shown on the page of a word that comes from one.
+PUBLISHED_SOURCES: Mapping[str, str] = {
+    "hollis1909": "Source: A. C. Hollis, The Nandi (1909)",
+}
+PERSON_SOURCES = frozenset({"owner", "contributor", *PUBLISHED_SOURCES})
 AI_ASSISTED_SOURCES = frozenset({"seed-kit"})
 AI_GENERATED_SOURCES = frozenset({"gen", "ai", "ai-candidate"})
 
@@ -46,6 +52,11 @@ def origin_of(
 
 def lexeme_origin(sources: Iterable[str]) -> Origin:
     return origin_of([sources])
+
+
+def source_credits(sources: Iterable[str]) -> list[str]:
+    """Credit lines for the published sources a lexeme comes from, in `sources` order."""
+    return [PUBLISHED_SOURCES[s] for s in dict.fromkeys(sources) if s in PUBLISHED_SOURCES]
 
 
 def item_origins(db: Session, item_ids: list[str]) -> dict[str, Origin]:
