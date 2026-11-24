@@ -126,3 +126,33 @@ test.describe("screenshots: reviewer recorder and voice consent", () => {
     }
   }
 });
+
+// P2: the "Needs audio" queue for a Nandi reviewer (counts, the queue, the word recorder).
+// Nothing is recorded.
+test.describe("screenshots: needs audio", () => {
+  test.describe.configure({ mode: "serial" });
+  let context: BrowserContext;
+
+  test.beforeAll(async ({ browser }, testInfo) => {
+    const email = `e2e-shots-audio-${Date.now()}-${testInfo.workerIndex}-${testInfo.retry}@example.com`;
+    grantReviewer(email, "kln-nandi");
+    context = await signIn(browser, email, testInfo);
+  });
+  test.afterAll(async () => {
+    await context.close();
+  });
+
+  for (const colorScheme of ["light", "dark"] as const) {
+    for (const viewport of VIEWPORTS) {
+      test(`needs audio (${viewport.name}, ${colorScheme})`, async () => {
+        const page = await context.newPage();
+        await page.setViewportSize(viewport.size);
+        await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+        await page.goto("/reviewer/audio?lang=kln-nandi");
+        await expect(page.locator("[data-recorder]").getByRole("heading", { name: "Record it in your voice" })).toBeVisible();
+        await page.screenshot({ path: path.join(OUT, `reviewer-needs-audio-${viewport.name}-${colorScheme}.png`), fullPage: true });
+        await page.close();
+      });
+    }
+  }
+});
