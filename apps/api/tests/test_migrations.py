@@ -41,7 +41,7 @@ def test_every_table_in_reference_schema_exists(migrated: tuple[str, Engine]) ->
         "units", "lessons", "items", "item_revisions", "item_lexemes", "lexemes",
         "audio_assets", "enrolments", "lesson_completions", "attempts", "cards", "review_logs",
         "review_tasks", "review_decisions", "reports", "eval_runs", "eval_results",
-        "model_routes", "generation_calibrations",
+        "model_routes", "generation_calibrations", "word_probe_runs",
     }  # fmt: skip
     assert expected <= tables
 

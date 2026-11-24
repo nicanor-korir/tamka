@@ -844,3 +844,16 @@ class GenerationCalibration(Base):
     caught_by_auto_checks: Mapped[float | None] = mapped_column(REAL)
     report: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
     imported_at: Mapped[datetime] = _created()
+
+
+class WordProbeRun(Base):
+    """An imported word-knowledge probe run (`ml/tamka_ml/evals/probe.py`, P6): the model's
+    English answer for each verified word, scored against the gloss. Immutable per id; /quality
+    shows, per language, the newest run that probed it."""
+
+    __tablename__ = "word_probe_runs"
+    id: Mapped[str] = mapped_column(Text, primary_key=True)  # 'probe-<UTC time>-<6 hex>'
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    model: Mapped[str] = mapped_column(Text, nullable=False)
+    record: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    imported_at: Mapped[datetime] = _created()

@@ -502,3 +502,12 @@ CREATE TABLE generation_calibrations (
   imported_at  timestamptz NOT NULL DEFAULT now(),
   CHECK (measured OR caught_by_auto_checks IS NULL)
 );
+-- P6 word-knowledge probe runs (ml/tamka_ml/evals/probe.py; evals/results/probe-<id>.json),
+-- imported with the eval runs. Immutable per id; /quality shows the newest run per language.
+CREATE TABLE word_probe_runs (
+  id           text PRIMARY KEY,          -- 'probe-<UTC time>-<6 hex>'
+  created_at   timestamptz NOT NULL,      -- when the probe ran (from its JSON)
+  model        text NOT NULL,             -- e.g. 'claude-haiku-5-5'
+  record       jsonb NOT NULL,            -- the whole record: summary, every word's answer and verdict
+  imported_at  timestamptz NOT NULL DEFAULT now()
+);
