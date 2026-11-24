@@ -65,6 +65,8 @@ M3 additions to `packages/ui/tamka.css` (not in `design/tamka.css`) are grouped 
 - **Word card link.** `<WordCard href>` makes the term a link whose hit area covers the card (`.tk-word.is-linked`); the play button, badge and Details stay on top and keep working.
 - **Coming-soon chip.** `.tk-lang.is-soon`: dashed and muted, as the lexicon's "Soon" chips.
 
+**Profile and settings (M8-03), app-level in `apps/web/app/settings`.** From the Profile & settings artboard: the app shell (sidebar / tab bar, Profile active), a header with an avatar initial on `murram-soft`, the email and "Learning since", reviewer badges (`--ink` on `--leaf-soft`: `--leaf-deep` on it is only 4.3:1 in dark mode), a section list from 1100 px, and one `tk-card` per section with rows split by `line`. Switches are `<Switch>`; choices (daily goal, theme) are a **segmented control**: real radio inputs in a named `role="radiogroup"`, each input laid over its pill (opacity 0, the pill takes the focus ring), the checked pill on `surface-raised` with a `line-strong` ring; 44 px tall. Playback speed is a native range (44 px tall, `accent-color: var(--jacaranda)`) with an `<output>` and `aria-valuetext` ("1.25×"). Danger actions (Delete…, Delete my account) use `--clay` text and border on the quiet button, not `--clay-deep` (4.2:1 on `surface-raised` in dark mode). The delete confirm is an alertdialog (focus on "Keep my account", Escape cancels, typed "delete"). Saves are announced in a polite `role="status"` toast (`surface` text on an `ink` pill) above the tab bar.
+
 **Speak (M7-06), app-level in `apps/web/app/lesson/[id]/SpeakPanel.tsx` + `speak.module.css`.** From the "Lesson — say it" artboard, without the v2 per-word meter: a quiet "Speak" button (mic icon) under the choose_meaning card or the listening controls, on items with a clip, hidden where the browser has no MediaRecorder. It opens a raised card "Say it yourself": the `.tk-orb` at 80 px as the record button (mic when idle, the equaliser bars while recording, a `clay-soft` halo instead of `jacaranda-soft`; named Record / Stop / Record again, the same word under it), "Recording: n of 10 seconds", then "Play your take" and "Play the native clip" (or "Play the clip (synthetic voice)") side by side, the playing one with a jacaranda border. Status in a polite live region; mic problems in a `role=alert` box with a clay border ("Microphone is blocked" + how to allow it + "You can carry on with the lesson without it."). The privacy line with a lock icon closes the card: "Your recording stays on this device. Tamka never uploads or keeps it."
 
 ## Motion
@@ -79,7 +81,7 @@ M3 additions to `packages/ui/tamka.css` (not in `design/tamka.css`) are grouped 
 | Lesson complete | Badge pop (scale 0.6 → 1.08 → 1), 450 ms |
 | Voice orb (v2) | Idle breathe 3.2 s; listening ripples 1.8 s ×3; thinking dots; speaking equaliser |
 
-`prefers-reduced-motion: reduce`, or the in-app setting, turns all of these off. Text labels always carry the state.
+`prefers-reduced-motion: reduce`, or the in-app setting (/settings → Appearance → Reduce motion, M8-03: `data-motion="reduce"` on `<html>`, set before first paint by the boot script; `apps/web/app/globals.css` stops every animation and transition under it, as it does for the media query), turns all of these off. Text labels always carry the state.
 
 ## Copy voice
 

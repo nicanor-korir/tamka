@@ -10,7 +10,7 @@ Base URL `/v1`, JSON only. Auth is a session cookie `tamka_session` (signed, htt
 
 | HTTP | code examples |
 | --- | --- |
-| 400 | `invalid_answer`, `validation_error`, `invalid_cursor`, `no_attempts`, `invalid_lesson_session`, `language_not_available`, `invalid_token`, `consent_required` |
+| 400 | `invalid_answer`, `validation_error`, `invalid_cursor`, `no_attempts`, `invalid_lesson_session`, `language_not_available`, `invalid_token`, `consent_required`, `no_enrolment`, `language_not_enrolled`, `account_required`, `confirmation_required` |
 | 401 | `auth_required` |
 | 403 | `forbidden_role`, `language_not_assigned`, `own_suggestion`, `csrf_failed` |
 | 404 | `*_not_found` (e.g. `application_not_found`) |
@@ -33,11 +33,47 @@ Some errors carry one extra field in `error` (e.g. `lexeme_id` on `409 duplicate
 | Method | Path | Body / query | Returns |
 | --- | --- | --- | --- |
 | POST | `/session/guest` | — | Sets `tamka_session` and `tamka_csrf`. `{guest_id}`. Idempotent for an existing guest; `409 already_signed_in` for a user. No CSRF header needed (it's how a client gets the token) |
-| GET | `/me` | — | `{kind: "guest"\|"user", id, email?, roles[], timezone, settings, enrolments[]}`. `401` without a session |
+| GET | `/me` | — | `{kind: "guest"\|"user", id, email?, roles[], timezone, settings, enrolments[], created_at, reviewer_languages?}`. `settings` holds only what the learner changed (guests too since M8-03; `GET /me/settings` fills in the defaults). `created_at`: when the account or guest was made ("Learning since"). `reviewer_languages: [{lang, is_lead}]` for reviewers only. `401` without a session |
 | POST | `/auth/magic-link` | `{email}` | Session + CSRF. Always `204` (no account enumeration). Emails a one-time link `{WEB_BASE_URL}/auth/callback?token=…` valid 15 min; only its SHA-256 is stored. `429 rate_limited` after 5 per hour per IP or per email (in-process limiter in the MVP). `503 email_unavailable` if the provider fails |
 | POST | `/auth/verify` | `{token}` | No CSRF header (the token is the credential; the link is often opened in another browser). Creates the user if needed, merges the guest that requested the link *and* this browser's guest, sets a user session. `{user:{id,email}}`. `400 invalid_token` if unknown, used or expired. The same tokens are issued by a reviewer invitation (P7, *Reviewer applications*), valid 72 h instead of 15 min; their link adds `next=/reviewer?welcome=1`, and the web callback (`/auth/callback`) goes to `next` after signing in if it is a path on the site (one leading `/`, no `//`, backslash or space), else to `/learn` |
 | POST | `/auth/logout` | — | CSRF. `204`, clears `tamka_session` and `tamka_csrf`. The web client (Sign out on /learn) sends queued offline answers first and clears the device's offline data once this succeeds (docs/09 → On the device) |
-| PATCH | `/me/settings` | partial settings | `{settings}` |
+| GET | `/me/settings` | — | `{settings}` (M8-03, *Settings* below). Guest or user. `401` without a session |
+| PATCH | `/me/settings` | any subset of the settings, plus `daily_min` | Session + CSRF → `{settings}`. See *Settings* below |
+| GET | `/me/export` | — | M8-03 "Download my data": the learner's own data as a JSON attachment. Guest or user. `429 rate_limited` after 5 an hour per learner (`DATA_EXPORT_PER_HOUR`). See *Your data* below |
+| POST | `/me/delete` | `{confirm: "delete"}` | M8-03 "Delete my account". Session + CSRF, accounts only (`400 account_required` for a guest; `400 confirmation_required` unless `confirm` is "delete", any case). `204`, clears `tamka_session` and `tamka_csrf`. See *Your data* below |
+
+### Settings (M8-03)
+
+`settings` (from `GET /me/settings` and `PATCH /me/settings`) is every setting with its default:
+
+| Key | Default | What the server does with it |
+| --- | --- | --- |
+| `strict_tildes` | `false` | Server-side grading marks an answer that differs only in diacritics **incorrect** instead of almost (*Grading rules* 3), for guests and users; the offline answer key (`?offline=1`) says `strict: true` too, so the client's provisional verdict agrees (CLAUDE.md rules 4 and 8) |
+| `show_translations` | `true` | Sent to the player in `prefs` (below): when `false`, a listen_type item's `hint_en` waits behind "Show the meaning" |
+| `informal_sheng` | `false` | Stored only. Sheng is paused; /settings shows it disabled |
+| `native_audio_only` | `false` | Lessons and review sessions leave out approved synthetic clips for this learner (native recordings only); an item left without a clip is `audio_status: "missing"` for them, so the player skips listening items |
+| `playback_rate` | `1` | One of `0.5, 0.75, 1, 1.25, 1.5`. Sent to the player in `prefs`: clips play at this speed (browsers keep the pitch). The player's "0.7×" button is unchanged |
+| `theme` | `"system"` | `system \| light \| dark`. Applied by the web client from the device before first paint (`tamka-theme` in localStorage); the account keeps a copy, which a new device takes on sign-in (the device's choice goes to the account when the account has none) |
+| `reduce_motion` | `false` | The same, as `tamka-motion` → `data-motion="reduce"` on `<html>` (prefers-reduced-motion is always respected) |
+| `main_lang` | `null` | The course /learn and /review open without `?lang=`. In the response: the chosen course if still enrolled, else the most recent enrolment, else `null` |
+| `daily_min` | — | Read only from the response: the main course's goal (`enrolments.daily_min`), `null` without a course |
+
+`PATCH /me/settings` takes any subset (unknown keys, `null` values other than `main_lang: null`, and values outside the lists are `400 validation_error`). Only the keys sent change, and only keys the learner changed are stored (`users.settings`, `guests.settings`). `daily_min` (5, 10, 15 or 20) sets the goal of **every** course the learner is enrolled in (`400 no_enrolment` without one); `main_lang` must be enrolled (`400 language_not_enrolled`). A guest's settings are kept on the guest and merged into the account on sign-in: the guest's choices fill in what the account hasn't set; the account's own win (as for enrolments).
+
+**Player prefs.** With a session, `GET /lessons/{id}` and `GET /reviews/session` add `prefs: {playback_rate, show_translations}`; without one it is omitted (defaults apply).
+
+### Your data (M8-03; docs/09 → User rights)
+
+**`GET /me/export`** returns `Content-Disposition: attachment; filename="tamka-data-YYYY-MM-DD.json"`, `Cache-Control: no-store`, and `{format: "tamka-export-v1", exported_at, account, settings, enrolments, lesson_completions, review_sessions, attempts, cards (each with its review log), reports}`; for an account also `roles, reviewer_languages, review_decisions (with their task's item or word), suggested_words, voice_consents, voice_events, recordings (each with a signed URL valid 1 h), listen_checks, role_events (about_you / by_you; another person's id is never included), reviewer_interest`. Only rows that are the learner's own; content ids (items, words, tasks) are course content.
+
+**`POST /me/delete`** deletes the account at once, in one transaction (`tamka.account.erase`):
+
+1. Every voice recording the person made is deleted from storage and the database and their voice consents are withdrawn (as `DELETE /reviewer/voice-consent`).
+2. A **tombstone** (a new `users` row with no email and `deleted_at` set) takes over what Tamka keeps: attempts, FSRS cards and review logs, lesson completions, review sessions, reports, review decisions (approved review work stays, without a name), suggested words, voice consents and the voice, listen-check and role audit logs. One tombstone per deleted account, so "two different reviewers" stays true. `reviewed_by` signatures (`user:<id>`) on items and words move to the tombstone's id.
+3. The account row, its email, roles, reviewer languages, settings, enrolments, sign-in links, reviewer sign-ups under its email, and the guest sessions merged into it are deleted. Every session cookie of the account (and of guests merged into it) resolves to nobody from then on (`401`).
+4. An `account_deletions` row and an `account deleted` log line keep only a SHA-256 of the old account id (to re-apply the deletion after a backup restore, docs/11 → B5).
+
+The same email can sign up again (a new, empty account). The admin CLI does the same for a request by email: `python -m tamka.admin delete-account <email>`; `reapply-deletion <subject_sha256>` after a restore.
 
 ## Courses and lessons
 
@@ -64,7 +100,7 @@ Some errors carry one extra field in `error` (e.g. `lexeme_id` on `409 duplicate
 
 **Demo item** (design pass). `GET /demo/item` returns one servable choose_meaning item in a `core` or `beta` language (or `?lang=`): items with a clip first (a clip learners may hear: native or an approved synthetic one, never an unchecked draft; P2), then core before beta, then course order (unit, lesson and item position, then language code). Its options are shuffled as in a lesson, and it carries `correct` (the index *as shown*): the landing page grades it **in the browser only** and **logs nothing**. No session is created, nothing is posted to `/attempts` or anywhere else, and there are no analytics events (e2e: `e2e/design.spec.ts` asserts that no request to `/api/v1/attempts`, and no API write, leaves `/`). Like the offline key, this relaxes "no answers before the attempt" for this one public sample only; server-side grading (CLAUDE.md rule 8) is untouched because nothing is recorded. Without JavaScript the card shows the item and links to its lesson.
 
-**Offline answer key** (M7-02). `GET /lessons/{id}?offline=1` adds `answer_key` to each item, so the player can grade provisionally without a network: `{correct}` for choose_* (the index of the correct option *as shown*, after the per-item shuffle), `{accepted, strict}` for listen_type, nothing for match_pairs (tiles already carry pair keys). The player asks for it only when it caches a lesson for offline use. This relaxes "no answers before the attempt" for that request alone. It doesn't weaken grading: every queued attempt goes to `POST /attempts` when the device is back online, and the server re-grades it and logs only its own verdict (CLAUDE.md rule 8). A learner who reads the key only fools themselves.
+**Offline answer key** (M7-02). `GET /lessons/{id}?offline=1` adds `answer_key` to each item, so the player can grade provisionally without a network: `{correct}` for choose_* (the index of the correct option *as shown*, after the per-item shuffle), `{accepted, strict}` for listen_type (`strict`: the item's flag or, since M8-03, the learner's Strict tildes), nothing for match_pairs (tiles already carry pair keys). The player asks for it only when it caches a lesson for offline use. This relaxes "no answers before the attempt" for that request alone. It doesn't weaken grading: every queued attempt goes to `POST /attempts` when the device is back online, and the server re-grades it and logs only its own verdict (CLAUDE.md rule 8). A learner who reads the key only fools themselves.
 
 **Offline lessons** (M7-02, web client). No new endpoints; this is how the client uses the ones above.
 
@@ -146,7 +182,7 @@ Why a body field rather than an `Idempotency-Key` header: the key belongs to one
 2. `fold(s)` = NFD, then strip combining marks (U+0300–U+036F), then NFC. This maps ĩ→i and ũ→u.
 3. For each accepted answer `a`:
    - `normalize(answer) == normalize(a)` → **correct**;
-   - otherwise, `fold(normalize(answer)) == fold(normalize(a))` → **almost** with the tip "Mind the tilde: {answer}" (or "Mind the accents: …" for other marks) and a `diff` of the differing characters, or **incorrect** if `strict_diacritics` (user setting or item flag);
+   - otherwise, `fold(normalize(answer)) == fold(normalize(a))` → **almost** with the tip "Mind the tilde: {answer}" (or "Mind the accents: …" for other marks) and a `diff` of the differing characters, or **incorrect** if `strict_diacritics` (the learner's `strict_tildes` setting, guest or user, M8-03; or the item flag);
    - otherwise, Damerau-Levenshtein distance ≤ 1 for answers ≥ 6 characters (a typo) → **almost**, with the tip "Check your spelling".
 4. Otherwise **incorrect**.
 5. `choose_*`: index compare. `match_pairs`: the server replays the tap log `{taps:[[leftId,rightId],...]}` (every tap in order, wrong ones included) against its own pairs: a tap pairing two tiles of the same pair matches them; any other tap (or one reusing an already-matched tile) is wrong and counts as a hint. All pairs matched → correct (Hard for FSRS if there were hints); otherwise incorrect. The server's `hints_used` replaces the client's and is returned in the response.
@@ -279,5 +315,6 @@ Routes (`model_routes`) are picked when a run is imported (`python -m tamka.eval
 ## Rate limits and security
 
 - Per-IP and per-session limits via middleware: auth 5/h, reports 20/day, attempts 600/h.
+- "Download my data" (`GET /me/export`): 5 an hour per learner (`DATA_EXPORT_PER_HOUR`; e2e uses the default).
 - All reviewer endpoints are audited in the `review_decisions` table; voice consent, uploads, confirmations and deletions in `voice_events` (M7-08); reviewer invitations, declines and every role grant or revoke (app or CLI) in `role_events` (P7).
 - Audio URLs are signed for 1 h. No public bucket listing.

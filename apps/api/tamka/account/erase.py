@@ -127,7 +127,7 @@ def delete_account(db: Session, store: ObjectStore, user_id: uuid.UUID) -> Erase
     subject = subject_hash(user_id)
     db.add(AccountDeletion(subject_sha256=subject, recordings_deleted=recordings))
     db.flush()
-    log.info("account deleted", extra={"subject": subject[:16], "recordings": recordings})
+    log.info("account deleted", extra={"subject": subject, "recordings": recordings})
     return Erased(subject_sha256=subject, tombstone_id=tombstone.id, recordings_deleted=recordings)
 
 

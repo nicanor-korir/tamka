@@ -17,7 +17,9 @@ languages 1─* units 1─* lessons 1─* items *─* lexemes 1─* audio_assets
 
 users 1─* user_roles (reviewer | admin; learner is implicit)
 users 1─* reviewer_languages (lang, dialect)
-guests ─(merge)─► users
+guests ─(merge)─► users                    # settings too (guests.settings, M8-03, migration 0020)
+users (deleted_at set) = a tombstone: what a deleted account leaves behind, anonymous (M8-03)
+account_deletions (subject_sha256, recordings_deleted, created_at)   # append-only, no personal data
 reviewer_interest (email, lang, note?, proficiency?, dialect?, can_record) ─► languages   # sign-ups to review; personal data, docs/09 (migrations 0010, 0019)
 role_events (append-only: invited | declined | granted | revoked; role, lang, user_id?, actor_id?, emailed)   # P7, migration 0019; no email address
 users 1─* voice_consents 1─* audio_assets (recorded_by, consent_id)   # reviewer recordings, M7-08 (migration 0013)
@@ -33,7 +35,22 @@ word_probe_runs (P6, migration 0018: imported word-knowledge probe records, the 
 - attempts, cards, enrolments and lesson_completions are re-owned (an attempt keeps its `idempotency_key`, so a retry from the same device after signing in is still a replay; keys are random UUIDs, so a guest key colliding with one of the user's doesn't happen in practice);
 - duplicate cards are resolved by keeping the one with the later `last_review`;
 - duplicate enrolments (same language) keep the user's existing row;
+- settings (M8-03): the guest's keys fill in the ones the user hasn't set; the user's own win;
 - then `guests.merged_into` is set.
+
+## Settings (M8-03, migration `0020_account_data`)
+
+`users.settings` and `guests.settings` (jsonb, default `{}`) hold only what the learner changed: `strict_tildes`, `show_translations`, `informal_sheng`, `native_audio_only`, `playback_rate`, `theme`, `reduce_motion`, `main_lang`. `tamka.account.settings` fills in the defaults and ignores unknown keys or values that no longer validate. The daily goal is not a setting: it is `enrolments.daily_min` (the settings page sets it on every enrolment). docs/05 → Settings.
+
+## Account deletion (M8-03, migration `0020_account_data`)
+
+A deleted account becomes a **tombstone**: a new `users` row with `email` NULL and `deleted_at` set (`users_tombstone_check`: `deleted_at IS NULL OR email IS NULL`). In one transaction (`tamka.account.erase`):
+
+- **moved to the tombstone** (kept, anonymous): `attempts`, `cards` (and through them `review_logs`), `lesson_completions`, `review_sessions`, `reports`, `review_decisions.reviewer_id`, `lexemes.suggested_by`, `voice_consents`, `voice_events`, `audio_ratings`, `role_events.user_id` and `.actor_id`; `reviewed_by` tags `user:<id>` on `items` and `lexemes` are rewritten to the tombstone's id. One tombstone per account, so per-reviewer uniqueness (`review_decisions (task_id, reviewer_id)`) and approval counts stay right;
+- **deleted**: reviewer recordings (objects and `audio_assets` rows, through the voice withdrawal), `enrolments`, `user_roles`, `reviewer_languages`, `magic_links` (by email and by merged guest), `reviewer_interest` (by email), the `guests` merged into the account, and the `users` row;
+- **recorded**: an `account_deletions` row: `subject_sha256` = SHA-256 of `tamka-account:<old id>`, `recordings_deleted`, `created_at`. Append-only.
+
+The append-only guards (`forbid_mutation()` on attempts, `voice_consents_guard()`, `forbid_any_mutation()` on voice_events, audio_ratings, role_events and account_deletions) allow exactly one extra change: inside a transaction that ran `SET LOCAL tamka.erasing = 'on'`, a row's person column (`user_id`, or `actor_id` on role_events) may move to a user for which `is_account_tombstone(id)` is true, with every other column unchanged. Everything else still raises "… is append-only". Sessions follow: `resolve_learner` treats a missing user or a tombstone as no session, and a guest merged into one as none either.
 
 ## Roles
 
@@ -41,7 +58,7 @@ word_probe_runs (P6, migration 0018: imported word-knowledge probe records, the 
 - `reviewer_languages(user_id, lang, dialect, is_lead)`, PK `(user_id, lang, dialect)`, `dialect NOT NULL DEFAULT 'standard'`, `is_lead NOT NULL DEFAULT false`: the languages and dialects a reviewer may review. A lead's approval counts as two for that language (migration 0007). A reviewer can hold several (e.g. `kln-nandi/nandi` and `sw/standard`). Rows are only meaningful while the user holds the `reviewer` role; the app enforces this when granting and revoking.
 - The reviewer queue filters tasks by `lang` in the reviewer's `reviewer_languages`; the dialect is shown and preselected on decisions.
 - Roles are granted with the admin CLI (`python -m tamka.admin grant …`) or, since P7, by inviting a sign-up on `/reviewer/applications` (an admin, or a lead for that language; only admins invite leads). Both use `tamka.auth.grants`.
-- `role_events` (P7, migration `0019_reviewer_signup`): an append-only audit (row and truncate triggers, `forbid_any_mutation()`, like `voice_events`) of `invited`, `declined`, `granted` and `revoked`, with `role` (`reviewer | lead | admin`), `lang` (NULL for admin, or a revoke of every language), `user_id` (the person; NULL for a declined applicant, who has no account), `actor_id` (who did it; NULL = the admin CLI), `emailed` (the invitation or decline email went out) and `created_at`. No email address: the person's address lives only in `users` (and, until handled, `reviewer_interest`). Account deletion (M8) will need the same narrow exception as `voice_events`.
+- `role_events` (P7, migration `0019_reviewer_signup`): an append-only audit (row and truncate triggers, `forbid_any_mutation()`, like `voice_events`) of `invited`, `declined`, `granted` and `revoked`, with `role` (`reviewer | lead | admin`), `lang` (NULL for admin, or a revoke of every language), `user_id` (the person; NULL for a declined applicant, who has no account), `actor_id` (who did it; NULL = the admin CLI), `emailed` (the invitation or decline email went out) and `created_at`. No email address: the person's address lives only in `users` (and, until handled, `reviewer_interest`). Account deletion (M8-03) moves its `user_id` and `actor_id` to the tombstone, like `voice_events`.
 
 ## Reviewer interest
 
@@ -99,10 +116,10 @@ The content JSON format, which is the authoring source, is defined in `docs/07-C
 
 ## Retention and deletion
 
-- Attempts and review logs are kept for as long as the account exists; on deletion they're anonymised (see `docs/09-DATA-ETHICS-PRIVACY.md`).
+- Attempts and review logs are kept for as long as the account exists; on deletion they move to the account's tombstone (anonymous; see *Account deletion* above and `docs/09-DATA-ETHICS-PRIVACY.md`).
 - Magic-link tokens are purged 24 h after they expire.
 - `reviewer_interest` rows are deleted once the person has been invited (the invitation email went out) or declined on `/reviewer/applications` (P7), or on request (`python -m tamka.admin interest-delete <email>`; docs/09 → Reviewer interest). What stays is the `role_events` row (no email) and, for an invited person, their account.
 - No learner audio is stored in the MVP.
 - Reviewer recordings (M7-08) carry `audio_assets.item_revision` (migration `0014_clip_revision`, owner decision 2026-11-23): the item revision the clip was recorded or last confirmed for (backfilled from `item_revisions.created_at`). A clip pinned to an earlier revision than the item's is stale and not served until it's confirmed; NULL (TTS, the offline uploader, lexeme clips) is never stale. A check (`audio_assets_pin_check`) keeps pins on item clips.
 - P2 (migration `0016_p2_audio`): `audio_assets.lexeme_revision` pins a word clip (a reviewer's word recording, or a Kakara draft) to the lexeme revision, like `item_revision` (`audio_assets_lexeme_pin_check`); one recording per reviewer and word (`audio_assets_one_per_recorder_lexeme`). `audio_assets.listen_status` is NULL for native clips and `pending | approved | rejected | retired` for synthetic ones (`audio_assets_listen_status_check`): learners hear only native or `approved` clips (`tamka.voice.clips`); MMS-TTS clips are `retired` (owner 2026-11-24). `audio_ratings` (append-only, trigger) holds each listen check: reviewer, verdict `sounds_right | doesnt_sound_right`, optional note, language, item or word id and revision, the text and the voice (`speaker`). `voice_events.lexeme_id` records word recordings.
-- Reviewer recordings (M7-08) are kept until the reviewer deletes them or withdraws consent; both delete the object and the `audio_assets` row. `voice_consents` rows are never deleted (withdrawing sets `withdrawn_at` and clears `credit_name`; a trigger allows nothing else), and `voice_events` is append-only (no audio, no personal data beyond the user id). Account deletion (M8) will need a narrow exception for both, as for attempts.
+- Reviewer recordings (M7-08) are kept until the reviewer deletes them or withdraws consent; both delete the object and the `audio_assets` row. `voice_consents` rows are never deleted (withdrawing sets `withdrawn_at` and clears `credit_name`; a trigger allows nothing else), and `voice_events` is append-only (no audio, no personal data beyond the user id). Account deletion (M8-03) moves both to the account's tombstone (the one narrow exception, above).

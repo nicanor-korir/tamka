@@ -63,7 +63,8 @@ export function SettingsPanel({ account, initial, courses }: SettingsPanelProps)
   const [theme, motion] = appearance.split("|") as [ThemeChoice, string];
   const hasCourse = courses.length > 0;
 
-  const save = async (patch: SettingsPatch, previous: Settings) => {
+  /** `device`: already applied on this device (theme, motion); only the account's copy can fail. */
+  const save = async (patch: SettingsPatch, previous: Settings, device = false) => {
     const n = ++seq.current;
     if (!account) {
       setMessage("Saved on this device.");
@@ -78,7 +79,7 @@ export function SettingsPanel({ account, initial, courses }: SettingsPanelProps)
       setMessage(savedMessage(patch));
     } catch (e) {
       if (n === seq.current) setS(previous);
-      setMessage(settingsErrorMessage(e));
+      setMessage(device ? "Changed on this device, but not saved to your account. Try again later." : settingsErrorMessage(e));
     }
   };
 
@@ -98,14 +99,14 @@ export function SettingsPanel({ account, initial, courses }: SettingsPanelProps)
   const changeTheme = (choice: ThemeChoice) => {
     applyThemeChoice(choice);
     notify();
-    if (account) void save({ theme: choice }, s);
+    if (account) void save({ theme: choice }, s, true);
     else setMessage(savedMessage({ theme: choice }).replace("Saved.", "Saved on this device."));
   };
 
   const changeMotion = (reduce: boolean) => {
     applyReduceMotion(reduce);
     notify();
-    if (account) void save({ reduce_motion: reduce }, s);
+    if (account) void save({ reduce_motion: reduce }, s, true);
     else setMessage(savedMessage({ reduce_motion: reduce }).replace("Saved.", "Saved on this device."));
   };
 
