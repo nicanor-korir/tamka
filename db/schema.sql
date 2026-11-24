@@ -190,7 +190,8 @@ CREATE TABLE audio_assets (
   CONSTRAINT audio_assets_lexeme_pin_check CHECK (lexeme_revision IS NULL OR lexeme_id IS NOT NULL),
   CONSTRAINT audio_assets_listen_status_check CHECK (
     (source = 'native' AND listen_status IS NULL) OR
-    (source = 'synthetic' AND listen_status IN ('pending', 'approved', 'rejected', 'retired')))
+    (source = 'synthetic' AND listen_status IS NOT NULL
+     AND listen_status IN ('pending', 'approved', 'rejected', 'retired')))
 );
 -- One recording per reviewer and item (and per reviewer and word): recording again replaces it.
 CREATE UNIQUE INDEX audio_assets_one_per_recorder_item ON audio_assets (recorded_by, item_id)

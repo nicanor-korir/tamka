@@ -369,6 +369,7 @@ class AudioAsset(Base):
         # Native clips need no listen check; every synthetic clip has a listen status (P2).
         CheckConstraint(
             "(source = 'native' AND listen_status IS NULL) OR (source = 'synthetic' AND "
+            "listen_status IS NOT NULL AND "
             "listen_status IN ('pending', 'approved', 'rejected', 'retired'))",
             name="audio_assets_listen_status_check",
         ),

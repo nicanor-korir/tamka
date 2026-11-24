@@ -130,7 +130,8 @@ export function NeedsAudioDesk({ initial, languages, lang: initialLang }: NeedsA
         </div>
       </header>
 
-      <div className={styles.container}>
+      {/* A labelled section is a landmark, so the counts aren't loose page content (axe "region"). */}
+      <section className={styles.container} aria-label="Audio progress">
         <ul className={styles.audioCounts} aria-label="Native audio so far">
           {page.languages.map((c) => (
             <li key={c.lang} data-lang={c.lang}>
@@ -139,7 +140,7 @@ export function NeedsAudioDesk({ initial, languages, lang: initialLang }: NeedsA
             </li>
           ))}
         </ul>
-      </div>
+      </section>
 
       <div className={`${styles.container} ${styles.columns}`}>
         <nav className={styles.queue} aria-labelledby="needs-audio-title">

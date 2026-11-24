@@ -29,8 +29,10 @@ down_revision: str | None = "0014_clip_revision"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 
+# `IS NOT NULL` is needed: `NULL IN (...)` is NULL, and a CHECK that evaluates to NULL passes.
 LISTEN_CHECK = (
     "(source = 'native' AND listen_status IS NULL) OR (source = 'synthetic' AND "
+    "listen_status IS NOT NULL AND "
     "listen_status IN ('pending', 'approved', 'rejected', 'retired'))"
 )
 
