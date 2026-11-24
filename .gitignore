@@ -33,6 +33,8 @@ apps/web/e2e/.outbox/
 .claude/worktrees/
 # PR screenshots from e2e (uploaded by CI)
 apps/web/screenshots/
+# M7-05 demo recording and README stills (e2e/demo.spec.ts; uploaded by the Demo workflow)
+apps/web/demo/
 # Staging ops in CI (deploy/staging/test-ops.sh): local backups and the restic SSH dir.
 deploy/staging/backups/
 deploy/staging/restic-ssh/

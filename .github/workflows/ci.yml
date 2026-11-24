@@ -250,6 +250,9 @@ jobs:
         run: uv run --no-project --with pytest --with 'jsonschema>=4.23' pytest scripts/tests -q
       - name: Lint validator
         run: uv run --no-project --with ruff ruff check scripts
+      # M7-05: relative links and images in the README and docs must resolve (external links: links.yml).
+      - name: Doc links (relative)
+        run: python3 scripts/check_links.py
 
   # S-01 (docs/security/2026-11-24-audit.md). Blocking: all clean on 2026-11-24. A new advisory
   # turns this red; upgrade the package, or (a false positive only) add an ignore with its reason:

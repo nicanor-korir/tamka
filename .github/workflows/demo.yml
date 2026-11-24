@@ -1,0 +1,123 @@
+name: Demo
+
+# M7-05 Portfolio polish: records the ~90-second README walkthrough (apps/web/e2e/demo.spec.ts)
+# against the same stack as CI's e2e job (Postgres + pgvector, the API with the loaded content and
+# eval results, SeaweedFS, the web app as a production build), then encodes it with
+# scripts/demo_encode.sh. Manual only: Actions → Demo → Run workflow (any branch).
+#
+# Artifacts (30 days):
+# - demo-video: demo.mp4 (1280×800, H.264, no sound), demo.gif (under 8 MB, for the README),
+#   demo.webm (the raw recording) and demo-timing.json;
+# - demo-stills: the README screenshots (1280×800 light from the walkthrough; dark and phone).
+# To refresh the README: download both, put demo.gif and the chosen stills in docs/assets/
+# (stills converted to WebP, see docs/assets/README.md) and commit.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: demo-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: "true"
+  NEXT_TELEMETRY_DISABLED: "1"
+
+jobs:
+  record:
+    name: Record the demo walkthrough
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      db:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: tamka
+          POSTGRES_PASSWORD: tamka
+          POSTGRES_DB: tamka
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U tamka -d tamka"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+psycopg://tamka:tamka@localhost:5432/tamka
+      ENV: test
+      SERVE_PENDING_CONTENT: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: pnpm install --frozen-lockfile
+      # The API transcodes the setup reviewer's recordings to Opus; the encoder makes the MP4 and GIF.
+      - name: Install ffmpeg
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg
+      # The demo plays against `next start` (no dev overlay, no compile pauses).
+      - name: Build the web app
+        run: pnpm --filter web build
+      - name: Create extensions
+        run: psql "postgresql://tamka:tamka@localhost:5432/tamka" -v ON_ERROR_STOP=1 -f infra/postgres/init.sql
+      - name: API deps, migrations, content and eval results
+        working-directory: apps/api
+        run: |
+          uv sync --locked
+          uv run alembic upgrade head
+          uv run python -m tamka.content.load ../../content
+          uv run python -m tamka.evals.load ../../evals/results --calibration ../../ml/reports/generation-calibration.json
+      # Same stand-in as CI: the TTS batch never runs here, so sw/ki listening items are marked
+      # servable; the demo's setup reviewer records the words it plays.
+      - name: Mark sw/ki listening audio as ready
+        run: >-
+          psql "postgresql://tamka:tamka@localhost:5432/tamka" -v ON_ERROR_STOP=1 -c
+          "UPDATE items SET audio_status = 'ready' WHERE type = 'listen_type'
+          AND lesson_id IN (SELECT l.id FROM lessons l JOIN units u ON u.id = l.unit_id WHERE u.lang IN ('sw', 'ki'))"
+      - name: Object storage (SeaweedFS) for the setup recordings
+        run: |
+          docker compose up -d --wait storage
+          docker compose run --rm storage-init
+      - name: Install Playwright browser
+        run: pnpm --filter web exec playwright install --with-deps chromium
+      - name: Record (DEMO=1, project "demo")
+        env:
+          DEMO: "1"
+        run: pnpm --filter web exec playwright test --project=demo
+      - name: Encode MP4 and GIF
+        run: |
+          sh scripts/demo_encode.sh apps/web/demo apps/web/demo/out
+          cp apps/web/demo/demo.webm apps/web/demo/demo-timing.json apps/web/demo/out/
+      - name: Summary
+        run: |
+          {
+            echo "### Demo"
+            echo
+            echo "| File | Size |"
+            echo "| --- | --- |"
+            for f in apps/web/demo/out/*; do echo "| $(basename "$f") | $(($(wc -c < "$f") / 1024)) KB |"; done
+            echo
+            echo "Stills: $(ls apps/web/demo/stills | wc -l) PNGs in the \`demo-stills\` artifact."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo-video
+          path: apps/web/demo/out
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo-stills
+          path: apps/web/demo/stills
+          retention-days: 30
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: demo-playwright-report
+          path: |
+            apps/web/playwright-report
+            apps/web/test-results
+          retention-days: 7
