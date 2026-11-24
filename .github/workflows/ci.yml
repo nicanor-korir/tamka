@@ -268,12 +268,13 @@ jobs:
           tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
           "$RUNNER_TEMP/gitleaks" git --config .gitleaks.toml --redact --no-banner .
       - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+      # ml depends on apps/api by path (no hash to audit): its packages are audited in the first pass.
       - name: Python dependency audit (pip-audit; API and ML lockfiles)
         run: |
           for project in apps/api ml; do
             echo "::group::$project"
             uv export --directory "$project" --frozen --all-extras --no-emit-project \
-              --format requirements-txt -o "$RUNNER_TEMP/requirements.txt" > /dev/null
+              --no-emit-package tamka-api --format requirements-txt -o "$RUNNER_TEMP/requirements.txt" > /dev/null
             uvx pip-audit==2.9.0 --disable-pip --progress-spinner off -r "$RUNNER_TEMP/requirements.txt"
             echo "::endgroup::"
           done

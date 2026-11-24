@@ -479,7 +479,12 @@ def test_new_guest_sessions_are_rate_limited_per_ip(engine: Engine) -> None:
 def test_attempts_are_rate_limited_per_learner(engine: Engine) -> None:
     settings = Settings(session_secret=SECRET, attempts_per_hour=3)
     guest = guest_of(engine, settings)
-    body = {"item_id": "sw.u99.l99.i99", "item_revision": 1, "answer": {"choice": 0}}
+    body = {
+        "item_id": "sw.u99.l99.i99",
+        "item_revision": 1,
+        "context": "lesson",
+        "answer": {"choice": 0},
+    }
     codes = [guest.post("/v1/attempts", json=body).status_code for _ in range(4)]
     assert codes == [404, 404, 404, 429]
     assert guest_of(engine, settings).post("/v1/attempts", json=body).status_code == 404

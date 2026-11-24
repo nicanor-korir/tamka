@@ -408,7 +408,8 @@ def test_delete_account(engine: Engine, store: InMemoryObjectStore, db: Session)
     elsewhere.cookies.set("tamka_session", session_cookie("user", uid))
     old_guest = make_client(engine, store, pending=False)
     old_guest.cookies.set("tamka_session", session_cookie("guest", gid))
-    assert old_guest.get("/v1/me").json()["kind"] == "user"
+    # S-01: a merged guest's cookie is no sign-in, before the deletion as after it.
+    assert old_guest.get("/v1/me").status_code == 401
 
     # Guarded: guests can't, and the confirmation must be typed.
     g = guest_client(engine, store)
