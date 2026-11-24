@@ -281,6 +281,7 @@ Logs: `cd /opt/tamka && docker compose logs -f --tail=200 api web caddy`.
 - **New words for reviewers:** the **Candidates** workflow; see [Candidate words](#candidate-words-p3).
 - **Image version:** each deploy writes `TAG` (the git sha) and `IMAGE_PREFIX` into `.env`, so `docker compose …` commands you run by hand use the deployed images. Don't edit those two lines.
 - **Restart one service after editing `.env`:** `docker compose up -d api` (or `web`, `caddy`).
+- **After a deploy that changes `Caddyfile` / `Caddyfile.shared-proxy`:** the deploy copies the file but doesn't restart Caddy, so run `docker compose restart tamka-edge` (shared-proxy mode, as on staging) or `docker compose restart caddy` once. S-01 changed both files (the media host only passes `GET`/`HEAD` of `/<bucket>/audio/*`); check with `curl -sI https://MEDIA_HOST/` → `403`, and that a lesson still plays audio.
 - **Audio:** Kiswahili is native-only (owner, 2026-11-24): `tts.yml` (MMS-TTS) is not wired to staging and won't be. Nandi gets reviewer-gated Kakara drafts: see [Kakara drafts on staging](#kakara-drafts-on-staging-p2). Reviewer recordings are transcoded to Opus by the API (ffmpeg is in the API image); recordings stored before P2 are converted once on `/admin/audio` (or with `transcode-clips`, same section).
 - **The owner's console:** `https://SITE_HOST/admin`; see [Admin console (A-01)](#admin-console-a-01).
 
@@ -689,6 +690,7 @@ Without dry run, on `main`, the job commits `evals/results/<run_id>.json`, `prob
 ## CI/CD (GitHub Actions)
 
 - `ci.yml` (every PR): install → lint → typecheck → unit tests (web, api, ml) → content validate → build → e2e smoke (Playwright, against a docker-compose stack) → axe → bundle budget.
+  - **Security** job (S-01, blocking; Deploy staging needs it): `gitleaks git` over the whole history (`.gitleaks.toml` allowlists sha256 pins and example UUIDs), `pip-audit` on the API and ML lockfiles, `pnpm audit --prod --audit-level high` (`package.json` → `pnpm.auditConfig.ignoreGhsas` lists false positives with the reason in docs/security), and `caddy validate` on both staging Caddyfiles. When a new advisory turns it red: upgrade the package, or add an ignore for a false positive and say why. Every action in `.github/workflows` is pinned to a commit SHA (the version is in a comment); to update one, resolve the new tag's commit and replace both. Workflow inputs reach `run:` scripts through `env:`, never `${{ }}` inside the script.
 - `deploy.yml`:
   - on merge to `main`: build the API image → push → run `alembic upgrade head` as a release step → deploy the API → Vercel deploys the web automatically → load content (`tamka.content.load --only-verified` in production) → smoke test the production URL.
 - `export-reviews.yml` (nightly + manual): review decisions from staging into `content/` on main; see [Nightly export of review decisions](#nightly-export-of-review-decisions-p1).
@@ -705,6 +707,13 @@ Store them in GitHub Actions secrets and in the host's secret stores. Never comm
 - **Email (M3-06):** production uses Resend (`EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM` on a verified sending domain, `WEB_BASE_URL` = the public web URL). Local and CI use `EMAIL_PROVIDER=console`; set `EMAIL_OUTBOX_DIR` to have emails written as JSON (the e2e reads links from there). P7: `REVIEWER_SIGNUP_NOTIFY` (comma-separated addresses told about each new reviewer sign-up; empty = nobody) and `REVIEWER_INTEREST_PER_DAY` (default 5; e2e raises it). Not secrets, but they live in the same `.env`.
 - **Startup safety checks:** with `ENV=staging` or `ENV=production` the API refuses to start if `EMAIL_PROVIDER=console` (it would log live sign-in links), if `SESSION_SECRET` is the dev default, or (production only) if `SERVE_PENDING_CONTENT=true`.
 - **Client IPs for rate limits:** learners reach the API through the Next proxy (and possibly the host's load balancer), so set `TRUSTED_PROXY_HOPS` to the number of proxies that append `X-Forwarded-For` (Next = 1, + a load balancer = 2). With the default 0 every learner shares the proxy's IP, and the magic-link limit (5/h per IP) would apply to everyone at once. Verify the header chain on staging before launch.
+
+## Security headers (S-01)
+
+- **The web app sets them** (`apps/web/next.config.ts`), so every deployment gets them whatever proxy is in front: an enforced CSP limited to what can't break the app (`frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'`), the full policy as `Content-Security-Policy-Report-Only` (watch the browser console before enforcing it; scripts still need `'unsafe-inline'` until nonces are wired in), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (microphone for this site only: Speak and the reviewer recorder), `Cross-Origin-Opener-Policy: same-origin`, no `X-Powered-By`.
+- **Caddy adds** HSTS (it terminates TLS) and repeats some of the above with the same values; `X-Robots-Tag: noindex` on staging.
+- **Media host:** only `GET`/`HEAD` of `/<bucket>/audio/*` reach SeaweedFS (signed URLs); every other method or path is `403` at Caddy, so the S3 API (writes, listing) isn't reachable from the internet even with leaked keys. Production on R2: a private bucket with signed URLs and no public listing gives the same.
+- Findings, fixes and open items: `docs/security/2026-11-24-audit.md`.
 
 ## Domains
 
