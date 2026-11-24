@@ -279,7 +279,7 @@ Logs: `cd /opt/tamka && docker compose logs -f --tail=200 api web caddy`.
 - **Review decisions to git:** the nightly **Export reviews** workflow; see [Nightly export of review decisions](#nightly-export-of-review-decisions-p1).
 - **Image version:** each deploy writes `TAG` (the git sha) and `IMAGE_PREFIX` into `.env`, so `docker compose …` commands you run by hand use the deployed images. Don't edit those two lines.
 - **Restart one service after editing `.env`:** `docker compose up -d api` (or `web`, `caddy`).
-- **Synthetic audio:** the TTS batch (`tts.yml`) can't upload to this server yet (follow-up: a staging target that uses `https://MEDIA_HOST` and the `S3_*` values from `.env`). Until then, listening items on staging only have audio that reviewers recorded (M7-08).
+- **Audio:** Kiswahili is native-only (owner, 2026-11-24): `tts.yml` (MMS-TTS) is not wired to staging and won't be. Nandi gets reviewer-gated Kakara drafts: see [Kakara drafts on staging](#kakara-drafts-on-staging-p2). Reviewer recordings are transcoded to Opus by the API (ffmpeg is in the API image); recordings stored before P2 are converted once with `transcode-clips` (same section).
 
 ## Backups and restore (P1)
 
@@ -476,6 +476,45 @@ Then re-apply what was deleted after the snapshot was taken, so the restore does
 
 **CI:** `deploy/staging/test-ops.sh` (Images job) runs this whole path on every CI run: real content and a known audio object go in; `init`, `nightly`, `check` and `restore-test` run; then both volumes are wiped and `restore --yes` must bring back the same row counts, a reviewer decision and the object's sha256.
 
+## Kakara drafts on staging (P2)
+
+Owner decision 2026-11-24: Nandi words and lesson items without a native recording get a **draft** clip in Kakara's male voice. A draft is never played to learners until a Nandi reviewer says "Sounds right" in the desk (`/reviewer/audio`, docs/07 → Listen check).
+
+The **TTS Kakara** workflow (`.github/workflows/tts-kakara.yml`, manual only) does it without the storage keys ever leaving the server:
+
+1. It reads the deployed `TAG` from `/opt/tamka/.env` and builds `ml/Dockerfile.kakara` from the repository at that commit, on top of the deployed API image (`tamka-api:TAG`), adding hash-pinned `onnxruntime` and `numpy` (about 80 MB) and the `tamka_ml` package, then pushes `ghcr.io/<owner>/tamka-tts:TAG`.
+2. Over SSH as `deploy` it logs the server in to GHCR with the job's token (logged out right after the pull) and runs `docker compose --profile tts run --rm tts` in `/opt/tamka`. The `tts` service (compose.yml, profile `tts`, never started by `up`) uses `.env` for the database and storage, is capped at **1 CPU and 1200 MB**, and keeps the model in the `kakara-models` volume.
+3. The first real run downloads Kakara's pinned files from huggingface.co (public; about 330 MB, `kakara.onnx` is most of it) and checks every sha256 against `ml/tamka_ml/tts/kakara.lock.json`; later runs reuse them. It voices each word or item (Kakara is small: expect around a second of CPU per short phrase; not measured on the server yet), uploads the Opus clip and registers it as a pending draft, committing one by one.
+
+**Run it** 🌐: GitHub → **Actions** → **TTS Kakara** → **Run workflow**. Leave **Dry run** ticked the first time; the log lists what would be voiced:
+
+```
+5 Nandi words/items need a Kakara draft (KalenjinAI/kakara@0d9262cc…, male voice)
+  lexeme kln-nandi.chamgei: Chamgei
+  …
+```
+
+Then run it again with **Dry run** unticked (optionally a **limit**). Expected end of the log (sizes and durations vary):
+
+```
+draft lexeme kln-nandi.chamgei (850 ms, 3100 B): Chamgei
+…
+made 5 drafts, 0 failed, of 5
+Nandi reviewers can now listen to them in /reviewer/audio.
+```
+
+A word or item that already has a native recording, or a draft (pending, approved or rejected) for its current text, is never voiced again; after a text change it is. Prerequisites: staging deployed from a commit that has this section (the workflow stops with "staging runs a commit without P2's Kakara runner" otherwise) and the four `STAGING_SSH_*` secrets. By hand on the server (🖥️, as root): `cd /opt/tamka && sudo -u deploy docker compose --profile tts run --rm tts --dry-run` (needs the image pulled first, as the workflow does).
+
+**Old recordings to Opus (once)** 🖥️. Recordings made before P2 were stored as the browser made them (WebM, Ogg or MP4). Convert them in place (each clip: upload the Opus file, switch the row and commit, then delete the old object):
+
+```sh
+cd /opt/tamka
+sudo -u deploy docker compose exec api python -m tamka.admin transcode-clips --dry-run
+sudo -u deploy docker compose exec api python -m tamka.admin transcode-clips
+```
+
+Expected: one `would transcode …` / `transcoded <id> audio/…/native-….webm (41234 B) -> audio/…/native-….opus (5212 B)` line per old recording, or `every clip is Opus already`.
+
 ## Nightly export of review decisions (P1)
 
 Reviewers decide in the app on staging; `content/` in git is the source of truth. The **Export reviews** workflow (`.github/workflows/export-reviews.yml`) brings their decisions into git every night at 01:17 UTC:
@@ -519,7 +558,8 @@ and a new commit on main by `github-actions[bot]`. With nothing new the log says
   - on merge to `main`: build the API image → push → run `alembic upgrade head` as a release step → deploy the API → Vercel deploys the web automatically → load content (`tamka.content.load --only-verified` in production) → smoke test the production URL.
 - `export-reviews.yml` (nightly + manual): review decisions from staging into `content/` on main; see [Nightly export of review decisions](#nightly-export-of-review-decisions-p1).
 - `evals.yml` (nightly + manual): run evals on the small sets → upload the results artifact → import into the DB (staging) → comment the deltas on open PRs that touch `ml/`.
-- `tts.yml` (manual, pick `staging` or `production`): `uv run python -m tamka_ml.tts.batch run` in `ml/` with the `tts` extra → synthesise missing sw/ki audio → upload to R2 → register `audio_assets` and `items.audio_status`. Idempotent. See `docs/07-CONTENT-GUIDE.md` → Audio.
+- `tts.yml` (manual): the MMS-TTS batch. Not wired to staging or production (owner, 2026-11-24: Kiswahili is native-only); its clips are registered `retired` and never served. See `docs/07-CONTENT-GUIDE.md` → Audio.
+- `tts-kakara.yml` (manual, dry run by default): Kakara drafts for Nandi on the staging server; see [Kakara drafts on staging](#kakara-drafts-on-staging-p2).
 
 ## Secrets
 

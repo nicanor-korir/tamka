@@ -14,7 +14,7 @@
                     └───────┬─────────────────────────────┬────────────────────────┘ │
                             │ SQLAlchemy                  │ S3 API                   │
                     ┌───────▼────────┐            ┌───────▼────────┐◄────────────────┘
-                    │ Postgres 16    │            │ Object storage │  audio/*.opus|webm|ogg|m4a
+                    │ Postgres 16    │            │ Object storage │  audio/*.opus
                     │ + pgvector     │            │ (R2 / Seaweed) │
                     └───────▲────────┘            └───────▲────────┘
                             │ load / import               │ upload
@@ -64,8 +64,9 @@ loading → answering ──select──► answering(selected) ──check─�
 ### Object storage
 
 - **Backends:** Cloudflare R2 in staging and production; SeaweedFS's S3 gateway locally and in CI ([ADR 0004](adr/0004-local-object-storage.md)). Application code only speaks S3 (`S3_*` settings).
-- **Paths:** `audio/{lang}/{lexeme_or_item_id}/{source}-{hash}.{ext}`: `.opus` from the TTS batch and the offline native uploader; reviewer recordings from the desk (M7-08) are stored as the browser recorded them, `.webm` (WebM/Opus), `.ogg` (Ogg/Opus) or `.m4a` (MP4/AAC, Safari), with that content type. `{hash}` is the first 12 hex characters of the file's SHA-256.
-- **Stale reviewer clips:** a reviewer recording is pinned to the item revision it was recorded for (`audio_assets.item_revision`); `best_audio_by_item`, `audio_status` and the TTS batch ignore a clip pinned to an earlier revision until the recorder or a lead confirms it (owner decision 2026-11-23).
+- **Paths:** `audio/{lang}/{lexeme_or_item_id}/{source}-{hash}.{ext}`, `{hash}` = the first 12 hex characters of the file's SHA-256. Everything stored since P2 is `.opus` (Ogg Opus 24 kbps mono 24 kHz, `audio/ogg; codecs=opus`): the TTS batch, the offline native uploader, Kakara drafts, and reviewer recordings, which the API transcodes with ffmpeg on upload (`tamka.voice.transcode`: WebM/Opus, Ogg/Opus or Safari's MP4/AAC in; one ffmpeg at a time per API process, one thread, 20 s timeout, at most 15 s of audio). Recordings stored before P2 as `.webm`/`.ogg`/`.m4a` are converted in place by `python -m tamka.admin transcode-clips`.
+- **Which clip learners hear** (`tamka.voice.clips`, P2): servable clips only (native, or synthetic with `listen_status = 'approved'`), current ones only, native before synthetic, the item's own before its word's. An item whose audio says exactly one of its words plays that word's clip (fan-out at serve time); a word page plays an item's clip when the word has none (`courses.phrases`). `items.audio_status` follows the same rule (recomputed after recordings, listen checks, revisions and every content load).
+- **Stale reviewer clips:** a reviewer recording is pinned to the item revision (`audio_assets.item_revision`) or word revision (`audio_assets.lexeme_revision`) it was recorded for; a clip pinned to an earlier revision isn't served until the recorder or a lead confirms it (owner decision 2026-11-23). Kakara drafts are pinned the same way.
 - **Deletes:** only reviewer recordings are ever deleted (`ObjectStore.delete`, by the recorder, an admin, or a consent withdrawal); generated audio is content-addressed and left alone.
 - **Access:** private bucket with signed URLs (1 h). The CDN caches by hash.
 
@@ -73,7 +74,7 @@ loading → answering ──select──► answering(selected) ──check─�
 
 - `tamka_ml/evals`: harness, metrics, system adapters (NLLB, LLM, dictionary baseline), results writer.
 - `tamka_ml/gen` (M8): retrieval, prompting, drafting, auto-checks, export to the review queue.
-- `tamka_ml/tts`: MMS-TTS batch synthesis.
+- `tamka_ml/tts`: MMS-TTS batch synthesis (its clips are `retired`: Kiswahili is native-only, owner 2026-11-24), the offline native uploader, and `kakara` (P2): Kakara draft clips for Nandi words and items without native audio, run on the staging server by the `TTS Kakara` workflow in `ml/Dockerfile.kakara` (the API image + onnxruntime), never served until a Nandi reviewer approves them.
 - `configs/*.yaml`: everything that defines a run (systems, sets, seeds), which keeps runs reproducible.
 
 ### research/ (Python, one uv project per experiment)

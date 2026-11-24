@@ -21,6 +21,7 @@ guests ─(merge)─► users
 reviewer_interest (email, lang, note?) ─► languages   # sign-ups to review; personal data, docs/09 (migration 0010)
 users 1─* voice_consents 1─* audio_assets (recorded_by, consent_id)   # reviewer recordings, M7-08 (migration 0013)
 users 1─* voice_events (append-only: consent_given | consent_withdrawn | recording_uploaded | recording_deleted | recording_confirmed)
+users 1─* audio_ratings (append-only listen checks of synthetic clips, P2; asset_id without FK: a rating outlives its clip)
 eval_runs 1─* eval_results ;  model_routes (lang, task → system_id)
 # eval_results: one metric per (run, system, pair, split, task); status 'unsupported' has no value (never 0) — migration 0008
 ```
@@ -93,4 +94,5 @@ The content JSON format, which is the authoring source, is defined in `docs/07-C
 - `reviewer_interest` rows are deleted once the person has been contacted and onboarded or has declined, or on request (`python -m tamka.admin interest-delete <email>`; docs/09 → Reviewer interest).
 - No learner audio is stored in the MVP.
 - Reviewer recordings (M7-08) carry `audio_assets.item_revision` (migration `0014_clip_revision`, owner decision 2026-11-23): the item revision the clip was recorded or last confirmed for (backfilled from `item_revisions.created_at`). A clip pinned to an earlier revision than the item's is stale and not served until it's confirmed; NULL (TTS, the offline uploader, lexeme clips) is never stale. A check (`audio_assets_pin_check`) keeps pins on item clips.
+- P2 (migration `0016_p2_audio`): `audio_assets.lexeme_revision` pins a word clip (a reviewer's word recording, or a Kakara draft) to the lexeme revision, like `item_revision` (`audio_assets_lexeme_pin_check`); one recording per reviewer and word (`audio_assets_one_per_recorder_lexeme`). `audio_assets.listen_status` is NULL for native clips and `pending | approved | rejected | retired` for synthetic ones (`audio_assets_listen_status_check`): learners hear only native or `approved` clips (`tamka.voice.clips`); MMS-TTS clips are `retired` (owner 2026-11-24). `audio_ratings` (append-only, trigger) holds each listen check: reviewer, verdict `sounds_right | doesnt_sound_right`, optional note, language, item or word id and revision, the text and the voice (`speaker`). `voice_events.lexeme_id` records word recordings.
 - Reviewer recordings (M7-08) are kept until the reviewer deletes them or withdraws consent; both delete the object and the `audio_assets` row. `voice_consents` rows are never deleted (withdrawing sets `withdrawn_at` and clears `credit_name`; a trigger allows nothing else), and `voice_events` is append-only (no audio, no personal data beyond the user id). Account deletion (M8) will need a narrow exception for both, as for attempts.

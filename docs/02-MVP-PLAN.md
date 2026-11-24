@@ -209,12 +209,14 @@ Order: finish **M8-06**, then P1 → P7. Report to the owner after each step; CI
   - docs/06 §8 no longer points at N-tasks that don't exist.
   - AC: a restore test from the off-server copy (DB + one audio object); a bot commit of the export appears on main after a nightly run.
 - [ ] **P2 Audio.**
-  - `tts.yml` targets staging (Kiswahili).
+  - ~~`tts.yml` targets staging (Kiswahili).~~ Dropped (owner, 2026-11-24): **Kiswahili is native-only.** Sauti TTS passed 2 of 23 clips in the owner's listening test, even clips Whisper scored CER 0.0 were "no" (docs/12 → Listening results), and MMS-TTS is non-commercial. No synthetic Kiswahili in lessons; the MMS code stays ("to be replaced"), its clips are `retired` and never served.
   - Word-level recording in the reviewer desk, plus a "Needs audio" queue (Nandi first).
   - Every upload is transcoded to Opus 24 kbps (Safari MP4 included).
-  - The landing hero sample plays audio when a clip exists.
+  - **Nandi: Kakara drafts, reviewer-gated** (owner, 2026-11-24). Kakara's male voice passed 4 of 5 Nandi texts, so it voices verified Nandi words and items with no native recording as drafts; a Nandi reviewer's "Sounds right" in the desk makes one servable ("Synthetic voice" label), "Doesn't sound right" rejects it. Native always wins. These listen checks are stored as the human audio ratings (counted on /quality in P6).
+  - The landing hero sample plays audio when a clip exists (native or approved synthetic, never a draft).
   - The owner is granted kln-nandi lead.
-  - AC: verified Kiswahili items on staging have synthetic audio; a reviewer can record a word from the "Needs audio" queue and learners hear it; stored clips are Opus.
+  - AC (updated 2026-11-24): a reviewer can record a word from the "Needs audio" queue and learners hear it (in the lesson items that say the word too); stored clips are Opus; a Kakara draft is never served until a Nandi reviewer approves it, and approvals/rejections are stored. ~~Verified Kiswahili items on staging have synthetic audio.~~
+  - Built on branch `p2-audio`: migration `0016_p2_audio` (`audio_assets.lexeme_revision`, `audio_assets.listen_status`, `audio_ratings`, `voice_events.lexeme_id`; MMS clips retired); word recordings pinned to the lexeme revision; word fan-out at serve time (`tamka.voice.clips`); `POST /v1/reviewer/{tasks|items|lexemes}/{id}/recording` transcoded to Ogg Opus by ffmpeg (bounded: one at a time, one thread, 20 s, ≤ 15 s audio); `python -m tamka.admin transcode-clips`; `/reviewer/audio` ("Needs audio" with counts); listen checks (`POST /v1/reviewer/clips/{id}/listen`); `python -m tamka_ml.tts.kakara` and the `TTS Kakara` workflow (docs/11 → Kakara drafts on staging). The owner's ratings are in `research/voices/ratings/2026-11-24-owner.csv`.
 - [ ] **P3 Candidate-word queue.**
   - A CLI plus a workflow propose candidate lexemes per topic of the unit outline: greetings, introductions, numbers, market, food, family, directions, time, work, feelings.
   - Candidates are `pending_review` with provenance, at most 30 per batch per language, from a cheap model.

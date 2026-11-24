@@ -114,7 +114,7 @@ Rules the code enforces:
 - `content/languages.json` (`tts` for sw and ki) and its test copy
   `apps/api/tests/fixtures/content/languages.json`.
 - `.github/workflows/tts.yml` (the batch); `ci.yml` (comment on the sw/ki audio stand-in).
-- Synthetic clips already in staging storage: `audio_assets.speaker = mms-tts-{swh,kik}@…`.
+- Synthetic clips already in storage: `audio_assets.speaker = mms-tts-{swh,kik}@…`, `listen_status = retired` since migration `0016_p2_audio` (never served; the batch registers new ones as retired too).
 - Tests: `ml/tests/test_tts_targets.py`, `ml/tests/test_tts_pipeline.py`,
   `apps/api/tests/test_voice.py`, `packages/ui/test/audio-source.test.tsx`; comment in
   `packages/ui/src/AudioSourceLabel.tsx`.
@@ -180,23 +180,37 @@ rate. `WhisperPipelineBackend` now resamples to 16 kHz first; the card samples t
 correctly. All CERs above are from the fixed checker. `synth_stock --asr-gate` adds the card's
 retry loop (Kiswahili only; each attempt's CER is in the manifest).
 
+## Listening results (owner, 2026-11-24)
+
+The owner listened to all 38 stock clips with `out/listen.html` and marked each "sounds right: yes/no". The ratings are committed as data: [`research/voices/ratings/2026-11-24-owner.csv`](../research/voices/ratings/2026-11-24-owner.csv) (clip id, language, model, voice, the verified text, Whisper CER, yes/no; no notes, no personal data).
+
+| Language | Model | Voice | Sounds right | Rate |
+| --- | --- | --- | --- | --- |
+| Kiswahili | Sauti TTS | default | 2 of 23 | 9% |
+| Nandi | Kakara | **male** | **4 of 5** | 80% |
+| Nandi | Kakara | blend | 3 of 5 | 60% |
+| Nandi | Kakara | female | 1 of 5 | 20% |
+
+- **Kiswahili, Sauti TTS: 2 of 23** ("Asante", "Asante sana"). Every other word and phrase was "no", including four of the five phrases Whisper scored CER ≤ 0.3.
+- **Nandi, Kakara:** the male voice passed Chamgei, Iamunee?, Kongoi and Kongoi missing. **Saisere failed in all three voices**, so it needs a native recording whatever the voice.
+- **Whisper CER is not a quality score.** Of the 5 Kiswahili clips Whisper passed (CER ≤ 0.3: "Asante sana" 0.0, "Habari ya asubuhi" 0.0, "Unaitwa nani?" 0.08, "Jina langu ni …" 0.23, "Bei gani?" 0.25), the owner approved **1** ("Asante sana"). And one clip Whisper failed ("Asante", CER 1.17: it said more than the word) was a "yes". A recogniser can say the right words were there; it can't say they sound like a Kenyan speaker saying them. The CER stays useful to sort clips for listening, never to approve one.
+
+**Decisions (owner, 2026-11-24):**
+
+1. **Kiswahili: native recordings only.** No synthetic Kiswahili in lessons. `tts.yml` is not wired to staging (dropped from P2). MMS-TTS stays in the code, marked "to be replaced", but its clips are stored `retired` and never served (it is also non-commercial). Kiswahili items without a native recording say "Audio coming soon" until a reviewer records them (the "Needs audio" queue).
+2. **Nandi: Kakara's male voice for words and items with no native recording, reviewer-gated** (P2, `tamka_ml.tts.kakara`): Kakara makes a draft, a Nandi reviewer marks it "Sounds right" or "Doesn't sound right" in the desk before any learner hears it, and learners see "Synthetic voice". Native always wins. The pin (revision and every file's sha256) moved into `ml/tamka_ml/tts/kakara.lock.json`, tested against `models.lock`.
+3. **Measurement: people, not CER.** Every listen check in the desk is stored (`audio_ratings`: verdict, optional note, language, voice, text). These are Tamka's audio quality numbers; P6 shows them on `/quality` (pass rate per language and voice, with n). Until then they are only stored and counted.
+
 ## What comes next
 
-0. From Step 4: Sauti TTS is not usable for single words (and is unreliable on two-word
-   phrases) without a voice reference. Options for the owner: (a) voice words from a short carrier sentence and cut the
-   word out (needs a verified carrier sentence and a word-alignment step); (b) a consented,
-   licensed Kiswahili voice reference (the card's way to steady short outputs); (c) native
-   recordings for words and Sauti only for sentences; (d) try Kakara-style Kokoro fine-tuning for
-   Kiswahili. Listen first: `out/listen.html`.
+0. Done (owner, 2026-11-24, above): Kiswahili is native-only; Nandi uses reviewer-gated Kakara drafts (male voice). The Sauti options from Step 4 (carrier sentences, a consented reference voice, sentences only, a Kokoro-style Kiswahili fine-tune) are parked; any of them would need to pass a listening test, not a CER threshold.
 
 1. Owner decisions (2026-11-23): DAC codec **approved**. Sauti ASR **stays blocked**: it is used
    only if it can be used now, and without a published licence it can't; the owner may talk to
    Msingi-AI about a licence later. Sauti TTS runs **without** dia-infer's default reference voice
    (a real person's recording with unpublished consent terms).
-2. Step 4 on the rented GPU; the owner listens with `listen.html` and saves the CSV.
-3. If Sauti TTS sounds right: plan its move into `ml/tamka_ml/tts` behind the licence register,
-   replacing MMS-TTS for Kiswahili (the 24 kHz WAV → Opus path already exists). Use the card's
-   ASR-gated retries in production.
+2. Done: Step 4 on the rented GPU; the owner listened and the ratings are committed (above).
+3. ~~If Sauti TTS sounds right: plan its move into `ml/tamka_ml/tts`.~~ It didn't (2 of 23).
 4. Nandi: a real Kalenjin recogniser to score Kakara (candidates, each needs a licence check and
    approval: `Rekody/whisper-large-v3-turbo-kalenjin`, Microsoft Paza Whisper); the Nandi listening
    set (docs/06 §8.2); then the Kakara fine-tune on consenting Nandi voices (§8.4).

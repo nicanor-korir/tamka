@@ -1,0 +1,39 @@
+clip_id,language,model,voice,text,cer,sounds_right
+sw-f5bd5a4f39.sauti-tts.default,sw,sauti-tts,default,Habari,1.3333,no
+sw-c0de5b9ead.sauti-tts.default,sw,sauti-tts,default,Habari yako?,0.8182,no
+sw-72a381ddd2.sauti-tts.default,sw,sauti-tts,default,Nzuri,2.0000,no
+sw-bf3d76dad1.sauti-tts.default,sw,sauti-tts,default,Asante,1.1667,yes
+sw-a972aba623.sauti-tts.default,sw,sauti-tts,default,Asante sana,0.0000,yes
+sw-859ba83387.sauti-tts.default,sw,sauti-tts,default,Karibu,3.8333,no
+sw-e622b78882.sauti-tts.default,sw,sauti-tts,default,Kwaheri,4.0000,no
+sw-a98a5830e3.sauti-tts.default,sw,sauti-tts,default,Ndiyo,7.4000,no
+sw-3f619c400a.sauti-tts.default,sw,sauti-tts,default,Hapana,1.5000,no
+sw-5e0e2caafe.sauti-tts.default,sw,sauti-tts,default,Jina langu ni …,0.2308,no
+sw-1519ea27a5.sauti-tts.default,sw,sauti-tts,default,Unaitwa nani?,0.0833,no
+sw-f67426f86d.sauti-tts.default,sw,sauti-tts,default,Habari ya asubuhi,0.0000,no
+sw-0e1927c7e0.sauti-tts.default,sw,sauti-tts,default,moja,19.0000,no
+sw-f8597a16a6.sauti-tts.default,sw,sauti-tts,default,mbili,5.6000,no
+sw-0f58b74c3a.sauti-tts.default,sw,sauti-tts,default,tatu,4.0000,no
+sw-3d426188d8.sauti-tts.default,sw,sauti-tts,default,nne,25.3333,no
+sw-b9a7e6e0fe.sauti-tts.default,sw,sauti-tts,default,tano,4.5000,no
+sw-0d63878442.sauti-tts.default,sw,sauti-tts,default,Bei gani?,0.2500,no
+sw-68b39ee9b6.sauti-tts.default,sw,sauti-tts,default,Nataka,3.5000,no
+sw-bdaab0501a.sauti-tts.default,sw,sauti-tts,default,nyanya,3.8333,no
+sw-cc77841d64.sauti-tts.default,sw,sauti-tts,default,vitunguu,3.7500,no
+sw-9059949465.sauti-tts.default,sw,sauti-tts,default,shilingi,3.2500,no
+sw-ffb66ed6d7.sauti-tts.default,sw,sauti-tts,default,sokoni,122.5000,no
+kln-nandi-86fbab03f0.kakara.female,kln-nandi,kakara,female,Chamgei,,no
+kln-nandi-86fbab03f0.kakara.male,kln-nandi,kakara,male,Chamgei,,yes
+kln-nandi-86fbab03f0.kakara.blend,kln-nandi,kakara,blend,Chamgei,,no
+kln-nandi-6424ada2ae.kakara.female,kln-nandi,kakara,female,Iamunee?,,no
+kln-nandi-6424ada2ae.kakara.male,kln-nandi,kakara,male,Iamunee?,,yes
+kln-nandi-6424ada2ae.kakara.blend,kln-nandi,kakara,blend,Iamunee?,,yes
+kln-nandi-933025ddd8.kakara.female,kln-nandi,kakara,female,Saisere,,no
+kln-nandi-933025ddd8.kakara.male,kln-nandi,kakara,male,Saisere,,no
+kln-nandi-933025ddd8.kakara.blend,kln-nandi,kakara,blend,Saisere,,no
+kln-nandi-548f6ccccc.kakara.female,kln-nandi,kakara,female,Kongoi,,no
+kln-nandi-548f6ccccc.kakara.male,kln-nandi,kakara,male,Kongoi,,yes
+kln-nandi-548f6ccccc.kakara.blend,kln-nandi,kakara,blend,Kongoi,,yes
+kln-nandi-a060e597ac.kakara.female,kln-nandi,kakara,female,Kongoi missing,,yes
+kln-nandi-a060e597ac.kakara.male,kln-nandi,kakara,male,Kongoi missing,,yes
+kln-nandi-a060e597ac.kakara.blend,kln-nandi,kakara,blend,Kongoi missing,,yes

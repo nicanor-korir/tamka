@@ -45,3 +45,10 @@ Then copy back `out/listen.html`, `out/manifest.jsonl`, `out/asr.jsonl`, `out/cl
 `models.lock` (commit the lock with its file hashes), and **stop the pod**. The models are public,
 so `HF_TOKEN` isn't needed; if it is set, huggingface_hub reads it from the environment and it is
 never written to a file.
+
+## Listening ratings
+
+`ratings/<date>-<who>.csv`: what a listener said about each clip of `listen.html` (`clip_id`,
+`language`, `model`, `voice`, `text`, `cer`, `sounds_right` yes/no). Only those columns are kept:
+no free-text notes, no personal data. `ratings/2026-11-24-owner.csv` is the owner's pass over the
+Step 4 clips; the results and the decisions they led to are in docs/12 → Listening results.
