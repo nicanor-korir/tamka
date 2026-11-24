@@ -233,7 +233,12 @@ then Nandi**, on a USB microphone, as training data for a future fine-tuned Tamk
   `takes.jsonl`). Nothing is uploaded, and the page's CSP blocks any outside request.
 - **Script.** `scripts/<lang>/00-verified-lessons.tsv` is generated from verified, signed content
   only: 23 Kiswahili and 5 Nandi lines, with "Jina langu ni …" flagged as a placeholder. The owner
-  adds `10-owner-*.tsv` files (`source = owner`); tools write no Kenyan-language text. Lines that
+  adds `10-owner-*.tsv` files (`source` = `owner`, or `<content id>,<origin>`); tools write no
+  Kenyan-language text. The owner's Nandi `10-owner-candidates.tsv` (2026-11-24) has 329 lines:
+  274 words and 53 sentences from Hollis 1909 (docs/06 licence register) in their **1909
+  spellings**, and 2 of the owner's own sentences. Recording them as written is fine for voice
+  training; if the owner modernises a word's spelling in `/reviewer`, the studio line can be
+  updated (same id) and re-recorded. Lines that
   match the Nandi clean eval set (`evals/sets/*kln-nandi*/clean*`, P6) are refused, so eval text
   never becomes training data.
 - **Consent** follows the voice-donation rules in docs/09. Nothing is pre-ticked. Required: 18+,

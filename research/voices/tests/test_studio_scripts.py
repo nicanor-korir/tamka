@@ -165,3 +165,30 @@ def test_committed_scripts_hold_only_verified_text() -> None:
         # The owner templates are header-only: no Kenyan-language text written by a tool.
         template = SCRIPTS_DIR / lang / "10-owner-template.tsv"
         assert template.read_text("utf-8") == "\t".join(HEADER) + "\n"
+
+
+def test_owner_candidates_script_loads_whole() -> None:
+    """The owner's committed `10-owner-candidates.tsv` (2026-11-24): words and sentences from
+    Hollis 1909 plus the owner's own sentences. Its `source` column is a comma-separated list
+    (the content id, then the origin), like the generated file's. Every row loads: nothing is
+    left out as a duplicate or a bad row, and every word line names a word in the lexicon."""
+    path = SCRIPTS_DIR / "kln-nandi" / "10-owner-candidates.tsv"
+    rows = [r for r in path.read_text("utf-8").splitlines() if r.strip() and not r.startswith("#")]
+    assert rows[0] == "\t".join(HEADER)
+    script = load_script(SCRIPTS_DIR, "kln-nandi", {})
+    assert script.problems == []
+    owner = [line for line in script.lines if line.file == path.name]
+    assert len(owner) == len(rows) - 1
+    lexicon = {
+        json.loads(raw)["id"]
+        for raw in (DEFAULT_CONTENT / "lexicon" / "kln-nandi.jsonl").read_text("utf-8").splitlines()
+        if raw.strip()
+    }
+    for line in owner:
+        assert unicodedata.is_normalized("NFC", line.text), line.id
+        content_id, origin = line.source.split(",")
+        assert origin in {"hollis1909", "owner"}, line
+        assert content_id.startswith("kln-nandi."), line
+        if not content_id.startswith("kln-nandi.s."):  # a word: it is in the lexicon
+            assert content_id in lexicon, line
+    assert {line.source.split(",")[1] for line in owner} == {"hollis1909", "owner"}
