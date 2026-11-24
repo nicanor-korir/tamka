@@ -25,7 +25,7 @@ Tamka works with languages that belong to communities, and it collects data from
 | Attempts and review logs | Teaching, scheduling, evals | Account lifetime, then anonymised | No free text except typed answers to items |
 | Reports | Content quality | 2 years | Linked to the item; the reporter is shown to admins only |
 | Reviewer interest (email, language, how well they speak it, optional dialect or area, "I can record audio", optional note) | Contacting a speaker who offered to review | Until a lead or the owner invites (and the invitation email goes out) or declines them; deleted sooner on request | See *Reviewer interest* below |
-| Role audit log (`role_events`, P7) | Who invited, declined, granted or revoked a reviewer role, for which language, and when | Indefinite (audit, like review decisions) | Event, role, language, the person's user id (none for a declined applicant), who did it (user id; none for the CLI), whether an email went out, time. No email address. Append-only |
+| Role audit log (`role_events`, P7) | Who invited, declined, granted or revoked a reviewer role, for which language, and when | Indefinite (audit, like review decisions) | Event, role, language, the person's user id (none for a declined applicant), who did it (user id; none for the CLI), whether an email went out, time. No email address. Append-only. Admins read it on `/admin/audit` (A-01), where the person's and the actor's email are looked up from their accounts at read time |
 | Reviewer decisions | Content provenance | Indefinite (audit) | Name shown only with consent |
 | Reviewer voice recordings (M7-08; words P2) | Native audio for lesson items and words; training Tamka's speech models | Until the reviewer deletes the recording or withdraws consent | See *Voice recording (reviewers)* below. Stored as Ogg Opus (transcoded on upload). Learner audio is still never stored |
 | Listen checks (`audio_ratings`, P2) | Deciding whether a synthetic draft may be played to learners; measuring voice quality | Indefinite (audit, like review decisions) | Reviewer id, verdict, an optional note (≤ 280 characters, free text: don't write personal data in it), the clip, language, text and voice. Append-only. No audio |
@@ -62,7 +62,24 @@ People offer to review a language at `/reviewers/join` (the "Speak Gĩkũyũ? He
 - **Who sees it:** the owner (admin) sees sign-ups for every language with the whole email; a lead reviewer sees only the languages they lead, with the email masked (`wa•••@example.com`), plus the other fields. Nobody else. The same masking applies to the reviewer list and its agreement figure on that page.
 - **Retention:** until a lead or the owner handles it on `/reviewer/applications`. **Invite** creates the account and grants the reviewer role, then emails the link; once the email has gone out the sign-up row is deleted (their account email is the record from then on). If the email fails, the row stays so the invitation can be sent again. **Decline** deletes the row (after the optional email). Anyone can ask for deletion at any time (`interest-delete`). What remains is a `role_events` row: invited or declined, language, role, who did it, when, and whether an email went out, with the new reviewer's user id for an invitation and no identifier at all for a decline. A sign-up nobody handles stays until someone does, or until the person asks.
 - **Admin CLI** (still works; the page is the usual way): `uv run python -m tamka.admin interest [--lang ki]` lists sign-ups with their level, dialect and "can record"; `interest-contacted <id>` marks one contacted; `interest-delete <email>` deletes every row of that email.
+- **Admin console** (A-01): `/admin` shows how many sign-ups wait per language (counts only) and links to `/reviewer/applications`; it never shows a sign-up's details itself.
 - The API never logs the email, the dialect or the note (the access log has the path and status only; a failed email is logged without the address).
+
+## Who sees what (A-01, admin console)
+
+The owner runs Tamka from `/admin` (docs/11 → Admin console). Every `/v1/admin` route is admin-only and checked on the server; anyone else gets `403`, lead reviewers included.
+
+| Who | Sees | Where |
+| --- | --- | --- |
+| **Admins** (the owner) | Whole email addresses of every account with a role, and of any account found by an email search; each person's roles, languages and dialects, join date and last review decision; the role audit log with the person's and the actor's email (looked up from `users` when the page is read: the log stores none); per reviewer and language their decision counts, approvals later rejected or corrected, and last activity; content and audio counts; what's deployed (version, git sha, migration, newest eval and probe run ids) | `/admin`, `/admin/people`, `/admin/audit`, `/admin/reviewers`, `/admin/audio`; and on `/reviewer/applications` every sign-up with the whole email (P7) |
+| **Lead reviewers** | Sign-ups and reviewers of the languages they lead, with emails masked (`wa•••@example.com`) and the agreement figure | `/reviewer/applications` only. Not the admin console |
+| **Reviewers** | Their own queue, tasks and recordings; other reviewers only as "another reviewer" in a task's history | `/reviewer` |
+| **Learners and visitors** | Counts only (verified items and reviewers per language on `/quality`); never a reviewer's name or email unless the reviewer opted in to credit | Public pages |
+
+- **Not shown anywhere in the console:** learner answers, attempts, reports' reporters, voice consents, audio itself, the review export's contents and backups (the server doesn't expose backups: the page links to docs/11 instead of guessing).
+- **Not logged:** the API's access log has the method, path, status and time, never the query string or a body, so an email typed into the search or the grant form is never logged. Changing roles writes `role_events` (no email address).
+- **Granting by email** creates an account for an address that has none (as the CLI does). Nothing is emailed; the person signs in with that address at `/save`. To email someone a sign-in link, invite their sign-up on `/reviewer/applications`.
+- **Rules that protect the owner:** an admin can't remove their own admin role, and Tamka never removes its last admin (console and CLI).
 
 ## Backups
 

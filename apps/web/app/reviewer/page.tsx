@@ -19,7 +19,8 @@ const LOGIN = "/save?intent=login";
  * /reviewer (M5-03). Reviewers only: no session or 401 → log in; 403 forbidden_role → explain, and
  * offer the sign-up (P7). `?lang=` narrows the queue to one of the reviewer's languages; `?task=`
  * opens a task directly; `?welcome=1` (the invitation email's sign-in link, P7) shows a short
- * guide for new reviewers. Leads and admins get a link to /reviewer/applications.
+ * guide for new reviewers. Leads and admins get a link to /reviewer/applications; admins also to
+ * the admin console (/admin, A-01).
  */
 export default async function ReviewerPage({
   searchParams,
@@ -56,6 +57,7 @@ export default async function ReviewerPage({
       voice={voice.ok ? voice.data : null}
       welcome={params.welcome === "1"}
       canManage={admin || (queue.data.leads ?? []).length > 0}
+      isAdmin={admin}
     />
   );
 }
