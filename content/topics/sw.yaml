@@ -245,3 +245,53 @@ words:
   sw.nimechoka: work  # "I am tired" · pending_review · topic of the candidate batch
   sw.mhandisi: work  # "engineer" · pending_review · topic of the candidate batch
   sw.mwanasheria: work  # "lawyer" · pending_review · topic of the candidate batch
+  sw.furaha: feelings  # "happiness, joy" · pending_review · topic of the candidate batch
+  sw.huzuni: feelings  # "sadness" · pending_review · topic of the candidate batch
+  sw.hasira: feelings  # "anger" · pending_review · topic of the candidate batch
+  sw.hofu: feelings  # "fear" · pending_review · topic of the candidate batch
+  sw.aibu: feelings  # "shame, embarrassment" · pending_review · topic of the candidate batch
+  sw.wasiwasi: feelings  # "worry, anxiety" · pending_review · topic of the candidate batch
+  sw.upweke: feelings  # "loneliness" · pending_review · topic of the candidate batch
+  sw.shwari: feelings  # "calm, peaceful" · pending_review · topic of the candidate batch
+  sw.mzima: feelings  # "well, healthy, in good shape" · pending_review · topic of the candidate batch
+  sw.ninafurahi: feelings  # "I am happy" · pending_review · topic of the candidate batch
+  sw.ninasikitika: feelings  # "I am sad, I feel sorry" · pending_review · topic of the candidate batch
+  sw.ninaogopa: feelings  # "I am afraid" · pending_review · topic of the candidate batch
+  sw.nina_huzuni: feelings  # "I am sad" · pending_review · topic of the candidate batch
+  sw.nina_hasira: feelings  # "I am angry" · pending_review · topic of the candidate batch
+  sw.nina_hofu: feelings  # "I am afraid" · pending_review · topic of the candidate batch
+  sw.nina_aibu: feelings  # "I am ashamed, I feel shy" · pending_review · topic of the candidate batch
+  sw.nina_wasiwasi: feelings  # "I am worried" · pending_review · topic of the candidate batch
+  sw.nimekasirika: feelings  # "I am upset, I am angry" · pending_review · topic of the candidate batch
+  sw.nimeshtuka: feelings  # "I am startled, I am shocked" · pending_review · topic of the candidate batch
+  sw.unajisikiaje: feelings  # "How do you feel?" · pending_review · topic of the candidate batch
+  sw.najisikia_vizuri: feelings  # "I feel well, I feel good" · pending_review · topic of the candidate batch
+  sw.najisikia_vibaya: feelings  # "I feel bad, I feel unwell" · pending_review · topic of the candidate batch
+  sw.sijisikii_vizuri: feelings  # "I don't feel well" · pending_review · topic of the candidate batch
+  sw.soko: market  # "market" · pending_review · topic of the candidate batch
+  sw.muuzaji: market  # "seller" · pending_review · topic of the candidate batch
+  sw.mnunuzi: market  # "buyer" · pending_review · topic of the candidate batch
+  sw.mteja: market  # "customer" · pending_review · topic of the candidate batch
+  sw.kununua: market  # "to buy" · pending_review · topic of the candidate batch
+  sw.kuuza: market  # "to sell" · pending_review · topic of the candidate batch
+  sw.bei: market  # "price" · pending_review · topic of the candidate batch
+  sw.ghali: market  # "expensive" · pending_review · topic of the candidate batch
+  sw.rahisi: market  # "cheap, inexpensive" · pending_review · topic of the candidate batch
+  sw.punguzo: market  # "discount, reduction" · pending_review · topic of the candidate batch
+  sw.punguza_bei: market  # "Reduce the price" · pending_review · topic of the candidate batch
+  sw.ninaomba_punguzo: market  # "I ask for a discount" · pending_review · topic of the candidate batch
+  sw.bure: market  # "free (of charge)" · pending_review · topic of the candidate batch
+  sw.pesa: market  # "money" · pending_review · topic of the candidate batch
+  sw.fedha: market  # "money" · pending_review · topic of the candidate batch
+  sw.sitaki: market  # "I don't want" · pending_review · topic of the candidate batch
+  sw.nipe: market  # "Give me" · pending_review · topic of the candidate batch
+  sw.kidogo: market  # "a little, a few" · pending_review · topic of the candidate batch
+  sw.mboga: market  # "vegetables" · pending_review · topic of the candidate batch
+  sw.nguo: market  # "clothes" · pending_review · topic of the candidate batch
+  sw.viatu: market  # "shoes" · pending_review · topic of the candidate batch
+  sw.kitambaa: market  # "cloth, fabric" · pending_review · topic of the candidate batch
+  sw.mfuko: market  # "bag" · pending_review · topic of the candidate batch
+  sw.sufuria: market  # "cooking pot" · pending_review · topic of the candidate batch
+  sw.sahani: market  # "plate" · pending_review · topic of the candidate batch
+  sw.kikapu: market  # "basket" · pending_review · topic of the candidate batch
+  sw.bei_rahisi: market  # "cheap price" · pending_review · topic of the candidate batch
