@@ -203,7 +203,7 @@ The workflow also reads the existing repository secrets `STAGING_SSH_*` (docs/11
 3. **Check the commit** runs (on main, CI passed on main, staging runs it), then **Images** (reuses staging's images; builds only what's missing), then **Deploy to production** waits: **Review deployments** → tick `production` → **Approve and deploy**.
 4. The deploy: settings check → backup (skipped on the first deploy, with a warning) → pull → release (migrations, **verified** content, eval results) → `up --wait` → Caddy reload → `releases.log` → `preflight.sh after-deploy` on the server → smoke test from GitHub. The first time Caddy gets the certificates (a minute).
 
-A green run's summary: `Production deployed · https://SITE_HOST runs abc1234`.
+A green run's summary: **Production deployed**, "https://SITE_HOST runs `abc1234` (was …)", and the rollback line for the previous release.
 
 ### 11. Check by hand 🖥️
 
@@ -288,7 +288,7 @@ After any rotation: `sh init-env.sh check` and `sh preflight.sh after-deploy`.
 
 ### Restore after losing the server
 
-New server, steps 1–9 (a new `.env`: pass the old `RESTIC_PASSWORD` from your password manager, and the same `RESTIC_REPOSITORY` and provider key), deploy (step 10, with the sha in the last good `releases.log` line or the current staging sha), then `sh backup.sh restore latest --yes` and docs/11 → B5's re-apply list.
+New server, steps 1–9 (a new `.env`: pass the old `RESTIC_PASSWORD` from your password manager, and the same `RESTIC_REPOSITORY` and provider key), deploy the sha staging runs (step 10; `releases.log` went with the old server, but the Deploy production runs list every release), then `sh backup.sh restore latest --yes` and docs/11 → B5's re-apply list. If the snapshot is older than the deployed migrations, run Deploy production again.
 
 ## CI rehearsal
 
