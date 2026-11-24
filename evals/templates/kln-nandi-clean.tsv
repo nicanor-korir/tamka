@@ -1,0 +1,21 @@
+# Nandi clean test set: owner-written (P6; docs/06 §8.2 → Clean set format).
+#
+# 1. Copy this file to evals/private/kln-nandi-clean.tsv (git ignores evals/private/: the set
+#    must never be published before its first run). Fill it in a spreadsheet (save as TSV, UTF-8)
+#    or a text editor: one Nandi sentence per row, columns separated by a TAB.
+# 2. Columns (keep the header line exactly as it is):
+#    id             optional: your own short id (lowercase letters, digits, dashes); blank = row number
+#    topic          required: greetings, family, market, directions or everyday
+#    kln_nandi      required: the Nandi sentence, 2 to 25 words, written fresh: not copied from the
+#                   course, the voice-studio scripts or any book or website
+#    sw             the Kiswahili meaning (sw → Nandi test)   ┐ at least one of the two;
+#    en             the English meaning (English → Nandi test) ┘ both is best
+#    alt_kln_nandi  optional: other correct ways to say it in Nandi, separated by |
+#    notes          optional: anything a reader should know (not shown to any model)
+# 3. Aim for 150 rows (150 to 300), spread across the five topics.
+# 4. Check it as you go (from ml/):
+#      uv run python -m tamka_ml.evals.clean_set check ../evals/private/kln-nandi-clean.tsv --draft
+#    and when it is finished, build the two frozen sets (private too):
+#      uv run python -m tamka_ml.evals.clean_set build ../evals/private/kln-nandi-clean.tsv
+# Lines starting with # are ignored. Delete these comments or keep them, as you like.
+id	topic	kln_nandi	sw	en	alt_kln_nandi	notes

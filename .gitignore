@@ -38,6 +38,9 @@ deploy/staging/backups/
 deploy/staging/restic-ssh/
 deploy/staging/init.sql
 deploy/staging/.backup.lock
+# P6: the owner-written Nandi clean set and its built eval sets stay private until their first run
+# (docs/06 §8.2; template in evals/templates/).
+evals/private/
 # Research outputs (models, clips, listen.html): research/*/out/ never goes to git (research/README.md)
 research/*/out/
 # Voice studio (research/voices/studio/README.md): the owner's recordings and consent stay on

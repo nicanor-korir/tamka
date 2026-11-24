@@ -54,24 +54,40 @@ def load_lexicon(root: Path, *, verified_only: bool = True) -> list[Entry]:
     return entries
 
 
-def ref_in_lexicon(lexicon: Sequence[Entry], lines: Sequence[EvalLine]) -> float:
+def ref_in_lexicon(
+    lexicon: Sequence[Entry],
+    lines: Sequence[EvalLine],
+    lang_fallbacks: dict[str, str] | None = None,
+) -> float:
     """Share (0 to 1) of lines with a reference that is itself a lexicon entry of the target
-    language. A system that reads the lexicon can look those answers up (contamination)."""
+    language (or of the lexicon language it falls back to). A system that reads the lexicon can
+    look those answers up (contamination)."""
+    fallbacks = lang_fallbacks or {}
     texts: dict[str, set[tuple[str, ...]]] = {}
     for e in lexicon:
         texts.setdefault(e.lang, set()).add(tuple(tokens(e.text)))
     hits = sum(
-        any(tuple(tokens(r)) in texts.get(line.tgt_lang, set()) for r in line.refs)
+        any(
+            tuple(tokens(r)) in texts.get(fallbacks.get(line.tgt_lang, line.tgt_lang), set())
+            for r in line.refs
+        )
         for line in lines
     )
     return hits / len(lines) if lines else 0.0
 
 
 class DictBaseline:
+    """`lang_fallbacks` maps a language with no lexicon of its own to the one it reads instead:
+    `kln` (Kalenjin, dialect not recorded, the public-heldout set) → `kln-nandi` (P6; Nandi is a
+    Kalenjin dialect). Documented in docs/06 → Systems."""
+
     system_id = "dict-baseline"
 
-    def __init__(self, lexicon: Sequence[Entry]) -> None:
+    def __init__(
+        self, lexicon: Sequence[Entry], *, lang_fallbacks: dict[str, str] | None = None
+    ) -> None:
         self.lexicon = list(lexicon)
+        self.fallbacks = dict(lang_fallbacks or {})
         # target language → English gloss variant → target text (first by lexeme id wins)
         self._by_gloss: dict[str, dict[tuple[str, ...], str]] = {}
         # source language → text tokens → English gloss variants
@@ -88,16 +104,22 @@ class DictBaseline:
     def langs(self) -> set[str]:
         return {e.lang for e in self.lexicon}
 
+    def _lang(self, code: str) -> str:
+        return self.fallbacks.get(code, code)
+
     def supports(self, src_lang: str, tgt_lang: str) -> bool:
-        if tgt_lang not in self._by_gloss:
+        if self._lang(tgt_lang) not in self._by_gloss:
             return False
-        return src_lang == "en" or src_lang in self._by_text
+        return src_lang == "en" or self._lang(src_lang) in self._by_text
 
     def describe(self) -> dict[str, Any]:
         counts: dict[str, int] = {}
         for e in self.lexicon:
             counts[e.lang] = counts.get(e.lang, 0) + 1
-        return {"lexicon_entries": dict(sorted(counts.items()))}
+        out: dict[str, Any] = {"lexicon_entries": dict(sorted(counts.items()))}
+        if self.fallbacks:
+            out["lang_fallbacks"] = dict(sorted(self.fallbacks.items()))
+        return out
 
     def _longest(
         self, toks: list[str], i: int, table: dict[tuple[str, ...], Any]
@@ -139,15 +161,16 @@ class DictBaseline:
         return out
 
     def ref_in_lexicon(self, lines: Sequence[EvalLine]) -> float:
-        return ref_in_lexicon(self.lexicon, lines)
+        return ref_in_lexicon(self.lexicon, lines, self.fallbacks)
 
     def translate(self, lines: Iterable[EvalLine]) -> list[str]:
         hyps: list[str] = []
         for line in lines:
             toks = tokens(line.src)
+            tgt = self._lang(line.tgt_lang)
             if line.src_lang == "en":
-                words = self._from_english(toks, line.tgt_lang)
+                words = self._from_english(toks, tgt)
             else:
-                words = self._pivot(toks, line.src_lang, line.tgt_lang)
+                words = self._pivot(toks, self._lang(line.src_lang), tgt)
             hyps.append(" ".join(words))
         return hyps

@@ -1,12 +1,17 @@
 """Eval harness v1 (M6-02; docs/06 → Eval harness v1).
 
     uv run python -m tamka_ml.evals.run --config configs/eval.v1.yaml \
-        [--systems a,b] [--allow-unfrozen]
+        [--systems a,b] [--splits smoke,public-heldout] [--allow-unfrozen]
 
 Runs the configured systems over the frozen sets and writes `evals/results/{run_id}.json`
 (immutable: git SHA, resolved config, set manifest SHA, hardware, timings, scores and every output)
 plus `{run_id}.md`. A system that can't translate a pair gets status "unsupported" and no score,
 never 0. Paths in the config are relative to the config file.
+
+Splits: the config's `splits` are the default; a system can narrow them with its own `splits` (the
+LLM runs on smoke only by default, so the nightly schedule never pays for public-heldout, P6).
+`--splits` overrides both: every chosen system runs on exactly those splits (the Measure workflow
+runs `--splits public-heldout`).
 """
 
 from __future__ import annotations
@@ -59,11 +64,13 @@ def load_config(path: Path) -> dict[str, Any]:
 
 def build_system(system_id: str, spec: dict[str, Any], base: Path, seed: int) -> System:
     kind = spec.get("kind")
+    # Kalenjin with the dialect not recorded ("kln") reads the verified Nandi lexicon (P6).
+    fallbacks = {str(k): str(v) for k, v in (spec.get("lang_fallbacks") or {}).items()}
     if kind == "dict":
         lexicon = load_lexicon(
             base / spec["lexicon_dir"], verified_only=spec.get("verified_only", True)
         )
-        system = DictBaseline(lexicon)
+        system = DictBaseline(lexicon, lang_fallbacks=fallbacks)
         system.system_id = system_id
         return system
     if kind == "nllb":
@@ -98,6 +105,7 @@ def build_system(system_id: str, spec: dict[str, Any], base: Path, seed: int) ->
             examples=spec.get("examples", 5),
             effort=spec.get("effort", "low"),
             max_tokens=spec.get("max_tokens", 2048),
+            lang_fallbacks=fallbacks,
         )
         llm.system_id = system_id
         return llm
@@ -173,24 +181,48 @@ def score(
     return rows, outputs, seconds
 
 
+def system_splits(
+    spec: dict[str, Any], default: Sequence[str], override: Sequence[str] | None
+) -> list[str]:
+    """The splits one system runs on: `--splits` if given, else the system's own `splits` (a
+    subset of the config's), else the config's."""
+    if override:
+        return list(override)
+    own = spec.get("splits")
+    if own is None:
+        return list(default)
+    extra = [s for s in own if s not in default]
+    if extra:
+        raise ConfigError(f"system splits {extra} are not in the config's splits {list(default)}")
+    return list(own)
+
+
 def run(
     config_path: Path,
     *,
     systems: Sequence[str] | None = None,
+    splits: Sequence[str] | None = None,
+    sets_dir: Path | None = None,
     allow_unfrozen: bool = False,
     now: datetime | None = None,
 ) -> dict[str, Any]:
+    """`sets_dir` replaces the config's (e.g. the private Nandi clean set, which stays out of git
+    until its first run: `--sets ../evals/private/sets`, docs/06 §8.2)."""
     config = load_config(config_path)
     base = config_path.resolve().parent
     wanted = list(systems) if systems else list(config["systems"])
     unknown = [s for s in wanted if s not in config["systems"]]
     if unknown:
         raise ConfigError(f"unknown systems: {', '.join(unknown)}")
+    bad = [s for s in splits or () if s not in SPLIT_LABELS]
+    if bad:
+        raise ConfigError(f"unknown splits: {', '.join(bad)}")
+    run_splits = list(splits) if splits else list(config["splits"])
 
-    bundle = load_sets(base / config["sets_dir"], allow_unfrozen=allow_unfrozen)
-    eval_sets = [s for s in bundle.sets if s.split in config["splits"]]
+    bundle = load_sets(sets_dir or base / config["sets_dir"], allow_unfrozen=allow_unfrozen)
+    eval_sets = [s for s in bundle.sets if s.split in run_splits]
     if not eval_sets:
-        raise ConfigError(f"no sets for splits {config['splits']}")
+        raise ConfigError(f"no sets for splits {run_splits}")
 
     git_sha, dirty = git_state(base)
     created = (now or datetime.now(UTC)).astimezone(UTC)
@@ -203,9 +235,10 @@ def run(
     described: dict[str, Any] = {}
     for system_id in wanted:
         spec = config["systems"][system_id]
+        mine = system_splits(spec, config["splits"], splits)
         system = build_system(system_id, spec, base, seed)
         total = 0.0
-        for eval_set in eval_sets:
+        for eval_set in (s for s in eval_sets if s.split in mine):
             rows, outs, seconds = score(system, eval_set, seed=seed, samples=samples)
             results += rows
             outputs += outs
@@ -224,13 +257,14 @@ def run(
         "sets": [
             {"name": s.name, "split": s.split, "sha256": s.sha256, "n": len(s.lines)}
             for s in eval_sets
+            if any(r["set"] == s.name for r in results)
         ],
         "config": {
             "path": config_path.name,
             "sha256": hashlib.sha256(config_text.encode("utf-8")).hexdigest(),
             "seed": seed,
             "bootstrap_samples": samples,
-            "splits": config["splits"],
+            "splits": run_splits,
             "systems": described,
         },
         "hardware": hardware(),
@@ -302,12 +336,23 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m tamka_ml.evals.run", description=__doc__)
     parser.add_argument("--config", type=Path, required=True)
     parser.add_argument("--systems", help="comma-separated system ids (default: all in config)")
+    parser.add_argument(
+        "--splits", help="comma-separated splits for every system (default: config, per system)"
+    )
+    parser.add_argument("--sets", type=Path, help="sets directory (default: from config)")
     parser.add_argument("--out", type=Path, help="results directory (default: from config)")
     parser.add_argument("--allow-unfrozen", action="store_true")
     args = parser.parse_args(argv)
     systems = [s for s in (args.systems or "").split(",") if s] or None
+    splits = [s for s in (args.splits or "").split(",") if s] or None
     try:
-        record = run(args.config, systems=systems, allow_unfrozen=args.allow_unfrozen)
+        record = run(
+            args.config,
+            systems=systems,
+            splits=splits,
+            sets_dir=args.sets,
+            allow_unfrozen=args.allow_unfrozen,
+        )
     except (ConfigError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1

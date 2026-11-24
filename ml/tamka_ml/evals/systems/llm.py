@@ -28,7 +28,15 @@ from typing import Any
 from tamka_ml.evals.sets import EvalLine
 from tamka_ml.evals.systems.dictionary import Entry, gloss_variants, ref_in_lexicon, tokens
 
-LANG_NAMES = {"en": "English", "sw": "Kiswahili", "ki": "Gĩkũyũ", "kln-nandi": "Nandi (Kalenjin)"}
+LANG_NAMES = {
+    "en": "English",
+    "sw": "Kiswahili",
+    "ki": "Gĩkũyũ",
+    "kln-nandi": "Nandi (Kalenjin)",
+    # The public-heldout corpus doesn't record the Kalenjin dialect (docs/06 §2), so its target is
+    # named "Kalenjin"; retrieval reads the verified Nandi lexicon (`lang_fallbacks`, P6).
+    "kln": "Kalenjin",
+}
 # Conservative input estimate for the pre-call check: ~2 characters per token (real text is ~4).
 CHARS_PER_TOKEN_ESTIMATE = 2
 
@@ -205,9 +213,12 @@ class LlmFewshotRag:
         examples: int = 5,
         effort: str = "low",
         max_tokens: int = 2048,
+        lang_fallbacks: dict[str, str] | None = None,
         client: Any = None,
     ) -> None:
         self.model, self.template, self.lexicon = model, template, list(lexicon)
+        # A language with no lexicon of its own → the lexicon it retrieves from (kln → kln-nandi).
+        self.fallbacks = dict(lang_fallbacks or {})
         self.template_sha = hashlib.sha256(template.encode("utf-8")).hexdigest()
         self.llm = CachedLlm(
             model=model,
@@ -222,9 +233,12 @@ class LlmFewshotRag:
         self.examples, self.effort, self.max_tokens = examples, effort, max_tokens
 
     # ── retrieval ────────────────────────────────────────────────────────────────────────
+    def _lang(self, code: str) -> str:
+        return self.fallbacks.get(code, code)
+
     def supports(self, src_lang: str, tgt_lang: str) -> bool:
         langs = {e.lang for e in self.lexicon}
-        return src_lang in LANG_NAMES and tgt_lang in LANG_NAMES and tgt_lang in langs
+        return src_lang in LANG_NAMES and tgt_lang in LANG_NAMES and self._lang(tgt_lang) in langs
 
     def _source_english(self, line: EvalLine) -> set[str]:
         """English words that describe the source: the source itself, or the glosses of the
@@ -232,9 +246,10 @@ class LlmFewshotRag:
         if line.src_lang == "en":
             return set(tokens(line.src))
         src = set(tokens(line.src))
+        src_lang = self._lang(line.src_lang)
         words: set[str] = set()
         for e in self.lexicon:
-            if e.lang == line.src_lang and set(tokens(e.text)) <= src:
+            if e.lang == src_lang and set(tokens(e.text)) <= src:
                 for v in gloss_variants(e.gloss_en):
                     words |= set(v)
         return words
@@ -246,14 +261,15 @@ class LlmFewshotRag:
         def overlap(e: Entry) -> int:
             return len(english & {t for v in gloss_variants(e.gloss_en) for t in v})
 
+        tgt_lang, src_lang = self._lang(line.tgt_lang), self._lang(line.src_lang)
         targets = sorted(
-            (e for e in self.lexicon if e.lang == line.tgt_lang), key=lambda e: (-overlap(e), e.id)
+            (e for e in self.lexicon if e.lang == tgt_lang), key=lambda e: (-overlap(e), e.id)
         )
         glossary = [e for e in targets if overlap(e) > 0]
         if line.src_lang != "en":
             src = set(tokens(line.src))
             glossary = [
-                e for e in self.lexicon if e.lang == line.src_lang and set(tokens(e.text)) <= src
+                e for e in self.lexicon if e.lang == src_lang and set(tokens(e.text)) <= src
             ] + glossary
         return targets[: self.examples], glossary
 
@@ -298,11 +314,12 @@ class LlmFewshotRag:
         return hyps
 
     def ref_in_lexicon(self, lines: Sequence[EvalLine]) -> float:
-        return ref_in_lexicon(self.lexicon, lines)
+        return ref_in_lexicon(self.lexicon, lines, self.fallbacks)
 
     def describe(self) -> dict[str, Any]:
         ledger = self.ledger
         return {
+            **({"lang_fallbacks": dict(sorted(self.fallbacks.items()))} if self.fallbacks else {}),
             "model": self.model,
             "prompt_template_sha256": self.template_sha,
             "examples": self.examples,

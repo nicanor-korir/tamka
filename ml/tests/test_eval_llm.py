@@ -156,3 +156,21 @@ def test_config_builds_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
     info = llm.describe()
     assert info["model"] == "claude-opus-5-5" and info["cost"]["cap_usd"] == 0.5
     assert json.dumps(info).find("sk-ant") == -1
+
+
+def test_kalenjin_is_prompted_with_verified_nandi_examples(tmp_path: Path) -> None:
+    """P6: the public-heldout target is `kln` (Kalenjin, dialect not recorded). Without a fallback
+    there is no kln lexicon and the pair is unsupported; with it, retrieval reads the verified
+    Nandi lexicon and the prompt names the target "Kalenjin"."""
+    llm, _ = system(tmp_path, [("x", "end_turn")])
+    assert not llm.supports("sw", "kln")
+    llm.fallbacks = {"kln": "kln-nandi"}
+    assert llm.supports("sw", "kln")
+    prompt = llm.prompt(line("Habari", "sw", "kln"))
+    assert "into Kalenjin" in prompt and "Nandi (Kalenjin) “Chamgei”" in prompt
+    assert llm.describe()["lang_fallbacks"] == {"kln": "kln-nandi"}
+
+
+def test_config_runs_the_llm_on_smoke_only_with_the_kalenjin_fallback() -> None:
+    spec = load_config(CONFIG)["systems"]["llm-fewshot-rag"]
+    assert spec["splits"] == ["smoke"] and spec["lang_fallbacks"] == {"kln": "kln-nandi"}

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://tamka.app/schema/evals/clean-line.schema.json",
+  "title": "Nandi clean-set eval line",
+  "description": "One line of evals/{sw-kln-nandi,en-kln-nandi}/clean.jsonl, built by `python -m tamka_ml.evals.clean_set build` from the owner's TSV (docs/06 §8.2 → Clean set format). The general line format is in evals/README.md. Strings are NFC.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "src_lang", "tgt_lang", "src", "refs", "domain", "dialect", "source", "license", "notes"],
+  "properties": {
+    "id": { "type": "string", "pattern": "^(sw|en)-kln-nandi\\.clean\\.[a-z0-9-]{1,32}$" },
+    "src_lang": { "enum": ["sw", "en"] },
+    "tgt_lang": { "const": "kln-nandi" },
+    "src": { "type": "string", "minLength": 1, "maxLength": 200 },
+    "refs": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "type": "string", "minLength": 1, "maxLength": 200 },
+      "description": "The Nandi sentence first, then any alternatives from alt_kln_nandi."
+    },
+    "domain": { "enum": ["greetings", "family", "market", "directions", "everyday"] },
+    "dialect": { "const": "nandi" },
+    "source": { "const": "owner" },
+    "license": { "const": "CC-BY-SA-4.0" },
+    "notes": { "type": "string" }
+  }
+}
