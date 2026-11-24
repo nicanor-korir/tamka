@@ -390,8 +390,8 @@ def test_an_admin_grants_a_lead_and_the_audit_log_shows_it(clients: Clients, db:
     log = admin.get("/v1/admin/role-events", params={"lang": "kln-nandi"}).json()
     newest = log["events"][0]
     assert (newest["event"], newest["role"], newest["lang"]) == ("granted", "lead", "kln-nandi")
-    assert newest["user"] == {"id": str(who), "email": "wanjiru@example.com"}
-    assert newest["actor"] == {"id": str(me), "email": "owner@example.com"}
+    assert newest["user"] == {"id": str(who), "email": "wanjiru@example.com", "deleted": False}
+    assert newest["actor"] == {"id": str(me), "email": "owner@example.com", "deleted": False}
     # Taken by the reviewer desk and the queue at once.
     assert db.get(ReviewerLanguage, (who, "kln-nandi", "standard")) is not None
 
