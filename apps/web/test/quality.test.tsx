@@ -227,8 +227,10 @@ describe("<QualityView>", () => {
     decided: 12,
     pending: 18,
     verified: 9,
+    accepted: 9,
     rejected: 3,
     corrected: 0,
+    rejected_or_corrected: 3,
     min_decided: 50,
     rejection_rate: null,
     ci: null,
@@ -238,25 +240,35 @@ describe("<QualityView>", () => {
   });
 
   it("P3: AI-proposed words say Not measured yet below 50 decided, with n and no rate", () => {
-    const rows = [candidates(), candidates({ lang: "kln-nandi", name: "Nandi", proposed: 0, decided: 0, pending: 0, verified: 0, rejected: 0 })];
+    const rows = [candidates(), candidates({ lang: "kln-nandi", name: "Nandi", proposed: 0, decided: 0, pending: 0, verified: 0, accepted: 0, rejected: 0, rejected_or_corrected: 0 })];
     render(<QualityView quality={quality({ candidate_rejection: rows })} run={RUN} />);
     const panel = screen.getByRole("region", { name: "AI-proposed words" });
-    const table = within(panel).getByRole("region", { name: "Rejection rate of AI-proposed words" });
-    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Language", "Decided (n)", "Rejected", "Rejection rate"]);
+    const table = within(panel).getByRole("region", { name: "AI-proposed words rejected or corrected" });
+    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual([
+      "Language",
+      "Decided (n)",
+      "Rejected",
+      "Corrected",
+      "Rejected or corrected",
+    ]);
     const sw = within(table).getByRole("row", { name: /Kiswahili/ });
-    expect(within(sw).getAllByRole("cell").map((c) => c.textContent)).toEqual(["12 of 50", "–", "Not measured yet"]);
+    expect(within(sw).getAllByRole("cell").map((c) => c.textContent)).toEqual(["12 of 50", "–", "–", "Not measured yet"]);
     expect(within(panel).getAllByText("Not measured yet")).toHaveLength(2);
     expect(table.textContent).not.toMatch(/\d+%/);
     expect(panel.querySelector("[data-candidate-reasons]")).toBeNull();
   });
 
-  it("P3: from 50 decided, the rate with its 95% interval and the reasons", () => {
+  it("P3: from 50 decided, the rejected-or-corrected rate with its 95% interval and the reasons", () => {
+    // 11 rejected + 4 corrected of 50 decided: 30%.
     const measured = candidates({
       decided: 50,
       rejected: 11,
       verified: 39,
-      rejection_rate: 0.22,
-      ci: [0.1275, 0.3522],
+      accepted: 35,
+      corrected: 4,
+      rejected_or_corrected: 15,
+      rejection_rate: 0.3,
+      ci: [0.191, 0.4375],
       reasons: [
         { reason: "made_up_word", words: 7, share: 0.6364 },
         { reason: "spelling", words: 3, share: 0.2727 },
@@ -266,7 +278,7 @@ describe("<QualityView>", () => {
     render(<QualityView quality={quality({ candidate_rejection: [measured] })} run={RUN} />);
     const panel = screen.getByRole("region", { name: "AI-proposed words" });
     const sw = within(panel).getByRole("row", { name: /Kiswahili/ });
-    expect(within(sw).getAllByRole("cell").map((c) => c.textContent)).toEqual(["50", "11", "22%95% interval 13%–35%"]);
+    expect(within(sw).getAllByRole("cell").map((c) => c.textContent)).toEqual(["50", "11", "4", "30%95% interval 19%–44%"]);
     const reasons = within(panel).getByRole("region", { name: "Reject reasons for AI-proposed Kiswahili words" });
     const [made, spelling] = within(reasons).getAllByRole("row").slice(1);
     expect(within(made!).getByRole("rowheader").textContent).toBe("Made-up word");

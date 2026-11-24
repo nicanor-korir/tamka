@@ -127,20 +127,23 @@ class CandidateReason(BaseModel):
 
 
 class CandidateRejection(BaseModel):
-    """P3: how often reviewers reject AI candidate words (`sources` has `ai-candidate`), per
-    language. `rejection_rate`, `ci`, `reasons` and `rejected_without_reason` are null / empty
-    until `decided` ≥ `min_decided` (50)."""
+    """P3: how often reviewers reject or correct AI candidate words (`sources` has
+    `ai-candidate`), per language. A corrected word counts against the AI, like an edited
+    generated draft (owner decision 2026-11-24). `rejection_rate`, `ci`, `reasons` and
+    `rejected_without_reason` are null / empty until `decided` ≥ `min_decided` (50)."""
 
     lang: str
     name: str
     proposed: int  # every candidate word, any trust
     decided: int  # n: verified + rejected
     pending: int
-    verified: int
+    verified: int  # accepted + corrected
+    accepted: int  # verified as proposed (revision 1)
     rejected: int
-    corrected: int  # candidates a reviewer corrected (they count as verified once approved)
+    corrected: int  # verified after a reviewer corrected it (revision > 1)
+    rejected_or_corrected: int  # rejected + corrected: the "bad" outcomes
     min_decided: int
-    rejection_rate: float | None  # rejected / decided (0 to 1)
+    rejection_rate: float | None  # rejected_or_corrected / decided (0 to 1)
     ci: tuple[float, float] | None  # 95% Wilson score interval
     reasons: list[CandidateReason]  # most frequent first
     rejected_without_reason: int | None

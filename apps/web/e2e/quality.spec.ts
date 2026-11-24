@@ -62,13 +62,13 @@ test("the page shows the API's numbers and labels smoke results", async ({ page 
     await expect(misses).toContainText(`Of ${api.auto_check_misses.reviewed} reviewed drafts`);
   }
 
-  // P3: the AI candidate-word rejection rate per language, "Not measured yet" below 50 decided.
+  // P3: the AI candidate-word rejected-or-corrected rate per language, "Not measured yet" below 50 decided.
   const candidates = page.getByRole("region", { name: "AI-proposed words", exact: true });
   expect(api.candidate_rejection.map((r) => r.lang).slice(0, 2)).toEqual(["sw", "kln-nandi"]);
   for (const r of api.candidate_rejection) {
     const row = candidates.getByRole("row", { name: new RegExp(r.name) });
     if (r.rejection_rate === null) {
-      await expect(row.getByRole("cell")).toHaveText([`${r.decided} of ${r.min_decided}`, "–", "Not measured yet"]);
+      await expect(row.getByRole("cell")).toHaveText([`${r.decided} of ${r.min_decided}`, "–", "–", "Not measured yet"]);
     } else {
       await expect(row.getByRole("cell").first()).toHaveText(String(r.decided));
     }

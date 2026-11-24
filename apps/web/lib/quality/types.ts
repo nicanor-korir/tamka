@@ -50,9 +50,11 @@ export interface Quality {
 }
 
 /**
- * P3: how often reviewers reject AI candidate words in one language. `decided` is n (verified +
- * rejected). `rejection_rate`, `ci` (95% Wilson) and `rejected_without_reason` are null and
- * `reasons` empty until `decided` ≥ `min_decided` (50).
+ * P3: how often reviewers reject or correct AI candidate words in one language. `decided` is n
+ * (verified + rejected); `verified` = `accepted` (as proposed) + `corrected` (verified after a
+ * reviewer's correction). `rejection_rate` = `rejected_or_corrected` ÷ `decided` (a corrected word
+ * counts as bad, owner decision 2026-11-24). `rejection_rate`, `ci` (95% Wilson) and
+ * `rejected_without_reason` are null and `reasons` empty until `decided` ≥ `min_decided` (50).
  */
 export interface CandidateRejection {
   lang: string;
@@ -61,8 +63,10 @@ export interface CandidateRejection {
   decided: number;
   pending: number;
   verified: number;
+  accepted: number;
   rejected: number;
   corrected: number;
+  rejected_or_corrected: number;
   min_decided: number;
   rejection_rate: number | null;
   ci: [number, number] | null;

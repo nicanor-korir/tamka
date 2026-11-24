@@ -7,7 +7,7 @@ in brackets are test data, not language content.
 
 import json
 import shutil
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from pathlib import Path
 from typing import Any
 
@@ -254,15 +254,27 @@ def test_a_reviewer_rejects_a_made_up_word_and_export_keeps_provenance(
     assert again.changed == 0, again.summary()
 
 
-def add_candidates(db: Session, lang: str, verified: int, rejected: list[list[str]]) -> None:
-    """`verified` verified candidates and one rejected candidate per reasons list (each with a
-    reject decision by one reviewer)."""
+def add_candidates(
+    db: Session,
+    lang: str,
+    verified: int,
+    rejected: list[list[str]],
+    corrected: int = 0,
+    other: Sequence[tuple[TrustStatus, int]] = (),
+) -> None:
+    """`verified` candidates verified as proposed (revision 1), `corrected` verified after a
+    correction (revision 2), one rejected candidate per reasons list (each with a reject decision
+    by one reviewer), then `other` (trust, revision) rows without decisions."""
     reviewer = User(email=f"stats-{lang}@example.com")
     db.add(reviewer)
     db.flush()
-    rows: list[tuple[TrustStatus, list[str] | None]] = [(TrustStatus.verified, None)] * verified
-    rows += [(TrustStatus.rejected, reasons) for reasons in rejected]
-    for n, (trust, reasons) in enumerate(rows):
+    rows: list[tuple[TrustStatus, list[str] | None, int]] = [
+        (TrustStatus.verified, None, 1)
+    ] * verified
+    rows += [(TrustStatus.verified, None, 2)] * corrected
+    rows += [(TrustStatus.rejected, reasons, 1) for reasons in rejected]
+    rows += [(trust, None, revision) for trust, revision in other]
+    for n, (trust, reasons, revision) in enumerate(rows):
         lid = f"{lang}.cand_{n}"
         entry = {"text": f"[candidate {n}]", "gloss_en": "a placeholder"}
         db.add(
@@ -274,6 +286,7 @@ def add_candidates(db: Session, lang: str, verified: int, rejected: list[list[st
                 gloss_en=entry["gloss_en"],
                 dialect="nandi" if lang == "kln-nandi" else None,
                 trust=trust,
+                revision=revision,
                 content_hash=content_hash(entry, LEXEME_CONTENT_FIELDS),
                 sources=["ai-candidate"],
                 reviewed_by=["user:x"] if trust is TrustStatus.verified else [],
@@ -346,6 +359,7 @@ def test_quality_shows_the_rejection_rate_only_from_50_decided(engine: Engine, d
     db.commit()
     sw = candidate_rows(learner(engine))["sw"]
     assert (sw["decided"], sw["rejected"], sw["verified"], sw["pending"]) == (50, 11, 39, 1)
+    assert (sw["accepted"], sw["corrected"], sw["rejected_or_corrected"]) == (39, 0, 11)
     assert sw["rejection_rate"] == 0.22
     low, high = wilson(11, 50)
     assert sw["ci"] == [round(low, 4), round(high, 4)]
@@ -373,3 +387,39 @@ def test_quality_counts_each_reason_once_per_word(engine: Engine, db: Session) -
     assert row["rejected_without_reason"] == 0
     # Not a candidate: the owner's words never count.
     assert db.scalar(select(Lexeme.id).where(Lexeme.id == "kln-nandi.chamgei")) is not None
+
+
+@db_only
+def test_quality_counts_a_corrected_word_as_bad(engine: Engine, db: Session) -> None:
+    """Owner decision 2026-11-24: a word a reviewer had to correct before verifying it counts
+    against the AI (rate = (rejected + corrected) / decided), like an edited generated draft."""
+    add_candidates(
+        db,
+        "sw",
+        30,
+        [["made_up_word"]] * 6 + [["wrong_meaning"]] * 4,
+        corrected=10,
+        # Corrected and back in review, or corrected then rejected: not "corrected".
+        other=[(TrustStatus.pending_review, 2), (TrustStatus.rejected, 2)],
+    )
+    sw = candidate_rows(learner(engine))["sw"]
+    assert (sw["proposed"], sw["decided"], sw["pending"]) == (52, 51, 1)
+    assert (sw["verified"], sw["accepted"], sw["corrected"]) == (40, 30, 10)
+    assert (sw["rejected"], sw["rejected_or_corrected"]) == (11, 21)
+    assert sw["rejection_rate"] == round(21 / 51, 4)
+    low, high = wilson(21, 51)
+    assert sw["ci"] == [round(low, 4), round(high, 4)]
+    # Reasons stay about the rejected words only.
+    assert sw["reasons"] == [
+        {"reason": "made_up_word", "words": 6, "share": round(6 / 11, 4)},
+        {"reason": "wrong_meaning", "words": 4, "share": round(4 / 11, 4)},
+    ]
+    assert sw["rejected_without_reason"] == 1
+
+
+@db_only
+def test_quality_corrections_count_below_50_but_give_no_rate(engine: Engine, db: Session) -> None:
+    add_candidates(db, "kln-nandi", 20, [["spelling"]] * 4, corrected=25)
+    row = candidate_rows(learner(engine))["kln-nandi"]
+    assert (row["decided"], row["corrected"], row["rejected_or_corrected"]) == (49, 25, 29)
+    assert row["rejection_rate"] is None and row["ci"] is None and row["reasons"] == []

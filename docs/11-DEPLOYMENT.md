@@ -273,7 +273,7 @@ Logs: `cd /opt/tamka && docker compose logs -f --tail=200 api web caddy`.
 
 ### Running it day to day
 
-- **Deploy a new version:** push to `main`; it deploys after CI passes (or run **Deploy staging** by hand). A CI run that a bot workflow starts on `main` after its own commit (**Candidates**, **Export reviews**) deploys too when it passes; a CI run dispatched on any other branch never deploys. To roll back, run it on an earlier commit (Actions → Deploy staging → Run workflow → pick the commit's branch or tag). Migrations must stay backwards-compatible for that; Alembic downgrades are never run automatically.
+- **Deploy a new version:** push to `main`; it deploys after CI passes (or run **Deploy staging** by hand). A CI run that a bot workflow starts on `main` after its own commit (**Candidates**, **Export reviews**) deploys too when it passes (owner approved, 2026-11-24); a CI run dispatched on any other branch never deploys. To roll back, run it on an earlier commit (Actions → Deploy staging → Run workflow → pick the commit's branch or tag). Migrations must stay backwards-compatible for that; Alembic downgrades are never run automatically.
 - **Status:** `docker compose ps`; the API's readiness check is `/health/ready` (the database).
 - **Backups:** see [Backups and restore](#backups-and-restore-p1) below: an encrypted nightly backup of the database and the audio with a restore drill. Separately, the `backup` service still writes a plain `/opt/tamka/backups/tamka-YYYY-MM-DD.dump` every night and keeps the newest 7 (same disk, unencrypted: handy for a quick look, not a backup on its own).
 - **Review decisions to git:** the nightly **Export reviews** workflow; see [Nightly export of review decisions](#nightly-export-of-review-decisions-p1).

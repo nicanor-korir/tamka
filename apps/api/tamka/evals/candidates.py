@@ -6,15 +6,20 @@ one grouped count and one join over their reject decisions, so no report pipelin
 the number moves with every decision):
 
 - decided = candidates that are `verified` or `rejected` (pending ones aren't counted);
-- rejection rate = rejected / decided, with a 95% Wilson score interval;
+- corrected = verified candidates a reviewer corrected first (revision > 1: an edit made a new
+  revision, which was then verified); accepted = verified as the AI proposed them (revision 1);
+- bad = rejected + corrected: a corrected word counts against the AI, like an edited generated
+  draft (owner decision 2026-11-24), so the headline rate is "rejected or corrected";
+- rejection rate = bad / decided, with a 95% Wilson score interval;
 - the breakdown by reject reason: each rejected candidate counts once per reason given on its
   reject decision(s); a candidate rejected without a reason code (e.g. a signed `rejected` in
   content/) is counted in `rejected_without_reason`.
 
 Rate, interval and reasons are only given once at least `MIN_DECIDED` (50) candidates of the
 language are decided (owner decision for /quality numbers, 2026-11-23); before that they are null
-and the page says "Not measured yet". A candidate a reviewer corrected and then verified counts as
-verified (not rejected); `corrected` counts them separately.
+and the page says "Not measured yet". The model's own `confidence` is not used to filter or weight
+anything yet (owner decision 2026-11-24: a threshold comes once it is calibrated against these
+outcomes).
 """
 
 from __future__ import annotations
@@ -56,13 +61,23 @@ class CandidateStats:
     proposed: int = 0  # every candidate word of the language, any trust
     verified: int = 0
     rejected: int = 0
-    corrected: int = 0  # candidates a reviewer corrected (revision > 1)
+    corrected: int = 0  # verified candidates a reviewer corrected first (revision > 1)
     reasons: Counter[str] = field(default_factory=Counter)
     rejected_without_reason: int = 0
 
     @property
     def decided(self) -> int:
         return self.verified + self.rejected
+
+    @property
+    def accepted(self) -> int:
+        """Verified as proposed, without a correction: the only good outcome."""
+        return self.verified - self.corrected
+
+    @property
+    def bad(self) -> int:
+        """Rejected, or corrected before it was verified (owner decision 2026-11-24)."""
+        return self.rejected + self.corrected
 
     @property
     def pending(self) -> int:
@@ -74,8 +89,8 @@ class CandidateStats:
 
     def as_dict(self) -> dict[str, object]:
         measured = self.measured
-        rate = round(self.rejected / self.decided, 4) if measured else None
-        ci = tuple(round(x, 4) for x in wilson(self.rejected, self.decided)) if measured else None
+        rate = round(self.bad / self.decided, 4) if measured else None
+        ci = tuple(round(x, 4) for x in wilson(self.bad, self.decided)) if measured else None
         reasons = (
             [
                 {
@@ -95,8 +110,10 @@ class CandidateStats:
             "decided": self.decided,
             "pending": self.pending,
             "verified": self.verified,
+            "accepted": self.accepted,
             "rejected": self.rejected,
             "corrected": self.corrected,
+            "rejected_or_corrected": self.bad,
             "min_decided": MIN_DECIDED,
             "rejection_rate": rate,
             "ci": ci,
@@ -121,7 +138,9 @@ def candidate_stats(db: Session) -> list[CandidateStats]:
             Lexeme.lang,
             Lexeme.trust,
             func.count(),
-            func.count().filter(Lexeme.revision > 1),
+            # Corrected = verified after an edit (an edit makes a new revision); a corrected word
+            # that was then rejected counts as rejected only.
+            func.count().filter(Lexeme.revision > 1, Lexeme.trust == TrustStatus.verified),
         )
         .where(is_candidate)
         .group_by(Lexeme.lang, Lexeme.trust)

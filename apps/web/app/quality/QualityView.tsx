@@ -267,9 +267,10 @@ function AutoCheckMissesPanel({ misses }: { misses: AutoCheckMisses | null }) {
 
 /**
  * P3: AI candidate words (a cheap model proposes everyday words per topic; native reviewers decide
- * each one). Per language: the share reviewers rejected, with n and a 95% Wilson interval, only
- * once 50 words of the language are decided; before that "Not measured yet" and how many are
- * decided. Then why reviewers rejected them, for each measured language.
+ * each one). Per language: the share reviewers rejected or had to correct (a corrected word counts
+ * against the AI, owner decision 2026-11-24), with n and a 95% Wilson interval, only once 50 words
+ * of the language are decided; before that "Not measured yet" and how many are decided. Then why
+ * reviewers rejected them, for each measured language.
  */
 function CandidateWordsPanel({ rows }: { rows: CandidateRejection[] }) {
   const measured = rows.filter((r) => r.rejection_rate !== null);
@@ -280,14 +281,15 @@ function CandidateWordsPanel({ rows }: { rows: CandidateRejection[] }) {
           AI-proposed words
         </h2>
         <p className={styles.caption}>
-          A low-cost AI model proposes everyday words for each course topic, and native reviewers check every one before learners see it. How often reviewers reject
-          them, per language, with a 95% interval. A rate appears once reviewers have decided on 50 words in that language.
+          A low-cost AI model proposes everyday words for each course topic, and native reviewers check every one before learners see it. How often reviewers had to
+          reject or correct them, per language, with a 95% interval: a word that needed fixing counts against the AI too. A rate appears once reviewers have decided
+          on 50 words in that language.
         </p>
       </div>
       {rows.length === 0 ? (
         <p className={styles.empty}>No AI-proposed words yet.</p>
       ) : (
-        <div className={styles.scroll} role="region" aria-label="Rejection rate of AI-proposed words" tabIndex={0}>
+        <div className={styles.scroll} role="region" aria-label="AI-proposed words rejected or corrected" tabIndex={0}>
           <table className={styles.table}>
             <thead>
               <tr>
@@ -299,7 +301,10 @@ function CandidateWordsPanel({ rows }: { rows: CandidateRejection[] }) {
                   Rejected
                 </th>
                 <th scope="col" className={styles.num}>
-                  Rejection rate
+                  Corrected
+                </th>
+                <th scope="col" className={styles.num}>
+                  Rejected or corrected
                 </th>
               </tr>
             </thead>
@@ -315,12 +320,14 @@ function CandidateWordsPanel({ rows }: { rows: CandidateRejection[] }) {
                         {r.decided} <span className={styles.muted}>of {r.min_decided}</span>
                       </td>
                       <td className={`${styles.num} ${styles.muted}`}>–</td>
+                      <td className={`${styles.num} ${styles.muted}`}>–</td>
                       <td className={`${styles.num} ${styles.muted}`}>Not measured yet</td>
                     </>
                   ) : (
                     <>
                       <td className={`${styles.num} tk-mono`}>{r.decided}</td>
                       <td className={`${styles.num} tk-mono`}>{r.rejected}</td>
+                      <td className={`${styles.num} tk-mono`}>{r.corrected}</td>
                       <td className={`${styles.num} tk-mono`}>
                         {percent(r.rejection_rate)}
                         {r.ci ? (
