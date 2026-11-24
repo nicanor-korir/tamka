@@ -55,14 +55,32 @@ class ConsoleSender:
             (self.outbox / name).write_text(json.dumps(asdict(email)), encoding="utf-8")
 
 
+RESEND_TIMEOUT = httpx.Timeout(10.0, connect=5.0)
+
+
 class ResendSender:
     def __init__(self, api_key: str, sender: str, client: httpx.Client | None = None) -> None:
         self.api_key = api_key
         self.sender = sender
-        self.client = client or httpx.Client(timeout=10)
+        self.client = client
 
     def send(self, email: Email) -> None:
-        res = self.client.post(
+        """Raises EmailError for any failure, a network one included (S-01: a timeout or a
+        refused connection used to escape as a 500 instead of 503 email_unavailable)."""
+        try:
+            if self.client is not None:
+                res = self._post(self.client, email)
+            else:
+                with httpx.Client(timeout=RESEND_TIMEOUT) as client:  # closed after each send
+                    res = self._post(client, email)
+        except httpx.HTTPError as exc:
+            # The exception names Resend's URL, never the recipient.
+            raise EmailError(f"Resend unreachable: {type(exc).__name__}") from exc
+        if res.status_code >= 400:
+            raise EmailError(f"Resend returned {res.status_code}")
+
+    def _post(self, client: httpx.Client, email: Email) -> httpx.Response:
+        return client.post(
             RESEND_URL,
             headers={"Authorization": f"Bearer {self.api_key}"},
             json={
@@ -73,8 +91,6 @@ class ResendSender:
                 "html": email.html,
             },
         )
-        if res.status_code >= 400:
-            raise EmailError(f"Resend returned {res.status_code}")
 
 
 def get_email_sender(settings: Settings) -> EmailSender:

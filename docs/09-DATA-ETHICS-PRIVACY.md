@@ -80,6 +80,7 @@ The owner runs Tamka from `/admin` (docs/11 → Admin console). Every `/v1/admin
 
 - **Not shown anywhere in the console:** learner answers, attempts, reports' reporters, voice consents, audio itself, the review export's contents and backups (the server doesn't expose backups: the page links to docs/11 instead of guessing).
 - **Not logged:** the API's access log has the method, path, status and time, never the query string or a body, so an email typed into the search or the grant form is never logged. Changing roles writes `role_events` (no email address).
+- **Belt and braces (S-01):** database errors never carry their statement's values (`hide_parameters`), and the JSON log formatter replaces anything shaped like an email address in a log line, its extra fields or a traceback with `[email]`, so an unexpected error (e.g. Postgres's `Key (email)=(…) already exists`) can't put an address in the logs. Client IPs are used in memory for rate limits only (sign-in links, new guest sessions, reports, reviewer sign-ups) and forgotten when their window passes; they are never stored or logged.
 - **Granting by email** creates an account for an address that has none (as the CLI does). Nothing is emailed; the person signs in with that address at `/save`. To email someone a sign-in link, invite their sign-up on `/reviewer/applications`.
 - **Rules that protect the owner:** an admin can't remove their own admin role, and Tamka never removes its last admin (console and CLI).
 

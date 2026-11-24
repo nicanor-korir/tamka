@@ -39,13 +39,13 @@ jobs:
       ENV: test
       SERVE_PENDING_CONTENT: "false"
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
         with:
           enable-cache: true
       - run: pnpm install --frozen-lockfile
@@ -88,7 +88,7 @@ jobs:
       - name: E2E + axe (styleguide, lesson player, M3 journey)
         run: pnpm --filter web e2e
       # M7-01 accessibility audit findings (e2e/a11y.spec.ts), for docs/10's audit log.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: a11y-report
@@ -96,7 +96,7 @@ jobs:
           if-no-files-found: ignore
           retention-days: 30
       # PR screenshots (e2e/screenshots.spec.ts), for the PR description.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: screenshots
@@ -105,7 +105,7 @@ jobs:
           retention-days: 30
       # On a failure: the traces and error contexts of the failed tests (the `github` reporter
       # writes no HTML report), so an e2e failure can be read without rerunning it.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: failure()
         with:
           name: playwright-report
@@ -135,7 +135,7 @@ jobs:
       - name: JS budget (lesson route ≤ 150 KB gzipped)
         working-directory: apps/web
         run: node scripts/route-js-budget.mjs
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: lighthouse-reports
@@ -166,8 +166,8 @@ jobs:
       run:
         working-directory: apps/api
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
         with:
           enable-cache: true
       - name: Create extensions
@@ -202,8 +202,8 @@ jobs:
       run:
         working-directory: ml
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
         with:
           enable-cache: true
       - name: Create extensions
@@ -226,8 +226,8 @@ jobs:
       run:
         working-directory: research/voices
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
         with:
           enable-cache: true
       # No `--extra gpu`: the unit tests mock every model call (research/README.md).
@@ -242,14 +242,58 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v6
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
       - name: Validate content
         run: uv run scripts/validate_content.py content
       - name: Validator tests
         run: uv run --no-project --with pytest --with 'jsonschema>=4.23' pytest scripts/tests -q
       - name: Lint validator
         run: uv run --no-project --with ruff ruff check scripts
+
+  # S-01 (docs/security/2026-11-24-audit.md). Blocking: all clean on 2026-11-24. A new advisory
+  # turns this red; upgrade the package, or (a false positive only) add an ignore with its reason:
+  # .gitleaks.toml, package.json → pnpm.auditConfig.ignoreGhsas, pip-audit --ignore-vuln below.
+  security:
+    name: Security (secrets, dependency audits, proxy config)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0 # the secret scan reads every commit
+      - name: Secret scan (gitleaks, whole history)
+        env:
+          GITLEAKS_VERSION: 8.30.1
+          GITLEAKS_SHA256: 551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/gitleaks.tar.gz" \
+            "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          echo "${GITLEAKS_SHA256}  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+          "$RUNNER_TEMP/gitleaks" git --config .gitleaks.toml --redact --no-banner .
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+      # ml depends on apps/api by path (no hash to audit): its packages are audited in the first pass.
+      - name: Python dependency audit (pip-audit; API and ML lockfiles)
+        run: |
+          for project in apps/api ml; do
+            echo "::group::$project"
+            uv export --directory "$project" --frozen --all-extras --no-emit-project \
+              --no-emit-package tamka-api --format requirements-txt -o "$RUNNER_TEMP/requirements.txt" > /dev/null
+            uvx pip-audit==2.9.0 --disable-pip --progress-spinner off -r "$RUNNER_TEMP/requirements.txt"
+            echo "::endgroup::"
+          done
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
+      - name: Node dependency audit (production dependencies; high and critical)
+        run: pnpm audit --prod --audit-level high
+      - name: Staging Caddyfiles parse (media host is read-only; headers)
+        run: |
+          for f in Caddyfile Caddyfile.shared-proxy; do
+            docker run --rm -e SITE_HOST=staging.example.com -e MEDIA_HOST=media.staging.example.com \
+              -e ACME_EMAIL=ops@example.com -e S3_BUCKET=tamka-staging \
+              -v "$PWD/deploy/staging/$f:/etc/caddy/Caddyfile:ro" caddy:2.10-alpine \
+              caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+          done
 
   images:
     name: Images (API + web Dockerfiles build; staging stack config and ops)
@@ -263,9 +307,9 @@ jobs:
           - name: tamka-web
             dockerfile: apps/web/Dockerfile
     steps:
-      - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/build-push-action@v6
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: .
           file: ${{ matrix.dockerfile }}
@@ -322,7 +366,7 @@ jobs:
   # job above passed: a failed, skipped or cancelled CI never deploys.
   deploy-staging:
     name: Deploy staging (dispatched CI on main)
-    needs: [web, api, ml, research, content, images]
+    needs: [web, api, ml, research, content, security, images]
     if: success() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5

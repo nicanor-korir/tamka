@@ -21,6 +21,7 @@ from sqlalchemy.orm import Session
 
 from tamka.core.db import get_session
 from tamka.core.errors import ApiError
+from tamka.core.ratelimit import RateLimiter, client_ip
 from tamka.core.settings import Settings, get_settings
 from tamka.models import Guest, User
 
@@ -29,6 +30,9 @@ CSRF_COOKIE = "tamka_csrf"
 CSRF_HEADER = "X-CSRF-Token"
 SESSION_MAX_AGE_S = 180 * 24 * 3600  # guest retention: 180 days of inactivity (docs/09)
 _SALT = "tamka.session.v1"
+
+# New guest sessions per IP (GUEST_SESSIONS_PER_HOUR overrides the cap).
+guest_limiter = RateLimiter(limit=120, window_s=3600)
 
 
 @dataclass(frozen=True)
@@ -78,8 +82,13 @@ def _live_user(db: Session, user_id: uuid.UUID) -> bool:
 
 
 def resolve_learner(request: Request, db: Session, settings: Settings) -> Learner | None:
-    """The learner behind the session cookie, following a merged guest to its user. A deleted
-    account's cookies (and its merged guests') resolve to nobody."""
+    """The learner behind the session cookie. A deleted account's cookies resolve to nobody.
+
+    A guest merged into an account (sign-in) resolves to nobody too (S-01): its progress belongs
+    to the account now, but its cookie is not a sign-in. Otherwise whoever asked for a magic link
+    (the guest stored on the link) would be signed in as the account once its owner opened the
+    link anywhere, so an attacker could request a link for someone else's address and wait for
+    them to click it. Only the browser that opens the link gets the user session."""
     token = request.cookies.get(SESSION_COOKIE)
     learner = decode_session(token, settings) if token else None
     if learner is None:
@@ -87,12 +96,8 @@ def resolve_learner(request: Request, db: Session, settings: Settings) -> Learne
     if learner.kind == "user":
         return learner if _live_user(db, learner.id) else None
     guest = db.get(Guest, learner.id)
-    if guest is None:
+    if guest is None or guest.merged_into is not None:
         return None
-    if guest.merged_into is not None:
-        if not _live_user(db, guest.merged_into):
-            return None
-        return Learner(kind="user", id=guest.merged_into)
     return learner
 
 
@@ -132,13 +137,17 @@ class GuestSession(BaseModel):
 def start_guest_session(
     request: Request, response: Response, db: DbSession, settings: AppSettings
 ) -> GuestSession:
-    """Create a guest (or keep the current one) and set the session and CSRF cookies."""
+    """Create a guest (or keep the current one) and set the session and CSRF cookies. New
+    guests are rate-limited per IP (S-01: each is a database row)."""
     current = resolve_learner(request, db, settings)
     if current is not None and current.kind == "user":
         raise ApiError(409, "already_signed_in", "You're signed in; no guest session needed.")
     if current is not None:
         learner = current
     else:
+        ip = client_ip(request, settings.trusted_proxy_hops)
+        if not guest_limiter.allow(f"ip:{ip}", limit=settings.guest_sessions_per_hour):
+            raise ApiError(429, "rate_limited", "Too many new sessions from here. Try again later.")
         guest = Guest()
         db.add(guest)
         db.commit()

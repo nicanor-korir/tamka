@@ -23,6 +23,7 @@ from tamka.auth.session import (
     optional_learner,
 )
 from tamka.core.errors import ApiError
+from tamka.core.ratelimit import RateLimiter
 from tamka.grading import Grade
 from tamka.grading import Verdict as GradeVerdict
 from tamka.lessons import service
@@ -35,6 +36,9 @@ from tamka.trust.provenance import CheckedBy, checked_by, item_origins, language
 router = APIRouter(prefix="/v1", tags=["lessons"])
 Store = Annotated[ObjectStore, Depends(get_object_store)]
 MaybeLearner = Annotated[Learner | None, Depends(optional_learner)]
+
+# Answers per learner per hour (ATTEMPTS_PER_HOUR overrides the cap; S-01).
+attempt_limiter = RateLimiter(limit=600, window_s=3600)
 
 
 # ───────────── schemas ─────────────
@@ -255,6 +259,10 @@ def post_attempt(
         prior = _prior_attempt(db, learner, body.idempotency_key)
         if prior is not None:
             return _replay(db, prior, body, settings.session_secret)
+    # S-01 (docs/05 → Rate limits): the attempt log is append-only, so cap how fast it grows.
+    # Replays above write nothing and don't count; the offline queue retries a 429 later.
+    if not attempt_limiter.allow(f"{learner.kind}:{learner.id}", limit=settings.attempts_per_hour):
+        raise ApiError(429, "rate_limited", "That's a lot of answers for an hour. Take a break!")
 
     item = db.scalar(select(Item).where(Item.id == body.item_id, service.servable_item(settings)))
     if item is None:

@@ -1,0 +1,12 @@
+# Secret scanning (S-01): gitleaks' default rules, minus known false positives. CI runs
+# `gitleaks git` over the whole history (.github/workflows/ci.yml → Security). A real secret is
+# never allowlisted here: rotate it, then remove it from the history.
+title = "Tamka gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Not secrets: sha256 file pins (models.lock) and example UUIDs (idempotency keys)"
+paths = ['''(^|/)research/voices/models\.lock$''']
+regexes = ['''^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$''']

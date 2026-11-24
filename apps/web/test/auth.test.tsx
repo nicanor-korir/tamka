@@ -158,6 +158,19 @@ describe("<AuthCallback>", () => {
     expect(safeNext("javascript:alert(1)")).toBe("/learn");
   });
 
+  it("S-01: a `next` that resolves to another host or hides control characters goes to /learn", () => {
+    expect(safeNext("/..//evil.example/")).toBe("/learn");
+    expect(safeNext("/./..//evil.example")).toBe("/learn");
+    expect(safeNext("/%2e%2e//evil.example")).toBe("/learn");
+    expect(safeNext("/\tevil")).toBe("/learn");
+    expect(safeNext("/x\u0000y")).toBe("/learn");
+    expect(safeNext(`/${"a".repeat(250)}`)).toBe("/learn");
+    // Ordinary paths keep their query and hash.
+    expect(safeNext("/lesson/sw.u01.l01?from=email#top")).toBe("/lesson/sw.u01.l01?from=email#top");
+    expect(safeNext("/reviewer/../learn")).toBe("/learn");
+    expect(safeNext("/%2F%2Fevil.example")).toBe("/%2F%2Fevil.example");
+  });
+
   it("an invalid or expired link offers a new one", async () => {
     handler = () => apiError(400, "invalid_token");
     const { container } = render(<AuthCallback token="used" />);

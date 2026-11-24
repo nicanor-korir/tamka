@@ -2,6 +2,7 @@
 
 import json
 import logging
+import re
 import sys
 import time
 from collections.abc import Awaitable, Callable
@@ -18,20 +19,30 @@ _STD_ATTRS = set(logging.LogRecord("", 0, "", 0, "", None, None).__dict__) | {"m
 access_log = logging.getLogger("tamka.access")
 
 
+# S-01: an email address that reaches a log line anyway (inside an exception: a database error's
+# DETAIL, say) is replaced. Tamka's own log calls never pass one (docs/09).
+_EMAIL = re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)+")
+REDACTED_EMAIL = "[email]"
+
+
+def redact(text: str) -> str:
+    return _EMAIL.sub(REDACTED_EMAIL, text)
+
+
 class JsonFormatter(logging.Formatter):
     def format(self, record: logging.LogRecord) -> str:
         data: dict[str, object] = {
             "ts": datetime.fromtimestamp(record.created, UTC).isoformat(timespec="milliseconds"),
             "level": record.levelname.lower(),
             "logger": record.name,
-            "msg": record.getMessage(),
+            "msg": redact(record.getMessage()),
             "request_id": getattr(record, "request_id", request_id_var.get()),
         }
         for key, value in record.__dict__.items():
             if key not in _STD_ATTRS and key not in data:
-                data[key] = value
+                data[key] = redact(value) if isinstance(value, str) else value
         if record.exc_info:
-            data["exc"] = self.formatException(record.exc_info)
+            data["exc"] = redact(self.formatException(record.exc_info))
         return json.dumps(data, ensure_ascii=False, default=str)
 
 
