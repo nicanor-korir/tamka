@@ -507,3 +507,13 @@ def test_distractor_glosses_never_reuse_the_answer(content: Path, tmp_path: Path
                          ("kln-nandi.ngetet", "kln-nandi.lemindet")}  # fmt: skip
                 for a, b in pairs:
                     assert not ({a, b} <= {item["lexemes"][0], *ids})
+
+
+def test_an_unusable_reply_skips_that_lesson_only(content: Path, tmp_path: Path) -> None:
+    fake = FakeMessages("not json at all")
+    args = ("build", "--lang", "sw", "--units", "2", "--sentences", "--max-cost", "1.0")
+    assert run(content, tmp_path, *args, client=SimpleNamespace(messages=fake)) == 0
+    record = json.loads((tmp_path / "records" / "units" / f"{RUN_ID}.json").read_text())
+    runs = record["sentences"]["runs"]
+    assert runs and all("error" in r and r["accepted"] == 0 for r in runs)
+    assert len(fake.requests) == len(runs)

@@ -326,6 +326,8 @@ def estimate(
     spec = config.sentences()
     drafter = gcfg["drafter"]
     model = os.environ.get(drafter.get("model_env", "LLM_MODEL")) or str(spec["estimate_model"])
+    if not calls:
+        return model, 0.0, 0.0
     prices = {
         m: Price(float(p["input"]), float(p["output"]))
         for m, p in drafter["prices_per_mtok"].items()
@@ -495,6 +497,10 @@ def _build(
     backtranslator: BackTranslator | None,
     label: Path | None = None,
 ) -> int:
+    gcfg_path = gen_config_path(config)
+    if args.sentences and backtranslator is None:
+        # Before anything is written: refuses when NLLB would be needed but isn't installed.
+        backtranslator = gen.nllb_backtranslator(gen.load_config(gcfg_path), args.lang)
     plan = make_plan(
         config,
         content,
@@ -516,9 +522,6 @@ def _build(
     stopped: str | None = None
     ledger = Ledger(cap_usd=cap)
     if sentences.calls:
-        gcfg_path = gen_config_path(config)
-        if backtranslator is None:
-            backtranslator = gen.nllb_backtranslator(gen.load_config(gcfg_path), args.lang)
         n = int(config.sentences().get("per_lesson", 3))
         # The generator's run records sit next to the units records (default: ml/generated).
         gen_records = records.parent
@@ -541,6 +544,11 @@ def _build(
                 stopped = str(exc)
                 print(f"stopped at the cost cap before {call.lesson_id}: {exc}")
                 break
+            except (DraftError, SpecError) as exc:  # this lesson only; the build goes on
+                print(f"no sentence drafts for {call.lesson_id}: {exc}")
+                runs.append({"lesson": call.lesson_id, "type": call.type, "error": str(exc),
+                             "accepted": 0, "rejected": 0})  # fmt: skip
+                continue
             runs.append(
                 {
                     "lesson": call.lesson_id,
