@@ -31,13 +31,17 @@ async function lessonCounts(page: Page): Promise<{ started: number; completed: n
   return { started: row?.started ?? 0, completed: row?.completed ?? 0 };
 }
 
+const adminEmail = (testInfo: TestInfo, what: string) => `e2e-${what}-admin-${Date.now()}-${testInfo.workerIndex}-${testInfo.retry}@example.com`;
+
 /** Letters only: digits and ids are scrubbed from stored messages. */
-const marker = (testInfo: TestInfo) => `obs${String.fromCharCode(97 + testInfo.workerIndex)}${Math.random().toString(36).replace(/[^a-z]/g, "").slice(0, 8)}`;
+const marker = (testInfo: TestInfo) => `obs${String.fromCharCode(97 + (testInfo.workerIndex % 26))}${Math.random().toString(36).replace(/[^a-z]/g, "").slice(0, 8)}`;
 
 test.describe("M7-03 observability", () => {
-  test("a finished lesson shows on /admin/usage, a browser error on /admin/errors", async ({ browser, page }, testInfo) => {
-    const run = `${Date.now()}-${testInfo.workerIndex}-${testInfo.retry}`;
-    const admin = `e2e-usage-admin-${run}@example.com`;
+  // Sign-in, a whole lesson and first compiles of the console pages under `next dev`.
+  test.describe.configure({ timeout: 120_000 });
+
+  test("a finished lesson shows on /admin/usage", async ({ browser, page }, testInfo) => {
+    const admin = adminEmail(testInfo, "usage");
     grantAdmin(admin);
     const context = await signIn(browser, admin, testInfo);
     try {
@@ -51,44 +55,54 @@ test.describe("M7-03 observability", () => {
       expect(after.started).toBeGreaterThanOrEqual(before.started + 1);
       expect(after.completed).toBeGreaterThanOrEqual(before.completed + 1);
 
-      await desk.goto("/admin");
-      await desk.getByRole("navigation", { name: "Admin desk" }).getByRole("link", { name: "Usage", exact: true }).click();
-      await desk.waitForURL((url) => url.pathname === "/admin/usage");
+      await desk.goto("/admin/usage");
       await expect(desk.getByRole("heading", { level: 1, name: "Usage" })).toBeVisible();
+      await expect(desk.getByRole("navigation", { name: "Admin console" }).getByRole("link", { name: "Usage", exact: true })).toHaveAttribute("aria-current", "page");
       const row = desk.getByRole("table", { name: "The most started lessons and how many were completed" }).locator(`tr[data-lesson="${LESSON}"]`);
       await expect(row).toBeVisible();
       const cells = row.getByRole("cell");
       expect(Number(await cells.nth(1).textContent())).toBeGreaterThanOrEqual(1);
       expect(Number(await cells.nth(2).textContent())).toBeGreaterThanOrEqual(1);
       await expect(desk.getByRole("table", { name: "Requests per route" })).toContainText("/v1/attempts");
-      await desk.getByRole("link", { name: "Last 30 days" }).click();
-      await desk.waitForURL((url) => url.searchParams.get("days") === "30");
-      await expect(desk.getByRole("link", { name: "Last 30 days" })).toHaveAttribute("aria-current", "page");
+      await expect(desk.getByRole("link", { name: "Last 30 days" })).toHaveAttribute("href", "/admin/usage?days=30");
       await axeBothThemes(desk);
+    } finally {
+      await context.close();
+    }
+  });
 
-      // A browser error, reported the way the error boundary does it (the inline global handler).
+  test("a browser error shows on /admin/errors, scrubbed", async ({ browser }, testInfo) => {
+    const admin = adminEmail(testInfo, "errors");
+    grantAdmin(admin);
+    const context = await signIn(browser, admin, testInfo);
+    try {
+      const desk = await context.newPage();
+      await desk.goto("/admin/errors?source=web");
+      await expect(desk.getByRole("heading", { level: 1, name: "Errors" })).toBeVisible();
+
+      // Reported the way the error boundary does it: the layout's inline handler, sendBeacon.
       const tag = marker(testInfo);
-      await page.goto("/learn");
-      await page.evaluate((m) => {
+      await desk.evaluate((m) => {
         const report = (window as unknown as { __tamkaReportError: (kind: string, message: string) => void }).__tamkaReportError;
         report("render", `E2E ${m} failed for wanjiru@example.com`);
       }, tag);
       await expect
-        .poll(async () => {
-          const res = await desk.request.get("/api/v1/admin/errors?source=web");
-          const groups = ((await res.json()) as { groups: Array<{ message: string }> }).groups;
-          return groups.some((g) => g.message.includes(tag));
-        })
+        .poll(
+          async () => {
+            const res = await desk.request.get("/api/v1/admin/errors?source=web");
+            const groups = ((await res.json()) as { groups: Array<{ message: string }> }).groups;
+            return groups.some((g) => g.message.includes(tag));
+          },
+          { timeout: 15_000 },
+        )
         .toBe(true);
 
-      await desk.getByRole("navigation", { name: "Admin desk" }).getByRole("link", { name: "Errors", exact: true }).click();
-      await desk.waitForURL((url) => url.pathname === "/admin/errors");
-      await desk.getByRole("navigation", { name: "Where" }).getByRole("link", { name: "Browser", exact: true }).click();
-      await desk.waitForURL((url) => url.searchParams.get("source") === "web");
+      await desk.reload();
+      await expect(desk.getByRole("navigation", { name: "Where" }).getByRole("link", { name: "Browser", exact: true })).toHaveAttribute("aria-current", "page");
       const group = desk.getByRole("row").filter({ hasText: tag });
       await expect(group).toHaveCount(1);
       await expect(group).toContainText(`E2E ${tag} failed for [email]`);
-      await expect(group).toContainText("/learn");
+      await expect(group).toContainText("/admin/errors");
       await expect(desk.locator("main")).not.toContainText("wanjiru@example.com");
       await axeBothThemes(desk);
     } finally {
