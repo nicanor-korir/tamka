@@ -12,6 +12,21 @@ Plan and results: [`docs/12-OWN-VOICES.md`](../../docs/12-OWN-VOICES.md). Why a 
 | `tamka_voices.build_listen` | anywhere | `out/listen.html`: one row per clip, audio embedded, error rate, blank "Sounds right?" / "Notes", "Save as CSV". No external requests |
 | `tamka_voices.studio` | the owner's Mac | The **voice recording studio**: a local page (127.0.0.1 only) for recording the owner's own voice as future TTS training data; `report` prints the totals. Recordings are git-ignored. Guide: [`studio/README.md`](studio/README.md) |
 
+**Own-voice pipeline (R-09).** Runbook with every command and the cost: [`RUNPOD.md`](RUNPOD.md);
+design and gates: [docs/12 → Own-voice pipeline](../../docs/12-OWN-VOICES.md#own-voice-pipeline-r-09).
+
+| Script | Where | What it does |
+| --- | --- | --- |
+| `tamka_voices.dataset build --speaker ID --lang sw` | Mac | Accepted studio takes → checked, trimmed, levelled, split by line (seeded) → `out/datasets/ID/sw/` with a sha256 manifest and a data card (minutes, course-word coverage). Refuses below 20 minutes and says how much more to record |
+| `tamka_voices.finetune --config configs/finetune.sw.yaml --speaker ID` | GPU (`--dry-run` on the Mac) | Fine-tunes Sauti TTS (LoRA by default) on the dataset: pinned base, resumable checkpoints, local logs, and a budget guard against `budget.json` |
+| `tamka_voices.eval_voice --config … --speaker ID` | GPU (`--page-only`, `--score` anywhere) | Renders held-out lines and verified course words, next to the owner's real takes: `listen-sheet.csv` and a blind A/B `listen.html` |
+| `tamka_voices.pipeline --config … --speaker ID` | GPU | All of it in one command: checks, fetch, self-test and smoke run, fine-tune, listening test |
+| `tamka_voices.budget` | Mac | The research GPU budget: spent, open estimates, left; `settle` a run with its bill |
+
+`configs/finetune.<lang>.yaml` holds every setting of a run (dataset rules, training, listening,
+budget). `budget.json` (committed) is the ledger: $25 cap. `model-card-template.md` is filled in
+on export.
+
 `out/` is git-ignored. `models.lock` is committed (with the file hashes after a fetch).
 
 ## On the Mac (no GPU, no PyTorch)
@@ -19,7 +34,7 @@ Plan and results: [`docs/12-OWN-VOICES.md`](../../docs/12-OWN-VOICES.md). Why a 
 ```sh
 cd research/voices
 uv sync --locked                 # dev tools only; no torch
-uv run pytest                    # every model call is mocked
+uv run pytest                    # every model call is mocked (test_dia_train.py needs torch: skipped)
 uv run ruff check . && uv run ruff format --check . && uv run mypy
 ```
 

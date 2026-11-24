@@ -5,8 +5,12 @@ description = "Tamka research: stock TTS for verified lesson text, checked by AS
 requires-python = ">=3.12,<3.13"
 # The core (content reading, models.lock, CER, the listening page) is standard library only, so the
 # unit tests run on the Mac (no PyTorch wheels for macOS x86_64 after 2.2). Model code needs the
-# `gpu` extra, installed only on the rented GPU machine (ADR 0006).
-dependencies = []
+# `gpu` extra, installed only on the rented GPU machine (ADR 0006). PyYAML (MIT) reads the
+# fine-tune configs (configs/finetune.<lang>.yaml); it is pure Python and already a dependency of
+# the gpu extra's huggingface-hub and transformers.
+dependencies = [
+    "pyyaml>=6.0",
+]
 
 [project.optional-dependencies]
 # Every model these load has a licence-register row (docs/06 §2) and a pin in models.lock.
@@ -32,6 +36,7 @@ dev = [
     "pytest>=8.3",
     "ruff>=0.8",
     "mypy>=1.13",
+    "types-pyyaml>=6.0",
 ]
 
 [build-system]
@@ -67,6 +72,6 @@ packages = ["tamka_voices", "tests"]
 module = [
     "torch", "torch.*", "torchaudio", "torchaudio.*", "transformers", "transformers.*",
     "huggingface_hub", "huggingface_hub.*", "numpy", "numpy.*", "soundfile", "onnxruntime",
-    "dia_infer", "dia_infer.*", "dac", "dac.*", "kakara",
+    "dia_infer", "dia_infer.*", "dia", "dia.*", "dac", "dac.*", "kakara",
 ]
 ignore_missing_imports = true

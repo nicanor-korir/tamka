@@ -1,0 +1,89 @@
+# R-09 own-voice fine-tune, Kiswahili: Sauti TTS (msingiai/dia) + LoRA on the owner's own
+# recordings from the voice studio. One file for the whole run: dataset rules, training,
+# checkpoints, the listening test and the budget guard. Every key is required.
+# Pipeline and gates: docs/12-OWN-VOICES.md → Own-voice pipeline. Runbook: research/voices/RUNPOD.md.
+version: 1
+run_name: sw-own-v1          # output: out/finetune/<run_name>/ (a new name for a new experiment)
+lang: sw
+speaker: null                # pass --speaker <id> (the studio speaker folder name)
+
+base_model:
+  name: sauti-tts            # models.lock entry; must be `approved`
+  revision: c4b95b2417257cc2ac9bc6f956b96f01e390c2cc
+  weights_file: model.pth
+  weights_sha256: d0004eaa5804043bb8f4384b6c0ea45a70e51b4f0d3279c0474bc80e9f7284d3
+  codec: dac-44khz           # models.lock component (Dia's audio codec, MIT, approved)
+  new_language_ok: false     # sw is in the lock's langs for sauti-tts
+
+dataset:                     # python -m tamka_voices.dataset build --speaker <id> --lang sw
+  min_minutes: 20            # refuse to build (and to train) below this much speech
+  recommended_minutes: 60
+  min_sample_rate: 44100     # Dia's codec works at 44.1 kHz; never upsample a take
+  max_clipped_samples: 0     # any clipped sample: re-record the line
+  min_snr_db: 20             # the studio warns below 25 dB; below 20 the take is left out
+  trim_pad_s: 0.2            # silence kept around the speech (covers Dia's 15-frame codebook delay)
+  target_speech_dbfs: -20.0  # loudness: speech RMS normalised to this...
+  peak_ceiling_dbfs: -1.0    # ...unless the peak would go above this
+  min_seconds: 0.4
+  max_seconds: 17.0          # Dia's context is 1536 codec frames (17.8 s) minus the delay pattern
+  exclude_flags: [placeholder]   # "Jina langu ni …" is a frame, not what was said
+  refuse_digits: true        # numbers must be written as words (the text must be what was said)
+  split:                     # by line id, seeded: a line's split depends only on its id and the seed
+    seed: 20261124
+    val_fraction: 0.05
+    test_fraction: 0.05
+    min_val_lines: 5
+    min_test_lines: 10
+
+method: lora                 # lora (fits a 24 GB card) | full (needs 48 GB+; lr 1e-5 as Sauti's own SFT)
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  targets:                   # decoder only: the voice lives in the decoder; the text encoder stays
+    - decoder.layers.*.self_attention.*_proj
+    - decoder.layers.*.cross_attention.q_proj
+    - decoder.layers.*.cross_attention.o_proj
+    - decoder.layers.*.mlp.wi_fused
+    - decoder.layers.*.mlp.wo
+
+train:
+  seed: 1337
+  max_steps: 3000
+  batch_size: 4
+  grad_accum: 2              # 8 clips per optimiser step
+  lr: 1.0e-4
+  warmup_steps: 100
+  min_lr_ratio: 0.1          # cosine decay to 10% of lr
+  weight_decay: 0.0
+  grad_clip: 1.0             # as Sauti's SFT
+  unconditional_frac: 0.15   # text dropped for classifier-free guidance (as the Dia fine-tune recipe)
+  first_channel_weight: 4.0  # loss weight of the first codebook (as the Dia fine-tune recipe)
+  precision: bf16
+  gradient_checkpointing: false
+  log_every: 10
+
+eval:
+  every_steps: 250           # validation loss on the val split
+  early_stop_patience: 6     # stop after 6 evals without a better val loss (0 = off)
+
+checkpoints:
+  every_steps: 500
+  keep_last: 2
+  keep_best: true
+  save_optimizer: true       # needed to resume exactly
+  export: best               # the checkpoint the listening test renders: best (val loss) | last
+
+listen:                      # python -m tamka_voices.eval_voice
+  systems: [finetuned, ref-prompt]   # ref-prompt = stock Sauti prompted with one of your own clips
+  seeds: 1
+  asr_hint: whisper-large-v3 # CER is a hint only; the owner's ears decide (docs/12)
+  sample_rate: 24000         # every clip (synthetic and real) at one rate, so the A/B is fair
+  reference_seconds: [5.0, 10.0]
+
+budget:
+  ledger: budget.json        # research/voices/budget.json (cap $25 for all research GPU time)
+  gpu: "RTX 4090 24 GB (Runpod)"
+  price_usd_per_hour: 0.89   # what the Step 4 pod cost (docs/12); lower if you rent cheaper
+  max_gpu_hours: 1.5         # training stops and saves at this
+  overhead_hours: 1.0        # setup, downloads, encoding, export, listening renders
