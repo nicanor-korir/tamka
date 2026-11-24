@@ -64,7 +64,8 @@ words:
 
 - **The owner (or a lead) edits it.** Change a topic, or write `null` to keep a word out of every unit. Comments are only notes. Pending words can be given a topic in advance: they're used once verified. Since 2026-11-24 every Kiswahili and Nandi word has a topic, chosen from its English gloss (owner); lines changed then say "by its English gloss".
 - **Suggestions.** `python -m tamka_ml.units topics --lang <lang>` (and the Units workflow, before each build) adds every word that has no line yet, with a suggested topic and why: part of speech (`number` → numbers), else English keywords in the gloss, else part of speech again (an adjective → describing, a verb → actions), else `null`. It never changes a line that's already there, so your edits stay. There is no AI in it; check the suggestions, they're a starting point.
-- **Without a line**, an AI candidate word (P3) uses the topic of its batch; any other word is unassigned and `plan` lists it.
+- **AI candidate words** (P3) get their line when their batch lands: `python -m tamka_ml.candidates` (the Candidates workflow) appends `<id>: <batch topic>  # … · topic of the candidate batch` for each accepted word (since 2026-11-24, after batches without lines turned CI red). Edit it like any other line.
+- **Without a line**, an AI candidate word (P3) uses the topic of its batch; any other word is unassigned and `plan` lists it. CI expects every Kiswahili and Nandi word to have a line (owner, 2026-11-24): run `python -m tamka_ml.units topics --lang <lang>` after adding words by hand.
 - A word that an existing lesson already teaches stays in that lesson's unit; its line says "taught in an existing unit" and changing it has no effect.
 
 ## Owner verification file (`content/verify/kln-nandi-words.yaml`, owner 2026-11-24)

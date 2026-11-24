@@ -13,6 +13,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 
 from tamka_ml.candidates.cli import load_config, main
 from tamka_ml.candidates.propose import (
@@ -25,6 +26,7 @@ from tamka_ml.candidates.propose import (
     word_key,
 )
 from tamka_ml.generate.content import Lexeme, load_tree
+from tamka_ml.units.outline import load_config as load_units_config
 from tests.test_generate import FIXTURE, FakeMessages
 
 REPO = Path(__file__).resolve().parents[2]
@@ -167,6 +169,15 @@ def test_a_batch_lands_as_pending_candidates_with_provenance(content: Path, tmp_
     assert "needs_lead" not in prov
     assert new[1]["register"] == "informal" and new[1]["pos"] == "phrase"
 
+    # Each new word has a line in the topic file, with the batch topic (docs/07 → Topics).
+    topics = yaml.safe_load((content / "topics" / "sw.yaml").read_text(encoding="utf-8"))
+    assert topics["lang"] == "sw"
+    assert {k: v for k, v in topics["words"].items() if P in k} == {
+        f"sw.{P}one": "greetings",
+        f"sw.{P}_two": "greetings",
+    }
+    assert "topic of the candidate batch" in (content / "topics" / "sw.yaml").read_text("utf-8")
+
     # The run record: every candidate, its tags, the cost and the tokens.
     run, *rows = record(tmp_path)
     assert (run["kind"], run["accepted"], run["rejected"], run["proposed"]) == ("run", 2, 10, 12)
@@ -224,8 +235,9 @@ def test_dry_run_writes_nothing_and_the_cache_makes_a_rerun_free(
     assert len(fake.requests) == 1  # the second run was a cache hit
     assert (content / "lexicon" / "sw.jsonl").read_text(encoding="utf-8") == before
     assert not (tmp_path / "records").exists()
+    assert not (content / "topics" / "sw.yaml").exists()
     out = capsys.readouterr().out
-    assert "dry run: nothing written" in out and "1 cache hits" in out
+    assert "dry run: nothing written (1 lines would go to" in out and "1 cache hits" in out
 
 
 @pytest.mark.parametrize(
@@ -324,18 +336,17 @@ def test_the_shipped_config_matches_the_owner_brief() -> None:
     assert set(config["languages"]) == {"sw", "kln-nandi"}
     assert config["languages"]["kln-nandi"]["needs_lead"] is True
     assert {"sheng", "en-KE"} <= set(config["refuse"])
-    assert list(config["topics"]) == [
-        "greetings",
-        "introductions",
-        "numbers",
-        "market",
-        "food",
-        "family",
-        "directions",
-        "time",
-        "work",
-        "feelings",
-    ]
+    # The topics are the unit outline's 16, in order (six added 2026-11-24), and the Candidates
+    # workflow offers exactly these.
+    outline = load_units_config(CONFIG.parent / config["units_config"])
+    assert list(config["topics"]) == list(outline.topics)
+    assert list(config["topics"])[10:] == ["body", "animals", "nature", "home", "describing",
+                                           "actions"]  # fmt: skip
+    workflow = yaml.safe_load(
+        (REPO / ".github" / "workflows" / "candidates.yml").read_text("utf-8")
+    )
+    choices = workflow[True]["workflow_dispatch"]["inputs"]["topic"]["options"]  # `on:` is True
+    assert choices == list(config["topics"])
     proposer = config["proposer"]
     assert proposer["default_model"] == "claude-haiku-5-5"
     assert proposer["prices_per_mtok"]["claude-haiku-5-5"] == {"input": 0.10, "output": 0.50}

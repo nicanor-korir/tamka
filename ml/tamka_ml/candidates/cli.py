@@ -8,6 +8,11 @@ Needs `uv sync --extra llm` and ANTHROPIC_API_KEY. The model is `CANDIDATES_MODE
 claude-haiku-5-5, from the config). Real runs happen in the `Candidates` workflow
 (workflow_dispatch only). `--dry-run` prints the candidates and their filters and writes nothing
 (no content/, no run record; the LLM response cache still fills).
+
+Accepted words are appended to `content/lexicon/<lang>.jsonl` and, with the batch topic, to the
+topic file `content/topics/<lang>.yaml` (docs/07 → Topics), so every word keeps a line there for
+the owner to review and the unit builder's "every word has a topic" check holds. `--topic` must be
+a topic of both this config and the unit outline (`units_config`).
 Exit codes: 0 ran (even if every candidate was dropped), 2 refused or failed before writing.
 """
 
@@ -46,6 +51,14 @@ from tamka_ml.evals.systems.llm import (
 )
 from tamka_ml.generate.cli import new_run_id
 from tamka_ml.generate.content import SpecError, load_tree
+from tamka_ml.units.outline import (
+    OutlineError,
+    read_topics,
+    topic_file_lines,
+    topics_path,
+    write_topic_file,
+)
+from tamka_ml.units.outline import load_config as load_units_config
 
 DEFAULT_CONFIG = Path(__file__).resolve().parents[2] / "configs" / "candidates.v1.yaml"
 COST_ENV = "CANDIDATES_MAX_COST_USD"
@@ -63,7 +76,8 @@ def load_config(path: Path) -> dict[str, Any]:
     config = yaml.safe_load(path.read_text(encoding="utf-8"))
     if not isinstance(config, dict) or config.get("version") != 1:
         raise ConfigError(f"{path}: expected a candidates config with version: 1")
-    for key in ("content_dir", "records_dir", "max_per_batch", "languages", "topics", "proposer"):
+    required = ("content_dir", "records_dir", "units_config", "max_per_batch", "languages")
+    for key in (*required, "topics", "proposer"):
         if key not in config:
             raise ConfigError(f"{path}: missing {key}")
     return config
@@ -149,6 +163,7 @@ def main(argv: list[str] | None = None, *, client: Any = None) -> int:
         LlmConfigError,
         CostCapExceeded,
         CandidatesError,
+        OutlineError,
         FileExistsError,
     ) as exc:
         print(f"error: {exc}", file=sys.stderr)
@@ -161,9 +176,14 @@ def _run(args: argparse.Namespace, *, client: Any) -> int:
     base = config_path.parent
     lang, topic, n = args.lang, args.topic, args.n
     check_request(config, lang, topic, n)
+    units = load_units_config(base / config["units_config"])
+    if topic not in units.topics:
+        raise Refused(f"--topic {topic} is not a topic of the unit outline ({units.path.name})")
     language = config["languages"][lang]
     content = (args.content or base / config["content_dir"]).resolve()
     records = (args.records or base / config["records_dir"]).resolve()
+    topics_file = topics_path(units, content, lang)
+    known_topics = read_topics(units, content, lang)  # a malformed topic file stops us here
     tree = load_tree(content)
     existing = lexemes_of(tree, lang)
     if not any(x.trust == "verified" for x in existing):
@@ -235,6 +255,9 @@ def _run(args: argparse.Namespace, *, client: Any) -> int:
         today=now.date(),
     )
 
+    # Each new word's line in the topic file: the batch topic ("topic of the candidate batch").
+    topic_lines = topic_file_lines(lines, known_topics, units, {}, lang)
+
     for c in candidates:
         _print(c)
     cost = llm.cost()
@@ -244,7 +267,7 @@ def _run(args: argparse.Namespace, *, client: Any) -> int:
         f"({cost['api_calls']} API calls, {cost['cache_hits']} cache hits)"
     )
     if args.dry_run:
-        print("dry run: nothing written")
+        print(f"dry run: nothing written ({len(topic_lines)} lines would go to {topics_file})")
         return 0
 
     sha, dirty = git_state(base)
@@ -279,6 +302,8 @@ def _run(args: argparse.Namespace, *, client: Any) -> int:
         path = content / "lexicon" / f"{lang}.jsonl"
         append_lexicon(path, lines)
         print(f"appended {len(lines)} pending_review words to {path}")
+        added = write_topic_file(topics_file, lang, units, topic_lines)
+        print(f"added {added} lines (topic {topic}) to {topics_file}")
     write_record(out, run_meta, candidates)
     print(f"run record: {out}")
     return 0

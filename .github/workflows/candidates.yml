@@ -7,10 +7,12 @@ name: Candidates
 #
 # 1. `python -m tamka_ml.candidates` proposes up to `max` new words for one topic and appends the
 #    ones that pass the automatic filters to content/lexicon/<lang>.jsonl as pending_review
-#    lexemes (sources ["ai-candidate"], provenance; Nandi: needs_lead), plus the run record
+#    lexemes (sources ["ai-candidate"], provenance; Nandi: needs_lead), each with a line in
+#    content/topics/<lang>.yaml (the batch topic), plus the run record
 #    ml/generated/candidates/<run_id>.jsonl (every candidate, accepted and dropped, cost, tokens).
-# 2. The content is validated, then (on main, not a dry run) committed to main as
-#    github-actions[bot]: "Candidates: <lang> <topic> (N pending)".
+# 2. The content is validated and the ML check that every word has a topic of the outline runs
+#    (the one CI's ML job would fail on), then (on main, not a dry run) the batch is committed to
+#    main as github-actions[bot]: "Candidates: <lang> <topic> (N pending)".
 # 3. CI is started on main (a push made with the job's token doesn't start workflows by itself);
 #    when it passes, Deploy staging runs and loads the content, so the words appear in /reviewer
 #    as word tasks. Learners never see them until reviewers verify them.
@@ -29,8 +31,25 @@ on:
         description: "Unit topic"
         required: true
         type: choice
+        # The unit outline's 16 topics, in order (ml/configs/units.v1.yaml; a test keeps this list,
+        # configs/candidates.v1.yaml and the outline equal).
         options:
-          [greetings, introductions, numbers, market, food, family, directions, time, work, feelings]
+          - greetings
+          - introductions
+          - numbers
+          - market
+          - food
+          - family
+          - directions
+          - time
+          - work
+          - feelings
+          - body
+          - animals
+          - nature
+          - home
+          - describing
+          - actions
       max:
         description: "Most candidates to propose (1 to 30)"
         required: true
@@ -102,6 +121,11 @@ jobs:
             --max "$IN_MAX" --run-id "$RUN_ID" $dry | tee "$RUNNER_TEMP/candidates.log"
       - name: Content still validates
         run: uv run scripts/validate_content.py content
+      # The words must keep a line in content/topics/<lang>.yaml (docs/07 → Topics): the CLI adds
+      # them; this is the ML job's check, so a batch that would turn main red is never committed.
+      - name: Every word still has a topic of the outline
+        working-directory: ml
+        run: uv run pytest -q -p no:cacheprovider "tests/test_units.py::test_every_real_word_has_a_topic_of_the_outline"
       - name: Commit to main
         run: |
           git add -N content ml/generated/candidates 2>/dev/null || true

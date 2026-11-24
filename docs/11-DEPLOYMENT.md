@@ -601,7 +601,7 @@ AI-proposed words for native reviewers (owner direction 2026-11-23: Kiswahili 30
 **Run a batch** 🌐: GitHub → **Actions** → **Candidates** → **Run workflow**, branch `main`:
 
 - **lang**: `sw` or `kln-nandi`;
-- **topic**: one of greetings, introductions, numbers, market, food, family, directions, time, work, feelings;
+- **topic**: one of the 16 unit topics: greetings, introductions, numbers, market, food, family, directions, time, work, feelings, body, animals, nature, home, describing, actions;
 - **max**: up to `30`;
 - **max_cost_usd**: leave empty (the config's $0.50 cap; a 30-word batch costs a fraction of a cent);
 - **dry_run**: tick it the first time to read the proposals and their filters in the log without committing anything.
@@ -615,13 +615,14 @@ Expected log (counts and costs vary):
 …
 27 of 30 candidates accepted for sw / greetings; run 2026-11-24T1200Z-ab12cd; $0.0021 spent of $0.50 (1 API calls, 0 cache hits)
 appended 27 pending_review words to …/content/lexicon/sw.jsonl
+added 27 lines (topic greetings) to …/content/topics/sw.yaml
 run record: …/ml/generated/candidates/2026-11-24T1200Z-ab12cd.jsonl
 ```
 
 Without dry run, on `main`, the job then:
 
-1. validates the content (`scripts/validate_content.py`);
-2. commits `content/lexicon/<lang>.jsonl` and the run record as `github-actions[bot]`: **`Candidates: sw greetings (27 pending)`** (if main moved meanwhile it rebases and retries, up to three times);
+1. validates the content (`scripts/validate_content.py`) and runs the ML check that every word has a line in `content/topics/<lang>.yaml` with a topic of the outline (`tests/test_units.py::test_every_real_word_has_a_topic_of_the_outline`, the test CI's ML job runs). The CLI writes those lines itself (the batch topic, docs/07 → Topics), so this only fails if something else broke the topic file; then nothing is committed and main stays green;
+2. commits `content/lexicon/<lang>.jsonl`, `content/topics/<lang>.yaml` and the run record as `github-actions[bot]`: **`Candidates: sw greetings (27 pending)`** (if main moved meanwhile it rebases and retries, up to three times);
 3. starts **CI** on main (a push made with the job's token doesn't start workflows on its own);
 4. when CI passes, **Deploy staging** runs automatically for that commit and the release step loads the content: each new word gets a `lexeme` task. Open `/reviewer`, filter by **Words**, and the batch is there (Nandi words say a lead must approve them).
 

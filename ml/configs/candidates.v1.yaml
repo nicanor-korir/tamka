@@ -3,13 +3,15 @@
 #
 #   uv run python -m tamka_ml.candidates --lang sw --topic greetings --max 30 [--dry-run]
 #
-# A cheap model proposes new words for one topic of the 10-unit outline; automatic filters drop
+# A cheap model proposes new words for one topic of the unit outline; automatic filters drop
 # duplicates and malformed ones; the rest land in content/lexicon/<lang>.jsonl as pending_review
-# lexemes (sources ["ai-candidate"], a provenance object) for native reviewers. Nothing reaches a
-# learner until reviewers verify it (CLAUDE.md rule 1).
+# lexemes (sources ["ai-candidate"], a provenance object) for native reviewers, each with a line
+# in content/topics/<lang>.yaml (the batch topic; docs/07 → Topics). Nothing reaches a learner
+# until reviewers verify it (CLAUDE.md rule 1).
 version: 1
 content_dir: ../../content
 records_dir: ../generated/candidates   # <run_id>.jsonl: every candidate, accepted and rejected
+units_config: units.v1.yaml             # the unit outline: `topics` below are its topics, in order
 max_per_batch: 30                       # owner, P3: at most 30 per batch per language
 
 # Languages the queue proposes for (owner direction 2026-11-23: Kiswahili 300 words / 10 units,
@@ -35,7 +37,9 @@ refuse:
     no verified Gĩkũyũ lexicon since the owner's trust audit (2026-11-23); re-verify ki entries
     first.
 
-# The unit outline (owner, P3). The hint is part of the prompt.
+# The unit outline (owner, P3; six topics added 2026-11-24, as in units.v1.yaml). The hint is
+# part of the prompt. Keep these keys equal to the outline's topics (a test checks it, and the
+# workflow's topic choices).
 topics:
   greetings: hello, goodbye, how are you, polite replies, thanks
   introductions: names, where you are from, nice to meet you, saying who you are
@@ -47,6 +51,12 @@ topics:
   time: days, parts of the day, telling the time, yesterday, today, tomorrow
   work: jobs, workplaces, working and resting
   feelings: emotions, how you feel, asking how someone feels
+  body: parts of the body, health and being ill
+  animals: animals, birds and insects
+  nature: land, sky, weather, plants
+  home: the house and everyday things people use (door, bed, roof, rope, stool, cloth, fire)
+  describing: describing words (big, small, good, bad, colours, hot, cold)
+  actions: action words, things you do (run, sit, take, ask, sing)
 
 grounding:
   max_examples: 200            # verified words of the language shown as style examples
