@@ -1,8 +1,13 @@
 name: Deploy staging
 
 # M7-04 (docs/11-DEPLOYMENT.md → Staging on one server; ADR 0005). Runs automatically after CI
-# passes on main (a push, or a CI run a bot workflow dispatched on main; owner, 2026-11-24), or by
-# hand (Run workflow). Builds the
+# passes on main (owner, 2026-11-24), or by hand (Run workflow). Two automatic paths:
+#  - a push to main: CI runs on the push and this workflow follows via workflow_run;
+#  - a bot commit (Candidates, Units, Export reviews): the bot pushes with the job's token, which
+#    starts no workflow, so it dispatches CI on main. GitHub emits no workflow_run for runs started
+#    by the job's token either, so CI's last job ("Deploy staging (dispatched CI on main)") dispatches
+#    this workflow with the exact commit it tested as `sha`, only when every CI job passed.
+# Builds the
 # API and web images for that commit, pushes them to GHCR, then over SSH on the server: pulls
 # them, runs the release step (migrations + content + eval results) and restarts the stack.
 # Ends with a smoke test of the public URL. App secrets stay in /opt/tamka/.env on the server.
@@ -12,6 +17,11 @@ name: Deploy staging
 # Repository variable: STAGING_SITE_HOST (e.g. staging.tamka.example.com).
 on:
   workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit to deploy (full sha). Empty deploys the head of the chosen branch.
+        required: false
+        default: ""
   # Every push to main deploys, but only once CI has passed on that exact commit.
   workflow_run:
     workflows: [CI]
@@ -28,21 +38,22 @@ concurrency:
 
 env:
   IMAGE_PREFIX: ghcr.io/${{ github.repository_owner }}
-  # The commit CI checked (workflow_run), or the commit chosen in Run workflow.
-  TAG: ${{ github.event.workflow_run.head_sha || github.sha }}
+  # The commit CI checked (workflow_run, or the `sha` CI's dispatch hop passes), else the head of
+  # the branch chosen in Run workflow.
+  TAG: ${{ github.event.workflow_run.head_sha || inputs.sha || github.sha }}
 
 jobs:
   build:
     name: Build images
-    # Manual runs always; automatic runs only for a green CI on main: a push, or a CI that a bot
-    # workflow dispatched on main after its own commit (Candidates, Export reviews: a push made with
-    # the job's token starts no workflow, P3). Never a dispatched CI on a branch.
+    # Dispatches always (by hand, or CI's hop after a green dispatched CI on main); workflow_run
+    # only for a green CI on a push to main. A dispatched CI on main deploys through CI's hop job
+    # instead: a bot's (job-token) CI emits no workflow_run at all, and a CI someone dispatches by
+    # hand would otherwise deploy twice (workflow_run here and the hop). A CI on a branch never
+    # deploys (the workflow_run filter is main only; the hop checks refs/heads/main).
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
-        (github.event.workflow_run.event == 'push' ||
-          (github.event.workflow_run.event == 'workflow_dispatch' &&
-            github.event.workflow_run.head_branch == 'main')))
+        github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -53,6 +64,11 @@ jobs:
           - name: tamka-web
             dockerfile: apps/web/Dockerfile
     steps:
+      - name: Check the commit
+        run: |
+          if ! printf '%s' "$TAG" | grep -Eqx '[0-9a-f]{40}'; then
+            echo "::error::sha must be a full 40-character commit sha"; exit 1
+          fi
       - uses: actions/checkout@v4
         with:
           ref: ${{ env.TAG }}

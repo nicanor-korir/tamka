@@ -222,7 +222,7 @@ Nothing else is needed for the images: the workflow pushes them to your GitHub C
 
 ### 8. Deploy 🌐
 
-**Automatic:** every push to `main` deploys once CI has passed on that commit (owner, 2026-11-24). A commit whose CI fails is never deployed. **By hand:** GitHub → **Actions** → **Deploy staging** → **Run workflow** (branch `main`), e.g. for the first deploy or to redeploy. It takes about 10 minutes the first time:
+**Automatic:** every push to `main` deploys once CI has passed on that commit (owner, 2026-11-24). A commit whose CI fails is never deployed. Bot commits (**Candidates**, **Units**, **Export reviews**) push with the job's token and then start CI on `main`; GitHub sends no `workflow_run` event for runs started by that token, so CI's last job, **Deploy staging (dispatched CI on main)**, starts Deploy staging itself with the exact commit CI tested (the `sha` input), and only when every CI job passed. **By hand:** GitHub → **Actions** → **Deploy staging** → **Run workflow** (branch `main`), e.g. for the first deploy or to redeploy. It takes about 10 minutes the first time:
 
 1. **Build images:** builds the API and web images for this commit and pushes them to GHCR.
 2. **Deploy to the server:** copies `compose.yml`, `Caddyfile`, `init-env.sh`, `backup.sh`, `export-reviews.sh` and `init.sql` to `/opt/tamka`, pulls the images, runs the **release** step (database migrations → load `content/` → load eval results) and starts everything.
@@ -273,7 +273,7 @@ Logs: `cd /opt/tamka && docker compose logs -f --tail=200 api web caddy`.
 
 ### Running it day to day
 
-- **Deploy a new version:** push to `main`; it deploys after CI passes (or run **Deploy staging** by hand). A CI run that a bot workflow starts on `main` after its own commit (**Candidates**, **Export reviews**) deploys too when it passes (owner approved, 2026-11-24); a CI run dispatched on any other branch never deploys. To roll back, run it on an earlier commit (Actions → Deploy staging → Run workflow → pick the commit's branch or tag). Migrations must stay backwards-compatible for that; Alembic downgrades are never run automatically.
+- **Deploy a new version:** push to `main`; it deploys after CI passes (or run **Deploy staging** by hand). A CI run that a bot workflow starts on `main` after its own commit (**Candidates**, **Units**, **Export reviews**) deploys too when it passes, through CI's dispatch hop above (owner approved, 2026-11-24); a CI run dispatched on any other branch never deploys. To roll back, run it on an earlier commit (Actions → Deploy staging → Run workflow → pick the commit's branch or tag, or paste its full sha into **sha**). Migrations must stay backwards-compatible for that; Alembic downgrades are never run automatically.
 - **Status:** `docker compose ps`; the API's readiness check is `/health/ready` (the database).
 - **Backups:** see [Backups and restore](#backups-and-restore-p1) below: an encrypted nightly backup of the database and the audio with a restore drill. Separately, the `backup` service still writes a plain `/opt/tamka/backups/tamka-YYYY-MM-DD.dump` every night and keeps the newest 7 (same disk, unencrypted: handy for a quick look, not a backup on its own).
 - **Review decisions to git:** the nightly **Export reviews** workflow; see [Nightly export of review decisions](#nightly-export-of-review-decisions-p1).
@@ -523,7 +523,7 @@ Reviewers decide in the app on staging; `content/` in git is the source of truth
 1. Over SSH as `deploy`, it runs `deploy/staging/export-reviews.sh` (sent with the command, so the server's copy can't be stale). In the API container, `python -m tamka.content.export` writes the database's trust, reviewers, corrections and suggested words (docs/07 → Review workflow) into a **temporary copy** of the content the deployed image was loaded from, and both copies come back as a tar. Nothing on the server changes.
 2. `scripts/merge_review_export.py` merges only what the export changed into `content/` on main, one item or word at a time (a three-way merge with the deployed content as the base).
 3. `python scripts/validate_content.py content` must pass.
-4. If anything changed, `github-actions[bot]` commits `Export review decisions from staging (YYYY-MM-DD)` to main and starts CI on main (pushes made with the job's token don't start workflows on their own). The job summary lists what was updated, added and skipped. Since P3, a passing CI run started this way on main also deploys staging (Deploy staging accepts a dispatched CI on `main`).
+4. If anything changed, `github-actions[bot]` commits `Export review decisions from staging (YYYY-MM-DD)` to main and starts CI on main (pushes made with the job's token don't start workflows on their own). The job summary lists what was updated, added and skipped. Since P3, a passing CI run started this way on main also deploys staging (CI's last job dispatches Deploy staging with the tested commit; see [8. Deploy](#8-deploy-)).
 
 **Why a merge, and its limits.** Staging usually runs an older commit than main. Copying the exported files over main would undo everything committed since the deploy (new words, fixes, generated drafts). So:
 

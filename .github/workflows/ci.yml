@@ -308,3 +308,26 @@ jobs:
           docker tag tamka-api:ci local/tamka-api:ci
           cd deploy/staging && rm -f .env .env.shared
           TAG=ci IMAGE_PREFIX=local sh test-ops.sh
+
+  # Bot workflows (Candidates, Units, Export reviews) commit to main with the job's token and then
+  # dispatch this workflow on main. GitHub emits no workflow_run event for runs started by the
+  # job's token, so Deploy staging never hears about them; this hop dispatches it instead, with
+  # the exact commit CI tested. A push-triggered CI deploys via workflow_run (Deploy staging
+  # ignores workflow_run from dispatched CI runs, so nothing deploys twice). Runs only when every
+  # job above passed: a failed, skipped or cancelled CI never deploys.
+  deploy-staging:
+    name: Deploy staging (dispatched CI on main)
+    needs: [web, api, ml, research, content, images]
+    if: success() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write # dispatch Deploy staging
+    steps:
+      - name: Start Deploy staging for this commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ github.sha }}
+        run: |
+          gh workflow run deploy-staging.yml --ref main --repo "$GITHUB_REPOSITORY" -f sha="$SHA"
+          echo "Deploy staging started for \`${SHA::7}\` (Actions → Deploy staging)." >> "$GITHUB_STEP_SUMMARY"
