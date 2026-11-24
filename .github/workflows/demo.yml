@@ -13,11 +13,6 @@ name: Demo
 # (stills converted to WebP, see docs/assets/README.md) and commit.
 on:
   workflow_dispatch:
-  # Temporary (M7-05 branch only): GitHub registers a workflow_dispatch-only file once it has run,
-  # so the first run comes from a push. Removed before the branch merges.
-  push:
-    branches: [m7-05-portfolio]
-    paths: [.github/workflows/demo.yml]
 
 permissions:
   contents: read

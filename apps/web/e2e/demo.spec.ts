@@ -424,8 +424,11 @@ test.describe("M7-05 demo walkthrough", () => {
     await notice.evaluate((el) => el.scrollIntoView({ behavior: "smooth", block: "center" }));
     await beat(page, 2_600);
 
+    // Close on the landing page (the desk has moved on to the next pending task by now).
+    await page.goto("/");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
     await caption(page, "Tamka · tamka.nicanor.xyz · github.com/nicanor-korir/tamka");
-    await beat(page, 2_400);
+    await beat(page, 3_000);
 
     const video = page.video();
     await context.close();

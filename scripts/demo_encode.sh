@@ -38,16 +38,19 @@ ffmpeg -hide_banner -loglevel error -y -ss "$start" -i "$src/demo.webm" \
   -vf "setpts=PTS/${speed},scale=1280:-2:flags=lanczos" -an \
   -c:v libx264 -preset slow -crf 24 -pix_fmt yuv420p -movflags +faststart "$out/demo.mp4"
 
+# GIF: mpdecimate drops frames that barely change (a UI is still most of the time; max = one
+# kept frame per second, so a long pause keeps its length), written with variable frame timing.
+# No dithering: flat UI colours compress better and the codec noise doesn't turn into speckle.
 limit=$(awk -v m="$gif_max_mb" 'BEGIN { printf "%d", m * 1024 * 1024 }')
 made=""
-for setting in "8 800" "7 720" "6 640" "5 560"; do
+for setting in "8 800" "6 800" "6 720" "5 640"; do
   # shellcheck disable=SC2086 # split "fps width" into $1 $2
   set -- $setting
   fps=$1
   width=$2
   ffmpeg -hide_banner -loglevel error -y -ss "$start" -i "$src/demo.webm" \
-    -vf "setpts=PTS/${speed},fps=${fps},scale=${width}:-2:flags=lanczos,split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle" \
-    -loop 0 "$out/demo.gif"
+    -vf "setpts=PTS/${speed},fps=${fps},scale=${width}:-2:flags=lanczos,mpdecimate=hi=768:lo=320:frac=0.33:max=${fps},split[a][b];[a]palettegen=max_colors=128:stats_mode=diff[p];[b][p]paletteuse=dither=none:diff_mode=rectangle" \
+    -fps_mode vfr -loop 0 "$out/demo.gif"
   size=$(wc -c < "$out/demo.gif" | tr -d ' ')
   echo "gif ${width}px ${fps} fps: $((size / 1024)) KB"
   if [ "$size" -le "$limit" ]; then
