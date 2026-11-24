@@ -10,7 +10,7 @@
  */
 import path from "node:path";
 import { expect, test, type Browser, type BrowserContext, type Page, type Request, type TestInfo } from "@playwright/test";
-import { SW, answerByKeyboard, current, enrolGuest, expectNoAxeViolations, grantReviewer, signIn } from "./helpers";
+import { SW, answerByKeyboard, current, enrolGuest, expectNoAxeViolations, grantReviewer, optionTexts, signIn } from "./helpers";
 
 const LESSON = "sw.u01.l02";
 const ITEM = "sw.u01.l02.i01"; // choose_meaning "Unaitwa nani?"
@@ -89,6 +89,23 @@ function expectNoAudioSent(requests: Request[]): void {
   }
 }
 
+/**
+ * Answers ITEM (choose_meaning) correctly by keyboard with the Speak panel open. (answerByKeyboard
+ * reads the one `role=status` on the page; the panel has its own.) Grading is unchanged by Speak.
+ */
+async function answerItem(page: Page): Promise<void> {
+  const { answer } = SW.get(ITEM)!;
+  const texts = await optionTexts(page);
+  const index = texts.indexOf(answer.options![answer.correct!]!);
+  expect(index).toBeGreaterThanOrEqual(0);
+  await page.locator("main h1").focus();
+  await page.keyboard.press(String(index + 1));
+  await page.keyboard.press("Enter");
+  const sheet = page.locator(".tk-feedback");
+  await expect(sheet).toHaveCount(1);
+  await expect(sheet).not.toContainText("Not quite");
+}
+
 /** Opens the lesson and answers by keyboard until ITEM shows. */
 async function openItem(page: Page): Promise<void> {
   await page.goto(`/lesson/${LESSON}`);
@@ -155,8 +172,7 @@ test.describe("M7-06 Speak", () => {
 
     // Grading is unchanged: answer the item as usual (Speak sent no attempt).
     expect(requests.filter((r) => r.url().endsWith("/api/v1/attempts"))).toHaveLength(0);
-    await page.locator("main h1").focus();
-    await answerByKeyboard(page, SW);
+    await answerItem(page);
     expect(requests.length).toBeGreaterThan(0); // the watcher saw traffic (the attempt, the clip)
     expectNoAudioSent(requests);
     await context.close();
@@ -179,8 +195,7 @@ test.describe("M7-06 Speak", () => {
     await expect(alert).toContainText("You can carry on with the lesson without it.");
     await expectNoAxeViolations(page, "[data-speak]");
 
-    await page.locator("main h1").focus();
-    await answerByKeyboard(page, SW);
+    await answerItem(page);
     await context.close();
   });
 
