@@ -23,6 +23,24 @@
     "reviewed_by": { "type": "array", "items": { "type": "string" } },
     "reviewed_revision": { "type": "integer", "minimum": 1, "description": "Revision the reviewers in reviewed_by signed. Default 1." },
     "notes": { "type": "string" },
+    "verification": {
+      "type": "object",
+      "description": "The owner's decision from the owner verification file (python -m tamka_ml.units verify; docs/07). Content only: not loaded into the database, not part of the content hash; the export keeps it.",
+      "required": ["decision", "by", "via", "date"],
+      "additionalProperties": false,
+      "properties": {
+        "decision": { "enum": ["verified", "rejected"] },
+        "by": { "type": "string" },
+        "role": { "type": "string" },
+        "via": { "type": "string" },
+        "date": { "type": "string", "format": "date" },
+        "corrected_from": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": { "text": { "type": "string" }, "gloss_en": { "type": "string" } }
+        }
+      }
+    },
     "provenance": {
       "type": "object",
       "description": "Where an AI-proposed word came from (P3: python -m tamka_ml.candidates). Not part of the word's content hash.",

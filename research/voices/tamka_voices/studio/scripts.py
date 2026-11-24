@@ -189,6 +189,10 @@ def load_script(scripts_dir: Path, lang: str, exclusions: dict[str, str]) -> Scr
         lines, problems = _read_file(path, lang)
         script.problems += problems
         for line in lines:
+            if seen_texts.get(line.text) == line.id:
+                # The same line in two files (a word verified through the owner verification file
+                # is in 00-verified-lessons.tsv too): one line, one recording; not a problem.
+                continue
             if line.id in seen_ids:
                 script.problems.append(f"{lang}/{line.file}: duplicate id {line.id!r} left out")
                 continue

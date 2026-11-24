@@ -11,6 +11,7 @@ content/
   languages.json                   language registry
   lexicon/{lang}.jsonl             one lexeme per line
   topics/{lang}.yaml               word id → unit topic (P4; owner-editable; see Topics)
+  verify/{lang}-words.yaml         words the owner verifies by hand (see Owner verification file)
   {lang}/unit-NN-<slug>.json       one unit: guidebook + lessons + items
 ```
 
@@ -25,6 +26,7 @@ Required: `id`, `lang`, `text`, `gloss_en`, `trust`, `sources`. Use `dialect` fo
 - **`pos`** is one of `phrase`, `noun`, `verb`, `adjective`, `number`, `pronoun`, `interjection`, `other` (the reviewer desk offers the same list). Numerals are `number`; anything else, adverbs included, is `other`.
 - **`sources`** says where the word came from: `owner`, `contributor` (suggested in the app), `seed-kit` (AI-assisted starter kit), or a **published source** with a row in docs/06 → Licence register, e.g. `hollis1909` (A. C. Hollis, *The Nandi*, 1909). A published source counts as written by a person (origin `person`), and the word page shows its credit line ("Source: A. C. Hollis, The Nandi (1909)"; `tamka.trust.provenance.PUBLISHED_SOURCES`). Add the licence row before you add a new source id.
 - **`form_short`** (string) and **`variants`** (array of strings, at least one, unique) are optional and record forms a source gives: Hollis lists most Nandi nouns with a short (construct) form, and a few words with an alternative form. Copy them exactly as the source has them (NFC); never make one up. They are **content only**: the loader doesn't store them and they aren't part of the content hash, so adding or editing one never resets trust. The export writes them back untouched (like `sources`), and they stay at the source's spelling when a reviewer corrects the word in the app.
+- **`verification`** (object, optional) records the owner's decision from the owner verification file (below): `{decision: verified|rejected, by: "owner", role, via: "content/verify/<lang>-words.yaml", date, corrected_from?: {text?, gloss_en?}}`. Written only by `python -m tamka_ml.units verify`; content only (not loaded, not part of the content hash), and the export keeps it.
 - **Homographs.** Two words with the same spelling but different meanings (Nandi `ui` "hard" and `ui` "go") are two lines with different ids (`kln-nandi.ui`, `kln-nandi.ui_go`). Ids must be unique; texts may repeat. Each is reviewed and verified on its own.
 
 ## Unit file (`content/ki/unit-01-greetings.json`)
@@ -51,19 +53,40 @@ Optional item field `provenance` (object) records where an item came from; the g
 
 ## Topics (`content/topics/sw.yaml`, P4)
 
-The unit builder (`python -m tamka_ml.units`, docs/06 §4 → Unit builder) puts every **verified** word in the unit of its topic: greetings, introductions, numbers, market, food, family, directions, time, work or feelings (unit numbers per language in `ml/configs/units.v1.yaml`). The topic of each word lives in this file:
+The unit builder (`python -m tamka_ml.units`, docs/06 §4 → Unit builder) puts every **verified** word in the unit of its topic. There are 16 topics (unit numbers per language in `ml/configs/units.v1.yaml`): greetings, introductions, numbers, market, food, family, directions, time, work, feelings, and since 2026-11-24 (owner) **body** (Body and health), **animals**, **nature** (land, sky, weather, plants), **home** (home and everyday things: door, bed, roof, rope, stool, cloth, fire, firewood…), **describing** (describing words: big, small, good, bad, colours, cold…) and **actions** (action words: run, sit, take, ask, sing…), units 11–16 in both languages. The topic of each word lives in this file:
 
 ```yaml
 lang: kln-nandi
 words:
   kln-nandi.kametit: family  # "mother" · pending_review · gloss keyword "mother"
-  kln-nandi.ui: null  # "hard" · pending_review · no keyword matched
+  kln-nandi.ui: describing  # "hard" · pending_review · by its English gloss (owner, 2026-11-24)
 ```
 
-- **The owner (or a lead) edits it.** Change a topic, or write `null` to keep a word out of every unit. Comments are only notes. Pending words can be given a topic in advance: they're used once verified.
-- **Suggestions.** `python -m tamka_ml.units topics --lang <lang>` (and the Units workflow, before each build) adds every word that has no line yet, with a suggested topic and why: part of speech (`number` → numbers), else English keywords in the gloss, else `null`. It never changes a line that's already there, so your edits stay. There is no AI in it; check the suggestions, they're a starting point.
+- **The owner (or a lead) edits it.** Change a topic, or write `null` to keep a word out of every unit. Comments are only notes. Pending words can be given a topic in advance: they're used once verified. Since 2026-11-24 every Kiswahili and Nandi word has a topic, chosen from its English gloss (owner); lines changed then say "by its English gloss".
+- **Suggestions.** `python -m tamka_ml.units topics --lang <lang>` (and the Units workflow, before each build) adds every word that has no line yet, with a suggested topic and why: part of speech (`number` → numbers), else English keywords in the gloss, else part of speech again (an adjective → describing, a verb → actions), else `null`. It never changes a line that's already there, so your edits stay. There is no AI in it; check the suggestions, they're a starting point.
 - **Without a line**, an AI candidate word (P3) uses the topic of its batch; any other word is unassigned and `plan` lists it.
 - A word that an existing lesson already teaches stays in that lesson's unit; its line says "taught in an existing unit" and changing it has no effect.
+
+## Owner verification file (`content/verify/kln-nandi-words.yaml`, owner 2026-11-24)
+
+The owner (Nandi lead) can verify words by editing a file instead of clicking through `/reviewer`. `content/verify/kln-nandi-words.yaml` lists the 275 pending Nandi words from Hollis (1909), grouped by unit topic and A–Z by meaning, each with its id, `text`, `gloss`, `pos` and `source` (Hollis, with the short form and variants the lexicon records), plus the owner's fields:
+
+```yaml
+  - id: kln-nandi.eut
+    text: "eut"
+    gloss: "arm, hand"
+    pos: noun
+    source: "Hollis 1909; short form e"
+    verified: no        # yes = verify it · reject = wrong, never teach it · no = not checked yet
+    fix_text:           # optional: the right spelling (then verified: yes)
+    fix_gloss:          # optional: the right English meaning (then verified: yes)
+```
+
+- **Apply it**: the **Units** workflow (docs/11 → Units) runs `python -m tamka_ml.units verify --lang kln-nandi` before every build; locally `cd ml && uv run python -m tamka_ml.units verify --lang kln-nandi [--dry-run]`. For `yes`, the word's lexicon line gets `trust: verified`, `reviewed_by: ["owner"]` (the owner's signature, as on the owner's seed words; one lead approval verifies a word) and a `verification` record (who, role, via this file, date). A correction is applied first (NFC) and recorded in `corrected_from`; it is a new revision, so the signature carries `reviewed_revision` = the next one (Loading → Signatures). `reject` sets `rejected`. `no` or blank changes nothing, and never undoes an earlier decision (use `/reviewer`).
+- **Safe by design.** Only words in the file are touched, and a second run changes nothing. A word whose `text` or `gloss` in the file no longer matches the lexicon (edited by hand, or corrected in the app since) is skipped with a message: write changes in `fix_text` / `fix_gloss`. A spelling or meaning correction to a word that lesson items already use is skipped too: correct it in `/reviewer`, which sends those items back for review. A bad value (`verified: maybe`), an unknown id or a `topic` key stops the run before anything is written. A word's topic stays in `content/topics/kln-nandi.yaml` (the file shows it as the group heading).
+- **Database.** The deploy's content load applies the signed `verified` (or `rejected`) to staging and closes the word's review task; `lexemes.reviewed_by` is `["owner"]`. The nightly export then writes the same values back, so it never reverts a decision (and it skips entries edited on main since the deploy anyway). No extra database step is needed. Caveat: if a reviewer already corrected a pending word in the app, the file's signature is for the wrong revision and the word stays pending; approve it in `/reviewer`. A local or CI database loaded from scratch sees a corrected word at revision 1, so there it stays pending too.
+- **Learn and Review.** Verified words get template lessons in their topic's unit on the next Units run; items are served once they and all their words are verified, and learning them makes the FSRS cards for Review. Unverified and rejected words never reach learners.
+- **Studio.** `verify` also writes `research/voices/studio/scripts/kln-nandi/20-verify-words.tsv`: every word of the file that isn't rejected, with its current text and `verified` or `pending` in the source column (research/voices/studio/README.md).
 
 ## Writing rules
 
@@ -161,7 +184,7 @@ On Linux, `uv run --extra tts python -m tamka_ml.tts.batch run` does all three s
 | Kiswahili | `content/sw/unit-01-greetings.json`, `unit-02-market.json` | Seeds | `verified` by the owner (2026-11-22), except 7 unit-02 items still `pending_review` |
 | Gĩkũyũ | `content/ki/unit-01-greetings.json` | Seeds | `verified` by the owner (2026-11-22). Unit 2 (market) is to be written with reviewers |
 | Nandi | `content/kln-nandi/unit-01-greetings.json` | Seeds | Chamgei, Iamunee and Saisere come from the owner and are proposed `verified`, with the owner as reviewer (PRD open question 3). Everything else is pending |
-| Units 3–10 (sw), 2–10 (Nandi) | `content/<lang>/unit-NN-<topic>.json` | Made by the Units workflow (P4) | Template items and sentence drafts, all `pending_review`, from verified words only; not on /learn until verified. Topics in `content/topics/<lang>.yaml` (suggestions pre-filled 2026-11-24 for the owner to review) |
-| Nandi words | `content/lexicon/kln-nandi.jsonl` | 275 words from Hollis 1909 (owner, 2026-11-24) | `pending_review`, `sources: ["hollis1909"]`, in 1909 spellings: each one waits in `/reviewer` (filter "Words") for the Nandi lead to approve, correct (e.g. modernise a spelling) or reject. No lesson uses them yet. The owner's 5 verified words are unchanged |
+| Units 3–16 (sw), 2–16 (Nandi) | `content/<lang>/unit-NN-<topic>.json` | Made by the Units workflow (P4) | Template items and sentence drafts, all `pending_review`, from verified words only; not on /learn until verified. Topics in `content/topics/<lang>.yaml` (suggestions pre-filled 2026-11-24 for the owner to review) |
+| Nandi words | `content/lexicon/kln-nandi.jsonl` | 275 words from Hollis 1909 (owner, 2026-11-24) | `pending_review`, `sources: ["hollis1909"]`, in 1909 spellings: each one waits for the Nandi lead to approve, correct (e.g. modernise a spelling) or reject, in `/reviewer` (filter "Words") or in `content/verify/kln-nandi-words.yaml` (Owner verification file). No lesson uses them yet. The owner's 5 verified words are unchanged |
 
 The MVP target is 2 units × 3 lessons × 10 items for sw and ki, and 1 unit for Nandi. Grow the content with reviewers, not ahead of them.

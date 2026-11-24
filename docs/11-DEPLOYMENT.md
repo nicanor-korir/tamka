@@ -591,16 +591,18 @@ The job summary shows the run id, the number accepted and whether it was committ
 
 ## Units (P4)
 
-Fills the 10-unit outline from **verified** words (docs/06 §4 → Unit builder). The **Units** workflow (`.github/workflows/units.yml`, manual only) runs `python -m tamka_ml.units` and commits the result to `main`; staging then deploys it and the new items appear in `/reviewer`. Learners see nothing until reviewers verify the items (and every word in them).
+Fills the 16-unit outline from **verified** words (docs/06 §4 → Unit builder). The **Units** workflow (`.github/workflows/units.yml`, manual only) runs `python -m tamka_ml.units` and commits the result to `main`; staging then deploys it and the new items appear in `/reviewer`. Learners see nothing until reviewers verify the items (and every word in them).
 
 **Once** 🌐: the repository variable `STAGING_SITE_HOST` (already set for Deploy staging) is how the workflow finds out which words have a recording (`https://<site host>/api/v1/lexicon`, public). For sentence drafts, the secret `ANTHROPIC_API_KEY` and the variable `LLM_MODEL` (the same ones as the Generate workflow). `main` must accept pushes from `github-actions[bot]` (as for Candidates).
 
 **Before the first run** 💻: read `content/topics/<lang>.yaml` (docs/07 → Topics). Each word has a suggested unit topic; change the ones that are wrong, set `null` for words that belong in no unit, commit. The workflow adds lines for new words on every run but never changes yours.
 
+**Owner verification file** 💻 (Nandi, 2026-11-24): edit `content/verify/kln-nandi-words.yaml` (on GitHub: open the file → ✏️ → set `verified: yes` / `reject`, fill `fix_text` / `fix_gloss` if needed → **Commit changes** to `main`), then run the workflow with **lang** `kln-nandi`. Its first step applies the file to `content/lexicon/kln-nandi.jsonl` and refreshes the studio script; the log and the commit message say how many words were verified, rejected or skipped (docs/07 → Owner verification file).
+
 **Run it** 🌐: GitHub → **Actions** → **Units** → **Run workflow**, branch `main`:
 
 - **lang**: `sw` or `kln-nandi`;
-- **units**: `1-10` (or a few, e.g. `3,5`);
+- **units**: `1-16` (all; or a few, e.g. `3,5`);
 - **sentences**: leave it off for template items only (free, no AI text). Tick it to also ask the LLM for sentence drafts, one call per lesson of each unit with at least 6 verified words;
 - **max_cost_usd**: empty = $0.50 for the whole run (the run stops cleanly at the cap; what's done is kept). Run `plan` first (below) to see the estimate;
 - **audio**: leave it ticked (listen_type items only for words with a recording on staging);
@@ -622,7 +624,7 @@ Build 2026-11-24T1200Z-ab12cd: 15 template items in 2 new lessons; 5 sentence dr
 run record: …/ml/generated/units/2026-11-24T1200Z-ab12cd.json
 ```
 
-Without dry run, on `main`, the job then validates the content, commits `content/` and `ml/generated/` as `github-actions[bot]` (**`Units: sw 1-10 (15 template items, 5 sentence drafts, pending)`**), and starts **CI** on main; when CI passes, **Deploy staging** loads the content. Open `/reviewer`: the template items and sentence drafts are item tasks of the new lessons. The job summary shows the log; the artifact `units` has the log, the patch and the run record. Re-running is safe: words already taught and lessons that already have sentence drafts are skipped, so only newly verified words add lessons.
+Without dry run, on `main`, the job then validates the content, commits `content/`, `ml/generated/` and the studio scripts as `github-actions[bot]` (**`Units: sw 1-10 (15 template items, 5 sentence drafts, pending)`**), and starts **CI** on main; when CI passes, **Deploy staging** loads the content. Open `/reviewer`: the template items and sentence drafts are item tasks of the new lessons. The job summary shows the log; the artifact `units` has the log, the patch and the run record. Re-running is safe: words already taught and lessons that already have sentence drafts are skipped, so only newly verified words add lessons.
 
 **Plan by hand** 💻 (free, writes nothing): `cd ml && uv run python -m tamka_ml.units plan --lang sw --audio-from https://<site host>/api` prints the units, words per unit, the words waiting for a topic or a second word, the items a build would make and the estimated LLM cost. `uv run python -m tamka_ml.units topics --lang sw` adds missing topic lines locally.
 

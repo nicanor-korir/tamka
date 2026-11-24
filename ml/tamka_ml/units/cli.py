@@ -3,6 +3,7 @@
     uv run python -m tamka_ml.units plan --lang sw [--units 1-10] \\
         [--audio-from URL | --audio-ids FILE]
     uv run python -m tamka_ml.units topics --lang sw [--dry-run]
+    uv run python -m tamka_ml.units verify --lang kln-nandi [--dry-run]
     uv run python -m tamka_ml.units build --lang sw [--units 1-10] \\
         [--sentences | --no-sentences] [--dry-run] [--max-cost 0.50] \\
         [--audio-from URL | --audio-ids FILE] [--run-id ID]
@@ -10,6 +11,8 @@
 - `plan` writes nothing: the outline with words per unit, unassigned words, the items `build`
   would make and the estimated cost of the sentence drafts.
 - `topics` pre-fills `content/topics/<lang>.yaml` (suggestions for the owner to review).
+- `verify` applies the owner verification file `content/verify/<lang>-words.yaml` to the lexicon
+  and writes the studio script `<lang>/20-verify-words.tsv` (`verify.py`; docs/07).
 - `build` appends template lessons to `content/<lang>/unit-NN-<topic>.json` (no LLM call), then,
   with `--sentences`, asks the M8-06 generator for sentence drafts per lesson (Anthropic API,
   `LLM_MODEL`, one cost cap for the whole build). `--dry-run` builds in a scratch copy of the
@@ -73,6 +76,15 @@ from tamka_ml.units.planner import (
     unit_files,
     write_plan,
 )
+from tamka_ml.units.verify import (
+    STUDIO_FILE,
+    apply_entries,
+    read_verify,
+    studio_script,
+    used_by_items,
+    verify_path,
+    write_lexicon,
+)
 
 DEFAULT_CONFIG = Path(__file__).resolve().parents[2] / "configs" / "units.v1.yaml"
 COST_ENV = "UNITS_MAX_COST_USD"
@@ -131,6 +143,12 @@ def parse_args(argv: list[str] | None) -> argparse.Namespace:
     common(topics)
     topics.add_argument("--dry-run", action="store_true", help="print the new lines only")
 
+    verify = sub.add_parser("verify", help="apply content/verify/<lang>-words.yaml (owner)")
+    common(verify)
+    verify.add_argument("--dry-run", action="store_true", help="print the changes only")
+    verify.add_argument("--date", help="decision date (default: today, UTC)")
+    verify.add_argument("--studio-scripts", type=Path, help="default: from the config")
+
     build = sub.add_parser("build", help="write template lessons (+ sentence drafts)")
     common(build)
     building(build)
@@ -162,6 +180,8 @@ def main(
         content = (args.content or config.path_of("content_dir")).resolve()
         if args.command == "topics":
             return topics(args, config, content)
+        if args.command == "verify":
+            return verify_cmd(args, config, content)
         audio = load_audio(args, fetch)
         if args.command == "plan":
             return plan_cmd(args, config, content, audio)
@@ -253,6 +273,47 @@ def topics(args: argparse.Namespace, config: Config, content: Path) -> int:
         return 0
     n = write_topic_file(path, args.lang, config, lines)
     print(f"{n} new entries in {path}" if n else f"{path}: every word already has an entry")
+    return 0
+
+
+# ───────────── owner verification file ─────────────
+
+
+def verify_cmd(args: argparse.Namespace, config: Config, content: Path) -> int:
+    lang = args.lang
+    path = verify_path(config, content, lang)
+    if not path.is_file():
+        print(f"{path}: no owner verification file for {lang}; nothing to do")
+        return 0
+    entries = read_verify(config, content, lang)
+    rows = lexicon_rows(content, lang)
+    used = used_by_items([unit for _, unit in unit_files(content, lang).values()])
+    via = f"{content.name}/{path.relative_to(content).as_posix()}"
+    date = args.date or datetime.now(UTC).date().isoformat()
+    report = apply_entries(entries, rows, lang=lang, used=used, date=date, via=via)
+    verb = "would " if args.dry_run else ""
+    corrected = set(report.corrected)
+    for wid in report.verified:
+        print(f"  {verb}verify {wid}" + (" (corrected)" if wid in corrected else ""))
+    for wid in report.rejected:
+        print(f"  {verb}reject {wid}")
+    for wid, why in report.skipped:
+        print(f"  ! skipped {wid}: {why}")
+    for note in report.notes:
+        print(f"  note: {note}")
+    studio_dir = (args.studio_scripts or config.path_of("studio_scripts_dir")).resolve()
+    studio = studio_dir / lang / STUDIO_FILE
+    tsv, lines = studio_script(entries, rows, lang, via)
+    if not args.dry_run:
+        if report.changed:
+            write_lexicon(content / "lexicon" / f"{lang}.jsonl", rows,
+                          {*report.verified, *report.rejected})  # fmt: skip
+        if not studio.is_file() or studio.read_text(encoding="utf-8") != tsv:
+            studio.parent.mkdir(parents=True, exist_ok=True)
+            studio.write_text(tsv, encoding="utf-8")
+    print(f"studio script: {lines} lines → {studio}" + (" (dry run)" if args.dry_run else ""))
+    print(f"verify {lang}: {report.summary()}" + ("; dry run, nothing written" if args.dry_run
+                                                 else ""))  # fmt: skip
     return 0
 
 

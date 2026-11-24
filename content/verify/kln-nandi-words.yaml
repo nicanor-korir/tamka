@@ -1,0 +1,2529 @@
+# Nandi words for the owner to check (owner, 2026-11-24; docs/07 → Owner verification file).
+# These are the 275 pending words from A. C. Hollis, The Nandi (1909), in 1909 spellings.
+# Learners never see a word until it is verified. Grouped by unit topic, A–Z by meaning.
+#
+# For each word, change `verified:`
+#   verified: yes      right word, right meaning: it becomes verified (signed by you, Nandi lead)
+#   verified: reject   wrong, or not Nandi: it is rejected and never taught
+#   verified: no       not checked yet: nothing happens (leave it)
+# To correct a word before verifying it, also fill in (and set verified: yes):
+#   fix_text: …        the right spelling, e.g. today's spelling of a 1909 form
+#   fix_gloss: …       the right English meaning
+# Leave id, text, gloss, pos and source as they are: they show the word as it is now.
+# The topic (the unit a verified word goes in) is the group heading; change a word's topic in
+# content/topics/kln-nandi.yaml.
+#
+# Then run GitHub → Actions → Units (lang kln-nandi, units 1-16). It applies this file to
+# content/lexicon/kln-nandi.jsonl, builds lessons from the verified words and refreshes the studio
+# script research/voices/studio/scripts/kln-nandi/20-verify-words.tsv. Locally:
+#   cd ml && uv run python -m tamka_ml.units verify --lang kln-nandi --dry-run
+# Running it again changes nothing. `no` never undoes a decision: use /reviewer for that.
+lang: kln-nandi
+words:
+
+  # ── greetings: Greetings (2 words) ──
+
+  - id: kln-nandi.sopai
+    text: "Sopai"
+    gloss: "greeting said to a man (1909 usage; reply: Epa)"
+    pos: interjection
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.takwenya
+    text: "Takwenya"
+    gloss: "greeting said to a woman (1909 usage; reply: Igo)"
+    pos: interjection
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  # ── introductions: Introductions (24 words) ──
+
+  - id: kln-nandi.lokoiyot
+    text: "lokoiyot"
+    gloss: "answer, news"
+    pos: noun
+    source: "Hollis 1909; short form lokoiyo"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.punyot
+    text: "punyot"
+    gloss: "enemy"
+    pos: noun
+    source: "Hollis 1909; short form punyo"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.choruet
+    text: "choruet"
+    gloss: "friend"
+    pos: noun
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.inendet
+    text: "inendet"
+    gloss: "he, she, it"
+    pos: pronoun
+    source: "Hollis 1909; also ine"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.ane
+    text: "ane"
+    gloss: "I"
+    pos: pronoun
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.lembechet
+    text: "lembechet"
+    gloss: "lie, falsehood"
+    pos: noun
+    source: "Hollis 1909; short form lembech"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kainet
+    text: "kainet"
+    gloss: "name"
+    pos: noun
+    source: "Hollis 1909; short form kaina"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.achecha
+    text: "achecha"
+    gloss: "no"
+    pos: other
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.piik
+    text: "piik"
+    gloss: "people"
+    pos: noun
+    source: "Hollis 1909; short form piich"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.chiito
+    text: "chiito"
+    gloss: "person, man"
+    pos: noun
+    source: "Hollis 1909; short form chii"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.makoriot
+    text: "makoriot"
+    gloss: "rich man"
+    pos: noun
+    source: "Hollis 1909; short form makorio"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kapchemosin
+    text: "kapchemosin"
+    gloss: "story"
+    pos: noun
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.toot
+    text: "toot"
+    gloss: "stranger"
+    pos: noun
+    source: "Hollis 1909; short form too"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.ichek
+    text: "ichek"
+    gloss: "they"
+    pos: pronoun
+    source: "Hollis 1909; also icheket"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.chorin
+    text: "chorin"
+    gloss: "thief"
+    pos: noun
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.imanet
+    text: "imanet"
+    gloss: "truth"
+    pos: noun
+    source: "Hollis 1909; short form iman"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.achek
+    text: "achek"
+    gloss: "we"
+    pos: pronoun
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.ne
+    text: "ne"
+    gloss: "what?"
+    pos: pronoun
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.ngo
+    text: "ngo"
+    gloss: "who?"
+    pos: pronoun
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.korket
+    text: "korket"
+    gloss: "woman"
+    pos: noun
+    source: "Hollis 1909; short form korko"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.ngoliot
+    text: "ngoliot"
+    gloss: "word"
+    pos: noun
+    source: "Hollis 1909; short form ngolio"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.wei
+    text: "wei"
+    gloss: "yes"
+    pos: other
+    source: "Hollis 1909; also weis"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.okwek
+    text: "okwek"
+    gloss: "you (many)"
+    pos: pronoun
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.inye
+    text: "inye"
+    gloss: "you (one person)"
+    pos: pronoun
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  # ── numbers: Numbers (16 words) ──
+
+  - id: kln-nandi.sisiit
+    text: "sisiit"
+    gloss: "eight"
+    pos: number
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.konom
+    text: "konom"
+    gloss: "fifty"
+    pos: number
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.mut
+    text: "mut"
+    gloss: "five"
+    pos: number
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.artam
+    text: "artam"
+    gloss: "forty"
+    pos: number
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.angwan
+    text: "angwan"
+    gloss: "four"
+    pos: number
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.ata
+    text: "ata"
+    gloss: "how many?"
+    pos: pronoun
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.pokol
+    text: "pokol"
+    gloss: "hundred"
+    pos: number
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.sokol
+    text: "sokol"
+    gloss: "nine"
+    pos: number
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.akenge
+    text: "akenge"
+    gloss: "one"
+    pos: number
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.tisap
+    text: "tisap"
+    gloss: "seven"
+    pos: number
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.illo
+    text: "illo"
+    gloss: "six"
+    pos: number
+    source: "Hollis 1909; also kullo"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.taman
+    text: "taman"
+    gloss: "ten"
+    pos: number
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.sosom
+    text: "sosom"
+    gloss: "thirty"
+    pos: number
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.somok
+    text: "somok"
+    gloss: "three"
+    pos: number
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.tiptem
+    text: "tiptem"
+    gloss: "twenty"
+    pos: number
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.aeng
+    text: "aeng"
+    gloss: "two"
+    pos: number
+    source: "Hollis 1909; also oieng"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  # ── market: At the market (3 words) ──
+
+  - id: kln-nandi.al
+    text: "al"
+    gloss: "buy"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kapwaliot
+    text: "kapwaliot"
+    gloss: "market-place"
+    pos: noun
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.lolet
+    text: "lolet"
+    gloss: "small bag"
+    pos: noun
+    source: "Hollis 1909; short form lol"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  # ── food: Food and drink (17 words) ──
+
+  - id: kln-nandi.makomyat
+    text: "makomyat"
+    gloss: "banana"
+    pos: noun
+    source: "Hollis 1909; short form makomya"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.maiyat
+    text: "maiyat"
+    gloss: "beer"
+    pos: noun
+    source: "Hollis 1909; short form maiya"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.am
+    text: "am"
+    gloss: "eat"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.injiriot
+    text: "injiriot"
+    gloss: "fish"
+    pos: noun
+    source: "Hollis 1909; short form injirio"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.omdit
+    text: "omdit"
+    gloss: "food"
+    pos: noun
+    source: "Hollis 1909; short form omit"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kumiat
+    text: "kumiat"
+    gloss: "honey"
+    pos: noun
+    source: "Hollis 1909; short form kumia"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.chepkeswet
+    text: "chepkeswet"
+    gloss: "knife"
+    pos: noun
+    source: "Hollis 1909; short form chepkeswai"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.ipandiat
+    text: "ipandiat"
+    gloss: "maize"
+    pos: noun
+    source: "Hollis 1909; short form ipandia"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.pendo
+    text: "pendo"
+    gloss: "meat, flesh"
+    pos: noun
+    source: "Hollis 1909; short form peny"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.cheko
+    text: "cheko"
+    gloss: "milk"
+    pos: noun
+    source: "Hollis 1909; short form che"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.teret
+    text: "teret"
+    gloss: "pot"
+    pos: noun
+    source: "Hollis 1909; short form ter"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.munyuk
+    text: "munyuk"
+    gloss: "salt"
+    pos: noun
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.sutek
+    text: "sutek"
+    gloss: "soup"
+    pos: noun
+    source: "Hollis 1909; short form sut"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.mukanget
+    text: "mukanget"
+    gloss: "spoon"
+    pos: noun
+    source: "Hollis 1909; short form mukang"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.koiita
+    text: "koiita"
+    gloss: "stone, egg"
+    pos: noun
+    source: "Hollis 1909; short form koii"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.inguot
+    text: "inguot"
+    gloss: "vegetable"
+    pos: noun
+    source: "Hollis 1909; short form ingua"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.pek
+    text: "pek"
+    gloss: "water"
+    pos: noun
+    source: "Hollis 1909; short form pei"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  # ── family: Family (16 words) ──
+
+  - id: kln-nandi.chereret
+    text: "chereret"
+    gloss: "baby"
+    pos: noun
+    source: "Hollis 1909; short form cherere"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kiplekwet
+    text: "kiplekwet"
+    gloss: "baby"
+    pos: noun
+    source: "Hollis 1909; short form kiplekwa"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.lemindet
+    text: "lemindet"
+    gloss: "boy"
+    pos: noun
+    source: "Hollis 1909; short form lemin"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.ngetet
+    text: "ngetet"
+    gloss: "boy"
+    pos: noun
+    source: "Hollis 1909; short form ngeta"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.lakwet
+    text: "lakwet"
+    gloss: "child"
+    pos: noun
+    source: "Hollis 1909; short form lakwa"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.poiyot
+    text: "poiyot"
+    gloss: "elder, old man"
+    pos: noun
+    source: "Hollis 1909; short form poiyo"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kwanda
+    text: "kwanda"
+    gloss: "father"
+    pos: noun
+    source: "Hollis 1909; short form kwan"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.chepto
+    text: "chepto"
+    gloss: "girl, daughter"
+    pos: noun
+    source: "Hollis 1909; short form tie"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.inguget
+    text: "inguget"
+    gloss: "grandfather"
+    pos: noun
+    source: "Hollis 1909; short form ingug"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.ingogiet
+    text: "ingogiet"
+    gloss: "grandmother"
+    pos: noun
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.manongotiot
+    text: "manongotiot"
+    gloss: "husband"
+    pos: noun
+    source: "Hollis 1909; short form manongotio"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.itun
+    text: "itun"
+    gloss: "marry"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kametit
+    text: "kametit"
+    gloss: "mother"
+    pos: noun
+    source: "Hollis 1909; short form kamet"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.saramiat
+    text: "saramiat"
+    gloss: "twin"
+    pos: noun
+    source: "Hollis 1909; short form saramia"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.imamet
+    text: "imamet"
+    gloss: "uncle (mother's brother)"
+    pos: noun
+    source: "Hollis 1909; short form imam"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kwando
+    text: "kwando"
+    gloss: "wife"
+    pos: noun
+    source: "Hollis 1909; short form kwany"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  # ── directions: Directions (7 words) ──
+
+  - id: kln-nandi.nyo
+    text: "nyo"
+    gloss: "come"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.loo
+    text: "loo"
+    gloss: "far, far off"
+    pos: other
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.ui_go
+    text: "ui"
+    gloss: "go"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.yu
+    text: "yu"
+    gloss: "here"
+    pos: other
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.rutoito
+    text: "rutoito"
+    gloss: "journey"
+    pos: noun
+    source: "Hollis 1909; short form rutoi"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.oret
+    text: "oret"
+    gloss: "road, way"
+    pos: noun
+    source: "Hollis 1909; short form or"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.yun
+    text: "yun"
+    gloss: "there"
+    pos: other
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  # ── time: Time (8 words) ──
+
+  - id: kln-nandi.koskolingut
+    text: "koskolingut"
+    gloss: "afternoon, evening"
+    pos: noun
+    source: "Hollis 1909; short form koskoling"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.korirunet
+    text: "korirunet"
+    gloss: "dawn, morning"
+    pos: noun
+    source: "Hollis 1909; short form korirun"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.imenet
+    text: "imenet"
+    gloss: "evening"
+    pos: noun
+    source: "Hollis 1909; short form imen"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.arawet
+    text: "arawet"
+    gloss: "moon, month"
+    pos: noun
+    source: "Hollis 1909; short form arawa"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.nguno
+    text: "nguno"
+    gloss: "now"
+    pos: other
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.rani
+    text: "rani"
+    gloss: "today"
+    pos: other
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.mutai
+    text: "mutai"
+    gloss: "tomorrow"
+    pos: other
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.amut
+    text: "amut"
+    gloss: "yesterday"
+    pos: other
+    source: "Hollis 1909; also amt"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  # ── work: Work (17 words) ──
+
+  - id: kln-nandi.tech
+    text: "tech"
+    gloss: "build"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kiruogindet
+    text: "kiruogindet"
+    gloss: "chief, spokesman"
+    pos: noun
+    source: "Hollis 1909; short form kiruogin"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kaoindet
+    text: "kaoindet"
+    gloss: "cook (person)"
+    pos: noun
+    source: "Hollis 1909; short form kaoin"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.pal
+    text: "pal"
+    gloss: "dig"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.imbaret
+    text: "imbaret"
+    gloss: "field"
+    pos: noun
+    source: "Hollis 1909; short form imbar"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.ureriet
+    text: "ureriet"
+    gloss: "game, play"
+    pos: noun
+    source: "Hollis 1909; short form urerio"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.akwet
+    text: "akwet"
+    gloss: "herd of cattle"
+    pos: noun
+    source: "Hollis 1909; short form akwot"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.mokombet
+    text: "mokombet"
+    gloss: "hoe"
+    pos: noun
+    source: "Hollis 1909; short form mokombe"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.imuny
+    text: "imuny"
+    gloss: "rest"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.nap
+    text: "nap"
+    gloss: "sew"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.mistoat
+    text: "mistoat"
+    gloss: "shepherd"
+    pos: noun
+    source: "Hollis 1909; short form mistoa"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.tiendo
+    text: "tiendo"
+    gloss: "song, dance"
+    pos: noun
+    source: "Hollis 1909; short form tien"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.ipuch
+    text: "ipuch"
+    gloss: "sweep"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.inet
+    text: "inet"
+    gloss: "teach"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.murenet
+    text: "murenet"
+    gloss: "warrior"
+    pos: noun
+    source: "Hollis 1909; short form muren"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.poiisiet
+    text: "poiisiet"
+    gloss: "work"
+    pos: noun
+    source: "Hollis 1909; short form poiisio"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.sir
+    text: "sir"
+    gloss: "write"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  # ── feelings: Feelings (5 words) ──
+
+  - id: kln-nandi.nyokoriet
+    text: "nyokoriet"
+    gloss: "fear"
+    pos: noun
+    source: "Hollis 1909; short form nyokorio"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.poriet
+    text: "poriet"
+    gloss: "fight"
+    pos: noun
+    source: "Hollis 1909; short form porio"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.wech
+    text: "wech"
+    gloss: "hate"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.cham
+    text: "cham"
+    gloss: "love"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.rir
+    text: "rir"
+    gloss: "weep, cry"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  # ── body: Body and health (32 words) ──
+
+  - id: kln-nandi.eut
+    text: "eut"
+    gloss: "arm, hand"
+    pos: noun
+    source: "Hollis 1909; short form e"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.patet
+    text: "patet"
+    gloss: "back (of the body)"
+    pos: noun
+    source: "Hollis 1909; short form patai"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.mian
+    text: "mian"
+    gloss: "be ill"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.moiet
+    text: "moiet"
+    gloss: "belly, stomach"
+    pos: noun
+    source: "Hollis 1909; short form mo"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.korotik
+    text: "korotik"
+    gloss: "blood"
+    pos: noun
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kowet
+    text: "kowet"
+    gloss: "bone"
+    pos: noun
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.teget
+    text: "teget"
+    gloss: "chest, breast"
+    pos: noun
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.tamnet
+    text: "tamnet"
+    gloss: "chin"
+    pos: noun
+    source: "Hollis 1909; short form tamna"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.konda
+    text: "konda"
+    gloss: "eye"
+    pos: noun
+    source: "Hollis 1909; short form kong"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.toket
+    text: "toket"
+    gloss: "face"
+    pos: noun
+    source: "Hollis 1909; short form tokoch"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.mwaita
+    text: "mwaita"
+    gloss: "fat (noun)"
+    pos: noun
+    source: "Hollis 1909; short form mwai"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.mornet
+    text: "mornet"
+    gloss: "finger"
+    pos: noun
+    source: "Hollis 1909; short form morna"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.lukutiet
+    text: "lukutiet"
+    gloss: "fist"
+    pos: noun
+    source: "Hollis 1909; short form lukut"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.keldo
+    text: "keldo"
+    gloss: "foot, leg"
+    pos: noun
+    source: "Hollis 1909; short form kel"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.sumeyot
+    text: "sumeyot"
+    gloss: "hair"
+    pos: noun
+    source: "Hollis 1909; short form sumeyo"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.metit
+    text: "metit"
+    gloss: "head"
+    pos: noun
+    source: "Hollis 1909; short form met"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.mukuleldo
+    text: "mukuleldo"
+    gloss: "heart"
+    pos: noun
+    source: "Hollis 1909; short form mukulel"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.rubet
+    text: "rubet"
+    gloss: "hunger"
+    pos: noun
+    source: "Hollis 1909; short form rub"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kutunda
+    text: "kutunda"
+    gloss: "knee"
+    pos: noun
+    source: "Hollis 1909; short form kutung"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.koito
+    text: "koito"
+    gloss: "liver"
+    pos: noun
+    source: "Hollis 1909; short form koi"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kerichot
+    text: "kerichot"
+    gloss: "medicine"
+    pos: noun
+    source: "Hollis 1909; short form kericho"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kutit
+    text: "kutit"
+    gloss: "mouth"
+    pos: noun
+    source: "Hollis 1909; short form kut"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.katit
+    text: "katit"
+    gloss: "neck"
+    pos: noun
+    source: "Hollis 1909; short form kat"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.serut
+    text: "serut"
+    gloss: "nose"
+    pos: noun
+    source: "Hollis 1909; short form ser"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.tikikiet
+    text: "tikikiet"
+    gloss: "shoulder"
+    pos: noun
+    source: "Hollis 1909; short form tikik"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.mioni
+    text: "mioni"
+    gloss: "sick"
+    pos: adjective
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.ruondo
+    text: "ruondo"
+    gloss: "sleep (noun)"
+    pos: noun
+    source: "Hollis 1909; short form ruon"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kupesto
+    text: "kupesto"
+    gloss: "thigh"
+    pos: noun
+    source: "Hollis 1909; short form kupes"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.melelda
+    text: "melelda"
+    gloss: "thirst"
+    pos: noun
+    source: "Hollis 1909; short form melel"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.mookto
+    text: "mookto"
+    gloss: "throat"
+    pos: noun
+    source: "Hollis 1909; short form mook"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.keldet
+    text: "keldet"
+    gloss: "tooth"
+    pos: noun
+    source: "Hollis 1909; short form kelda"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.mukul
+    text: "mukul"
+    gloss: "well, healthy"
+    pos: adjective
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  # ── animals: Animals (28 words) ──
+
+  - id: kln-nandi.tiondo
+    text: "tiondo"
+    gloss: "animal"
+    pos: noun
+    source: "Hollis 1909; short form tiony"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.segemyat
+    text: "segemyat"
+    gloss: "bee"
+    pos: noun
+    source: "Hollis 1909; short form segemya"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.tarityet
+    text: "tarityet"
+    gloss: "bird"
+    pos: noun
+    source: "Hollis 1909; short form tarit"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.soet
+    text: "soet"
+    gloss: "buffalo"
+    pos: noun
+    source: "Hollis 1909; short form so"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kirkit
+    text: "kirkit"
+    gloss: "bull"
+    pos: noun
+    source: "Hollis 1909; short form kiruk"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.tapurpuriet
+    text: "tapurpuriet"
+    gloss: "butterfly, moth"
+    pos: noun
+    source: "Hollis 1909; short form tapurpur"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.moita
+    text: "moita"
+    gloss: "calf"
+    pos: noun
+    source: "Hollis 1909; short form moi"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.seset
+    text: "seset"
+    gloss: "dog"
+    pos: noun
+    source: "Hollis 1909; short form sese"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.sigiriet
+    text: "sigiriet"
+    gloss: "donkey"
+    pos: noun
+    source: "Hollis 1909; short form sigirio"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.peliot
+    text: "peliot"
+    gloss: "elephant"
+    pos: noun
+    source: "Hollis 1909; short form pelio"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kororiet
+    text: "kororiet"
+    gloss: "feather"
+    pos: noun
+    source: "Hollis 1909; short form kororia"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kimitiat
+    text: "kimitiat"
+    gloss: "flea"
+    pos: noun
+    source: "Hollis 1909; short form kimitia"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.mororochet
+    text: "mororochet"
+    gloss: "frog"
+    pos: noun
+    source: "Hollis 1909; short form mororoch"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.ingokiet
+    text: "ingokiet"
+    gloss: "hen"
+    pos: noun
+    source: "Hollis 1909; short form ingok"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kuinet
+    text: "kuinet"
+    gloss: "horn"
+    pos: noun
+    source: "Hollis 1909; short form kuina"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kimaketyet
+    text: "kimaketyet"
+    gloss: "hyena"
+    pos: noun
+    source: "Hollis 1909; short form kimaket"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kutiet
+    text: "kutiet"
+    gloss: "insect"
+    pos: noun
+    source: "Hollis 1909; short form kut"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.cheplanget
+    text: "cheplanget"
+    gloss: "leopard"
+    pos: noun
+    source: "Hollis 1909; short form cheplanga"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.ngetundo
+    text: "ngetundo"
+    gloss: "lion"
+    pos: noun
+    source: "Hollis 1909; short form ngetuny"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.teta
+    text: "teta"
+    gloss: "ox, cow"
+    pos: noun
+    source: "Hollis 1909; short form tany"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.toret
+    text: "toret"
+    gloss: "pig"
+    pos: noun
+    source: "Hollis 1909; short form tora"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.muriat
+    text: "muriat"
+    gloss: "rat"
+    pos: noun
+    source: "Hollis 1909; short form muria"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kechiriet
+    text: "kechiriet"
+    gloss: "sheep"
+    pos: noun
+    source: "Hollis 1909; short form kechir"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.erenet
+    text: "erenet"
+    gloss: "snake"
+    pos: noun
+    source: "Hollis 1909; short form eren"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.katutiet
+    text: "katutiet"
+    gloss: "tail"
+    pos: noun
+    source: "Hollis 1909; short form katut"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.toiyat
+    text: "toiyat"
+    gloss: "white ant"
+    pos: noun
+    source: "Hollis 1909; short form toiya"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kepepchet
+    text: "kepepchet"
+    gloss: "wing"
+    pos: noun
+    source: "Hollis 1909; short form kepep"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.oloitiget
+    text: "oloitiget"
+    gloss: "zebra"
+    pos: noun
+    source: "Hollis 1909; short form oloitigo"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  # ── nature: Nature (26 words) ──
+
+  - id: kln-nandi.poldet
+    text: "poldet"
+    gloss: "cloud"
+    pos: noun
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.koristo
+    text: "koristo"
+    gloss: "cold (noun)"
+    pos: noun
+    source: "Hollis 1909; short form koris"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.rewot
+    text: "rewot"
+    gloss: "dew"
+    pos: noun
+    source: "Hollis 1909; short form rewo"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.emet
+    text: "emet"
+    gloss: "earth, land, country"
+    pos: noun
+    source: "Hollis 1909; short form em"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.taptet
+    text: "taptet"
+    gloss: "flower"
+    pos: noun
+    source: "Hollis 1909; short form tapta"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kipurienget
+    text: "kipurienget"
+    gloss: "fog"
+    pos: noun
+    source: "Hollis 1909; short form kipurienge"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.timdo
+    text: "timdo"
+    gloss: "forest, wood"
+    pos: noun
+    source: "Hollis 1909; short form tim"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.susuot
+    text: "susuot"
+    gloss: "grass"
+    pos: noun
+    source: "Hollis 1909; short form susuo"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.koret
+    text: "koret"
+    gloss: "ground"
+    pos: noun
+    source: "Hollis 1909; short form kor"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.parakut
+    text: "parakut"
+    gloss: "heaven, sky"
+    pos: noun
+    source: "Hollis 1909; short form parak"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.legemet
+    text: "legemet"
+    gloss: "hill"
+    pos: noun
+    source: "Hollis 1909; short form legem"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.nianjet
+    text: "nianjet"
+    gloss: "lake"
+    pos: noun
+    source: "Hollis 1909; short form nianja"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.sokot
+    text: "sokot"
+    gloss: "leaf"
+    pos: noun
+    source: "Hollis 1909; short form soko"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.tuluet
+    text: "tuluet"
+    gloss: "mountain"
+    pos: noun
+    source: "Hollis 1909; short form tulua"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.robta
+    text: "robta"
+    gloss: "rain"
+    pos: noun
+    source: "Hollis 1909; short form robon"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.ainet
+    text: "ainet"
+    gloss: "river"
+    pos: noun
+    source: "Hollis 1909; short form aina"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.tikitiot
+    text: "tikitiot"
+    gloss: "root"
+    pos: noun
+    source: "Hollis 1909; short form tikitio"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kesuot
+    text: "kesuot"
+    gloss: "seed"
+    pos: noun
+    source: "Hollis 1909; short form kesua"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.uruet
+    text: "uruet"
+    gloss: "shadow (of a thing)"
+    pos: noun
+    source: "Hollis 1909; short form urua"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kecheiat
+    text: "kecheiat"
+    gloss: "star"
+    pos: noun
+    source: "Hollis 1909; short form kecheia"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.asista
+    text: "asista"
+    gloss: "sun"
+    pos: noun
+    source: "Hollis 1909; short form asis"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.katet
+    text: "katet"
+    gloss: "thorn"
+    pos: noun
+    source: "Hollis 1909; short form kata"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.ketit
+    text: "ketit"
+    gloss: "tree"
+    pos: noun
+    source: "Hollis 1909; short form ket"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.otepwet
+    text: "otepwet"
+    gloss: "valley"
+    pos: noun
+    source: "Hollis 1909; short form otepwa"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.usoonet
+    text: "usoonet"
+    gloss: "wind"
+    pos: noun
+    source: "Hollis 1909; short form usoon"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kiet
+    text: "kiet"
+    gloss: "world"
+    pos: noun
+    source: "Hollis 1909; short form kia"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  # ── home: Home and everyday things (15 words) ──
+
+  - id: kln-nandi.kotet
+    text: "kotet"
+    gloss: "arrow"
+    pos: noun
+    source: "Hollis 1909; short form koto"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.oriat
+    text: "oriat"
+    gloss: "ash"
+    pos: noun
+    source: "Hollis 1909; short form oria"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.itokut
+    text: "itokut"
+    gloss: "bed"
+    pos: noun
+    source: "Hollis 1909; short form itok"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.anget
+    text: "anget"
+    gloss: "cloth"
+    pos: noun
+    source: "Hollis 1909; short form anga"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kurket
+    text: "kurket"
+    gloss: "door"
+    pos: noun
+    source: "Hollis 1909; short form kurkat"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.mat
+    text: "mat"
+    gloss: "fire"
+    pos: noun
+    source: "Hollis 1909; short form ma"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kwendet
+    text: "kwendet"
+    gloss: "firewood"
+    pos: noun
+    source: "Hollis 1909; short form kwendo"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.polet
+    text: "polet"
+    gloss: "noise"
+    pos: noun
+    source: "Hollis 1909; short form pol"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kesiokut
+    text: "kesiokut"
+    gloss: "roof"
+    pos: noun
+    source: "Hollis 1909; short form kesiok"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.porowet
+    text: "porowet"
+    gloss: "rope, string, thread"
+    pos: noun
+    source: "Hollis 1909; short form porowa"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.iyeto
+    text: "iyeto"
+    gloss: "smoke"
+    pos: noun
+    source: "Hollis 1909; short form iyet"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kirukto
+    text: "kirukto"
+    gloss: "stick"
+    pos: noun
+    source: "Hollis 1909; short form kiruk"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.ngecheret
+    text: "ngecheret"
+    gloss: "stool, chair"
+    pos: noun
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kiito
+    text: "kiito"
+    gloss: "thing"
+    pos: noun
+    source: "Hollis 1909; short form kii"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.tumatet
+    text: "tumatet"
+    gloss: "tobacco"
+    pos: noun
+    source: "Hollis 1909; short form tumato"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  # ── describing: Describing words (22 words) ──
+
+  - id: kln-nandi.tukul
+    text: "tukul"
+    gloss: "all, together"
+    pos: other
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.ya
+    text: "ya"
+    gloss: "bad"
+    pos: adjective
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kararan
+    text: "kararan"
+    gloss: "beautiful"
+    pos: adjective
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.oo
+    text: "oo"
+    gloss: "big, great"
+    pos: adjective
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.tui
+    text: "tui"
+    gloss: "black"
+    pos: adjective
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kaitit
+    text: "kaitit"
+    gloss: "cold"
+    pos: adjective
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.mie
+    text: "mie"
+    gloss: "good"
+    pos: adjective
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.ui
+    text: "ui"
+    gloss: "hard"
+    pos: adjective
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.koi
+    text: "koi"
+    gloss: "long, tall"
+    pos: adjective
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.chang
+    text: "chang"
+    gloss: "many"
+    pos: adjective
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.lel
+    text: "lel"
+    gloss: "new"
+    pos: adjective
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.os
+    text: "os"
+    gloss: "old"
+    pos: adjective
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.rurot
+    text: "rurot"
+    gloss: "ripe"
+    pos: adjective
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.ngatip
+    text: "ngatip"
+    gloss: "sharp"
+    pos: adjective
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.nuach
+    text: "nuach"
+    gloss: "short"
+    pos: adjective
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.mutio
+    text: "mutio"
+    gloss: "slowly, gently"
+    pos: other
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.mining
+    text: "mining"
+    gloss: "small, little"
+    pos: adjective
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.tangus
+    text: "tangus"
+    gloss: "soft"
+    pos: adjective
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kim
+    text: "kim"
+    gloss: "strong"
+    pos: adjective
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.nyikis
+    text: "nyikis"
+    gloss: "thick, fat, heavy"
+    pos: adjective
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.lei
+    text: "lei"
+    gloss: "white, light"
+    pos: adjective
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.tepes
+    text: "tepes"
+    gloss: "wide"
+    pos: adjective
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  # ── actions: Action words (37 words) ──
+
+  - id: kln-nandi.chup
+    text: "chup"
+    gloss: "abuse"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.tep
+    text: "tep"
+    gloss: "ask"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.sus
+    text: "sus"
+    gloss: "bite"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kur
+    text: "kur"
+    gloss: "call"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.til
+    text: "til"
+    gloss: "cut"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.yam
+    text: "yam"
+    gloss: "dry, become dry"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.poroch
+    text: "poroch"
+    gloss: "finish"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.sich
+    text: "sich"
+    gloss: "get, find"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kas
+    text: "kas"
+    gloss: "hear, listen, understand"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.pir
+    text: "pir"
+    gloss: "hit, strike"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.toromben
+    text: "toromben"
+    gloss: "jump"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.par
+    text: "par"
+    gloss: "kill"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.nai
+    text: "nai"
+    gloss: "know"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.iro
+    text: "iro"
+    gloss: "look"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.ngany
+    text: "ngany"
+    gloss: "open"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.ureren
+    text: "ureren"
+    gloss: "play"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.som
+    text: "som"
+    gloss: "pray"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.ichut
+    text: "ichut"
+    gloss: "pull"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.riep
+    text: "riep"
+    gloss: "push"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.konor
+    text: "konor"
+    gloss: "put"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.ipwat
+    text: "ipwat"
+    gloss: "remember, think"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.lapat
+    text: "lapat"
+    gloss: "run"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.mwa
+    text: "mwa"
+    gloss: "say, speak"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.imut
+    text: "imut"
+    gloss: "send"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.ker
+    text: "ker"
+    gloss: "shut"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.tien
+    text: "tien"
+    gloss: "sing"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.tepi
+    text: "tepi"
+    gloss: "sit, live, stay"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.tonon
+    text: "tonon"
+    gloss: "stand"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.chor
+    text: "chor"
+    gloss: "steal"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.rany
+    text: "rany"
+    gloss: "stop"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.lukui
+    text: "lukui"
+    gloss: "swallow"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.nam
+    text: "nam"
+    gloss: "take"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.rat
+    text: "rat"
+    gloss: "tie"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.tua
+    text: "tua"
+    gloss: "touch"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kany
+    text: "kany"
+    gloss: "wait"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.mach
+    text: "mach"
+    gloss: "want, wish"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.iun
+    text: "iun"
+    gloss: "wash, clean"
+    pos: verb
+    source: "Hollis 1909"
+    verified: no
+    fix_text:
+    fix_gloss:
