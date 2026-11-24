@@ -4,7 +4,9 @@ docs/05-API.md → Trust loop → Lexeme tasks. The rules are the item rules (ta
 
 - approve: approvals for the lexeme's current revision reach the required count (2, or 1 when
   the lexeme lists `owner` among its sources) with no rejects → `verified`; a lead reviewer for
-  the language counts as two. Lexemes have no `needs_lead` (that is a generated-item flag).
+  the language counts as two. An AI candidate word whose `provenance` says `needs_lead` (P3:
+  Nandi candidates) also needs one of those approvals to come from a lead for the language, as a
+  generated item does.
 - edit: a correction to text / gloss_en / pos / dialect / register / notes becomes a new
   revision (snapshotted in `lexeme_revisions`), trust back to `pending_review`, and a new
   `lexeme` task on which the editor's approval counts as one.
@@ -279,6 +281,11 @@ def decide_lexeme(
     return DecisionResult(task.status, lexeme.trust, lexeme.revision, got, needed)
 
 
+def lexeme_needs_lead(lexeme: Lexeme) -> bool:
+    """An AI candidate word only a lead reviewer can verify (P3: Nandi candidates)."""
+    return bool((lexeme.provenance or {}).get("needs_lead"))
+
+
 def _verify_if_enough(db: Session, task: ReviewTask, lexeme: Lexeme, needed: int) -> bool:
     got, rejects = approvals(db, task, lexeme.revision)
     if got < needed or rejects:
@@ -290,6 +297,8 @@ def _verify_if_enough(db: Session, task: ReviewTask, lexeme: Lexeme, needed: int
             ReviewDecision.decision == DecisionKind.approve,
         )
     ).all()
+    if lexeme_needs_lead(lexeme) and not set(reviewers) & lead_reviewers(db, task.lang):
+        return False
     lexeme.trust = TrustStatus.verified
     lexeme.reviewed_by = [_tag(r) for r in reviewers]
     lexeme.updated_at = datetime.now(UTC)

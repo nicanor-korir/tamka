@@ -2,8 +2,8 @@ import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { langColorStyle } from "@/lib/languages";
 import { SPLIT_LABEL, direction, fmt1, leaderboard, percent, runDate, showPreviewBanner, systemLabel, type LeaderRow } from "@/lib/quality/format";
-import type { AutoCheckMisses, FullRun, Quality, Split } from "@/lib/quality/types";
-import { REJECT_REASONS } from "@/lib/trust/types";
+import type { AutoCheckMisses, CandidateRejection, FullRun, Quality, Split } from "@/lib/quality/types";
+import { rejectReasonLabel, wordReasonLabel } from "@/lib/trust/wordReasons";
 import styles from "./quality.module.css";
 
 const LANG_NAME: Record<string, string> = { sw: "Kiswahili", ki: "Gĩkũyũ", "kln-nandi": "Nandi", kln: "Kalenjin (dialect not recorded)", en: "English" };
@@ -98,6 +98,8 @@ export function QualityView({ quality, run }: { quality: Quality; run: FullRun |
 
         <AutoCheckMissesPanel misses={quality.auto_check_misses ?? null} />
 
+        <CandidateWordsPanel rows={quality.candidate_rejection ?? []} />
+
         <section className={`tk-card ${styles.panel}`} aria-labelledby="reviewers-title">
           <div className={styles.panelHead}>
             <h2 id="reviewers-title" className={styles.h2}>
@@ -182,7 +184,7 @@ export function QualityView({ quality, run }: { quality: Quality; run: FullRun |
   );
 }
 
-const rejectLabel = (code: string): string => REJECT_REASONS.find((r) => r.value === code)?.label ?? code.replace(/_/g, " ");
+const rejectLabel = rejectReasonLabel;
 
 /**
  * M8-06: what reviewers rejected among generated drafts that passed every automatic check, by
@@ -259,6 +261,121 @@ function AutoCheckMissesPanel({ misses }: { misses: AutoCheckMisses | null }) {
           ) : null}
         </>
       )}
+    </section>
+  );
+}
+
+/**
+ * P3: AI candidate words (a cheap model proposes everyday words per topic; native reviewers decide
+ * each one). Per language: the share reviewers rejected, with n and a 95% Wilson interval, only
+ * once 50 words of the language are decided; before that "Not measured yet" and how many are
+ * decided. Then why reviewers rejected them, for each measured language.
+ */
+function CandidateWordsPanel({ rows }: { rows: CandidateRejection[] }) {
+  const measured = rows.filter((r) => r.rejection_rate !== null);
+  return (
+    <section className={`tk-card ${styles.panel}`} aria-labelledby="candidates-title" data-candidate-rejection>
+      <div className={styles.panelHead}>
+        <h2 id="candidates-title" className={styles.h2}>
+          AI-proposed words
+        </h2>
+        <p className={styles.caption}>
+          A low-cost AI model proposes everyday words for each course topic, and native reviewers check every one before learners see it. How often reviewers reject
+          them, per language, with a 95% interval. A rate appears once reviewers have decided on 50 words in that language.
+        </p>
+      </div>
+      {rows.length === 0 ? (
+        <p className={styles.empty}>No AI-proposed words yet.</p>
+      ) : (
+        <div className={styles.scroll} role="region" aria-label="Rejection rate of AI-proposed words" tabIndex={0}>
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th scope="col">Language</th>
+                <th scope="col" className={styles.num}>
+                  Decided (n)
+                </th>
+                <th scope="col" className={styles.num}>
+                  Rejected
+                </th>
+                <th scope="col" className={styles.num}>
+                  Rejection rate
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.lang}>
+                  <th scope="row">
+                    <LangChip code={r.lang} name={r.name} />
+                  </th>
+                  {r.rejection_rate === null ? (
+                    <>
+                      <td className={`${styles.num} tk-mono`}>
+                        {r.decided} <span className={styles.muted}>of {r.min_decided}</span>
+                      </td>
+                      <td className={`${styles.num} ${styles.muted}`}>–</td>
+                      <td className={`${styles.num} ${styles.muted}`}>Not measured yet</td>
+                    </>
+                  ) : (
+                    <>
+                      <td className={`${styles.num} tk-mono`}>{r.decided}</td>
+                      <td className={`${styles.num} tk-mono`}>{r.rejected}</td>
+                      <td className={`${styles.num} tk-mono`}>
+                        {percent(r.rejection_rate)}
+                        {r.ci ? (
+                          <span className={styles.ci}>
+                            <span className="visually-hidden">95% interval </span>
+                            {percent(r.ci[0])}–{percent(r.ci[1])}
+                          </span>
+                        ) : null}
+                      </td>
+                    </>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {measured.map((r) => (
+        <div key={r.lang} className={styles.split} data-candidate-reasons={r.lang}>
+          <h3 className={styles.h3}>Why reviewers rejected {r.name} words</h3>
+          {r.reasons.length === 0 ? (
+            <p className={styles.empty}>No reject reasons recorded.</p>
+          ) : (
+            <div className={styles.scroll} role="region" aria-label={`Reject reasons for AI-proposed ${r.name} words`} tabIndex={0}>
+              <table className={styles.table}>
+                <thead>
+                  <tr>
+                    <th scope="col">Reason</th>
+                    <th scope="col" className={styles.num}>
+                      Words
+                    </th>
+                    <th scope="col" className={styles.num}>
+                      Of rejected
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {r.reasons.map((x) => (
+                    <tr key={x.reason}>
+                      <th scope="row">{wordReasonLabel(x.reason)}</th>
+                      <td className={`${styles.num} tk-mono`}>{x.words}</td>
+                      <td className={`${styles.num} tk-mono`}>{percent(x.share) ?? "–"}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+          {r.rejected_without_reason ? (
+            <p className={styles.footnote}>
+              {r.rejected_without_reason} {r.rejected_without_reason === 1 ? "rejected word has" : "rejected words have"} no reason code.
+            </p>
+          ) : null}
+        </div>
+      ))}
     </section>
   );
 }

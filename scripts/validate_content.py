@@ -21,6 +21,9 @@ Checks:
 - generated items (`<lesson>.g<run-short>.NN`, M8-01) carry `provenance.source: "gen"` whose
   `run_id` ends in that run-short, and an item with `provenance.source: "gen"` has such an id
 - Nandi items that expect audio get a warning (native recordings only)
+- AI candidate words (P3, `sources` include `ai-candidate`) carry `provenance.source:
+  "ai-candidate"` with a `run_id`, and the other way round; a Nandi candidate carries
+  `provenance.needs_lead: true` (only a lead reviewer can verify it)
 
 Invalid JSON/JSONL is reported as an error with its location. Exits 1 if
 there are errors, 0 otherwise (warnings do not fail the run).
@@ -150,6 +153,7 @@ def load_lexicon(
                 report.error(label, "gloss_en is empty")
             if row.get("trust") == "verified" and not row.get("reviewed_by"):
                 report.error(label, "trust is 'verified' but reviewed_by is missing or empty")
+            check_candidate(row, label, report)
             if not isinstance(lid, str):
                 continue
             lang = row.get("lang")
@@ -162,6 +166,28 @@ def load_lexicon(
             first_seen[lid] = where
     report.lexemes = len(lexemes)
     return lexemes
+
+
+CANDIDATE_SOURCE = "ai-candidate"
+NEEDS_LEAD_CANDIDATES = frozenset({"kln-nandi"})
+
+
+def check_candidate(row: dict[str, Any], label: str, report: Report) -> None:
+    """P3: an AI candidate word says so in `sources` and in `provenance`, consistently."""
+    sources = row.get("sources") if isinstance(row.get("sources"), list) else []
+    prov = row.get("provenance") if isinstance(row.get("provenance"), dict) else {}
+    listed = CANDIDATE_SOURCE in sources
+    marked = prov.get("source") == CANDIDATE_SOURCE
+    if listed and not marked:
+        report.error(label, "an 'ai-candidate' word needs provenance.source 'ai-candidate'")
+    if marked and not listed:
+        report.error(label, "provenance.source 'ai-candidate' needs 'ai-candidate' in sources")
+    if not (listed and marked):
+        return
+    if not isinstance(prov.get("run_id"), str) or not prov["run_id"]:
+        report.error(label, "an 'ai-candidate' word needs provenance.run_id")
+    if row.get("lang") in NEEDS_LEAD_CANDIDATES and prov.get("needs_lead") is not True:
+        report.error(label, "a Nandi candidate word needs provenance.needs_lead: true")
 
 
 def check_item(

@@ -45,6 +45,30 @@ export interface Quality {
   reviewers: { lang: string; name: string; lead: number; regular: number; verified_items?: number }[];
   /** M8-06: null until measured on ≥ 50 reviewed drafts (older APIs don't send it). */
   auto_check_misses?: AutoCheckMisses | null;
+  /** P3: AI candidate-word rejection rate per language (older APIs don't send it). */
+  candidate_rejection?: CandidateRejection[];
+}
+
+/**
+ * P3: how often reviewers reject AI candidate words in one language. `decided` is n (verified +
+ * rejected). `rejection_rate`, `ci` (95% Wilson) and `rejected_without_reason` are null and
+ * `reasons` empty until `decided` ≥ `min_decided` (50).
+ */
+export interface CandidateRejection {
+  lang: string;
+  name: string;
+  proposed: number;
+  decided: number;
+  pending: number;
+  verified: number;
+  rejected: number;
+  corrected: number;
+  min_decided: number;
+  rejection_rate: number | null;
+  ci: [number, number] | null;
+  /** Most frequent first; `share` is of the rejected candidates (0 to 1). */
+  reasons: { reason: string; words: number; share: number | null }[];
+  rejected_without_reason: number | null;
 }
 
 /** Reviewer verdicts on generated drafts that passed every automatic check (M8-06). */

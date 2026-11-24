@@ -1,7 +1,8 @@
 """Public eval and quality endpoints (docs/05-API.md → Evals; M6-03).
 
 `GET /v1/evals/latest`, `GET /v1/evals/runs/{id}` and `GET /v1/quality` (what the /quality page
-shows: the latest run, the KPI tiles and reviewer counts per language). No auth: this is the
+shows: the latest run, the KPI tiles, reviewer counts per language and, since P3, the AI candidate
+word rejection rate per language). No auth: this is the
 public model-quality page. A metric that isn't measured yet is `null`, never a made-up number.
 """
 
@@ -18,6 +19,7 @@ from sqlalchemy.orm import Session
 from tamka.core.db import get_session
 from tamka.core.errors import ApiError
 from tamka.evals.calibration import auto_check_misses, caught_by_auto_checks
+from tamka.evals.candidates import candidate_stats
 from tamka.models import (
     EvalResult,
     EvalRun,
@@ -118,6 +120,32 @@ class AutoCheckMisses(BaseModel):
     reasons: list[MissedReason]  # most frequent first
 
 
+class CandidateReason(BaseModel):
+    reason: str  # a reject reason code (tamka.trust.reasons.REASONS)
+    words: int  # rejected candidate words with this reason
+    share: float | None  # of the rejected candidates (0 to 1)
+
+
+class CandidateRejection(BaseModel):
+    """P3: how often reviewers reject AI candidate words (`sources` has `ai-candidate`), per
+    language. `rejection_rate`, `ci`, `reasons` and `rejected_without_reason` are null / empty
+    until `decided` ≥ `min_decided` (50)."""
+
+    lang: str
+    name: str
+    proposed: int  # every candidate word, any trust
+    decided: int  # n: verified + rejected
+    pending: int
+    verified: int
+    rejected: int
+    corrected: int  # candidates a reviewer corrected (they count as verified once approved)
+    min_decided: int
+    rejection_rate: float | None  # rejected / decided (0 to 1)
+    ci: tuple[float, float] | None  # 95% Wilson score interval
+    reasons: list[CandidateReason]  # most frequent first
+    rejected_without_reason: int | None
+
+
 class Quality(BaseModel):
     latest: Latest
     headline_split: Split | None  # best split in the latest run; None when there is no run
@@ -125,6 +153,8 @@ class Quality(BaseModel):
     reviewers: list[ReviewerCount]
     # None until the newest calibration report is measured on ≥ 50 reviewed drafts.
     auto_check_misses: AutoCheckMisses | None = None
+    # P3: candidate-word rejection rate per language (sw and kln-nandi always listed).
+    candidate_rejection: list[CandidateRejection] = []
 
 
 def _run_info(run: EvalRun) -> RunInfo:
@@ -272,6 +302,9 @@ def quality(db: DbSession) -> Quality:
         kpis=kpis(db),
         reviewers=reviewer_counts(db),
         auto_check_misses=_misses(db),
+        candidate_rejection=[
+            CandidateRejection.model_validate(s.as_dict()) for s in candidate_stats(db)
+        ],
     )
 
 

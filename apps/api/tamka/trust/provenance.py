@@ -5,7 +5,8 @@ trust badge, so learners and reviewers can tell hand-written content from AI-ass
 
 - person: every lexeme was written by a person (sources `owner` or `contributor`);
 - ai_assisted: any lexeme comes from the starter kit (`seed-kit`), drafted with AI assistance;
-- ai_generated: produced by the generation pipeline (item provenance source `gen`, or `ai`);
+- ai_generated: produced by the generation pipeline (item provenance source `gen`, or `ai`), or
+  a word proposed by the candidate-word queue (P3: lexeme source `ai-candidate`);
 - unknown: no recorded source.
 The worst case wins: one AI-assisted lexeme makes the item ai_assisted.
 """
@@ -24,7 +25,7 @@ from tamka.models import Item, ItemLexeme, Language, Lexeme, TrustStatus
 Origin = Literal["person", "ai_assisted", "ai_generated", "unknown"]
 PERSON_SOURCES = frozenset({"owner", "contributor"})
 AI_ASSISTED_SOURCES = frozenset({"seed-kit"})
-AI_GENERATED_SOURCES = frozenset({"gen", "ai"})
+AI_GENERATED_SOURCES = frozenset({"gen", "ai", "ai-candidate"})
 
 
 def origin_of(

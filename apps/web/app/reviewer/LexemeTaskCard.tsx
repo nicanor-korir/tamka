@@ -10,10 +10,8 @@ import {
   POS_LABEL,
   POS_VALUES,
   REGISTERS,
-  REJECT_REASONS,
   WORD_MAX,
   badgeStatus,
-  reasonLabel,
   registerLabel,
   type DecisionIn,
   type LexemeCorrection,
@@ -23,15 +21,10 @@ import {
   type ReviewLexeme,
   type TaskDetail,
 } from "@/lib/trust/types";
+import { WORD_REJECT_REASONS, isCandidate, wordReasonLabel } from "@/lib/trust/wordReasons";
 import { typeLabel } from "./ProposedItem";
 import { DECISION_LABEL, KIND_LABEL, ListenCheck, Section, VoiceRecorder, formatDate, humanize, isTyping } from "./TaskCard";
 import styles from "./reviewer.module.css";
-
-/**
- * Words have no audio reason (they have no clip to judge here) and no agreement/grammar reason
- * (that is about how words combine in a sentence; M8-06).
- */
-const WORD_REJECT_REASONS = REJECT_REASONS.filter((r) => r.value !== "audio" && r.value !== "agreement_grammar");
 
 /** The editable fields of a word, as the form holds them (strings; "" = none). */
 export interface WordDraft {
@@ -97,6 +90,9 @@ export function LexemeTaskCard({ detail, busy, onDecide, focusOnMount = false, l
   const id = useId();
   const { task, lexeme: lx } = detail;
   const usedBy = detail.used_by ?? [];
+  // P3: a word an AI model proposed (the candidate-word queue), with its model, topic and batch.
+  const candidate = isCandidate(detail.provenance) ? detail.provenance : null;
+  const needsLead = lx.needs_lead === true || candidate?.needs_lead === true;
   const lang = task.lang;
   const name = languageName(lang);
   const tag = langTag(lang);
@@ -226,8 +222,36 @@ export function LexemeTaskCard({ detail, busy, onDecide, focusOnMount = false, l
       <Section title="Where it came from">
         <p data-provenance>
           {lx.suggested ? "Suggested by a reviewer in the app. " : ""}
+          {candidate ? "Proposed by an AI model, which can invent words. " : ""}
           {provenanceText(lx.origin, lx.trust)}
         </p>
+        {candidate ? (
+          <dl className={styles.dl} data-candidate>
+            <div>
+              <dt>Model</dt>
+              <dd className={styles.mono}>{candidate.model_revision ?? candidate.model ?? "Not recorded"}</dd>
+            </div>
+            <div>
+              <dt>Topic</dt>
+              <dd>{candidate.topic ? humanize(candidate.topic) : "Not recorded"}</dd>
+            </div>
+            <div>
+              <dt>Model&apos;s confidence</dt>
+              <dd>{typeof candidate.confidence === "number" ? `${Math.round(candidate.confidence * 100)}%` : "Not given"}</dd>
+            </div>
+            <div>
+              <dt>Batch</dt>
+              <dd className={styles.mono}>{candidate.run_id ?? "Not recorded"}</dd>
+            </div>
+          </dl>
+        ) : null}
+        {needsLead ? (
+          <p className={styles.muted} data-needs-lead>
+            {lead
+              ? `Only a lead reviewer's approval can verify an AI-proposed ${name} word. You're a lead for ${name}.`
+              : `An AI-proposed ${name} word also needs a lead reviewer's approval before learners see it.`}
+          </p>
+        ) : null}
         <span className={styles.tags}>
           {lx.sources.map((s) => (
             <Tag key={s}>Source: {s}</Tag>
@@ -261,7 +285,7 @@ export function LexemeTaskCard({ detail, busy, onDecide, focusOnMount = false, l
                 {h.reviewer === "you" ? "You" : "Another reviewer"} {DECISION_LABEL[h.decision] ?? h.decision}
                 {h.item_revision ? ` revision ${h.item_revision}` : ""}
                 {h.dialect ? ` (${h.dialect})` : ""}
-                {h.reasons.length > 0 ? `: ${h.reasons.map(reasonLabel).join(", ")}` : ""}
+                {h.reasons.length > 0 ? `: ${h.reasons.map(wordReasonLabel).join(", ")}` : ""}
                 <span className={styles.muted}> · {formatDate(h.created_at)}</span>
               </li>
             ))}

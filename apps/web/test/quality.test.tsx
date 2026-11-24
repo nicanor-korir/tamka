@@ -2,7 +2,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QualityView } from "@/app/quality/QualityView";
 import { direction, leaderboard, percent, splitPair } from "@/lib/quality/format";
-import type { AutoCheckMisses, EvalResult, FullRun, Quality } from "@/lib/quality/types";
+import type { AutoCheckMisses, CandidateRejection, EvalResult, FullRun, Quality } from "@/lib/quality/types";
 
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 
@@ -217,6 +217,67 @@ describe("<QualityView>", () => {
     expect(within(spelling!).getByRole("rowheader").textContent).toBe("Spelling or tilde");
     expect(spelling!.hasAttribute("data-reviewer-only")).toBe(false);
     expect(within(panel).getByText("1 rejection has no reason code.")).toBeTruthy();
+  });
+
+  // P3: synthetic counts, not results.
+  const candidates = (over: Partial<CandidateRejection> = {}): CandidateRejection => ({
+    lang: "sw",
+    name: "Kiswahili",
+    proposed: 30,
+    decided: 12,
+    pending: 18,
+    verified: 9,
+    rejected: 3,
+    corrected: 0,
+    min_decided: 50,
+    rejection_rate: null,
+    ci: null,
+    reasons: [],
+    rejected_without_reason: null,
+    ...over,
+  });
+
+  it("P3: AI-proposed words say Not measured yet below 50 decided, with n and no rate", () => {
+    const rows = [candidates(), candidates({ lang: "kln-nandi", name: "Nandi", proposed: 0, decided: 0, pending: 0, verified: 0, rejected: 0 })];
+    render(<QualityView quality={quality({ candidate_rejection: rows })} run={RUN} />);
+    const panel = screen.getByRole("region", { name: "AI-proposed words" });
+    const table = within(panel).getByRole("region", { name: "Rejection rate of AI-proposed words" });
+    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual(["Language", "Decided (n)", "Rejected", "Rejection rate"]);
+    const sw = within(table).getByRole("row", { name: /Kiswahili/ });
+    expect(within(sw).getAllByRole("cell").map((c) => c.textContent)).toEqual(["12 of 50", "–", "Not measured yet"]);
+    expect(within(panel).getAllByText("Not measured yet")).toHaveLength(2);
+    expect(table.textContent).not.toMatch(/\d+%/);
+    expect(panel.querySelector("[data-candidate-reasons]")).toBeNull();
+  });
+
+  it("P3: from 50 decided, the rate with its 95% interval and the reasons", () => {
+    const measured = candidates({
+      decided: 50,
+      rejected: 11,
+      verified: 39,
+      rejection_rate: 0.22,
+      ci: [0.1275, 0.3522],
+      reasons: [
+        { reason: "made_up_word", words: 7, share: 0.6364 },
+        { reason: "spelling", words: 3, share: 0.2727 },
+      ],
+      rejected_without_reason: 1,
+    });
+    render(<QualityView quality={quality({ candidate_rejection: [measured] })} run={RUN} />);
+    const panel = screen.getByRole("region", { name: "AI-proposed words" });
+    const sw = within(panel).getByRole("row", { name: /Kiswahili/ });
+    expect(within(sw).getAllByRole("cell").map((c) => c.textContent)).toEqual(["50", "11", "22%95% interval 13%–35%"]);
+    const reasons = within(panel).getByRole("region", { name: "Reject reasons for AI-proposed Kiswahili words" });
+    const [made, spelling] = within(reasons).getAllByRole("row").slice(1);
+    expect(within(made!).getByRole("rowheader").textContent).toBe("Made-up word");
+    expect(within(made!).getAllByRole("cell").map((c) => c.textContent)).toEqual(["7", "64%"]);
+    expect(within(spelling!).getByRole("rowheader").textContent).toBe("Spelling");
+    expect(within(panel).getByText("1 rejected word has no reason code.")).toBeTruthy();
+  });
+
+  it("P3: an older API without the field shows the panel empty", () => {
+    render(<QualityView quality={quality()} run={RUN} />);
+    expect(within(screen.getByRole("region", { name: "AI-proposed words" })).getByText("No AI-proposed words yet.")).toBeTruthy();
   });
 
   it("drops the banner once a clean split is the headline", () => {

@@ -1,0 +1,25 @@
+You are helping to build a beginner course in {lang_name} for people in Kenya. Propose up to {n} common, everyday {lang_name} words or short phrases for the course topic "{topic}" ({topic_hint}).
+
+A native speaker reviews every proposal before any learner sees it, and a made-up word wastes their time. So:
+- Only propose words you are confident are real, current {lang_name}: {dialect_note}.
+- Never invent a word. Never give a word from another language (English, or another Kenyan language) as if it were {lang_name}.
+- If you are not sure about a word, leave it out. Fewer, correct words are better than {n} guesses.
+- Use the usual spelling in Latin letters. No digits: write numbers as words.
+- Each proposal is one word or a short phrase of at most {max_words} words.
+- Do not propose anything that is already in the course (the list below), in any spelling or capitalisation.
+
+Verified {lang_name} words already in the course, with their English meaning (for style):
+{examples}
+
+Already in the course, do not propose these:
+{excluded}
+
+Reply with only a JSON object and no other text, in exactly this form:
+{{"candidates": [{{"text": "...", "gloss_en": "...", "pos": "noun", "register": "neutral", "confidence": 0.9}}]}}
+
+For each candidate:
+- "text": the {lang_name} word or phrase.
+- "gloss_en": its English meaning, short.
+- "pos": one of {pos_values}.
+- "register": one of {register_values} (neutral unless the word is clearly informal or rude).
+- "confidence": a number from 0 to 1: how sure you are that the word is real {lang_name}, spelled correctly, and means the English gloss.

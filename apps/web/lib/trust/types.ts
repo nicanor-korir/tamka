@@ -23,7 +23,9 @@ export const REPORT_DETAILS_MAX = 500;
  * reviewer-only (M8-06): learners can't report it, and /quality counts it on generated drafts
  * that passed every automatic check.
  */
-export type RejectReason = Exclude<ReportReason, "other"> | "agreement_grammar";
+export type RejectReason = Exclude<ReportReason, "other"> | "agreement_grammar" | WordRejectReason;
+/** Word-only reviewer reasons (P3; labels in ./wordReasons, which the lesson bundle doesn't load). */
+export type WordRejectReason = "made_up_word" | "wrong_meaning" | "other_language_leak";
 export const REJECT_REASONS: Array<{ value: RejectReason; label: string }> = [
   { value: "wrong_word", label: "Wrong word" },
   { value: "unnatural", label: "Unnatural" },
@@ -156,6 +158,8 @@ export interface ReviewLexeme {
   checked_by?: CheckedBy | null;
   /** Suggested in the reviewer desk (by another reviewer, or by you if you're a lead for the language). */
   suggested: boolean;
+  /** P3: an AI candidate word only a lead for the language can verify (Nandi candidates). */
+  needs_lead?: boolean;
 }
 
 /** A lesson item that practises the word. */

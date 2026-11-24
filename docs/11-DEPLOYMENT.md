@@ -273,10 +273,11 @@ Logs: `cd /opt/tamka && docker compose logs -f --tail=200 api web caddy`.
 
 ### Running it day to day
 
-- **Deploy a new version:** push to `main`; it deploys after CI passes (or run **Deploy staging** by hand). To roll back, run it on an earlier commit (Actions → Deploy staging → Run workflow → pick the commit's branch or tag). Migrations must stay backwards-compatible for that; Alembic downgrades are never run automatically.
+- **Deploy a new version:** push to `main`; it deploys after CI passes (or run **Deploy staging** by hand). A CI run that a bot workflow starts on `main` after its own commit (**Candidates**, **Export reviews**) deploys too when it passes; a CI run dispatched on any other branch never deploys. To roll back, run it on an earlier commit (Actions → Deploy staging → Run workflow → pick the commit's branch or tag). Migrations must stay backwards-compatible for that; Alembic downgrades are never run automatically.
 - **Status:** `docker compose ps`; the API's readiness check is `/health/ready` (the database).
 - **Backups:** see [Backups and restore](#backups-and-restore-p1) below: an encrypted nightly backup of the database and the audio with a restore drill. Separately, the `backup` service still writes a plain `/opt/tamka/backups/tamka-YYYY-MM-DD.dump` every night and keeps the newest 7 (same disk, unencrypted: handy for a quick look, not a backup on its own).
 - **Review decisions to git:** the nightly **Export reviews** workflow; see [Nightly export of review decisions](#nightly-export-of-review-decisions-p1).
+- **New words for reviewers:** the **Candidates** workflow; see [Candidate words](#candidate-words-p3).
 - **Image version:** each deploy writes `TAG` (the git sha) and `IMAGE_PREFIX` into `.env`, so `docker compose …` commands you run by hand use the deployed images. Don't edit those two lines.
 - **Restart one service after editing `.env`:** `docker compose up -d api` (or `web`, `caddy`).
 - **Audio:** Kiswahili is native-only (owner, 2026-11-24): `tts.yml` (MMS-TTS) is not wired to staging and won't be. Nandi gets reviewer-gated Kakara drafts: see [Kakara drafts on staging](#kakara-drafts-on-staging-p2). Reviewer recordings are transcoded to Opus by the API (ffmpeg is in the API image); recordings stored before P2 are converted once with `transcode-clips` (same section).
@@ -522,7 +523,7 @@ Reviewers decide in the app on staging; `content/` in git is the source of truth
 1. Over SSH as `deploy`, it runs `deploy/staging/export-reviews.sh` (sent with the command, so the server's copy can't be stale). In the API container, `python -m tamka.content.export` writes the database's trust, reviewers, corrections and suggested words (docs/07 → Review workflow) into a **temporary copy** of the content the deployed image was loaded from, and both copies come back as a tar. Nothing on the server changes.
 2. `scripts/merge_review_export.py` merges only what the export changed into `content/` on main, one item or word at a time (a three-way merge with the deployed content as the base).
 3. `python scripts/validate_content.py content` must pass.
-4. If anything changed, `github-actions[bot]` commits `Export review decisions from staging (YYYY-MM-DD)` to main and starts CI on main (pushes made with the job's token don't start workflows on their own). The job summary lists what was updated, added and skipped.
+4. If anything changed, `github-actions[bot]` commits `Export review decisions from staging (YYYY-MM-DD)` to main and starts CI on main (pushes made with the job's token don't start workflows on their own). The job summary lists what was updated, added and skipped. Since P3, a passing CI run started this way on main also deploys staging (Deploy staging accepts a dispatched CI on `main`).
 
 **Why a merge, and its limits.** Staging usually runs an older commit than main. Copying the exported files over main would undo everything committed since the deploy (new words, fixes, generated drafts). So:
 
@@ -551,12 +552,50 @@ Staging runs `6d6a512…`. Commit: true, changed: true.
 
 and a new commit on main by `github-actions[bot]`. With nothing new the log says `No new review decisions.` and nothing is committed. Secrets: the four `STAGING_SSH_*` of **Deploy staging**. Permissions: `contents: write` (the commit) and `actions: write` (starting CI), nothing else.
 
+## Candidate words (P3)
+
+AI-proposed words for native reviewers (owner direction 2026-11-23: Kiswahili 300 verified words in 10 units, Nandi 100). The **Candidates** workflow (`.github/workflows/candidates.yml`, manual only) runs `python -m tamka_ml.candidates` (docs/06 §4 → Candidate words) with Claude Haiku 5.5 and commits the result to `main`; staging then deploys it, and the words appear in `/reviewer` as word tasks. Learners never see them until reviewers verify them.
+
+**Once** 🌐: the repository secret `ANTHROPIC_API_KEY` must exist (Settings → Secrets and variables → Actions; the Generate and Evals workflows use the same one). Optional: a repository **variable** `CANDIDATES_MODEL` to use another model than `claude-haiku-5-5` (it needs a price row in `ml/configs/candidates.v1.yaml`, or the run stops). `main` must accept pushes from `github-actions[bot]` (as for Export reviews).
+
+**Run a batch** 🌐: GitHub → **Actions** → **Candidates** → **Run workflow**, branch `main`:
+
+- **lang**: `sw` or `kln-nandi`;
+- **topic**: one of greetings, introductions, numbers, market, food, family, directions, time, work, feelings;
+- **max**: up to `30`;
+- **max_cost_usd**: leave empty (the config's $0.50 cap; a 30-word batch costs a fraction of a cent);
+- **dry_run**: tick it the first time to read the proposals and their filters in the log without committing anything.
+
+Expected log (counts and costs vary):
+
+```
+[sw.…] “…” = “…” (noun, neutral, confidence 0.9)
+[dropped] “…” = “…” (…)
+    - [duplicate] duplicates sw.…
+…
+27 of 30 candidates accepted for sw / greetings; run 2026-11-24T1200Z-ab12cd; $0.0021 spent of $0.50 (1 API calls, 0 cache hits)
+appended 27 pending_review words to …/content/lexicon/sw.jsonl
+run record: …/ml/generated/candidates/2026-11-24T1200Z-ab12cd.jsonl
+```
+
+Without dry run, on `main`, the job then:
+
+1. validates the content (`scripts/validate_content.py`);
+2. commits `content/lexicon/<lang>.jsonl` and the run record as `github-actions[bot]`: **`Candidates: sw greetings (27 pending)`** (if main moved meanwhile it rebases and retries, up to three times);
+3. starts **CI** on main (a push made with the job's token doesn't start workflows on its own);
+4. when CI passes, **Deploy staging** runs automatically for that commit and the release step loads the content: each new word gets a `lexeme` task. Open `/reviewer`, filter by **Words**, and the batch is there (Nandi words say a lead must approve them).
+
+The job summary shows the run id, the number accepted and whether it was committed; the artifact `candidates` has the log, the run record and the lexicon file. From another branch, or with dry run, nothing is committed. Re-running the same request is free (the LLM response cache), but a new run id writes a new record; the exclusion list grows with every batch, so a second batch on the same topic proposes different words.
+
+**By hand** 💻 (for a look at the prompt and filters; needs `ANTHROPIC_API_KEY` in your shell, and it spends money unless the response is cached): `cd ml && uv sync --extra llm && uv run python -m tamka_ml.candidates --lang sw --topic greetings --max 30 --dry-run`.
+
 ## CI/CD (GitHub Actions)
 
 - `ci.yml` (every PR): install → lint → typecheck → unit tests (web, api, ml) → content validate → build → e2e smoke (Playwright, against a docker-compose stack) → axe → bundle budget.
 - `deploy.yml`:
   - on merge to `main`: build the API image → push → run `alembic upgrade head` as a release step → deploy the API → Vercel deploys the web automatically → load content (`tamka.content.load --only-verified` in production) → smoke test the production URL.
 - `export-reviews.yml` (nightly + manual): review decisions from staging into `content/` on main; see [Nightly export of review decisions](#nightly-export-of-review-decisions-p1).
+- `candidates.yml` (manual): AI candidate words for reviewers, committed to main, then CI and Deploy staging; see [Candidate words](#candidate-words-p3).
 - `evals.yml` (nightly + manual): run evals on the small sets → upload the results artifact → import into the DB (staging) → comment the deltas on open PRs that touch `ml/`.
 - `tts.yml` (manual): the MMS-TTS batch. Not wired to staging or production (owner, 2026-11-24: Kiswahili is native-only); its clips are registered `retired` and never served. See `docs/07-CONTENT-GUIDE.md` → Audio.
 - `tts-kakara.yml` (manual, dry run by default): Kakara drafts for Nandi on the staging server; see [Kakara drafts on staging](#kakara-drafts-on-staging-p2).

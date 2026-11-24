@@ -49,6 +49,31 @@ describe("LexemeTaskCard: the word", () => {
     expect(screen.getByText(/owner-seeded words need one/)).toBeTruthy();
   });
 
+  it("P3: an AI candidate word shows its model, topic, confidence and batch", () => {
+    const provenance = { source: "ai-candidate", model: "claude-haiku-5-5", topic: "greetings", run_id: "2026-11-24T1200Z-abc123", confidence: 0.8 };
+    const d = lexemeDetail({ provenance }, { sources: ["ai-candidate"], origin: "ai_generated", text: "[candidate]" });
+    render(<LexemeTaskCard detail={d} busy={false} onDecide={onDecide} />);
+    const where = screen.getByRole("heading", { name: "Where it came from" }).parentElement!;
+    expect(within(where).getByText(/^Proposed by an AI model, which can invent words\./)).toBeTruthy();
+    expect(within(where).getByText("claude-haiku-5-5", { selector: "dd" })).toBeTruthy();
+    expect(within(where).getByText("Greetings", { selector: "dd" })).toBeTruthy();
+    expect(within(where).getByText("80%", { selector: "dd" })).toBeTruthy();
+    expect(within(where).getByText("2026-11-24T1200Z-abc123", { selector: "dd" })).toBeTruthy();
+    expect(within(where).getByText("Source: ai-candidate")).toBeTruthy();
+    expect(where.querySelector("[data-needs-lead]")).toBeNull();
+  });
+
+  it("P3: a Nandi candidate says a lead must approve it", () => {
+    const provenance = { source: "ai-candidate", model: "claude-haiku-5-5", topic: "family", run_id: "r", confidence: null, needs_lead: true };
+    const nandi = lexemeDetail({ provenance, task: { ...lexemeDetail().task, lang: "kln-nandi" } }, { lang: "kln-nandi", sources: ["ai-candidate"], needs_lead: true });
+    const { unmount } = render(<LexemeTaskCard detail={nandi} busy={false} onDecide={onDecide} />);
+    expect(screen.getByText("An AI-proposed Nandi word also needs a lead reviewer's approval before learners see it.")).toBeTruthy();
+    expect(screen.getByText("Not given", { selector: "dd" })).toBeTruthy();
+    unmount();
+    render(<LexemeTaskCard detail={nandi} busy={false} onDecide={onDecide} lead />);
+    expect(screen.getByText("Only a lead reviewer's approval can verify an AI-proposed Nandi word. You're a lead for Nandi.")).toBeTruthy();
+  });
+
   it("has no axe violations, with the correction open and as a lead", async () => {
     const { container } = render(<LexemeTaskCard detail={lexemeDetail()} busy={false} onDecide={onDecide} lead />);
     let results = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
@@ -81,9 +106,27 @@ describe("LexemeTaskCard: decisions and keys (same as items)", () => {
     key("r");
     expect(onDecide).not.toHaveBeenCalled();
     expect(screen.getByRole("alert").textContent).toBe("Choose at least one reason before rejecting.");
-    act(() => screen.getByRole("checkbox", { name: "Spelling or tilde" }).click());
+    act(() => screen.getByRole("checkbox", { name: "Spelling" }).click());
     key("r");
     expect(onDecide).toHaveBeenLastCalledWith({ decision: "reject", dialect: "standard", reasons: ["spelling"] });
+  });
+
+  it("P3: every word card offers the owner's five word reasons first", () => {
+    render(<LexemeTaskCard detail={lexemeDetail()} busy={false} onDecide={onDecide} />);
+    const reasons = screen.getByRole("group", { name: "If rejecting, why?" });
+    expect(within(reasons).getAllByRole("checkbox").map((c) => c.parentElement?.textContent)).toEqual([
+      "Made-up word",
+      "Wrong meaning",
+      "Wrong dialect",
+      "Another language",
+      "Spelling",
+      "Unnatural",
+      "Offensive",
+    ]);
+    act(() => screen.getByRole("checkbox", { name: "Made-up word" }).click());
+    act(() => screen.getByRole("checkbox", { name: "Another language" }).click());
+    key("r");
+    expect(onDecide).toHaveBeenLastCalledWith({ decision: "reject", dialect: "standard", reasons: ["made_up_word", "other_language_leak"] });
   });
 
   it("E saves a correction with only the changed fields, NFC; notes alone aren't a correction", () => {

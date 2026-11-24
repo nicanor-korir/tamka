@@ -1,0 +1,158 @@
+name: Candidates
+
+# P3 candidate-word queue (docs/06-ML-AND-EVALS.md §4 → Candidate words; docs/11 → Candidate words).
+# On demand only: a run costs money (Anthropic API, capped per run, a fraction of a cent for 30
+# words on Claude Haiku 5.5) and needs the ANTHROPIC_API_KEY secret. The model is the
+# CANDIDATES_MODEL repository variable, else the config's default (claude-haiku-5-5).
+#
+# 1. `python -m tamka_ml.candidates` proposes up to `max` new words for one topic and appends the
+#    ones that pass the automatic filters to content/lexicon/<lang>.jsonl as pending_review
+#    lexemes (sources ["ai-candidate"], provenance; Nandi: needs_lead), plus the run record
+#    ml/generated/candidates/<run_id>.jsonl (every candidate, accepted and dropped, cost, tokens).
+# 2. The content is validated, then (on main, not a dry run) committed to main as
+#    github-actions[bot]: "Candidates: <lang> <topic> (N pending)".
+# 3. CI is started on main (a push made with the job's token doesn't start workflows by itself);
+#    when it passes, Deploy staging runs and loads the content, so the words appear in /reviewer
+#    as word tasks. Learners never see them until reviewers verify them.
+# Never runs on pull requests (the CLI refuses that too). From another branch, or with "dry run",
+# nothing is committed: the diff and the run record are in the log and the artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      lang:
+        description: "Language (Sheng and Kenyan English are paused)"
+        required: true
+        type: choice
+        options: [sw, kln-nandi]
+        default: sw
+      topic:
+        description: "Unit topic"
+        required: true
+        type: choice
+        options:
+          [greetings, introductions, numbers, market, food, family, directions, time, work, feelings]
+      max:
+        description: "Most candidates to propose (1 to 30)"
+        required: true
+        default: "30"
+      max_cost_usd:
+        description: "Cost cap for this run in USD (default: configs/candidates.v1.yaml, $0.50)"
+        required: false
+        default: ""
+      dry_run:
+        description: "Dry run: print the candidates and their filters, write nothing"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write # commit the candidates to main
+  actions: write # start CI on main after the bot commit
+
+concurrency:
+  group: candidates
+  cancel-in-progress: false
+
+jobs:
+  candidates:
+    name: Propose candidate words
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      CANDIDATES_MODEL: ${{ vars.CANDIDATES_MODEL }}
+      CANDIDATES_MAX_COST_USD: ${{ inputs.max_cost_usd }}
+      IN_LANG: ${{ inputs.lang }}
+      IN_TOPIC: ${{ inputs.topic }}
+      IN_MAX: ${{ inputs.max }}
+      IN_DRY_RUN: ${{ inputs.dry_run }}
+      COMMIT: ${{ github.ref == 'refs/heads/main' && inputs.dry_run != true }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Secret present
+        run: |
+          if [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::set the ANTHROPIC_API_KEY secret first"; exit 1
+          fi
+          case "$IN_MAX" in
+            ''|*[!0-9]*) echo "::error::max must be a whole number from 1 to 30"; exit 1 ;;
+          esac
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      # LLM responses, keyed by (model, prompt template SHA-256, request): a re-run is free.
+      - uses: actions/cache@v4
+        with:
+          path: ml/.cache/llm
+          key: llm-responses-candidates-${{ github.run_id }}
+          restore-keys: |
+            llm-responses-candidates-
+            llm-responses-
+      - name: Install
+        working-directory: ml
+        run: uv sync --locked --extra llm
+      - name: Propose
+        working-directory: ml
+        run: |
+          set -o pipefail
+          RUN_ID="$(date -u +%Y-%m-%dT%H%MZ)-$(openssl rand -hex 3)"
+          echo "RUN_ID=$RUN_ID" >> "$GITHUB_ENV"
+          dry=""
+          if [ "$IN_DRY_RUN" = "true" ]; then dry="--dry-run"; fi
+          uv run python -m tamka_ml.candidates --lang "$IN_LANG" --topic "$IN_TOPIC" \
+            --max "$IN_MAX" --run-id "$RUN_ID" $dry | tee "$RUNNER_TEMP/candidates.log"
+      - name: Content still validates
+        run: uv run scripts/validate_content.py content
+      - name: Commit to main
+        run: |
+          git add -N content ml/generated/candidates 2>/dev/null || true
+          git diff --stat -- content ml/generated/candidates
+          RECORD="ml/generated/candidates/$RUN_ID.jsonl"
+          if [ ! -f "$RECORD" ]; then
+            echo "No run record (dry run): nothing to commit."; exit 0
+          fi
+          N=$(python3 -c 'import json,sys; print(json.loads(open(sys.argv[1]).readline())["accepted"])' "$RECORD")
+          echo "ACCEPTED=$N" >> "$GITHUB_ENV"
+          if [ "$COMMIT" != true ]; then
+            git diff -- content; echo "Not on main: nothing committed (the files are in the artifact)."; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add content ml/generated/candidates
+          git commit -q -m "Candidates: $IN_LANG $IN_TOPIC ($N pending)" \
+            -m "Run $RUN_ID (python -m tamka_ml.candidates, workflow run $GITHUB_RUN_ID). AI-proposed words as pending_review lexemes for native review (docs/06 §4 → Candidate words)."
+          for attempt in 1 2 3; do
+            if git push -q origin HEAD:main; then
+              echo "PUSHED=true" >> "$GITHUB_ENV"; git log -1 --oneline; exit 0
+            fi
+            echo "main moved; rebasing onto the new main (attempt $attempt)"
+            git fetch -q origin main
+            git rebase -q origin/main || { echo "::error::the lexicon changed on main meanwhile; run again"; exit 1; }
+            uv run scripts/validate_content.py content
+          done
+          echo "::error::main kept moving; run again"; exit 1
+      - name: Start CI on main (then Deploy staging)
+        if: env.PUSHED == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref main --repo "$GITHUB_REPOSITORY"
+      - name: Collect
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/candidates"
+          cp "$RUNNER_TEMP/candidates.log" "$RUNNER_TEMP/candidates/" 2>/dev/null || true
+          cp "ml/generated/candidates/$RUN_ID.jsonl" "$RUNNER_TEMP/candidates/" 2>/dev/null || true
+          cp "content/lexicon/$IN_LANG.jsonl" "$RUNNER_TEMP/candidates/" 2>/dev/null || true
+          {
+            echo "## Candidates: $IN_LANG / $IN_TOPIC"
+            echo ""
+            echo "Run \`${RUN_ID:-none}\`, accepted: ${ACCEPTED:-0}, committed: ${PUSHED:-false}."
+            echo '```'
+            tail -n 45 "$RUNNER_TEMP/candidates.log" 2>/dev/null || echo "(no log)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: candidates
+          path: ${{ runner.temp }}/candidates
+          retention-days: 30

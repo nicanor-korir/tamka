@@ -155,6 +155,8 @@ class LexemeReview(BaseModel):
     trust: str
     checked_by: CheckedBy | None = None
     suggested: bool  # suggested in the reviewer desk
+    # P3: an AI candidate word only a lead for the language can verify (Nandi candidates).
+    needs_lead: bool = False
 
 
 class UsedBy(BaseModel):
@@ -535,13 +537,14 @@ def _lexeme_task_detail(
                 lexeme.trust, lexeme.reviewed_by, lexeme.lang, names.get(lexeme.lang, lexeme.lang)
             ),
             suggested=lexeme.suggested_by is not None,
+            needs_lead=lexeme_review.lexeme_needs_lead(lexeme),
         ),
         used_by=[
             UsedBy(id=i.id, type=i.type.value, preview=_preview(i), trust=i.trust.value)
             for i in items
         ],
         lexemes=[],
-        provenance={},
+        provenance=dict(lexeme.provenance),  # P3: an AI candidate's model, topic, run, …
         checks={},
         history=[
             HistoryEntry(

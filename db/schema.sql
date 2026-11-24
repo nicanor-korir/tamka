@@ -102,6 +102,7 @@ CREATE TABLE lexemes (
   reviewed_by   text[] NOT NULL DEFAULT '{}', -- reviewer ids that signed the current revision
   embedding     vector(384),           -- multilingual-e5-small (M8)
   suggested_by  uuid REFERENCES users(id) ON DELETE SET NULL,  -- suggested in the reviewer desk (M7-07)
+  provenance    jsonb NOT NULL DEFAULT '{}'::jsonb,  -- P3 AI candidates: {source: 'ai-candidate', model, run_id, topic, confidence, needs_lead?}
   created_at    timestamptz NOT NULL DEFAULT now(),
   updated_at    timestamptz NOT NULL DEFAULT now()
 );

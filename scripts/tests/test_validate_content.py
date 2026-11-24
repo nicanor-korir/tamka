@@ -270,3 +270,56 @@ def test_generated_provenance_rules(
     save(generated_tree, unit)
     report = validate(generated_tree)
     assert any(message in e for e in report.errors), report.errors
+
+
+# P3: AI candidate words (python -m tamka_ml.candidates). The row's text is the fixture's own.
+CANDIDATE_PROVENANCE = {"source": "ai-candidate", "run_id": "2026-11-24T1200Z-abc123"}
+
+
+def test_candidate_word_with_provenance_passes(content_tree: Path) -> None:
+    edit_lexicon(
+        content_tree,
+        lambda rows: rows[1].update(sources=["ai-candidate"], provenance=CANDIDATE_PROVENANCE),
+    )
+    assert validate(content_tree).errors == []
+
+
+def test_candidate_word_needs_provenance(content_tree: Path) -> None:
+    edit_lexicon(content_tree, lambda rows: rows[1].update(sources=["ai-candidate"]))
+    assert_error(content_tree, "ki.ni_wega", "needs provenance.source 'ai-candidate'")
+
+
+def test_candidate_provenance_needs_the_source(content_tree: Path) -> None:
+    edit_lexicon(content_tree, lambda rows: rows[1].update(provenance=CANDIDATE_PROVENANCE))
+    assert_error(content_tree, "ki.ni_wega", "needs 'ai-candidate' in sources")
+
+
+def test_candidate_word_needs_a_run_id(content_tree: Path) -> None:
+    edit_lexicon(
+        content_tree,
+        lambda rows: rows[1].update(sources=["ai-candidate"], provenance={"source": "ai-candidate"}),
+    )
+    assert_error(content_tree, "ki.ni_wega", "needs provenance.run_id")
+
+
+def test_lexeme_provenance_must_be_an_object_with_a_source(content_tree: Path) -> None:
+    edit_lexicon(content_tree, lambda rows: rows[1].update(provenance={"model": "x"}))
+    assert_error(content_tree, "ki.ni_wega", "source")
+
+
+def test_nandi_candidate_needs_lead(content_tree: Path) -> None:
+    def nandi(rows: list[dict[str, Any]]) -> None:
+        # The fixture row moved to kln-nandi (id, lang and dialect only; no new text).
+        rows.append(
+            {
+                **rows[1],
+                "id": "kln-nandi.placeholder",
+                "lang": "kln-nandi",
+                "dialect": "nandi",
+                "sources": ["ai-candidate"],
+                "provenance": CANDIDATE_PROVENANCE,
+            }
+        )
+
+    edit_lexicon(content_tree, nandi)
+    assert_error(content_tree, "kln-nandi.placeholder", "needs provenance.needs_lead: true")

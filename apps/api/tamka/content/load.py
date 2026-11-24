@@ -19,7 +19,9 @@ Rules (see docs/07-CONTENT-GUIDE.md → Loading):
   a signed `verified` or a `rejected` in JSON resolves it.
 - An item's `provenance` (where it came from, e.g. `{source: "gen", …}` from the generation CLI)
   is stored in `items.provenance` but is not part of the content hash: changing it never bumps
-  the revision or resets trust (it describes the text; it isn't the text).
+  the revision or resets trust (it describes the text; it isn't the text). The same holds for a
+  lexeme's `provenance` (P3: AI candidate words, `{source: "ai-candidate", …}`) in
+  `lexemes.provenance`.
 """
 
 from __future__ import annotations
@@ -297,6 +299,7 @@ def _load_lexemes(session: Session, root: Path, report: LoadReport) -> set[str]:
                 "first_seen": _date(entry.get("first_seen")),
                 "last_seen": _date(entry.get("last_seen")),
                 "sources": list(entry.get("sources", [])),
+                "provenance": dict(entry.get("provenance") or {}),
                 "content_hash": digest,
                 "revision": revision,
                 "trust": trust,

@@ -1,7 +1,8 @@
 name: Deploy staging
 
 # M7-04 (docs/11-DEPLOYMENT.md → Staging on one server; ADR 0005). Runs automatically after CI
-# passes on a push to main (owner, 2026-11-24), or by hand (Run workflow). Builds the
+# passes on main (a push, or a CI run a bot workflow dispatched on main; owner, 2026-11-24), or by
+# hand (Run workflow). Builds the
 # API and web images for that commit, pushes them to GHCR, then over SSH on the server: pulls
 # them, runs the release step (migrations + content + eval results) and restarts the stack.
 # Ends with a smoke test of the public URL. App secrets stay in /opt/tamka/.env on the server.
@@ -33,10 +34,15 @@ env:
 jobs:
   build:
     name: Build images
-    # Manual runs always; automatic runs only for a green CI on a push (not a dispatched CI on a branch).
+    # Manual runs always; automatic runs only for a green CI on main: a push, or a CI that a bot
+    # workflow dispatched on main after its own commit (Candidates, Export reviews: a push made with
+    # the job's token starts no workflow, P3). Never a dispatched CI on a branch.
     if: >-
       github.event_name == 'workflow_dispatch' ||
-      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+      (github.event.workflow_run.conclusion == 'success' &&
+        (github.event.workflow_run.event == 'push' ||
+          (github.event.workflow_run.event == 'workflow_dispatch' &&
+            github.event.workflow_run.head_branch == 'main')))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:

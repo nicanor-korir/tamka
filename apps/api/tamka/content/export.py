@@ -77,6 +77,8 @@ def _new_entry(lexeme: Lexeme) -> dict[str, Any]:
     _apply_lexeme_text(entry, lexeme)
     entry["sources"] = list(lexeme.sources)
     entry |= _trust_fields(lexeme.trust, lexeme.reviewed_by, lexeme.revision)
+    if lexeme.provenance:
+        entry["provenance"] = dict(lexeme.provenance)
     return entry
 
 

@@ -1,0 +1,80 @@
+# Candidate-word queue (P3; docs/06-ML-AND-EVALS.md §4 → Candidate words). Paths are relative to
+# this file. Every run records this file's SHA-256 and the prompt template's SHA-256.
+#
+#   uv run python -m tamka_ml.candidates --lang sw --topic greetings --max 30 [--dry-run]
+#
+# A cheap model proposes new words for one topic of the 10-unit outline; automatic filters drop
+# duplicates and malformed ones; the rest land in content/lexicon/<lang>.jsonl as pending_review
+# lexemes (sources ["ai-candidate"], a provenance object) for native reviewers. Nothing reaches a
+# learner until reviewers verify it (CLAUDE.md rule 1).
+version: 1
+content_dir: ../../content
+records_dir: ../generated/candidates   # <run_id>.jsonl: every candidate, accepted and rejected
+max_per_batch: 30                       # owner, P3: at most 30 per batch per language
+
+# Languages the queue proposes for (owner direction 2026-11-23: Kiswahili 300 words / 10 units,
+# Nandi 100 words). `dialect` goes on every candidate (the schema requires one for Nandi);
+# `needs_lead`: only a lead reviewer's approval can verify the word.
+languages:
+  sw:
+    dialect: standard
+    dialect_note: standard Kiswahili as it is used in Kenya
+    needs_lead: false
+  kln-nandi:
+    dialect: nandi
+    dialect_note: >-
+      the Nandi dialect of Kalenjin as spoken in Kenya (not Kipsigis or another Kalenjin dialect,
+      and not Kiswahili)
+    needs_lead: true          # owner, P3: Nandi candidates need a lead's approval
+
+# Refused outright, with the reason the CLI prints. Lift one only with the owner.
+refuse:
+  sheng: paused (owner direction 2026-11-23)
+  en-KE: paused (owner direction 2026-11-23)
+  ki: >-
+    no verified Gĩkũyũ lexicon since the owner's trust audit (2026-11-23); re-verify ki entries
+    first.
+
+# The unit outline (owner, P3). The hint is part of the prompt.
+topics:
+  greetings: hello, goodbye, how are you, polite replies, thanks
+  introductions: names, where you are from, nice to meet you, saying who you are
+  numbers: counting from one to twenty, tens, how many
+  market: buying and selling, prices, bargaining, things people buy at a market
+  food: everyday foods and drinks, eating, cooking
+  family: family members and relatives
+  directions: left, right, near, far, places in town, asking the way
+  time: days, parts of the day, telling the time, yesterday, today, tomorrow
+  work: jobs, workplaces, working and resting
+  feelings: emotions, how you feel, asking how someone feels
+
+grounding:
+  max_examples: 200            # verified words of the language shown as style examples
+  max_excluded: 3000           # every existing word of the language (any trust) is excluded
+
+filters:
+  max_words: 4                 # a candidate is a word or a short phrase
+  max_text_chars: 80           # = the API's lexeme TEXT_MAX
+  max_gloss_chars: 200         # = the API's lexeme GLOSS_MAX
+  # The model's confidence is recorded on every candidate but not filtered on yet: calibrate it
+  # against reviewer decisions first (docs/06 §4 → Candidate words).
+
+proposer:
+  kind: llm
+  system_id: llm-candidates
+  model_env: CANDIDATES_MODEL  # the workflow sets it from the repository variable of that name
+  default_model: claude-haiku-5-5   # owner, P3: "a cheap model"
+  prompt: prompts/candidates.v1.txt
+  effort: low
+  max_tokens: 8000             # 30 candidates are ~2k tokens; the rest is room for thinking
+  max_cost_usd: 0.50           # per run; --max-cost or CANDIDATES_MAX_COST_USD override
+  cache_dir: ../.cache/llm     # shared with the evals and the generator
+  # Anthropic list prices per million tokens, from https://platform.claude.com/docs/en/about-claude/pricing
+  # (checked 2026-11-24). Haiku 5.5's price is for prompts up to 100,000 tokens (above that it is
+  # $0.50 / $2.50); the CLI refuses a prompt estimated above `max_prompt_tokens`, so the row holds.
+  # A model without a row is refused.
+  prices_per_mtok:
+    claude-haiku-5-5: {input: 0.10, output: 0.50}
+    claude-sonnet-5-5: {input: 2.0, output: 10.0}
+    claude-opus-5-5: {input: 4.0, output: 20.0}
+  max_prompt_tokens: 90000

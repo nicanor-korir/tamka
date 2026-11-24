@@ -255,6 +255,11 @@ class Lexeme(Base):
     suggested_by: Mapped[uuid.UUID | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL")
     )
+    # Where an AI-proposed word came from (P3: {source: "ai-candidate", model, run_id, topic, …,
+    # needs_lead?}). Not part of the content hash. Empty for hand-written words.
+    provenance: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=EMPTY_JSON
+    )
     created_at: Mapped[datetime] = _created()
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=NOW
