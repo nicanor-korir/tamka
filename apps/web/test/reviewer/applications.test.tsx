@@ -138,6 +138,15 @@ describe("<ApplicationsDesk>", () => {
     await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Declined wa•••@example.com. Their details are deleted; no email was sent."));
   });
 
+  it("two reviewers masked to the same address both show, without a React key warning", () => {
+    const errors = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    const twin = { lang: "sw", reviewer: "e2•••@example.com", you: false, is_lead: false, approvals: 0, overturned: 0 };
+    render(<ApplicationsDesk initial={page({ reviewers: [twin, { ...twin, you: true }] })} lang="" />);
+    expect(screen.getAllByText("e2•••@example.com")).toHaveLength(2);
+    expect(errors.mock.calls.map((c) => String(c[0]))).not.toContainEqual(expect.stringContaining("same key"));
+    errors.mockRestore();
+  });
+
   it("says when nothing is waiting", () => {
     render(<ApplicationsDesk initial={page({ applications: [], languages: [{ code: "sheng", name: "Sheng", pending: 0 }], reviewers: [] })} lang="" />);
     expect(screen.getByText(/No sign-ups are waiting for Sheng/)).toBeTruthy();

@@ -277,8 +277,9 @@ export function ApplicationsDesk({ initial, lang: initialLang }: ApplicationsDes
             <p className={styles.empty}>No reviewers for {scope} yet.</p>
           ) : (
             <ul className={styles.list}>
-              {reviewers.map((r) => (
-                <li key={`${r.lang}:${r.reviewer}`} className={styles.reviewer} data-reviewer-lang={r.lang}>
+              {reviewers.map((r, i) => (
+                // Masked addresses can repeat (two "wa•••@example.com"), so the position is part of the key.
+                <li key={`${r.lang}:${i}:${r.reviewer}`} className={styles.reviewer} data-reviewer-lang={r.lang}>
                   <span className={styles.reviewerName}>
                     {r.reviewer}
                     {r.you ? <Tag>You</Tag> : null}
