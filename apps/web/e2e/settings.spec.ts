@@ -22,7 +22,7 @@ const csrf = async (page: Page): Promise<string> => {
 const unique = (name: string) => `e2e-${name}-${Date.now().toString(36)}-${Math.floor(Math.random() * 1e6)}@example.com`;
 
 async function saved(page: Page, text: string): Promise<void> {
-  await expect(page.locator("[class*=toast]")).toHaveText(text);
+  await expect(page.locator("[data-settings-status]")).toHaveText(text);
 }
 
 test.describe("settings", () => {

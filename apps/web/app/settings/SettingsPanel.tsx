@@ -252,7 +252,7 @@ export function SettingsPanel({ account, initial, courses }: SettingsPanelProps)
         />
       </Section>
 
-      <p className={styles.toast} role="status">
+      <p className={styles.toast} role="status" data-settings-status="">
         {message}
       </p>
     </div>
