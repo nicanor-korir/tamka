@@ -697,6 +697,8 @@ Without dry run, on `main`, the job commits `evals/results/<run_id>.json`, `prob
 - `measure.yml` (manual, dry run by default): the public held-out eval and the word-knowledge probe, committed to main, then CI and Deploy staging; see [Measure](#measure-p6).
 - `tts.yml` (manual): the MMS-TTS batch. Not wired to staging or production (owner, 2026-11-24: Kiswahili is native-only); its clips are registered `retired` and never served. See `docs/07-CONTENT-GUIDE.md` → Audio.
 - `tts-kakara.yml` (manual, dry run by default): Kakara drafts for Nandi on the staging server; see [Kakara drafts on staging](#kakara-drafts-on-staging-p2).
+- `demo.yml` (manual, M7-05): records the README walkthrough (`apps/web/e2e/demo.spec.ts`) against the CI stack and uploads `demo-video` (MP4, GIF, WebM) and `demo-stills`; commits nothing. Refreshing the README's copies: [docs/assets/README.md](assets/README.md).
+- `links.yml` (weekly + manual, M7-05): fetches the external links in the README and docs and lists the dead ones as warnings; never fails. Relative links are checked in `ci.yml` (Content job).
 
 ## Secrets
 
