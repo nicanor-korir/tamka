@@ -23,6 +23,7 @@ export function runPayload(source: PlayerSource): LessonPayload {
     lesson: { id: `review.${source.lang}`, unit_id: "", lang: source.lang, position: 0, title: "Review", est_minutes: 0 },
     items: source.payload.items,
     lesson_session_id: source.payload.review_session_id,
+    prefs: source.payload.prefs,
   };
 }
 

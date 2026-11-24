@@ -64,15 +64,18 @@ const SLOW_RATE = 0.7;
 const message = (e: unknown): string =>
   e instanceof ApiError && e.status < 500 ? e.message : "We couldn't reach Tamka. Check your connection and try again.";
 
-/** One <audio> element per player; replays restart from the top. `playing` shows the waveform. */
-function useAudio(): [(url: string, rate?: number) => void, boolean] {
+/**
+ * One <audio> element per player; replays restart from the top. `playing` shows the waveform.
+ * `base` is the learner's playback speed (/settings, M8-03); browsers keep the pitch.
+ */
+function useAudio(base = 1): [(url: string, rate?: number) => void, boolean] {
   const ref = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
   useEffect(() => {
     const audio = ref;
     return () => audio.current?.pause();
   }, []);
-  const play = useCallback((url: string, rate = 1) => {
+  const play = useCallback((url: string, rate = base) => {
     try {
       const audio = (ref.current ??= new Audio());
       audio.onplaying = () => setPlaying(true);
@@ -85,7 +88,7 @@ function useAudio(): [(url: string, rate?: number) => void, boolean] {
     } catch {
       // Autoplay policy or an unsupported clip: the learner can still answer.
     }
-  }, []);
+  }, [base]);
   return [play, playing];
 }
 
@@ -184,7 +187,7 @@ export function LessonPlayer({ source }: { source: PlayerSource }) {
   const answer = answerFor(state);
   const progress = progressOf(state);
   const lang = langTag(lesson.lang);
-  const [play, playing] = useAudio();
+  const [play, playing] = useAudio(payload.prefs?.playback_rate);
   usePreloadAudio(upcomingAudioUrls(state));
   const lessonAudio = useMemo(() => payload.items.flatMap((i) => (i.audio_url ? [i.audio_url] : [])), [payload]);
   // Review sessions aren't cached for offline use (M7-02 covers the current lesson).
@@ -503,6 +506,7 @@ export function LessonPlayer({ source }: { source: PlayerSource }) {
           }}
           play={play}
           playing={playing}
+          hideHints={payload.prefs?.show_translations === false}
         />
         {state.error ? <Banner tone="error">{state.error}</Banner> : null}
       </div>
@@ -547,6 +551,8 @@ interface ItemViewProps {
   play: (url: string, rate?: number) => void;
   /** A clip is playing: the speaker button draws the waveform (CSS `.is-playing`). */
   playing: boolean;
+  /** "Show translations" is off (/settings): the listening hint waits behind a disclosure. */
+  hideHints?: boolean;
 }
 
 function ItemView(props: ItemViewProps) {
@@ -640,7 +646,7 @@ function ChooseItem({ item, lang, selection, feedback, disabled, promptRef, onSe
   );
 }
 
-function ListenType({ item, lang, lessonLang, selection, feedback, disabled, promptRef, inputRef, onType, play, playing }: ItemViewProps) {
+function ListenType({ item, lang, lessonLang, selection, feedback, disabled, promptRef, inputRef, onType, play, playing, hideHints }: ItemViewProps) {
   const value = selection?.kind === "text" ? selection.value : "";
   const url = item.audio_url;
 
@@ -668,7 +674,15 @@ function ListenType({ item, lang, lessonLang, selection, feedback, disabled, pro
         </p>
       ) : null}
       {url ? <Speak item={item} /> : null}
-      {item.prompt.hint_en ? <p className={styles.instruction}>Hint: it means “{item.prompt.hint_en}”</p> : null}
+      {item.prompt.hint_en ? (
+        hideHints ? (
+          <details className={styles.instruction}>
+            <summary>Show the meaning</summary>“{item.prompt.hint_en}”
+          </details>
+        ) : (
+          <p className={styles.instruction}>Hint: it means “{item.prompt.hint_en}”</p>
+        )
+      ) : null}
       <div className={styles.field}>
         <label htmlFor={`answer-${item.id}`} className={styles.label}>
           Your answer

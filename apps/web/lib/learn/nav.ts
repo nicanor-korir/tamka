@@ -2,10 +2,10 @@
 import type { NavItem } from "@tamka/ui";
 
 /**
- * Routes that exist today. Later milestones flip these on: /progress and
- * /settings (M8). Talk is v2 and isn't listed at all (docs/08: hidden until v2).
+ * Routes that exist today. Later milestones flip these on: /progress (M8-02); /settings (Profile)
+ * is live since M8-03. Talk is v2 and isn't listed at all (docs/08: hidden until v2).
  */
-export const LIVE_ROUTES = { review: true, lexicon: true, progress: false, profile: false } as const;
+export const LIVE_ROUTES = { review: true, lexicon: true, progress: false, profile: true } as const;
 
 type Section = "learn" | "review" | "lexicon" | "progress" | "profile";
 

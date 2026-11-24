@@ -26,8 +26,13 @@ export interface Me {
   email?: string;
   roles: string[];
   timezone: string;
+  /** What the learner changed in /settings (M8-03); GET /v1/me/settings fills in the defaults. */
   settings: Record<string, unknown>;
   enrolments: Enrolment[];
+  /** When the account (or guest) was created: "Learning since" (M8-03). */
+  created_at?: string;
+  /** Reviewers only (M8-03): the languages they review, and where they're a lead. */
+  reviewer_languages?: Array<{ lang: string; is_lead: boolean }>;
 }
 
 export type LessonState = "done" | "current" | "locked";

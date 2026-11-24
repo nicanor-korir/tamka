@@ -25,7 +25,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
   if (!me.ok && me.status === 401) redirect("/start");
   if (!me.ok) return <LoadError />;
 
-  const lang = pickLanguage(me.data.enrolments, typeof requested === "string" ? requested : null);
+  const lang = pickLanguage(me.data.enrolments, typeof requested === "string" ? requested : null, me.data.settings.main_lang);
   if (!lang) redirect("/start");
 
   const [summary, notes] = await Promise.all([

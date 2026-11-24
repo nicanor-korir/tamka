@@ -41,6 +41,13 @@ const SHOTS: Shot[] = [
   { name: "lexicon", url: "/lexicon", ready: (p) => expect(p.getByRole("heading", { level: 1, name: "Lexicon" })).toBeVisible() },
   { name: "word", url: "/lexicon/sw.asante", ready: (p) => expect(p.getByRole("heading", { level: 1, name: "Asante" })).toBeVisible() },
   { name: "quality", url: "/quality", ready: (p) => expect(p.getByRole("heading", { level: 1 })).toBeVisible() },
+  // M8-03: a guest's Profile and settings (the signed-in page: settings-user-*, in settings.spec.ts).
+  {
+    name: "settings",
+    url: "/settings",
+    guest: true,
+    ready: (p) => expect(p.getByRole("heading", { level: 1, name: "Profile and settings" })).toBeVisible(),
+  },
   // P7: the sign-up form (level, dialect or area, "I can record audio").
   { name: "reviewers-join", url: "/reviewers/join?lang=kln-nandi", ready: (p) => expect(p.getByRole("heading", { level: 1, name: "Help us build Nandi" })).toBeVisible() },
 ];

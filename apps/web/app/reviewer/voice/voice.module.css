@@ -82,8 +82,9 @@
 .uploaded p {
   margin: 0;
 }
+/* --clay, not --clay-deep: --clay-deep on --surface-raised is 4.2:1 in dark mode (M8-03 axe). */
 .danger {
-  color: var(--clay-deep);
+  color: var(--clay);
 }
 /* A recording made for an earlier version of the item (owner decision 2026-11-23). */
 .stale {

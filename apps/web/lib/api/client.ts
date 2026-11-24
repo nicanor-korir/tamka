@@ -85,6 +85,19 @@ export async function postJson<T>(path: string, payload: unknown): Promise<T> {
   }
 }
 
+/** PATCH with the CSRF header (M8-03 settings). Like postJson, starts a guest session if there is none. */
+export async function patchJson<T>(path: string, payload: unknown): Promise<T> {
+  await ensureSession();
+  const res = await fetch(`${API_BASE}${path}`, {
+    method: "PATCH",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json", "X-CSRF-Token": readCookie(CSRF_COOKIE) ?? "", "X-App-Version": APP_VERSION_HEADER },
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) throw await asApiError(res);
+  return body<T>(res);
+}
+
 /** POST without a session or CSRF header (only `/auth/verify`: the one-time token is the credential). */
 export async function postPublic<T>(path: string, payload: unknown): Promise<T> {
   const res = await fetch(`${API_BASE}${path}`, {

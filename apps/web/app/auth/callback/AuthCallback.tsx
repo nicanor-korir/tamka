@@ -4,8 +4,9 @@ import { Button, Icon } from "@tamka/ui";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { ApiError } from "@/lib/api/client";
+import { ApiError, getJson } from "@/lib/api/client";
 import { verifyMagicLink, type VerifyResult } from "@/lib/auth";
+import { syncAppearanceOnSignIn } from "@/lib/settings/api";
 import styles from "@/app/save/save.module.css";
 
 type Phase = "verifying" | "done" | "invalid" | "failed";
@@ -44,9 +45,14 @@ export function AuthCallback({ token, next = "/learn" }: { token: string | null;
     if (!token) return;
     let live = true;
     verifyOnce(token).then(
-      () => {
+      async () => {
         if (!live) return;
         setPhase("done");
+        // M8-03: the account's theme and motion come to this device (or this device's go to the
+        // account, where it has none). Best effort.
+        await getJson<{ settings?: Record<string, unknown> }>("/me")
+          .then((me) => syncAppearanceOnSignIn(me.settings ?? {}))
+          .catch(() => undefined);
         router.replace(next);
       },
       (e: unknown) => {

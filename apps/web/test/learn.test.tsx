@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import axe from "axe-core";
 import { afterEach, describe, expect, it } from "vitest";
 import { LearnView } from "@/app/learn/LearnView";
+import { LIVE_ROUTES } from "@/lib/learn/nav";
 import { dailyGoal, flattenPath, isNewLearner, lockedReason, lockedUnitReason, pickLanguage, startHere, streakMessage, unitProgress, visibleUnits } from "@/lib/learn/path";
 import type { CoursePath, Enrolment, KeyPhrase, PathStats, PhraseOfTheDay } from "@/lib/learn/types";
 
@@ -109,6 +110,10 @@ describe("path helpers", () => {
     expect(pickLanguage(es, "kln-nandi")).toBe("ki");
     expect(pickLanguage(es)).toBe("ki");
     expect(pickLanguage([])).toBeNull();
+    // M8-03: the main course from /settings, while it's still enrolled.
+    expect(pickLanguage(es, null, "sw")).toBe("sw");
+    expect(pickLanguage(es, "ki", "sw")).toBe("ki");
+    expect(pickLanguage(es, null, "kln-nandi")).toBe("ki");
   });
 
   it("streak copy: a lesson or review today counts; it celebrates, encourages, and never shames", () => {
@@ -223,10 +228,16 @@ describe("<LearnView>", () => {
   it("navigation: Learn is current, Review is live with its due count, unbuilt routes say Soon, Talk is hidden", () => {
     render(<LearnView me={me} lang="sw" path={course({ reviews_due: 3 })} />);
     const side = screen.getByRole("navigation", { name: "App" });
-    expect(within(side).getAllByRole("link").map((a) => a.textContent)).toEqual(["Learn", "Review", "Lexicon"]);
+    // Progress (M8-02) and Profile (M8-03) are links once LIVE_ROUTES says so, "Soon" before.
+    const later = [
+      ["Progress", LIVE_ROUTES.progress],
+      ["Profile", LIVE_ROUTES.profile],
+    ] as const;
+    expect(within(side).getAllByRole("link").map((a) => a.textContent)).toEqual(["Learn", "Review", "Lexicon", ...later.filter(([, live]) => live).map(([name]) => name)]);
     expect(within(side).getByRole("link", { name: "Lexicon" }).getAttribute("href")).toBe("/lexicon");
     expect(within(side).getByRole("link", { name: "Review, 3 due" }).getAttribute("href")).toBe("/review?lang=sw");
-    expect(within(side).getAllByText("Soon")).toHaveLength(2);
+    expect(within(side).queryAllByText("Soon")).toHaveLength(later.filter(([, live]) => !live).length);
+    if (LIVE_ROUTES.profile) expect(within(side).getByRole("link", { name: "Profile" }).getAttribute("href")).toBe("/settings");
     const tabs = screen.getByRole("navigation", { name: "Tabs" });
     expect(within(tabs).getByRole("link", { name: "Learn" }).getAttribute("aria-current")).toBe("page");
     expect(within(tabs).getByRole("link", { name: "Review, 3 due" }).querySelector(".tk-count")?.getAttribute("data-count")).toBe("3");

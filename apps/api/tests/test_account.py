@@ -376,9 +376,10 @@ def test_delete_account(engine: Engine, store: InMemoryObjectStore, db: Session)
     merged_guest = Guest(merged_into=uid)
     db.add(merged_guest)
     db.flush()
+    gid = merged_guest.id
     db.add(
         MagicLink(
-            token_hash="h" * 64, email=email, guest_id=merged_guest.id,
+            token_hash="h" * 64, email=email, guest_id=gid,
             expires_at=func.now(),
         )
     )  # fmt: skip
@@ -396,7 +397,7 @@ def test_delete_account(engine: Engine, store: InMemoryObjectStore, db: Session)
     elsewhere = make_client(engine, store, pending=False)  # another device of the same account
     elsewhere.cookies.set("tamka_session", session_cookie("user", uid))
     old_guest = make_client(engine, store, pending=False)
-    old_guest.cookies.set("tamka_session", session_cookie("guest", merged_guest.id))
+    old_guest.cookies.set("tamka_session", session_cookie("guest", gid))
     assert old_guest.get("/v1/me").json()["kind"] == "user"
 
     # Guarded: guests can't, and the confirmation must be typed.
@@ -417,7 +418,7 @@ def test_delete_account(engine: Engine, store: InMemoryObjectStore, db: Session)
     assert db.scalar(select(User).where(User.email == email)) is None
     assert elsewhere.get("/v1/me").status_code == 401
     assert old_guest.get("/v1/me").status_code == 401
-    assert db.get(Guest, merged_guest.id) is None
+    assert db.get(Guest, gid) is None
     assert (
         db.scalar(select(func.count()).select_from(MagicLink).where(MagicLink.email == email)) == 0
     )
@@ -480,7 +481,7 @@ def test_append_only_guards_allow_only_the_move_to_a_tombstone(
         "SET LOCAL tamka.erasing = 'on'; UPDATE attempts SET user_id = :live WHERE user_id = :u",
         # The flag, but changing something else too.
         "SET LOCAL tamka.erasing = 'on'; "
-        "UPDATE attempts SET user_id = :t, verdict = 'correct' WHERE user_id = :u",
+        "UPDATE attempts SET user_id = :t, verdict = 'incorrect' WHERE user_id = :u",
         "SET LOCAL tamka.erasing = 'on'; DELETE FROM attempts WHERE user_id = :u",
         "SET LOCAL tamka.erasing = 'on'; UPDATE role_events SET lang = 'ki' WHERE user_id = :u",
         "SET LOCAL tamka.erasing = 'on'; UPDATE role_events SET user_id = NULL WHERE user_id = :u",

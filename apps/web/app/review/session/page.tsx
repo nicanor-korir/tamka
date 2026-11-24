@@ -22,7 +22,7 @@ export default async function ReviewSessionPage({ searchParams }: { searchParams
 
   const me = await apiGet<Me>("/v1/me", { session: true });
   if (!me.ok && me.status === 401) redirect("/start");
-  const lang = me.ok ? pickLanguage(me.data.enrolments, typeof params.lang === "string" ? params.lang : null) : null;
+  const lang = me.ok ? pickLanguage(me.data.enrolments, typeof params.lang === "string" ? params.lang : null, me.data.settings.main_lang) : null;
   if (me.ok && !lang) redirect("/start");
   const mode = parseMode(params.mode);
 

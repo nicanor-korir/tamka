@@ -64,6 +64,14 @@ export interface LessonPayload {
    * them. Missing when there's nothing to resume.
    */
   resume?: { done_item_ids: string[] };
+  /** The learner's player settings (M8-03, /settings); missing without a session. */
+  prefs?: PlayerPrefs;
+}
+
+/** From /settings (M8-03): the clip speed (pitch kept) and whether listening hints show at once. */
+export interface PlayerPrefs {
+  playback_rate: number;
+  show_translations: boolean;
 }
 
 /** match_pairs sends every tap in order, wrong ones included, as [leftId, rightId]. */

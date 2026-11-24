@@ -62,6 +62,10 @@ const PAGES: AuditPage[] = [
   { name: "word", url: "/lexicon/sw.asante", ready: h1 },
   { name: "quality", url: "/quality", ready: h1 },
   { name: "save", url: "/save", ready: h1 },
+  // M8-03: a guest's settings (every section but delete) and a visitor's (no session yet); the
+  // signed-in page and the delete dialog are checked in light and dark in e2e/settings.spec.ts.
+  { name: "settings", url: "/settings", guest: true, ready: h1 },
+  { name: "settings-visitor", url: "/settings", ready: h1 },
   { name: "reviewers-join", url: "/reviewers/join?lang=ki", ready: h1 },
   { name: "reviewer-gate", url: "/reviewer", ready: h1 },
   { name: "auth-callback-error", url: "/auth/callback", ready: h1 },

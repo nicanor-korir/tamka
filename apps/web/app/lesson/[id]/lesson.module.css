@@ -84,6 +84,15 @@
   color: var(--ink-muted);
   font: var(--text-body);
 }
+/* "Show translations" off (M8-03): the hint opens on request. */
+.instruction summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font: var(--text-label);
+  cursor: pointer;
+}
 
 /* The target text card with its speaker. */
 .card {

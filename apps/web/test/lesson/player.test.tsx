@@ -201,6 +201,27 @@ describe("LessonPlayer: listen_type (M2-05)", () => {
     expect(played).toEqual([{ src: listenType.audio_url, rate: 0.7 }]);
   });
 
+  it("M8-03: plays at the learner's speed and hides the hint when translations are off", () => {
+    const payload = { ...lesson([listenType]), prefs: { playback_rate: 0.75, show_translations: false } };
+    render(<LessonPlayer source={lessonSource(payload)} />);
+    fireEvent.click(screen.getByRole("button", { name: "Play the clip (synthetic voice)" }));
+    fireEvent.click(screen.getByRole("button", { name: "Play slowly, 0.7× speed" }));
+    expect(played).toEqual([
+      { src: listenType.audio_url, rate: 0.75 },
+      { src: listenType.audio_url, rate: 0.7 },
+    ]);
+    expect(screen.queryByText(/Hint: it means/)).toBeNull();
+    const reveal = screen.getByText("Show the meaning");
+    expect(reveal.tagName).toBe("SUMMARY");
+    expect(reveal.closest("details")?.textContent).toContain("Are you well?");
+  });
+
+  it("M8-03: shows the hint by default", () => {
+    play([listenType]);
+    expect(screen.getByText(/Hint: it means “Are you well\?”/)).toBeTruthy();
+    expect(screen.queryByText("Show the meaning")).toBeNull();
+  });
+
   it("shows the almost sheet in amber with the wrong letter underlined", async () => {
     play([listenType]);
     grade = () => result({ verdict: "almost", correct_answer: "Wĩ mwega?", tip: "Mind the tilde: Wĩ mwega?", diff: [{ pos: 1, expected: "ĩ", got: "i" }] });
