@@ -10,6 +10,7 @@ Plan and results: [`docs/12-OWN-VOICES.md`](../../docs/12-OWN-VOICES.md). Why a 
 | `tamka_voices.synth_stock` | GPU | Kiswahili → Sauti TTS, Nandi → Kakara (all three voices). Verified, signed text only. `out/clips/…/*.wav` (24 kHz mono) + `out/manifest.jsonl`. `--asr-gate whisper-large-v3` re-rolls Kiswahili takes above 0.1 CER (up to 4, keeps the best; each attempt's CER in `params.gate`) |
 | `tamka_voices.check_asr` | GPU | Whisper large-v3 (and Sauti ASR, while it's blocked: recorded as blocked) → `out/asr.jsonl`. CER for Kiswahili; Nandi gets a transcript and "not reliable - no Kalenjin recogniser yet", never a number |
 | `tamka_voices.build_listen` | anywhere | `out/listen.html`: one row per clip, audio embedded, error rate, blank "Sounds right?" / "Notes", "Save as CSV". No external requests |
+| `tamka_voices.studio` | the owner's Mac | The **voice recording studio**: a local page (127.0.0.1 only) for recording the owner's own voice as future TTS training data; `report` prints the totals. Recordings are git-ignored. Guide: [`studio/README.md`](studio/README.md) |
 
 `out/` is git-ignored. `models.lock` is committed (with the file hashes after a fetch).
 

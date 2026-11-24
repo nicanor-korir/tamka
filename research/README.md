@@ -29,3 +29,4 @@ When an experiment wins, it moves into `ml/` as a normal task (licence row, test
 | Project | Status | Doc |
 | --- | --- | --- |
 | [`voices/`](voices/) — "own voices": stock TTS for Kiswahili and Nandi, checked by ASR | Scripts and tests ready; GPU run pending | [`docs/12-OWN-VOICES.md`](../docs/12-OWN-VOICES.md), [ADR 0006](../docs/adr/0006-own-voices-on-rented-gpu.md) |
+| [`voices/studio/`](voices/studio/): the owner's local voice recording studio (training data for a future TTS fine-tune) | Ready; the owner records on their Mac | [`voices/studio/README.md`](voices/studio/README.md), [docs/12 → Recording studio](../docs/12-OWN-VOICES.md#recording-studio) |
