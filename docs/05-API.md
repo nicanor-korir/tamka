@@ -214,6 +214,36 @@ Table-driven tests live in `apps/api/tests/test_grading.py` and `apps/api/tests/
 | POST | `/reviews/complete` | Session + CSRF. `{duration_ms, review_session_id}` → `{reviewed, accuracy, duration_ms, due_now}`. Records a review session once; its minutes count toward the streak. `400 invalid_review_session`, `400 no_attempts` |
 | GET | `/lexemes/{id}/memory` | Session. `{lexeme, state, curve:[{t, r}] (25 points from the last review to past the due date), reviews:[{at, rating}], due, retrievability, target, forecast}` (the "why now" chart; `target` = desired retention, `state` as in the summary). `forecast` is `null` in `review` state; for `learning` / `relearning` cards it is `{interval_days, due, curve:[{t, r}]}`: what one Good answer now would earn (no fuzz), with the predicted curve from now to past that due date (25 points). `404 card_not_found` |
 
+The web hub (`/review?lang=&mode=listening`) preselects the Listening review; the weakest-skill tip on `/progress` links there.
+
+## Progress (M8-02)
+
+`GET /me/progress?lang=` → the progress page in one request. Session required (`401 auth_required`; guests have progress too: it's their guest session's rows), `lang` required (`400 validation_error`), unknown `lang` → `404 language_not_found`. Nothing new is stored: everything is derived from `lesson_completions`, `review_sessions`, `cards`, `review_logs`, `attempts` and the course tables (`tamka.progress`).
+
+```json
+{ "lang": "sw", "timezone": "Africa/Nairobi", "today": "2026-11-24", "now": "2026-11-24T09:00:00Z",
+  "highlights": { "streak_days": 3, "longest_streak_days": 5, "practised_today": true,
+    "words_learned": 17, "words_new_this_month": 12, "words_strong": 9,
+    "minutes_this_month": 41, "goal_days_this_month": 2, "daily_goal_min": 10, "xp_week": 58,
+    "answers": 40, "accepted": 34 },
+  "calendar": [{ "date": "2026-11-01", "minutes": 0, "practised": false, "goal_met": false }, "… every day of the month"],
+  "week": [{ "date": "2026-11-23", "xp": 33, "minutes": 11 }, "… Monday to Sunday"],
+  "skills": [{ "id": "reading", "answers": 20, "score": 0.9 }, { "id": "matching", "answers": 2, "score": null }, "…"],
+  "weakest_skill": "spelling",
+  "units": [{ "id": "sw.u01", "title": "Greetings", "lessons_total": 2, "lessons_done": 2, "state": "done" }],
+  "current_lesson": { "id": "sw.u02.l02", "title": "How much is it?", "unit_id": "sw.u02", "est_minutes": 5 },
+  "reviews_due": 2,
+  "words": [{ "lexeme": { "id": "sw.kwaheri", "text": "Kwaheri", "gloss_en": "goodbye" }, "retrievability": 0.41, "strength": "weak", "state": "review", "due": "…" }],
+  "words_total": 17 }
+```
+
+- **Days and time zone.** `today`, the calendar month and the week (Monday start) are the learner's local days in `users.timezone` / `guests.timezone` (IANA, sent by the browser at enrolment), Africa/Nairobi when unset, the same zone as the streak and `/reviews/summary`. `timezone` says which one was used; the web formats next-review days in it.
+- **Activity counts every language** (as the streak on `/learn` does: one streak per learner, owner decision 2026-11-23): `streak_days`, `longest_streak_days`, `practised_today`, the `calendar` (`practised` = a completed lesson or review session that day; `minutes` = whole lesson + review minutes; `goal_met` = that day's minutes ≥ the daily goal), `minutes_this_month`, `goal_days_this_month`, `week` and `xp_week` (lesson XP; reviews earn none). The daily goal is the enrolment's `daily_min` for `lang` (default 10), read only through `tamka.progress.goal.daily_goal_minutes` (/settings writes the goal to every enrolment, M8-03); past days are compared with today's goal (goal changes aren't stored).
+- **Per language:** `words` (the learner's FSRS cards whose word is servable, weakest first, at most 500; `words_total` counts them all; each as in `/reviews/summary`), `words_learned` (= `words_total`), `words_new_this_month` (first reviewed this local month, from `review_logs`), `words_strong` (retrievability ≥ 0.85 now), `reviews_due` (due now, as the review badge), `answers` / `accepted` (every graded attempt in the language, lessons and reviews; correct or almost is accepted), `skills`, `units` and `current_lesson`.
+- **Skills** from the attempt log by exercise type (every answer, lessons and reviews): `reading` = choose_meaning accepted / answers; `recall` = choose_target accepted / answers; `listening` = listen_type accepted / answers; `spelling` = of the listen_type answers heard right (accepted), the share that was exactly right (`almost` = a missing accent or tilde, or a one-letter typo); `matching` = match_pairs with no wrong tap / answers. `score` is `null` below 5 answers. Speaking isn't scored (Speak recordings never leave the device). `weakest_skill` is the lowest score once two skills are scored (ties: more answers, then that order), else `null`.
+- **Units** as on the course path: servable lessons only (units without one are left out), `state` = `done` (every lesson done), `current` (holds the first lesson not done) or `locked`. `current_lesson` is that first lesson not done, `null` when all are done.
+- **Queries.** A fixed number of SQL statements whatever the history (no N+1; `tests/test_progress_api.py` counts them): the learner's cards use `cards_user_lexeme` / `cards_guest_lexeme`, the daily goal `enrolments_*_lang`. `attempts`, `review_logs`, `lesson_completions` and `review_sessions` have no index on the learner yet, so those reads scan (as `/courses/{lang}/path` already does for the streak); fine at MVP scale, and the follow-up is one migration adding `(user_id)` / `(guest_id)` partial indexes and `review_logs (card_id)`.
+
 ## Lexicon
 
 `GET /lexicon?lang=&q=&verified=true&limit=50&cursor=` → `{items:[{id,lang,text,gloss_en,dialect,register,pos,trust,origin,checked_by,example,audio_url?,audio_source?,tags[]}], next_cursor, total, words_by_lang}`. `audio_url` is a signed URL (1 h) to the word's clip, native recordings first: its own recording, else a servable item's clip of exactly the same text (see *Phrases from served content*); `audio_source` lets the UI label synthetic voices. `example` (design pass) is `{item_id, lesson_id, text, gloss_en}` or `null`: one servable item whose target text uses the word in a longer phrase (the items that practise the word first, then any whose text contains it as a whole word, accents and case ignored; course order), with its English as the course states it.

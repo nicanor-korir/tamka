@@ -38,6 +38,19 @@ const SHOTS: Shot[] = [
   },
   { name: "lesson", url: "/lesson/sw.u01.l01", ready: (p) => expect(p.locator("main[data-item-id]")).toBeVisible() },
   { name: "review", url: "/review?lang=sw", guest: true, ready: (p) => expect(p.getByRole("heading", { level: 1 })).toBeVisible() },
+  // M8-02: a brand-new learner, and one with two lessons done today (a few wrong answers first,
+  // 10 minutes in all: today's goal is met), so the tiles, skills, week and words have real data.
+  { name: "progress", url: "/progress?lang=sw", guest: true, ready: (p) => expect(p.getByRole("heading", { level: 1, name: "Your progress" })).toBeVisible() },
+  {
+    name: "progress-returning",
+    url: "/progress?lang=sw",
+    guest: true,
+    setup: async (p) => {
+      await completeLessonViaApi(p, "sw.u01.l01", SW, { wrongFirst: 3, durationMs: 360_000 });
+      await completeLessonViaApi(p, "sw.u01.l02", SW, { wrongFirst: 1 });
+    },
+    ready: (p) => expect(p.getByRole("table", { name: /Your Kiswahili words/ })).toBeVisible(),
+  },
   { name: "lexicon", url: "/lexicon", ready: (p) => expect(p.getByRole("heading", { level: 1, name: "Lexicon" })).toBeVisible() },
   { name: "word", url: "/lexicon/sw.asante", ready: (p) => expect(p.getByRole("heading", { level: 1, name: "Asante" })).toBeVisible() },
   { name: "quality", url: "/quality", ready: (p) => expect(p.getByRole("heading", { level: 1 })).toBeVisible() },

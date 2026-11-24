@@ -11,9 +11,12 @@ const MODES: Array<{ mode: ReviewMode; label: string }> = [
   { mode: "listening", label: "Listening" },
 ];
 
-/** The review type (Speaking is v2, so it isn't offered) and Start review. Works without JS as Mixed. */
-export function ModeStart({ lang, minutes }: { lang: string; minutes: number }) {
-  const [mode, setMode] = useState<ReviewMode>("mixed");
+/**
+ * The review type (Speaking is v2, so it isn't offered) and Start review. `initial` comes from
+ * `?mode=` (Mixed by default); without JS the link starts that mode.
+ */
+export function ModeStart({ lang, minutes, initial = "mixed" }: { lang: string; minutes: number; initial?: ReviewMode }) {
+  const [mode, setMode] = useState<ReviewMode>(initial);
   return (
     <div className={styles.start}>
       <div className={styles.segments} role="group" aria-label="Review type">

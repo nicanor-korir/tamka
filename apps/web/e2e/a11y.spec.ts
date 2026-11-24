@@ -16,7 +16,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
-import { enrolGuest } from "./helpers";
+import { SW, completeLessonViaApi, enrolGuest } from "./helpers";
 
 const REPORT_DIR = path.resolve(__dirname, "../test-results/a11y");
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
@@ -27,6 +27,8 @@ interface AuditPage {
   name: string;
   url: string;
   guest?: boolean;
+  /** Runs after enrolling the guest, before goto (e.g. finish a lesson for real-looking data). */
+  prepare?: (page: Page) => Promise<void>;
   /** Runs after goto, before the checks (e.g. open a state). */
   setup?: (page: Page) => Promise<void>;
   ready: (page: Page) => Promise<unknown>;
@@ -58,6 +60,18 @@ const PAGES: AuditPage[] = [
   },
   { name: "review-hub", url: "/review?lang=sw", guest: true, ready: h1 },
   { name: "review-session", url: "/review/session?lang=sw&mode=mixed", guest: true, ready: (p) => expect(p.locator("#main")).toBeVisible() },
+  // M8-02: brand-new, and after two lessons with a few wrong answers (dark-mode contrast on data).
+  { name: "progress", url: "/progress?lang=sw", guest: true, ready: h1 },
+  {
+    name: "progress-returning",
+    url: "/progress?lang=sw",
+    guest: true,
+    prepare: async (p) => {
+      await completeLessonViaApi(p, "sw.u01.l01", SW, { wrongFirst: 3, durationMs: 360_000 });
+      await completeLessonViaApi(p, "sw.u01.l02", SW, { wrongFirst: 1 });
+    },
+    ready: (p) => expect(p.getByRole("table", { name: /Your Kiswahili words/ })).toBeVisible(),
+  },
   { name: "lexicon", url: "/lexicon", ready: h1 },
   { name: "word", url: "/lexicon/sw.asante", ready: h1 },
   { name: "quality", url: "/quality", ready: h1 },
@@ -94,6 +108,7 @@ async function open(page: Page, target: AuditPage): Promise<void> {
     await page.addInitScript((result) => sessionStorage.setItem("tamka.lessonResult.sw.u01.l01", JSON.stringify(result)), LESSON_RESULT);
   }
   if (target.guest) await enrolGuest(page, "sw");
+  if (target.prepare) await target.prepare(page);
   await page.goto(target.url);
   if (target.setup) await target.setup(page);
   await target.ready(page);

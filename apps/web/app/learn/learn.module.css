@@ -37,9 +37,20 @@
   gap: 16px;
   padding: 16px 16px 0;
 }
+/* Streak and XP: a link to /progress (M8-02). */
 .stats {
   display: flex;
+  align-items: center;
   gap: 18px;
+  min-height: 44px;
+  padding: 0 8px;
+  margin: 0 -8px;
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  text-decoration: none;
+}
+.stats:hover {
+  background: var(--surface-sunken);
 }
 
 .switcher {

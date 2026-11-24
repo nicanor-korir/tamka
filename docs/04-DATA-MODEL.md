@@ -113,6 +113,7 @@ The content JSON format, which is the authoring source, is defined in `docs/07-C
 - **Daily goal:** today's lesson and review minutes (`duration_ms`) against `enrolments.daily_min`; shown as a ring on /learn, separate from the streak.
 - **Cards:** written when a lesson is completed, one review per lexeme of the run rated by its first attempt; review answers update them one by one. Attempts are logged either way (append-only).
 - **XP:** see M3-05 in the MVP plan.
+- **Progress (M8-02, `/progress`):** derived only, no table of its own (docs/05 → Progress). Calendar days and the week are local days; a day is *practised* like a streak day and *goal met* when its minutes reach the daily goal. Words learned = the learner's cards with a servable word; "new this month" = cards whose first `review_logs` row is this month. Skills come from `attempts` by item type (reading, recall, listening, spelling, matching).
 
 ## Retention and deletion
 
