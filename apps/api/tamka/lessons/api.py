@@ -224,6 +224,7 @@ def get_lesson(
                 checked_by(i.trust, i.reviewed_by, lang, lang_name),
                 offline=offline,
                 strict_setting=prefs.strict_tildes,
+                native_only=prefs.native_audio_only,
             )
             for i in items
         ],

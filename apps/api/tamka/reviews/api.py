@@ -254,7 +254,13 @@ def review_session(
     return {
         "items": [
             service.item_dto(
-                i, lexemes[i.id], audio.get(i.id), store, settings.session_secret, origins[i.id]
+                i,
+                lexemes[i.id],
+                audio.get(i.id),
+                store,
+                settings.session_secret,
+                origins[i.id],
+                native_only=prefs.native_audio_only,
             )
             for i in items
         ],

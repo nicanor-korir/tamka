@@ -187,11 +187,13 @@ def item_dto(
     *,
     offline: bool = False,
     strict_setting: bool = False,
+    native_only: bool = False,
 ) -> dict[str, Any]:
     content = ItemContent(item.id, item.revision, item.type, item.prompt, item.answer)
-    # "ready" means some servable clip exists; this learner may not get it ("Native recordings
-    # only", M8-03), and then it's missing for them (the player skips listening items).
-    status = "missing" if audio is None and item.audio_status == "ready" else item.audio_status
+    # "ready" means some servable clip exists; a learner who chose "Native recordings only"
+    # (M8-03) may not get it, and then it's missing for them (the player skips listening items).
+    missing = native_only and audio is None and item.audio_status == "ready"
+    status = "missing" if missing else item.audio_status
     dto: dict[str, Any] = {
         "id": item.id,
         "revision": item.revision,
