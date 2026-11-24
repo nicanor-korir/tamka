@@ -11,7 +11,7 @@ from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import case, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from tamka.auth.roles import CurrentReviewer
@@ -368,10 +368,15 @@ def reviewer_queue(
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     kind: Literal["item", "lexeme"] | None = None,
 ) -> Queue:
-    """Open tasks in the reviewer's languages: priority first, then oldest. Tasks this
-    reviewer already decided (incl. skipped) and words they suggested are left out, except in
-    languages where they're a lead (a lead may decide their own suggestion). `kind` narrows to
-    lesson items or to words (lexeme and new_lexeme tasks)."""
+    """Open tasks in the reviewer's languages: priority first (learner reports), then lesson
+    items before words, then oldest. Tasks this reviewer already decided (incl. skipped) and
+    words they suggested are left out, except in languages where they're a lead (a lead may
+    decide their own suggestion). `kind` narrows to lesson items or to words (lexeme and
+    new_lexeme tasks).
+
+    Items before words (2026-11-24): a candidate batch adds up to 30 word tasks at a time, and
+    hundreds of them would otherwise bury the few lesson items, including a correction's
+    revision task waiting for its second approval."""
     if lang is not None:
         reviewer.check(lang)
         langs = [lang]
@@ -392,7 +397,12 @@ def reviewer_queue(
                 ReviewTask.lang.in_(sorted(reviewer.leads)),
             ),
         )
-        .order_by(ReviewTask.priority.desc(), ReviewTask.created_at, ReviewTask.id)
+        .order_by(
+            ReviewTask.priority.desc(),
+            case((ReviewTask.kind.in_(ITEM_TASK_KINDS), 0), else_=1),
+            ReviewTask.created_at,
+            ReviewTask.id,
+        )
         .limit(limit)
     )
     if not (reviewer.is_admin and lang is None):

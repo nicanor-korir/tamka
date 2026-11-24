@@ -9,7 +9,9 @@ Placeholder strings in brackets are test data, not language content.
 import json
 import shutil
 import unicodedata
+import uuid
 from collections.abc import Iterator
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -199,6 +201,28 @@ def test_loader_opens_a_lexeme_task_and_a_signed_json_resolves_it(
     report = load_content(db, root)
     db.commit()
     assert WORD in report.tasks_resolved and open_lexeme_task(db, WORD) is None
+
+
+# ───────────── the queue ─────────────
+
+
+@db_only
+def test_lesson_items_come_before_words_in_the_queue(engine: Engine, db: Session) -> None:
+    """Priority first, then lesson items, then words, oldest first within each (2026-11-24):
+    hundreds of AI candidate words must not bury the lesson items. `kind` still narrows."""
+    word_task = make_pending(db, WORD)
+    task = db.get(ReviewTask, uuid.UUID(word_task))
+    assert task is not None
+    task.created_at = datetime(2020, 1, 1, tzinfo=UTC)  # older than every item task
+    db.commit()
+    r = as_user(engine, db, "a@example.com", "sw")
+    tasks = r.get("/v1/reviewer/queue", params={"lang": "sw"}).json()["tasks"]
+    assert len(tasks) > 1 and tasks[-1]["id"] == word_task
+    assert all(t["item_id"] and t["lexeme_id"] is None for t in tasks[:-1])
+    words = r.get("/v1/reviewer/queue", params={"lang": "sw", "kind": "lexeme"}).json()["tasks"]
+    assert [t["id"] for t in words] == [word_task]
+    items = r.get("/v1/reviewer/queue", params={"lang": "sw", "kind": "item"}).json()["tasks"]
+    assert [t["id"] for t in items] == [t["id"] for t in tasks[:-1]]
 
 
 # ───────────── decisions ─────────────
