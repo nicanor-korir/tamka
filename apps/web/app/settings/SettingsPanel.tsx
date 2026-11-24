@@ -170,7 +170,7 @@ export function SettingsPanel({ account, initial, courses }: SettingsPanelProps)
                   </span>
                   <span className={styles.courseActions}>
                     {!main && account ? (
-                      <Button onClick={() => change({ main_lang: c.lang })} aria-label={`Make ${c.name} your main course`}>
+                      <Button onClick={() => change({ main_lang: c.lang })} aria-label={`Make main course: ${c.name}`}>
                         Make main
                       </Button>
                     ) : null}

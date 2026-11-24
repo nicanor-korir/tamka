@@ -106,7 +106,7 @@ describe("<SettingsPanel>", () => {
     const list = screen.getByRole("list", { name: "Your courses" });
     expect(within(list).getByText(/Unit 2 · Market · main course/)).toBeTruthy();
     expect(within(list).getByRole("link", { name: "Continue Nandi" }).getAttribute("href")).toBe("/learn?lang=kln-nandi");
-    fireEvent.click(within(list).getByRole("button", { name: "Make Nandi your main course" }));
+    fireEvent.click(within(list).getByRole("button", { name: "Make main course: Nandi" }));
     await waitFor(() => expect(patches().at(-1)!.body).toEqual({ main_lang: "kln-nandi" }));
 
     const speed = screen.getByLabelText("Playback speed") as HTMLInputElement;
