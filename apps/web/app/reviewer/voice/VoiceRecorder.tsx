@@ -5,7 +5,8 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ApiError } from "@/lib/api/client";
 import { langTag, languageName } from "@/lib/lesson/language";
 import type { Recording, VoiceInfo } from "@/lib/trust/types";
-import { MAX_SECONDS, confirmRecording, deleteRecording, pickRecordingType, uploadRecording, type RecordTarget } from "@/lib/voice/api";
+import { confirmRecording, deleteRecording, uploadRecording, type RecordTarget } from "@/lib/voice/api";
+import { MAX_SECONDS, MIC_MESSAGES, useRecorder } from "@/lib/voice/recorder";
 import { ConsentDialog } from "./ConsentDialog";
 import styles from "./voice.module.css";
 
@@ -24,28 +25,10 @@ export interface VoiceRecorderProps {
   onChange?: () => void;
 }
 
-type Phase = "idle" | "starting" | "recording" | "recorded" | "uploading";
-interface Take {
-  blob: Blob;
-  url: string;
-  type: string;
-}
-
 export const MESSAGES = {
-  unsupported: "This browser can't record audio. Try a recent Chrome, Firefox, Edge or Safari.",
-  denied: "Tamka can't use your microphone. Allow microphone access for this site in your browser's settings, then press Record again.",
-  noMic: "No microphone found. Connect one, then press Record again.",
-  micFailed: "The microphone didn't start. Press Record to try again.",
-  empty: "Nothing was recorded. Press Record to try again.",
+  ...MIC_MESSAGES,
   earlier: "Recorded for an earlier version — confirm or re-record",
 } as const;
-
-function micMessage(e: unknown): string {
-  const name = e instanceof Error || (typeof e === "object" && e !== null && "name" in e) ? String((e as { name?: unknown }).name) : "";
-  if (name === "NotAllowedError" || name === "SecurityError" || name === "PermissionDeniedError") return MESSAGES.denied;
-  if (name === "NotFoundError" || name === "OverconstrainedError" || name === "DevicesNotFoundError") return MESSAGES.noMic;
-  return MESSAGES.micFailed;
-}
 
 const failure = (e: unknown): string =>
   e instanceof ApiError && e.status < 500 ? e.message : "We couldn't reach Tamka. Check your connection and try again.";
@@ -53,7 +36,8 @@ const failure = (e: unknown): string =>
 /**
  * Record an item's audio in your own voice (M7-08). The first Record opens the one-time consent
  * dialog. Then: Record → Stop (or 10 s) → play your take → Upload; your uploaded recording can be
- * played and deleted. Nothing leaves the browser until you press Upload. Loaded on demand
+ * played and deleted. Nothing leaves the browser until you press Upload (the recording itself is
+ * lib/voice/recorder.ts, shared with the learner's upload-free Speak, M7-06). Loaded on demand
  * (next/dynamic in TaskCard), so other routes never ship this code.
  *
  * A recording made for an earlier version of the item is hidden from learners (owner decision
@@ -69,45 +53,24 @@ export function VoiceRecorder({ taskId, target, lang, dialects, voice, verified,
   const noun = voice.target === "lexeme" ? "word" : "item";
   const [consent, setConsent] = useState(voice.consent);
   const [dialog, setDialog] = useState(false);
-  const [phase, setPhase] = useState<Phase>("idle");
-  const [take, setTake] = useState<Take | null>(null);
+  const [uploading, setUploading] = useState(false);
   const [uploaded, setUploaded] = useState<Recording | null>(voice.recording);
   const [earlier, setEarlier] = useState<Recording[]>(voice.earlier_version ?? []);
-  const [seconds, setSeconds] = useState(0);
   const [status, setStatus] = useState("");
   const [error, setError] = useState<string | null>(null);
 
-  const recorderRef = useRef<MediaRecorder | null>(null);
-  const streamRef = useRef<MediaStream | null>(null);
-  const timersRef = useRef<Array<ReturnType<typeof setTimeout>>>([]);
   const audioRef = useRef<HTMLAudioElement | null>(null);
-  const takeUrlRef = useRef<string | null>(null);
   const recordRef = useRef<HTMLButtonElement>(null);
   const playUploadedRef = useRef<HTMLButtonElement>(null);
 
-  const clearTimers = () => {
-    for (const t of timersRef.current) clearTimeout(t);
-    timersRef.current = [];
-  };
-  const stopStream = () => {
-    for (const track of streamRef.current?.getTracks() ?? []) track.stop();
-    streamRef.current = null;
-  };
+  const recorder = useRecorder({
+    onRecording: () => setStatus(`Recording. Read the text, then press Stop (at most ${MAX_SECONDS} seconds).`),
+    onStopped: () => setStatus("Stopped. Play your take, then upload it or record again."),
+  });
+  const { phase, seconds, take, problem } = recorder.state;
+  const { stop } = recorder;
 
-  useEffect(
-    () => () => {
-      clearTimers();
-      const rec = recorderRef.current;
-      if (rec && rec.state !== "inactive") {
-        rec.onstop = null;
-        rec.stop();
-      }
-      stopStream();
-      if (takeUrlRef.current) URL.revokeObjectURL(takeUrlRef.current);
-      audioRef.current?.pause();
-    },
-    [],
-  );
+  useEffect(() => () => audioRef.current?.pause(), []);
 
   const play = (url: string) => {
     try {
@@ -120,86 +83,26 @@ export function VoiceRecorder({ taskId, target, lang, dialects, voice, verified,
     }
   };
 
-  const stop = () => {
-    const rec = recorderRef.current;
-    if (rec && rec.state !== "inactive") rec.stop();
-  };
-
   const start = async () => {
     if (!consent) {
       setDialog(true);
       return;
     }
     setError(null);
-    const media = typeof navigator === "undefined" ? undefined : navigator.mediaDevices;
-    if (!media?.getUserMedia || typeof MediaRecorder === "undefined") {
-      setError(MESSAGES.unsupported);
-      return;
-    }
-    setPhase("starting");
-    let stream: MediaStream;
-    try {
-      stream = await media.getUserMedia({ audio: true });
-    } catch (e) {
-      setPhase(take ? "recorded" : "idle");
-      setError(micMessage(e));
-      return;
-    }
-    streamRef.current = stream;
-    const wanted = pickRecordingType((t) => (typeof MediaRecorder.isTypeSupported === "function" ? MediaRecorder.isTypeSupported(t) : false));
-    let rec: MediaRecorder;
-    try {
-      rec = wanted ? new MediaRecorder(stream, { mimeType: wanted }) : new MediaRecorder(stream);
-    } catch {
-      stopStream();
-      setPhase(take ? "recorded" : "idle");
-      setError(MESSAGES.unsupported);
-      return;
-    }
-    const chunks: Blob[] = [];
-    rec.ondataavailable = (e: BlobEvent) => {
-      if (e.data && e.data.size > 0) chunks.push(e.data);
-    };
-    rec.onstop = () => {
-      clearTimers();
-      stopStream();
-      recorderRef.current = null;
-      const type = rec.mimeType || wanted || "audio/webm";
-      const blob = new Blob(chunks, { type });
-      if (blob.size === 0) {
-        setPhase(take ? "recorded" : "idle");
-        setError(MESSAGES.empty);
-        return;
-      }
-      if (takeUrlRef.current) URL.revokeObjectURL(takeUrlRef.current);
-      const url = URL.createObjectURL(blob);
-      takeUrlRef.current = url;
-      setTake({ blob, url, type });
-      setPhase("recorded");
-      setStatus("Stopped. Play your take, then upload it or record again.");
-    };
-    recorderRef.current = rec;
-    rec.start();
-    setSeconds(0);
-    setPhase("recording");
-    setStatus(`Recording. Read the text, then press Stop (at most ${MAX_SECONDS} seconds).`);
-    for (let s = 1; s <= MAX_SECONDS; s++) {
-      timersRef.current.push(setTimeout(() => (s === MAX_SECONDS ? stop() : setSeconds(s)), s * 1000));
-    }
+    await recorder.start();
   };
 
   const upload = async () => {
-    if (!take || phase === "uploading") return;
-    setPhase("uploading");
+    if (!take || uploading) return;
+    setUploading(true);
     setError(null);
+    recorder.clearProblem();
     setStatus("Uploading…");
     try {
       const rec = await uploadRecording(where, take.blob, take.type);
-      URL.revokeObjectURL(take.url);
-      takeUrlRef.current = null;
-      setTake(null);
+      recorder.discard();
+      setUploading(false);
       setUploaded(rec);
-      setPhase("idle");
       setStatus(
         verified
           ? "Uploaded. Learners now hear your recording instead of the synthetic voice."
@@ -208,7 +111,7 @@ export function VoiceRecorder({ taskId, target, lang, dialects, voice, verified,
       onChange?.();
       requestAnimationFrame(() => playUploadedRef.current?.focus());
     } catch (e) {
-      setPhase("recorded");
+      setUploading(false);
       setStatus("");
       if (e instanceof ApiError && e.code === "consent_required") {
         setConsent(false);
@@ -261,11 +164,11 @@ export function VoiceRecorder({ taskId, target, lang, dialects, voice, verified,
   };
 
   const recording = phase === "recording";
-  const busy = phase === "starting" || phase === "uploading";
+  const busy = phase === "starting" || uploading;
   const text = voice.text;
 
   return (
-    <section className={styles.recorder} aria-labelledby={`${id}-title`} data-recorder data-phase={phase}>
+    <section className={styles.recorder} aria-labelledby={`${id}-title`} data-recorder data-phase={uploading ? "uploading" : phase}>
       <h3 id={`${id}-title`} className={styles.title}>
         Record it in your voice
       </h3>
@@ -320,9 +223,9 @@ export function VoiceRecorder({ taskId, target, lang, dialects, voice, verified,
       <p role="status" className={styles.status}>
         {status}
       </p>
-      {error ? (
+      {error || problem ? (
         <p role="alert" className={styles.error}>
-          {error}
+          {error ?? MESSAGES[problem!]}
         </p>
       ) : null}
 

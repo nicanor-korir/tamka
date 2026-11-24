@@ -65,6 +65,8 @@ M3 additions to `packages/ui/tamka.css` (not in `design/tamka.css`) are grouped 
 - **Word card link.** `<WordCard href>` makes the term a link whose hit area covers the card (`.tk-word.is-linked`); the play button, badge and Details stay on top and keep working.
 - **Coming-soon chip.** `.tk-lang.is-soon`: dashed and muted, as the lexicon's "Soon" chips.
 
+**Speak (M7-06), app-level in `apps/web/app/lesson/[id]/SpeakPanel.tsx` + `speak.module.css`.** From the "Lesson — say it" artboard, without the v2 per-word meter: a quiet "Speak" button (mic icon) under the choose_meaning card or the listening controls, on items with a clip, hidden where the browser has no MediaRecorder. It opens a raised card "Say it yourself": the `.tk-orb` at 80 px as the record button (mic when idle, the equaliser bars while recording, a `clay-soft` halo instead of `jacaranda-soft`; named Record / Stop / Record again, the same word under it), "Recording: n of 10 seconds", then "Play your take" and "Play the native clip" (or "Play the clip (synthetic voice)") side by side, the playing one with a jacaranda border. Status in a polite live region; mic problems in a `role=alert` box with a clay border ("Microphone is blocked" + how to allow it + "You can carry on with the lesson without it."). The privacy line with a lock icon closes the card: "Your recording stays on this device. Tamka never uploads or keeps it."
+
 ## Motion
 
 | Interaction | Spec |
