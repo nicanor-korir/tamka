@@ -31,8 +31,11 @@ function verifyOnce(token: string): Promise<VerifyResult> {
 /** Exported for tests. */
 export const __resetVerifyCache = (): void => inflight.clear();
 
-/** Verifies the magic link, then goes to /learn. Invalid or expired links offer a new one. */
-export function AuthCallback({ token }: { token: string | null }) {
+/**
+ * Verifies the magic link, then goes to `next` (default /learn; a reviewer invitation opens
+ * /reviewer). Invalid or expired links offer a new one.
+ */
+export function AuthCallback({ token, next = "/learn" }: { token: string | null; next?: string }) {
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>(token ? "verifying" : "invalid");
   const [attempt, setAttempt] = useState(0);
@@ -44,7 +47,7 @@ export function AuthCallback({ token }: { token: string | null }) {
       () => {
         if (!live) return;
         setPhase("done");
-        router.replace("/learn");
+        router.replace(next);
       },
       (e: unknown) => {
         if (!live) return;
@@ -54,7 +57,7 @@ export function AuthCallback({ token }: { token: string | null }) {
     return () => {
       live = false;
     };
-  }, [token, attempt, router]);
+  }, [token, attempt, router, next]);
 
   if (phase === "verifying" || phase === "done") {
     return (
@@ -65,7 +68,7 @@ export function AuthCallback({ token }: { token: string | null }) {
           </span>
           <h1 className={styles.title}>{phase === "done" ? "You're signed in" : "Signing you in"}</h1>
           <p className={styles.sub} role="status">
-            {phase === "done" ? "Taking you to your path…" : "Checking your link…"}
+            {phase === "done" ? (next.startsWith("/reviewer") ? "Taking you to the reviewer desk…" : "Taking you to your path…") : "Checking your link…"}
           </p>
         </div>
       </main>

@@ -4,7 +4,7 @@ import { StrictMode } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthCallback, __resetVerifyCache } from "@/app/auth/callback/AuthCallback";
 import { SaveProgress } from "@/app/save/SaveProgress";
-import { looksLikeEmail, normaliseEmail } from "@/lib/auth";
+import { looksLikeEmail, normaliseEmail, safeNext } from "@/lib/auth";
 
 const router = { push: vi.fn(), replace: vi.fn(), back: vi.fn() };
 vi.mock("next/navigation", () => ({ useRouter: () => router }));
@@ -138,6 +138,24 @@ describe("<AuthCallback>", () => {
     expect(JSON.parse(String(verify[0]!.init.body))).toEqual({ token: "tok-abc" });
     expect((verify[0]!.init.headers as Record<string, string>)["X-CSRF-Token"]).toBeUndefined();
     expect(screen.getByRole("heading", { level: 1, name: "You're signed in" })).toBeTruthy();
+  });
+
+  it("P7: a reviewer invitation goes to the reviewer desk's welcome", async () => {
+    handler = (url) => (url === "/api/v1/auth/verify" ? json(200, { user: { id: "u1", email: "ana@example.com" } }) : json(404, {}));
+    render(<AuthCallback token="tok-invite" next="/reviewer?welcome=1" />);
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/reviewer?welcome=1"));
+    expect(screen.getByRole("status").textContent).toBe("Taking you to the reviewer desk…");
+  });
+
+  it("only follows `next` to a path on this site", () => {
+    expect(safeNext("/reviewer?welcome=1")).toBe("/reviewer?welcome=1");
+    expect(safeNext(null)).toBe("/learn");
+    expect(safeNext("")).toBe("/learn");
+    expect(safeNext("https://evil.example/")).toBe("/learn");
+    expect(safeNext("//evil.example/")).toBe("/learn");
+    expect(safeNext("/\\evil.example")).toBe("/learn");
+    expect(safeNext("/ evil")).toBe("/learn");
+    expect(safeNext("javascript:alert(1)")).toBe("/learn");
   });
 
   it("an invalid or expired link offers a new one", async () => {

@@ -67,6 +67,9 @@ MAGIC_LINK_PER_HOUR=5
 EMAIL_PROVIDER=resend
 RESEND_API_KEY=
 EMAIL_FROM="Tamka <no-reply@$SITE_HOST>"
+# Reviewer sign-ups (P7): who is emailed about each new one (comma-separated). Empty = nobody;
+# they still show on /reviewer/applications.
+REVIEWER_SIGNUP_NOTIFY=$ACME_EMAIL
 
 # Storage (SeaweedFS in this stack; the API signs browser URLs for MEDIA_HOST)
 S3_ENDPOINT_URL=http://storage:9000

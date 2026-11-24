@@ -1,0 +1,181 @@
+/* Reviewer applications (P7): sign-ups to invite or decline, and the reviewers' agreement. Tokens only. */
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-block: 24px 48px;
+  max-width: 880px;
+}
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.title {
+  font: var(--text-heading);
+  letter-spacing: -0.02em;
+}
+.title:focus,
+.h2:focus,
+.cardTitle:focus {
+  outline: none;
+}
+.title:focus-visible,
+.h2:focus-visible,
+.cardTitle:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.lead {
+  font: var(--text-body-l);
+  color: var(--ink-muted);
+}
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.h2 {
+  font: var(--text-title);
+}
+.caption {
+  font: var(--text-body);
+  color: var(--ink-muted);
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+}
+.cardTitle {
+  font: 700 18px/26px var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.facts div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.facts dt {
+  font: var(--text-label);
+  color: var(--ink-muted);
+}
+.facts dd {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px;
+}
+.actions :global(.tk-btn) {
+  min-height: 48px;
+}
+.roleField {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 180px;
+}
+.roleField label {
+  font: var(--text-label);
+}
+.select {
+  height: 48px;
+  padding-right: var(--space-8);
+}
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+.confirmTitle {
+  font: 700 16px/24px var(--font-sans);
+}
+/* The whole row is the label: a 44 px+ touch target for the checkbox. */
+.check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  font: var(--text-body);
+  color: var(--ink);
+  cursor: pointer;
+}
+.check input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--murram);
+}
+.check input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.empty {
+  padding: 24px 20px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+  color: var(--ink);
+}
+.reviewer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+.reviewerName {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font: 700 16px/24px var(--font-sans);
+  overflow-wrap: anywhere;
+}
+.agreement {
+  font: var(--text-body);
+  color: var(--ink-muted);
+}
+
+@media (min-width: 768px) {
+  .facts {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .facts .wide {
+    grid-column: 1 / -1;
+  }
+}

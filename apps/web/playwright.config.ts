@@ -50,6 +50,10 @@ export default defineConfig({
         // Every e2e browser signs in from 127.0.0.1; the production limit (5/h per IP) would make
         // retried runs fail on rate limiting rather than on real bugs.
         MAGIC_LINK_PER_HOUR: "100",
+        // P7: the same for reviewer sign-ups (5 a day per IP in production), and the owner's
+        // "new reviewer sign-up" email goes to the outbox too (e2e/reviewer-signup.spec.ts).
+        REVIEWER_INTEREST_PER_DAY: "100",
+        REVIEWER_SIGNUP_NOTIFY: "e2e-owner@example.com",
         WEB_BASE_URL: webOrigin,
       },
     },

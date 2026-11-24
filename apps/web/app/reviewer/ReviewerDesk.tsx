@@ -1,8 +1,8 @@
 "use client";
 
-import { Banner, ProgressBar, Tag, type BannerTone } from "@tamka/ui";
+import { Banner, Button, ProgressBar, Tag, type BannerTone } from "@tamka/ui";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Logo } from "@/components/Logo";
 import { ApiError } from "@/lib/api/client";
 import { langTag, languageName } from "@/lib/lesson/language";
@@ -21,6 +21,10 @@ export interface ReviewerDeskProps {
   task: TaskDetail | null;
   /** GET /reviewer/voice-consent (M7-08); the "Your voice" box is left out when missing. */
   voice?: ConsentStatus | null;
+  /** P7: a newly invited reviewer arrived from the invitation email (`?welcome=1`). */
+  welcome?: boolean;
+  /** P7: a lead or admin: link to /reviewer/applications. */
+  canManage?: boolean;
 }
 
 type Notice = { tone: BannerTone; text: string } | null;
@@ -85,7 +89,7 @@ const failure = (e: unknown): string =>
  * server-rendered; deciding, picking and switching language happen here. After a decision the
  * queue reloads (the API leaves out tasks you've decided) and the next task opens.
  */
-export function ReviewerDesk({ queue: initialQueue, lang: initialLang, task: initialTask, voice }: ReviewerDeskProps) {
+export function ReviewerDesk({ queue: initialQueue, lang: initialLang, task: initialTask, voice, welcome = false, canManage = false }: ReviewerDeskProps) {
   const [queue, setQueue] = useState(initialQueue);
   const [lang, setLang] = useState(initialLang);
   const [detail, setDetail] = useState<TaskDetail | null>(initialTask);
@@ -97,6 +101,8 @@ export function ReviewerDesk({ queue: initialQueue, lang: initialLang, task: ini
   // M7-08: the recorder changed something → refetch "Your voice"; a withdrawal → reload the card.
   const [voiceTick, setVoiceTick] = useState(0);
   const [cardEpoch, setCardEpoch] = useState(0);
+  const [showWelcome, setShowWelcome] = useState(welcome);
+  const queueHeading = useRef<HTMLHeadingElement>(null);
   const languages = Object.keys(queue.languages);
 
   const open = async (id: string | null, focus = true) => {
@@ -199,6 +205,11 @@ export function ReviewerDesk({ queue: initialQueue, lang: initialLang, task: ini
           <Link className="tk-btn" href={lang ? `/reviewer/audio?lang=${encodeURIComponent(lang)}` : "/reviewer/audio"}>
             Needs audio
           </Link>
+          {canManage ? (
+            <Link className="tk-btn" href={lang ? `/reviewer/applications?lang=${encodeURIComponent(lang)}` : "/reviewer/applications"}>
+              Applications
+            </Link>
+          ) : null}
           <div className={styles.left}>
             <p aria-live="polite">{leftLabel}</p>
             <ProgressBar className={styles.sessionBar} value={progress.value} max={progress.max} label={progress.label} />
@@ -208,7 +219,7 @@ export function ReviewerDesk({ queue: initialQueue, lang: initialLang, task: ini
 
       <div className={`${styles.container} ${styles.columns}`}>
         <nav className={styles.queue} aria-labelledby="queue-title">
-          <h2 id="queue-title" className={styles.queueTitle}>
+          <h2 id="queue-title" ref={queueHeading} tabIndex={-1} className={styles.queueTitle}>
             Queue
           </h2>
           {left === 0 ? (
@@ -252,6 +263,14 @@ export function ReviewerDesk({ queue: initialQueue, lang: initialLang, task: ini
         </nav>
 
         <main id="main" className={styles.main}>
+          {showWelcome ? (
+            <WelcomeGuide
+              onDone={() => {
+                setShowWelcome(false);
+                requestAnimationFrame(() => queueHeading.current?.focus());
+              }}
+            />
+          ) : null}
           {notice ? <Banner tone={notice.tone}>{notice.text}</Banner> : null}
           {detail && isItemTask(detail) ? (
             <TaskCard
@@ -338,5 +357,37 @@ export function ReviewerDesk({ queue: initialQueue, lang: initialLang, task: ini
         </aside>
       </div>
     </div>
+  );
+}
+
+/**
+ * P7: the first thing a newly invited reviewer sees (the invitation email's link opens
+ * /reviewer?welcome=1). The four decisions and their keys, and the one rule that matters most.
+ */
+export function WelcomeGuide({ onDone }: { onDone: () => void }) {
+  return (
+    <section className={styles.welcome} aria-labelledby="welcome-title">
+      <h2 id="welcome-title">Welcome to the reviewer desk</h2>
+      <p>Thank you for helping. Learners only see what native speakers have approved. Each task is one lesson item or one word:</p>
+      <ul>
+        <li>
+          <b>Approve</b> (<kbd>A</kbd>) when a native speaker would say it exactly this way, with the right spelling and meaning.
+        </li>
+        <li>
+          <b>Correct</b> (<kbd>E</kbd>) when it&apos;s nearly right: fix it, then save your correction.
+        </li>
+        <li>
+          <b>Reject</b> (<kbd>R</kbd>) when it&apos;s wrong. Pick a reason first.
+        </li>
+        <li>
+          <b>Skip</b> (<kbd>S</kbd>) when you&apos;re not sure. Another reviewer will see it.
+        </li>
+      </ul>
+      <p>
+        <b>Never approve something you&apos;re unsure of.</b> Two approvals verify an item, and a lead reviewer&apos;s approval counts as two, so each
+        one matters.
+      </p>
+      <Button onClick={onDone}>Got it</Button>
+    </section>
   );
 }

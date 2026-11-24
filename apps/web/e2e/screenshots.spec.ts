@@ -41,6 +41,8 @@ const SHOTS: Shot[] = [
   { name: "lexicon", url: "/lexicon", ready: (p) => expect(p.getByRole("heading", { level: 1, name: "Lexicon" })).toBeVisible() },
   { name: "word", url: "/lexicon/sw.asante", ready: (p) => expect(p.getByRole("heading", { level: 1, name: "Asante" })).toBeVisible() },
   { name: "quality", url: "/quality", ready: (p) => expect(p.getByRole("heading", { level: 1 })).toBeVisible() },
+  // P7: the sign-up form (level, dialect or area, "I can record audio").
+  { name: "reviewers-join", url: "/reviewers/join?lang=kln-nandi", ready: (p) => expect(p.getByRole("heading", { level: 1, name: "Help us build Nandi" })).toBeVisible() },
 ];
 
 for (const colorScheme of ["light", "dark"] as const) {
@@ -151,6 +153,52 @@ test.describe("screenshots: needs audio", () => {
         await page.goto("/reviewer/audio?lang=kln-nandi");
         await expect(page.locator("[data-recorder]").getByRole("heading", { name: "Record it in your voice" })).toBeVisible();
         await page.screenshot({ path: path.join(OUT, `reviewer-needs-audio-${viewport.name}-${colorScheme}.png`), fullPage: true });
+        await page.close();
+      });
+    }
+  }
+});
+
+// P7: a Kiswahili lead's applications page (two sign-ups: a native speaker who can record and a
+// fluent one with no details), and the welcome a newly invited reviewer sees on /reviewer.
+test.describe("screenshots: reviewer applications", () => {
+  test.describe.configure({ mode: "serial" });
+  let context: BrowserContext;
+
+  test.beforeAll(async ({ browser }, testInfo) => {
+    const run = `${Date.now()}-${testInfo.workerIndex}-${testInfo.retry}`;
+    const guest = await browser.newContext({ baseURL: testInfo.project.use.baseURL });
+    await guest.request.post("/api/v1/session/guest");
+    const csrf = (await guest.cookies()).find((c) => c.name === "tamka_csrf")?.value ?? "";
+    for (const data of [
+      { email: `amina-${run}@example.com`, lang: "sw", proficiency: "native", dialect: "Mombasa", note: "I teach at a secondary school. Evenings suit me best.", can_record: true },
+      { email: `brian-${run}@example.com`, lang: "sw", proficiency: "fluent", dialect: null, note: null, can_record: false },
+    ]) {
+      const res = await guest.request.post("/api/v1/reviewer-interest", { headers: { "X-CSRF-Token": csrf }, data: { ...data, consent: true } });
+      expect(res.status()).toBe(204);
+    }
+    await guest.close();
+    const email = `e2e-shots-applications-${run}@example.com`;
+    grantReviewer(email, "sw", { lead: true });
+    context = await signIn(browser, email, testInfo);
+  });
+  test.afterAll(async () => {
+    await context.close();
+  });
+
+  for (const colorScheme of ["light", "dark"] as const) {
+    for (const viewport of VIEWPORTS) {
+      test(`applications and welcome (${viewport.name}, ${colorScheme})`, async () => {
+        const page = await context.newPage();
+        await page.setViewportSize(viewport.size);
+        await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+        await page.goto("/reviewer/applications?lang=sw");
+        await expect(page.getByRole("heading", { level: 1, name: "Reviewer applications" })).toBeVisible();
+        await expect(page.locator("article").first()).toBeVisible();
+        await page.screenshot({ path: path.join(OUT, `reviewer-applications-${viewport.name}-${colorScheme}.png`), fullPage: true });
+        await page.goto("/reviewer?lang=sw&welcome=1");
+        await expect(page.getByRole("region", { name: "Welcome to the reviewer desk" })).toBeVisible();
+        await page.screenshot({ path: path.join(OUT, `reviewer-welcome-${viewport.name}-${colorScheme}.png`) });
         await page.close();
       });
     }

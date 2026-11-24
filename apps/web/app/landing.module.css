@@ -427,6 +427,15 @@ a.langCard:hover {
   gap: 10px;
   max-width: 640px;
 }
+/* P7: "Speak Kiswahili? Help review it" per language. */
+.joinLinks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 24px;
+}
 
 /* Dark CTA band: ink background, surface text (inverts with the theme). */
 .dark {

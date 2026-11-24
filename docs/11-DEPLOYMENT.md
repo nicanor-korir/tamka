@@ -250,10 +250,11 @@ docker compose exec api python -m tamka.admin grant reviewer@example.com reviewe
 docker compose exec api python -m tamka.admin grant lead@example.com reviewer --lang kln-nandi --dialect standard --lead    # a lead: one approval counts as two
 docker compose exec api python -m tamka.admin list
 docker compose exec api python -m tamka.admin revoke reviewer@example.com reviewer --lang sw
-docker compose exec api python -m tamka.admin interest --lang ki     # people who used "Become a reviewer"
+docker compose exec api python -m tamka.admin interest --lang ki     # people who used "Become a reviewer" (or use the page below)
 ```
 
 3. 🌐 Open `https://SITE_HOST/reviewer`. The pending items (including the four generated Kiswahili drafts) and pending words are in the queue.
+4. 🌐 From then on, new reviewers come through the sign-up: see *Reviewer sign-ups (P7)* below. No terminal needed.
 
 ### When something fails
 
@@ -281,6 +282,29 @@ Logs: `cd /opt/tamka && docker compose logs -f --tail=200 api web caddy`.
 - **Image version:** each deploy writes `TAG` (the git sha) and `IMAGE_PREFIX` into `.env`, so `docker compose …` commands you run by hand use the deployed images. Don't edit those two lines.
 - **Restart one service after editing `.env`:** `docker compose up -d api` (or `web`, `caddy`).
 - **Audio:** Kiswahili is native-only (owner, 2026-11-24): `tts.yml` (MMS-TTS) is not wired to staging and won't be. Nandi gets reviewer-gated Kakara drafts: see [Kakara drafts on staging](#kakara-drafts-on-staging-p2). Reviewer recordings are transcoded to Opus by the API (ffmpeg is in the API image); recordings stored before P2 are converted once with `transcode-clips` (same section).
+
+## Reviewer sign-ups (P7)
+
+Native speakers offer to review at `https://SITE_HOST/reviewers/join` (linked as "Speak Kiswahili / Nandi / Sheng? Help review it" from the landing page, /learn, word pages, /quality and the reviewer gate). You, or a lead for the language, invite or decline them in the app. Privacy: docs/09 → Reviewer interest.
+
+**Once: who hears about new sign-ups** 🖥️. Servers set up after P7 have `REVIEWER_SIGNUP_NOTIFY=YOUR_EMAIL` from `init-env.sh`. On the existing staging server, add the line (your address, and any leads' addresses, separated by commas), then restart the API:
+
+```sh
+cd /opt/tamka
+sudo -u deploy sh -c 'echo "REVIEWER_SIGNUP_NOTIFY=you@example.com" >> .env'
+sudo -u deploy docker compose up -d api
+```
+
+Leave it out (or empty) and nobody is emailed; sign-ups still wait on the page. The email's subject is "New reviewer sign-up for <language>"; the applicant's email is only in the body. The migration (`0019_reviewer_signup`) runs with the next deploy.
+
+**Every time** 🌐:
+
+1. The email arrives (or you look): open `https://SITE_HOST/reviewer/applications` (the reviewer desk has an **Applications** button for admins and leads). Each card shows the language, "Native speaker" or "Fluent, not native", the dialect or area, "Can record audio", the note and the date. As admin you see every language and the whole email; a lead sees their languages only, with the email masked.
+2. **Invite** (as admin, pick **Reviewer** or **Lead reviewer** in "Invite as" first): Tamka creates their account, makes them a reviewer for that language (dialect `standard`), and emails them "You're invited to review <language> on Tamka" with a sign-in link (valid 72 hours) that opens `/reviewer` with a short welcome. The card goes and the sign-up is deleted. If the page says the email didn't go out, the reviewer role is granted already and the card stays: press Invite again later (Resend → **Logs** shows why).
+3. **Decline…**: leave "Send them a polite email" ticked (or untick it), then **Decline and delete**.
+4. Below the cards, **Reviewers** lists each reviewer of the language with "N of M approvals later rejected or corrected": approvals that someone else later rejected or corrected. It's a hint for leads, not a rule (two approvals still verify; a lead's counts as two).
+
+An invited reviewer whose link expired signs in at `https://SITE_HOST/save?intent=login` with the same email, then opens `/reviewer`. Every invite, decline, grant and revoke (app or CLI) is in `role_events`, without email addresses. The CLI (`grant`, `revoke`, `interest`, `interest-delete`) still works for anything the page doesn't do, such as revoking a reviewer or making an existing reviewer a lead.
 
 ## Backups and restore (P1)
 
@@ -662,7 +686,7 @@ Without dry run, on `main`, the job commits `evals/results/<run_id>.json`, `prob
 
 Store them in GitHub Actions secrets and in the host's secret stores. Never commit them. See `.env.example` for the full list.
 
-- **Email (M3-06):** production uses Resend (`EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM` on a verified sending domain, `WEB_BASE_URL` = the public web URL). Local and CI use `EMAIL_PROVIDER=console`; set `EMAIL_OUTBOX_DIR` to have emails written as JSON (the e2e reads links from there).
+- **Email (M3-06):** production uses Resend (`EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM` on a verified sending domain, `WEB_BASE_URL` = the public web URL). Local and CI use `EMAIL_PROVIDER=console`; set `EMAIL_OUTBOX_DIR` to have emails written as JSON (the e2e reads links from there). P7: `REVIEWER_SIGNUP_NOTIFY` (comma-separated addresses told about each new reviewer sign-up; empty = nobody) and `REVIEWER_INTEREST_PER_DAY` (default 5; e2e raises it). Not secrets, but they live in the same `.env`.
 - **Startup safety checks:** with `ENV=staging` or `ENV=production` the API refuses to start if `EMAIL_PROVIDER=console` (it would log live sign-in links), if `SESSION_SECRET` is the dev default, or (production only) if `SERVE_PENDING_CONTENT=true`.
 - **Client IPs for rate limits:** learners reach the API through the Next proxy (and possibly the host's load balancer), so set `TRUSTED_PROXY_HOPS` to the number of proxies that append `X-Forwarded-For` (Next = 1, + a load balancer = 2). With the default 0 every learner shares the proxy's IP, and the magic-link limit (5/h per IP) would apply to everyone at once. Verify the header chain on staging before launch.
 

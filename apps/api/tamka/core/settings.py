@@ -45,6 +45,12 @@ class Settings(BaseSettings):
     # docs/05 → Rate limits: 5 sign-in links per hour per IP and per email. e2e raises it, because
     # every browser in a test run shares 127.0.0.1.
     magic_link_per_hour: int = Field(default=5, ge=1, le=1000)
+    # P7 reviewer sign-up (docs/05 → Reviewer interest): forms per day per learner, IP and email.
+    # e2e raises it, as for magic links.
+    reviewer_interest_per_day: int = Field(default=5, ge=1, le=1000)
+    # Who hears about a new reviewer sign-up: comma-separated addresses (the owner, leads). Empty =
+    # nobody is emailed; the sign-up still shows on /reviewer/applications.
+    reviewer_signup_notify: str = ""
 
     # FSRS (ADR 0003). Fuzzing spreads due dates; tests turn it off for determinism.
     fsrs_desired_retention: float = Field(default=0.9, gt=0.5, lt=1.0)
@@ -77,6 +83,12 @@ class Settings(BaseSettings):
     @property
     def cors_origins(self) -> list[str]:
         return [o.strip() for o in self.web_origins.split(",") if o.strip()]
+
+    @property
+    def reviewer_signup_notify_list(self) -> list[str]:
+        """REVIEWER_SIGNUP_NOTIFY as a list (commas or spaces between addresses)."""
+        parts = self.reviewer_signup_notify.replace(",", " ").split()
+        return list(dict.fromkeys(p.strip().lower() for p in parts if "@" in p))
 
 
 @lru_cache
