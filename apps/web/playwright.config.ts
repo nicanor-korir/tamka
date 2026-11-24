@@ -6,6 +6,14 @@ const port = Number(process.env.PORT ?? 3000);
 const apiPort = Number(process.env.API_PORT ?? 8000);
 const apiOrigin = `http://127.0.0.1:${apiPort}`;
 const webOrigin = `http://localhost:${port}`;
+/**
+ * M7-05: `DEMO=1` adds the "demo" project (e2e/demo.spec.ts, the README walkthrough recording) and
+ * serves the production build (`pnpm --filter web build` first) instead of `next dev`, so the video
+ * has no dev overlay and no compile pauses. Without it the demo spec never runs.
+ */
+const demo = !!process.env.DEMO;
+/** Chromium's fake microphone (a tone), with the permission prompt auto-accepted. */
+const fakeMic = ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"];
 
 /** The API writes every magic-link email here as JSON (EMAIL_OUTBOX_DIR); e2e/journey.spec.ts reads it. */
 const EMAIL_OUTBOX_DIR = path.resolve(__dirname, "e2e/.outbox");
@@ -23,13 +31,15 @@ export default defineConfig({
   projects: [
     {
       name: "chromium",
+      testIgnore: /demo\.spec\.ts/,
       use: {
         ...devices["Desktop Chrome"],
         // M7-08: the reviewer recorder e2e records from Chromium's fake microphone (a tone), with
         // the permission prompt auto-accepted.
-        launchOptions: { args: ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-stream"] },
+        launchOptions: { args: fakeMic },
       },
     },
+    ...(demo ? [{ name: "demo", testMatch: /demo\.spec\.ts/, use: { ...devices["Desktop Chrome"], launchOptions: { args: fakeMic } } }] : []),
   ],
   webServer: [
     // The lesson e2e needs the API with a migrated database and loaded content
@@ -62,8 +72,8 @@ export default defineConfig({
     // do), so e2e/offline.spec.ts can cache a lesson and finish it offline (M7-02). Every spec runs
     // with the worker installed, as real users do. With reuseExistingServer, start `next dev` with it.
     {
-      command: `pnpm exec next dev --port ${port}`,
-      url: `${webOrigin}/styleguide`,
+      command: demo ? `pnpm exec next start --port ${port}` : `pnpm exec next dev --port ${port}`,
+      url: demo ? `${webOrigin}/` : `${webOrigin}/styleguide`,
       reuseExistingServer: !process.env.CI,
       timeout: 120_000,
       env: { API_ORIGIN: apiOrigin, NEXT_PUBLIC_ENABLE_SW: "1" },
