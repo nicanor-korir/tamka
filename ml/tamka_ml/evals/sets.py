@@ -6,6 +6,10 @@
 SHA-256 of every set file (`sha256sum` format). A run refuses sets whose hash doesn't match, and
 set files the manifest doesn't list, unless `--allow-unfrozen` (drafts only; such runs are marked
 unfrozen and never published). A set is never edited after freezing: add `clean.v2.jsonl`.
+
+A clean set published after its first run (`clean_set publish`, docs/06 §8.2) has a record next
+to it, `{lang_pair}/{stem}.published.json`, with its SHA-256 and `published_after_run`. From then
+on it is seen data: the harness refuses to score it as `clean` again (`published_records`).
 """
 
 from __future__ import annotations
@@ -20,6 +24,7 @@ from pathlib import Path
 from typing import Any
 
 MANIFEST = "MANIFEST.sha256"
+PUBLISHED_SUFFIX = ".published.json"  # {lang_pair}/{stem}.published.json: a published clean set
 # "kln" = Kalenjin with the dialect not recorded (public corpora); "kln-nandi" = Nandi.
 LANGS = frozenset({"en", "sw", "ki", "kln", "kln-nandi"})
 # Licences of sources in the licence register (docs/06 §2) that eval lines may carry.
@@ -186,6 +191,23 @@ def load_sets(root: Path, *, allow_unfrozen: bool = False) -> SetsBundle:
     )
     bundle.sets = [load_set(root, rel) for rel in on_disk]
     return bundle
+
+
+def published_records(root: Path) -> dict[str, dict[str, Any]]:
+    """{sha256: record} of every clean set published under `root` (`*/*.published.json`)."""
+    records: dict[str, dict[str, Any]] = {}
+    if not root.is_dir():
+        return records
+    for path in sorted(root.glob(f"*/*{PUBLISHED_SUFFIX}")):
+        try:
+            record = json.loads(path.read_text(encoding="utf-8"))
+        except json.JSONDecodeError as exc:
+            raise SetError(f"{path}: invalid JSON ({exc.msg})") from exc
+        digest = record.get("sha256") if isinstance(record, dict) else None
+        if not isinstance(digest, str) or len(digest) != 64:
+            raise SetError(f"{path}: a published record needs the set's sha256")
+        records[digest] = record
+    return records
 
 
 def main(argv: list[str] | None = None) -> int:

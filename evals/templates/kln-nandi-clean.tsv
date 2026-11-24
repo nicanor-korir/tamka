@@ -17,5 +17,8 @@
 #      uv run python -m tamka_ml.evals.clean_set check ../evals/private/kln-nandi-clean.tsv --draft
 #    and when it is finished, build the two frozen sets (private too):
 #      uv run python -m tamka_ml.evals.clean_set build ../evals/private/kln-nandi-clean.tsv
+# 5. Run it once (--sets ../evals/private/sets --splits clean) and commit the result; then publish
+#    it (it goes into git and becomes public, so the next round needs a fresh set):
+#      uv run python -m tamka_ml.evals.clean_set publish ../evals/private/sets
 # Lines starting with # are ignored. Delete these comments or keep them, as you like.
 id	topic	kln_nandi	sw	en	alt_kln_nandi	notes

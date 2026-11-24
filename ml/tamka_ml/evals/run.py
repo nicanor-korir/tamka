@@ -32,7 +32,7 @@ from typing import Any
 import yaml
 
 from tamka_ml.evals.metrics import bootstrap_ci, chrf_pp, exact_match
-from tamka_ml.evals.sets import EvalSet, load_sets
+from tamka_ml.evals.sets import EvalSet, load_sets, published_records
 from tamka_ml.evals.systems import System
 from tamka_ml.evals.systems.dictionary import DictBaseline, load_lexicon
 
@@ -197,6 +197,24 @@ def system_splits(
     return list(own)
 
 
+def refuse_published_clean(eval_sets: Sequence[EvalSet], roots: Sequence[Path]) -> None:
+    """A clean set published after its first run (`clean_set publish`) is seen data: scoring it
+    again as `clean` would put a contaminated number in the headline (docs/06 §8.2). Checked by
+    hash against the records in the sets directory used and the public one, so a private copy
+    of a published set is refused too."""
+    published: dict[str, dict[str, Any]] = {}
+    for root in roots:
+        published |= published_records(root)
+    for s in eval_sets:
+        record = published.get(s.sha256)
+        if s.split == "clean" and record is not None:
+            raise ConfigError(
+                f"{s.name} was published after run {record.get('published_after_run')}: it is "
+                "seen data now, not a clean set; measure a fresh owner-written set "
+                "(docs/06 §8.2)"
+            )
+
+
 def run(
     config_path: Path,
     *,
@@ -223,6 +241,7 @@ def run(
     eval_sets = [s for s in bundle.sets if s.split in run_splits]
     if not eval_sets:
         raise ConfigError(f"no sets for splits {run_splits}")
+    refuse_published_clean(eval_sets, [bundle.root, base / config["sets_dir"]])
 
     git_sha, dirty = git_state(base)
     created = (now or datetime.now(UTC)).astimezone(UTC)
