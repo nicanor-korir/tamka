@@ -162,6 +162,11 @@ function Word({ detail, languageName }: { detail: WordDetail; languageName: stri
       ) : (
         <p className={`${styles.report} ${styles.muted}`}>Something wrong with this word? Use “Report a problem” on a lesson that uses it.</p>
       )}
+      {detail.credits?.map((credit) => (
+        <p key={credit} className={styles.muted}>
+          {credit}
+        </p>
+      ))}
     </>
   );
 }
