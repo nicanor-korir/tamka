@@ -42,7 +42,7 @@
 .panel .orb :global(.eq) {
   height: 32px;
 }
-.panel .orb:disabled {
+.panel .orb[aria-disabled="true"] {
   cursor: progress;
   box-shadow: none;
 }

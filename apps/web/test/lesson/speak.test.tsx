@@ -151,6 +151,8 @@ describe("Speak: record, stop, compare", () => {
 
     await click("Record");
     expect(getUserMedia).toHaveBeenCalledWith({ audio: true });
+    expect(document.activeElement).toBe(button("Stop")); // the same button keeps focus
+    expect(button("Stop").hasAttribute("disabled")).toBe(false);
     expect(FakeRecorder.instances[0]!.mimeType).toBe("audio/webm;codecs=opus");
     expect(screen.getByRole("status").textContent).toBe(SPEAK_COPY.recording);
     expect(screen.getByText("Recording: 0 of 10 seconds")).toBeTruthy();

@@ -71,6 +71,7 @@ export function SpeakPanel({ clipUrl, source }: SpeakPanelProps) {
   };
 
   const toggle = () => {
+    if (phase === "starting") return;
     if (recording) {
       recorder.stop();
       return;
@@ -100,7 +101,8 @@ export function SpeakPanel({ clipUrl, source }: SpeakPanelProps) {
             className={cx("tk-orb", styles.orb, recording && styles.isRecording)}
             aria-label={label}
             aria-describedby={`${id}-timer`}
-            disabled={phase === "starting"}
+            // Not `disabled`: a disabled button drops keyboard focus, and Stop must keep it.
+            aria-disabled={phase === "starting" || undefined}
             onClick={toggle}
           >
             {recording ? (

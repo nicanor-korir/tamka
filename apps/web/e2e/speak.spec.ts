@@ -76,8 +76,9 @@ const AUDIO_MAGIC = [
 
 function expectNoAudioSent(requests: Request[]): void {
   for (const r of requests) {
-    expect(r.url(), "no recording endpoint").not.toMatch(/\/record/);
+    // GETs only download (pages, scripts in `next dev` named after their files, the native clip).
     if (r.method() === "GET" || r.method() === "HEAD") continue;
+    expect(r.url(), "no recording endpoint").not.toMatch(/\/record|\/voice/);
     const type = r.headers()["content-type"] ?? "";
     expect(type, `${r.method()} ${r.url()}`).not.toMatch(/^(audio|video)\/|multipart\/form-data|application\/octet-stream/);
     const body = r.postDataBuffer();
