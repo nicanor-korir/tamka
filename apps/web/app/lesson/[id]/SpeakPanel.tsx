@@ -37,13 +37,16 @@ export function SpeakPanel({ clipUrl, source }: SpeakPanelProps) {
   const takeRef = useRef<HTMLButtonElement>(null);
   const recorder = useRecorder({
     onRecording: () => setStatus(SPEAK_COPY.recording),
-    onStopped: () => {
-      setStatus(SPEAK_COPY.stopped);
-      requestAnimationFrame(() => takeRef.current?.focus());
-    },
+    onStopped: () => setStatus(SPEAK_COPY.stopped),
   });
   const { phase, seconds, take, problem } = recorder.state;
   const recording = phase === "recording";
+
+  // A new take: focus moves to "Play your take" once it's rendered (the recorder's stop event
+  // isn't a React event, so its update commits after the next frame).
+  useEffect(() => {
+    if (take) takeRef.current?.focus();
+  }, [take]);
 
   // Opened by a deliberate tap: focus goes to Record. Leaving the item stops any playback.
   useEffect(() => {
