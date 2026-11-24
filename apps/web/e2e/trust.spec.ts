@@ -203,7 +203,8 @@ test.describe("M5 trust loop: reports, reviewer queue, decisions", () => {
     expect(task, "the suggestion in reviewer 2's queue").toBeTruthy();
     await r2.goto(`/reviewer?lang=sw&task=${task!.id}`);
     const card = taskCard(r2, task!.id);
-    await expect(card.getByText(word, { exact: true })).toBeVisible();
+    // The word, first in the card (the recorder repeats it as the text to read once it loads).
+    await expect(card.getByText(word, { exact: true }).first()).toBeVisible();
     await r2.screenshot({ path: path.resolve(__dirname, "../screenshots/reviewer-word-task-desktop-light.png"), fullPage: true });
     await card.getByRole("heading", { level: 2 }).focus();
     await r2.keyboard.press("a");

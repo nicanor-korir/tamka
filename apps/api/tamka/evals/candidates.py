@@ -23,7 +23,7 @@ import math
 from collections import Counter
 from dataclasses import dataclass, field
 
-from sqlalchemy import func, select
+from sqlalchemy import Text, any_, func, literal, select
 from sqlalchemy.orm import Session
 
 from tamka.models import DecisionKind, Language, Lexeme, ReviewDecision, ReviewTask, TrustStatus
@@ -106,7 +106,8 @@ class CandidateStats:
 
 
 def candidate_stats(db: Session) -> list[CandidateStats]:
-    is_candidate = Lexeme.sources.contains([CANDIDATE_SOURCE])
+    # `sources` is a generic ARRAY column (no .contains()): 'ai-candidate' = ANY(sources).
+    is_candidate = literal(CANDIDATE_SOURCE, Text) == any_(Lexeme.sources)
     names = dict(db.execute(select(Language.code, Language.name)).all())
     stats: dict[str, CandidateStats] = {
         lang: CandidateStats(lang, names.get(lang, lang)) for lang in CANDIDATE_LANGS
