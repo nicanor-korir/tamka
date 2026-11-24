@@ -16,6 +16,7 @@ from pydantic import BaseModel, Field
 from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import Session
 
+from tamka.account.settings import PlayerPrefs, learner_settings, player_prefs
 from tamka.auth.session import AppSettings, Csrf, CurrentLearner, DbSession, Learner
 from tamka.core.errors import ApiError
 from tamka.courses.api import learner_timezone
@@ -78,6 +79,7 @@ class LexemeOut(BaseModel):
 class ReviewSessionOut(BaseModel):
     items: list[ItemDTO]
     review_session_id: str
+    prefs: PlayerPrefs  # the learner's player settings (M8-03)
 
 
 class ReviewCompleteIn(BaseModel):
@@ -246,7 +248,8 @@ def review_session(
             break
     ids = [i.id for i in items]
     lexemes = service.lexeme_ids_by_item(db, ids)
-    audio = service.best_audio_by_item(db, ids)
+    prefs = learner_settings(db, learner)
+    audio = service.best_audio_by_item(db, ids, native_only=prefs.native_audio_only)
     origins = item_origins(db, ids)
     return {
         "items": [
@@ -258,6 +261,7 @@ def review_session(
         "review_session_id": service.issue_lesson_session(
             settings.session_secret, _review_token_key(lang)
         ),
+        "prefs": player_prefs(prefs).model_dump(),
     }
 
 

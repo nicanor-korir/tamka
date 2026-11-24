@@ -23,14 +23,26 @@ CREATE TABLE users (
   display_name  text,
   timezone      text NOT NULL DEFAULT 'Africa/Nairobi',
   ui_locale     text NOT NULL DEFAULT 'en',
-  settings      jsonb NOT NULL DEFAULT '{}'::jsonb,   -- daily_goal_min, strict_tildes, playback_speed, theme, reduce_motion
-  created_at    timestamptz NOT NULL DEFAULT now()
+  -- Only what the learner changed (M8-03, tamka.account.settings): strict_tildes,
+  -- show_translations, informal_sheng, native_audio_only, playback_rate, theme, reduce_motion,
+  -- main_lang. The daily goal lives on enrolments.daily_min.
+  settings      jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  -- Set only on a tombstone: the anonymous row a deleted account's kept records move to (M8-03).
+  deleted_at    timestamptz,
+  CONSTRAINT users_tombstone_check CHECK (deleted_at IS NULL OR email IS NULL)
 );
+-- Is this user id a deleted account's tombstone? (The append-only guards let account deletion
+-- move rows to one, and nowhere else.)
+CREATE FUNCTION is_account_tombstone(uid uuid) RETURNS boolean LANGUAGE sql STABLE AS $$
+  SELECT EXISTS (SELECT 1 FROM users WHERE id = uid AND deleted_at IS NOT NULL)
+$$;
 CREATE TABLE guests (
   id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   merged_into   uuid REFERENCES users(id),
   timezone      text NOT NULL DEFAULT 'Africa/Nairobi',   -- IANA zone; streak days are local days
-  created_at    timestamptz NOT NULL DEFAULT now()
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  settings      jsonb NOT NULL DEFAULT '{}'::jsonb      -- as users.settings; merged on sign-in
 );
 -- One row per (user, role). 'learner' is implicit for every user; rows exist for reviewer/admin.
 CREATE TABLE user_roles (
@@ -263,17 +275,27 @@ CREATE UNIQUE INDEX attempts_user_idempotency_key ON attempts (user_id, idempote
   WHERE user_id IS NOT NULL AND idempotency_key IS NOT NULL;
 CREATE UNIQUE INDEX attempts_guest_idempotency_key ON attempts (guest_id, idempotency_key)
   WHERE guest_id IS NOT NULL AND idempotency_key IS NOT NULL;
--- Append-only, except one narrow case: the guest -> user merge (M3-06) runs
--- SET LOCAL tamka.merging = 'on' and may move an attempt from a guest to a user, nothing else.
+-- Append-only, except two narrow cases: the guest -> user merge (M3-06) runs
+-- SET LOCAL tamka.merging = 'on' and may move an attempt from a guest to a user, nothing else;
+-- account deletion (M8-03) runs SET LOCAL tamka.erasing = 'on' and may move an attempt from the
+-- deleted user to that account's tombstone, nothing else.
 CREATE OR REPLACE FUNCTION forbid_mutation() RETURNS trigger AS $$
 BEGIN
-  IF TG_OP = 'UPDATE' AND TG_TABLE_NAME = 'attempts'
-     AND current_setting('tamka.merging', true) = 'on'
-     AND OLD.guest_id IS NOT NULL AND OLD.user_id IS NULL
-     AND NEW.guest_id IS NULL AND NEW.user_id IS NOT NULL
-     AND (to_jsonb(NEW) - 'user_id' - 'guest_id') = (to_jsonb(OLD) - 'user_id' - 'guest_id')
-  THEN
-    RETURN NEW;
+  IF TG_OP = 'UPDATE' AND TG_TABLE_NAME = 'attempts' THEN
+    IF current_setting('tamka.merging', true) = 'on'
+       AND OLD.guest_id IS NOT NULL AND OLD.user_id IS NULL
+       AND NEW.guest_id IS NULL AND NEW.user_id IS NOT NULL
+       AND (to_jsonb(NEW) - 'user_id' - 'guest_id') = (to_jsonb(OLD) - 'user_id' - 'guest_id')
+    THEN
+      RETURN NEW;
+    END IF;
+    IF current_setting('tamka.erasing', true) = 'on'
+       AND OLD.user_id IS NOT NULL AND NEW.user_id IS NOT NULL AND NEW.user_id <> OLD.user_id
+       AND (to_jsonb(NEW) - 'user_id') = (to_jsonb(OLD) - 'user_id')
+       AND is_account_tombstone(NEW.user_id)
+    THEN
+      RETURN NEW;
+    END IF;
   END IF;
   RAISE EXCEPTION '% is append-only', TG_TABLE_NAME;
 END; $$ LANGUAGE plpgsql;
@@ -281,7 +303,6 @@ CREATE TRIGGER attempts_no_update BEFORE UPDATE OR DELETE ON attempts
   FOR EACH ROW EXECUTE FUNCTION forbid_mutation();
 CREATE TRIGGER attempts_no_truncate BEFORE TRUNCATE ON attempts
   FOR EACH STATEMENT EXECUTE FUNCTION forbid_mutation();
--- Account deletion (M8) anonymises attempts; it will need its own narrow exception.
 
 -- FSRS
 CREATE TABLE cards (
@@ -411,6 +432,8 @@ CREATE TABLE voice_consents (
 );
 CREATE INDEX voice_consents_user ON voice_consents (user_id, created_at);
 ALTER TABLE audio_assets ADD FOREIGN KEY (consent_id) REFERENCES voice_consents(id);
+-- Withdrawing is the one change a consent row allows; account deletion (M8-03) may also move
+-- it to the account's tombstone.
 CREATE OR REPLACE FUNCTION voice_consents_guard() RETURNS trigger AS $$
 BEGIN
   IF TG_OP = 'UPDATE' THEN
@@ -418,6 +441,13 @@ BEGIN
        AND (NEW.credit_name IS NULL OR NEW.credit_name = OLD.credit_name)
        AND (to_jsonb(NEW) - 'withdrawn_at' - 'credit_name')
          = (to_jsonb(OLD) - 'withdrawn_at' - 'credit_name')
+    THEN
+      RETURN NEW;
+    END IF;
+    IF current_setting('tamka.erasing', true) = 'on'
+       AND NEW.user_id <> OLD.user_id
+       AND (to_jsonb(NEW) - 'user_id') = (to_jsonb(OLD) - 'user_id')
+       AND is_account_tombstone(NEW.user_id)
     THEN
       RETURN NEW;
     END IF;
@@ -444,8 +474,35 @@ CREATE TABLE voice_events (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX voice_events_user ON voice_events (user_id);
+-- Append-only. While an account is deleted (M8-03, SET LOCAL tamka.erasing = 'on') the person
+-- columns (user_id, actor_id) may move to that account's tombstone; nothing else changes.
 CREATE OR REPLACE FUNCTION forbid_any_mutation() RETURNS trigger AS $$
-BEGIN RAISE EXCEPTION '% is append-only', TG_TABLE_NAME; END; $$ LANGUAGE plpgsql;
+DECLARE
+  o jsonb;
+  n jsonb;
+  k text;
+BEGIN
+  IF TG_OP = 'UPDATE' THEN
+    IF current_setting('tamka.erasing', true) = 'on' THEN
+      o := to_jsonb(OLD);
+      n := to_jsonb(NEW);
+      IF (o - 'user_id' - 'actor_id') = (n - 'user_id' - 'actor_id') THEN
+        FOREACH k IN ARRAY ARRAY['user_id', 'actor_id'] LOOP
+          IF (n ->> k) IS DISTINCT FROM (o ->> k) THEN
+            IF (n ->> k) IS NULL THEN
+              RAISE EXCEPTION '% is append-only', TG_TABLE_NAME;
+            END IF;
+            IF NOT is_account_tombstone((n ->> k)::uuid) THEN
+              RAISE EXCEPTION '% is append-only', TG_TABLE_NAME;
+            END IF;
+          END IF;
+        END LOOP;
+        RETURN NEW;
+      END IF;
+    END IF;
+  END IF;
+  RAISE EXCEPTION '% is append-only', TG_TABLE_NAME;
+END; $$ LANGUAGE plpgsql;
 CREATE TRIGGER voice_events_no_update BEFORE UPDATE OR DELETE ON voice_events
   FOR EACH ROW EXECUTE FUNCTION forbid_any_mutation();
 CREATE TRIGGER voice_events_no_truncate BEFORE TRUNCATE ON voice_events
@@ -453,6 +510,19 @@ CREATE TRIGGER voice_events_no_truncate BEFORE TRUNCATE ON voice_events
 CREATE TRIGGER role_events_no_update BEFORE UPDATE OR DELETE ON role_events
   FOR EACH ROW EXECUTE FUNCTION forbid_any_mutation();
 CREATE TRIGGER role_events_no_truncate BEFORE TRUNCATE ON role_events
+  FOR EACH STATEMENT EXECUTE FUNCTION forbid_any_mutation();
+
+-- One deleted account (M8-03). Not personal: a SHA-256 of the deleted account's id (to re-apply
+-- the deletion after restoring a backup), the recordings deleted with it, when. Append-only.
+CREATE TABLE account_deletions (
+  id                 bigserial PRIMARY KEY,
+  subject_sha256     text NOT NULL,
+  recordings_deleted int NOT NULL DEFAULT 0,
+  created_at         timestamptz NOT NULL DEFAULT now()
+);
+CREATE TRIGGER account_deletions_no_update BEFORE UPDATE OR DELETE ON account_deletions
+  FOR EACH ROW EXECUTE FUNCTION forbid_any_mutation();
+CREATE TRIGGER account_deletions_no_truncate BEFORE TRUNCATE ON account_deletions
   FOR EACH STATEMENT EXECUTE FUNCTION forbid_any_mutation();
 
 -- P2 (owner 2026-11-24): listen checks of synthetic clips, the human audio ratings. Append-only.

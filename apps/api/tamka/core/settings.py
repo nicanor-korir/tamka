@@ -48,6 +48,8 @@ class Settings(BaseSettings):
     # P7 reviewer sign-up (docs/05 → Reviewer interest): forms per day per learner, IP and email.
     # e2e raises it, as for magic links.
     reviewer_interest_per_day: int = Field(default=5, ge=1, le=1000)
+    # M8-03 "Download my data": exports per hour per learner. e2e raises it.
+    data_export_per_hour: int = Field(default=5, ge=1, le=1000)
     # Who hears about a new reviewer sign-up: comma-separated addresses (the owner, leads). Empty =
     # nobody is emailed; the sign-up still shows on /reviewer/applications.
     reviewer_signup_notify: str = ""

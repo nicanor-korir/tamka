@@ -6,6 +6,7 @@ from fastapi.responses import JSONResponse
 from sqlalchemy.exc import SQLAlchemyError
 
 from tamka import __version__
+from tamka.account.api import router as account_router
 from tamka.auth.magic import router as auth_router
 from tamka.auth.session import router as session_router
 from tamka.core import db
@@ -62,6 +63,7 @@ def create_app() -> FastAPI:
     app.include_router(session_router)
     app.include_router(auth_router)
     app.include_router(courses_router)
+    app.include_router(account_router)
     app.include_router(lessons_router)
     app.include_router(demo_router)
     app.include_router(lexicon_router)

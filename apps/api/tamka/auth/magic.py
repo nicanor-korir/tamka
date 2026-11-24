@@ -24,6 +24,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
+from tamka.account.settings import merged as merged_settings
 from tamka.auth.email import EmailError, get_email_sender, magic_link_email
 from tamka.auth.session import (
     CSRF_COOKIE,
@@ -103,7 +104,7 @@ def merge_guest(db: Session, guest_id: uuid.UUID, user_id: uuid.UUID) -> bool:
     is unknown or already merged. Rules (docs/04-DATA-MODEL.md): attempts, cards, enrolments,
     lesson completions and reports are re-owned; when both have a card for a lexeme the one with
     the later last_review wins (the loser's review logs move to it); when both are enrolled in a
-    language the user's enrolment wins."""
+    language the user's enrolment wins; the guest's settings fill in the account's unset ones."""
     guest = db.get(Guest, guest_id, with_for_update=True)
     if guest is None or guest.merged_into is not None:
         return False
@@ -142,6 +143,10 @@ def merge_guest(db: Session, guest_id: uuid.UUID, user_id: uuid.UUID) -> bool:
     )
     for table in ("enrolments", "lesson_completions", "review_sessions", "reports"):
         db.execute(text(f"UPDATE {table} SET user_id = :u, guest_id = NULL WHERE guest_id = :g"), p)
+    # Settings (M8-03): the guest's choices fill in what the account hasn't set.
+    user = db.get(User, user_id)
+    if user is not None and guest.settings:
+        user.settings = merged_settings(guest.settings, user.settings)
     guest.merged_into = user_id
     return True
 

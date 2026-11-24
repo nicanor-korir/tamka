@@ -71,18 +71,27 @@ def set_session_cookies(response: Response, learner: Learner, settings: Settings
     response.set_cookie(CSRF_COOKIE, secrets.token_urlsafe(24), httponly=False, **common)  # type: ignore[arg-type]
 
 
+def _live_user(db: Session, user_id: uuid.UUID) -> bool:
+    """The account exists and isn't a deletion tombstone (M8-03)."""
+    user = db.get(User, user_id)
+    return user is not None and user.deleted_at is None
+
+
 def resolve_learner(request: Request, db: Session, settings: Settings) -> Learner | None:
-    """The learner behind the session cookie, following a merged guest to its user."""
+    """The learner behind the session cookie, following a merged guest to its user. A deleted
+    account's cookies (and its merged guests') resolve to nobody."""
     token = request.cookies.get(SESSION_COOKIE)
     learner = decode_session(token, settings) if token else None
     if learner is None:
         return None
     if learner.kind == "user":
-        return learner if db.get(User, learner.id) is not None else None
+        return learner if _live_user(db, learner.id) else None
     guest = db.get(Guest, learner.id)
     if guest is None:
         return None
     if guest.merged_into is not None:
+        if not _live_user(db, guest.merged_into):
+            return None
         return Learner(kind="user", id=guest.merged_into)
     return learner
 

@@ -186,8 +186,12 @@ def item_dto(
     checked: CheckedBy | None = None,
     *,
     offline: bool = False,
+    strict_setting: bool = False,
 ) -> dict[str, Any]:
     content = ItemContent(item.id, item.revision, item.type, item.prompt, item.answer)
+    # "ready" means some servable clip exists; this learner may not get it ("Native recordings
+    # only", M8-03), and then it's missing for them (the player skips listening items).
+    status = "missing" if audio is None and item.audio_status == "ready" else item.audio_status
     dto: dict[str, Any] = {
         "id": item.id,
         "revision": item.revision,
@@ -196,7 +200,7 @@ def item_dto(
         "trust": item.trust.value,
         "origin": origin,
         "lexemes": [{"id": lx} for lx in lexeme_ids],
-        "audio_status": item.audio_status,
+        "audio_status": status,
     }
     if item.type in CHOICE_TYPES:
         dto["options"] = present_choices(content, secret)
@@ -208,21 +212,25 @@ def item_dto(
     if checked is not None:
         dto["checked_by"] = checked.model_dump()
     if offline:
-        key = answer_key(content, secret)
+        key = answer_key(content, secret, strict_setting=strict_setting)
         if key:
             dto["answer_key"] = key
     return dto
 
 
-def answer_key(content: ItemContent, secret: str) -> dict[str, Any]:
+def answer_key(
+    content: ItemContent, secret: str, *, strict_setting: bool = False
+) -> dict[str, Any]:
     """The client's provisional-grading key (M7-02 offline). Choice indexes are as shown (the same
-    permutation as present_choices). match_pairs needs none: tiles already carry pair keys."""
+    permutation as present_choices). match_pairs needs none: tiles already carry pair keys.
+    `strict` is the item's flag or the learner's "Strict tildes" (M8-03), as the server grades."""
     a = content.answer
     if content.type in CHOICE_TYPES:
         perm = permutation(secret, content.id, content.revision, len(a["options"]))
         return {"correct": perm.index(int(a["correct"]))}
     if content.type is ExerciseType.listen_type:
-        return {"accepted": list(a["accepted"]), "strict": bool(a.get("strict_diacritics", False))}
+        strict = strict_setting or bool(a.get("strict_diacritics", False))
+        return {"accepted": list(a["accepted"]), "strict": strict}
     return {}
 
 

@@ -13,6 +13,7 @@ from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
+from tamka.account.settings import PlayerPrefs, learner_settings, player_prefs
 from tamka.auth.session import (
     AppSettings,
     Csrf,
@@ -25,7 +26,7 @@ from tamka.core.errors import ApiError
 from tamka.grading import Grade
 from tamka.grading import Verdict as GradeVerdict
 from tamka.lessons import service
-from tamka.models import Attempt, Card, Item, LessonCompletion, ReviewLog, User, Verdict
+from tamka.models import Attempt, Card, Item, LessonCompletion, ReviewLog, Verdict
 from tamka.srs.cards import apply_lesson_run, review_lexemes
 from tamka.srs.scheduler import get_scheduler
 from tamka.storage import ObjectStore, get_object_store
@@ -104,6 +105,8 @@ class LessonPayload(BaseModel):
     items: list[ItemDTO]
     lesson_session_id: str  # send back to /complete; carries the server's start time
     resume: ResumeOut | None = None  # omitted when there's no unfinished run to continue
+    # The learner's player settings (M8-03): playback speed, translations. With a session only.
+    prefs: PlayerPrefs | None = None
 
 
 class ChoiceAnswer(BaseModel):
@@ -192,7 +195,8 @@ def get_lesson(
     items = service.servable_items(db, lesson_id, settings)
     ids = [i.id for i in items]
     lexemes = service.lexeme_ids_by_item(db, ids)
-    audio = service.best_audio_by_item(db, ids)
+    prefs = learner_settings(db, learner)
+    audio = service.best_audio_by_item(db, ids, native_only=prefs.native_audio_only)
     origins = item_origins(db, ids)
     lang_name = language_names(db).get(lang, lang)
     resume = (
@@ -219,6 +223,7 @@ def get_lesson(
                 origins[i.id],
                 checked_by(i.trust, i.reviewed_by, lang, lang_name),
                 offline=offline,
+                strict_setting=prefs.strict_tildes,
             )
             for i in items
         ],
@@ -226,6 +231,8 @@ def get_lesson(
             settings.session_secret, lesson_id, resume.started_at if resume else None
         ),
     }
+    if learner is not None:
+        payload["prefs"] = player_prefs(prefs).model_dump()
     if resume is not None:
         servable = set(ids)
         payload["resume"] = {"done_item_ids": [i for i in resume.done_item_ids if i in servable]}
@@ -257,10 +264,8 @@ def post_attempt(
             409, "revision_conflict", f"Item {item.id} has no revision {body.item_revision}"
         )
 
-    strict = False
-    if learner.kind == "user":
-        user = db.get(User, learner.id)
-        strict = bool(user and user.settings.get("strict_tildes", False))
+    # The learner's "Strict tildes" (M8-03; guests too): a diacritics-only difference is wrong.
+    strict = learner_settings(db, learner).strict_tildes
     answer = body.answer.model_dump()
     try:
         graded = service.grade_attempt(

@@ -42,6 +42,7 @@ from tamka.models import (
     Lesson,
     LessonCompletion,
     Lexeme,
+    ReviewerLanguage,
     ReviewSession,
     Unit,
     User,
@@ -176,14 +177,22 @@ class Guidebook(BaseModel):
     phrases: list[Phrase]
 
 
+class ReviewerLanguageOut(BaseModel):
+    lang: str
+    is_lead: bool
+
+
 class Me(BaseModel):
     kind: Literal["guest", "user"]
     id: uuid.UUID
     email: str | None = None
     roles: list[str]
     timezone: str
+    # What the learner changed (M8-03; defaults filled in by GET /v1/me/settings).
     settings: dict[str, Any]
     enrolments: list[EnrolmentOut]
+    created_at: datetime | None = None  # "Learning since" (M8-03)
+    reviewer_languages: list[ReviewerLanguageOut] | None = None  # reviewers only (M8-03)
 
 
 # ───────────── helpers ─────────────
@@ -476,24 +485,35 @@ def me(learner: CurrentLearner, db: DbSession) -> Me:
     ).all()
     email: str | None = None
     roles: list[str] = ["learner"]
-    settings: dict[str, Any] = {}
-    if learner.kind == "user":
-        user = db.get(User, learner.id)
-        if user is not None:
-            email, settings = user.email, dict(user.settings)
-            roles += [
-                str(r.value)
-                for r in db.scalars(
-                    select(UserRoleGrant.role).where(UserRoleGrant.user_id == learner.id)
-                )
-                if str(r.value) != "learner"
+    reviewer_langs: list[ReviewerLanguageOut] | None = None
+    row = _identity(db, learner)
+    settings: dict[str, Any] = dict(row.settings) if row is not None else {}
+    if isinstance(row, User):
+        email = row.email
+        roles += [
+            str(r.value)
+            for r in db.scalars(
+                select(UserRoleGrant.role).where(UserRoleGrant.user_id == learner.id)
+            )
+            if str(r.value) != "learner"
+        ]
+        if "reviewer" in roles:
+            leads: dict[str, bool] = {}
+            for rl in db.scalars(
+                select(ReviewerLanguage).where(ReviewerLanguage.user_id == learner.id)
+            ):
+                leads[rl.lang] = leads.get(rl.lang, False) or rl.is_lead
+            reviewer_langs = [
+                ReviewerLanguageOut(lang=k, is_lead=v) for k, v in sorted(leads.items())
             ]
     return Me(
         kind=learner.kind,
         id=learner.id,
         email=email,
         roles=roles,
-        timezone=learner_timezone(db, learner),
+        timezone=row.timezone if row is not None else "Africa/Nairobi",
         settings=settings,
         enrolments=[_enrolment_out(e) for e in enrolments],
+        created_at=row.created_at if row is not None else None,
+        reviewer_languages=reviewer_langs,
     )

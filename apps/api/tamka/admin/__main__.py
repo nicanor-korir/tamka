@@ -8,6 +8,8 @@
     uv run python -m tamka.admin interest-contacted <id>
     uv run python -m tamka.admin interest-delete <email>
     uv run python -m tamka.admin transcode-clips [--dry-run]
+    uv run python -m tamka.admin delete-account <email>
+    uv run python -m tamka.admin reapply-deletion <subject_sha256>
 
 The user is created if the email has no account yet; they sign in with a magic link.
 `--lead` makes the reviewer a lead for that language: one approval from a lead counts as two.
@@ -23,6 +25,12 @@ or ask for it. Every grant and revoke is logged in `role_events` (no email addre
 (WebM, Ogg or MP4) are transcoded to Ogg Opus 24 kbps in place. For each clip: the Opus object is
 uploaded, the row is switched to it and committed, and only then is the old object deleted (unless
 another row still uses it). One line per clip is printed; nothing else changes.
+
+`delete-account` (M8-03) deletes an account exactly as "Delete my account" in /settings does
+(tamka.account.erase; docs/09 → User rights), for someone who asks by email. It prints the
+deletion's subject hash. `reapply-deletion` is for after restoring a backup (docs/11 → B5): it
+deletes the restored account whose id hashes to a subject from an `account deleted` log line or
+an `account_deletions` row made after the snapshot.
 """
 
 from __future__ import annotations
@@ -243,6 +251,29 @@ def transcode_clips(
     return out
 
 
+def delete_account_cmd(db: Session, store: ObjectStore, email: str) -> str:
+    from tamka.account.erase import delete_account
+
+    user = find_user(db, nfc(email).strip().lower())
+    if user is None or user.deleted_at is not None:
+        return f"no account for {email}"
+    erased = delete_account(db, store, user.id)
+    return (
+        f"deleted the account of {email}: subject {erased.subject_sha256}, "
+        f"{erased.recordings_deleted} recording(s) deleted"
+    )
+
+
+def reapply_deletion(db: Session, store: ObjectStore, subject: str) -> str:
+    from tamka.account.erase import delete_account, find_by_subject
+
+    uid = find_by_subject(db, subject.strip().lower())
+    if uid is None:
+        return f"no live account matches {subject} (already deleted, or never restored)"
+    erased = delete_account(db, store, uid)
+    return f"deleted again: subject {erased.subject_sha256}"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m tamka.admin", description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -267,7 +298,22 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("email")
     t = sub.add_parser("transcode-clips", help="store old browser recordings as Opus (one-off)")
     t.add_argument("--dry-run", action="store_true", help="list what would change")
+    da = sub.add_parser("delete-account", help="delete an account (as in /settings)")
+    da.add_argument("email")
+    ra = sub.add_parser("reapply-deletion", help="after a restore: delete an account again")
+    ra.add_argument("subject", help="the subject hash from the log or account_deletions")
     args = parser.parse_args(argv)
+    if args.cmd in ("delete-account", "reapply-deletion"):
+        from tamka.storage import get_object_store
+
+        with Session(get_engine()) as db:
+            store = get_object_store()
+            if args.cmd == "delete-account":
+                print(delete_account_cmd(db, store, args.email))
+            else:
+                print(reapply_deletion(db, store, args.subject))
+            db.commit()
+        return 0
     if args.cmd == "transcode-clips":
         from tamka.storage import get_object_store
 

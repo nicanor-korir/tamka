@@ -129,6 +129,10 @@ def _created() -> Mapped[datetime]:
 
 class User(Base):
     __tablename__ = "users"
+    # A tombstone (account deletion, M8-03) has no email: see `deleted_at`.
+    __table_args__ = (
+        CheckConstraint("deleted_at IS NULL OR email IS NULL", name="users_tombstone_check"),
+    )
     id: Mapped[uuid.UUID] = _uuid_pk()
     email: Mapped[str | None] = mapped_column(CITEXT, unique=True)
     display_name: Mapped[str | None] = mapped_column(Text)
@@ -136,10 +140,14 @@ class User(Base):
         Text, nullable=False, server_default=sql("'Africa/Nairobi'")
     )
     ui_locale: Mapped[str] = mapped_column(Text, nullable=False, server_default=sql("'en'"))
+    # Only what the learner changed (tamka.account.settings fills in the defaults).
     settings: Mapped[dict[str, Any]] = mapped_column(
         JSONB, nullable=False, server_default=EMPTY_JSON
     )
     created_at: Mapped[datetime] = _created()
+    # Set only on a tombstone: the anonymous row a deleted account's kept records (attempts,
+    # review decisions, audit logs) move to (M8-03, docs/09 → User rights). Never signs in.
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Guest(Base):
@@ -150,6 +158,10 @@ class Guest(Base):
         Text, nullable=False, server_default=sql("'Africa/Nairobi'")
     )
     created_at: Mapped[datetime] = _created()
+    # A guest's settings (M8-03, migration 0020), merged into the account on sign-in.
+    settings: Mapped[dict[str, Any]] = mapped_column(
+        JSONB, nullable=False, server_default=EMPTY_JSON
+    )
 
 
 class UserRoleGrant(Base):
@@ -809,6 +821,20 @@ class RoleEvent(Base):
     user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     actor_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     emailed: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=sql("false"))
+    created_at: Mapped[datetime] = _created()
+
+
+class AccountDeletion(Base):
+    """One deleted account (M8-03). Not personal: `subject_sha256` is a SHA-256 of the deleted
+    account's id (tamka.account.erase.subject_hash), so a deletion can be re-applied to a database
+    restored from a backup without keeping who it was. Append-only."""
+
+    __tablename__ = "account_deletions"
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    subject_sha256: Mapped[str] = mapped_column(Text, nullable=False)
+    recordings_deleted: Mapped[int] = mapped_column(
+        Integer, nullable=False, server_default=sql("0")
+    )
     created_at: Mapped[datetime] = _created()
 
 

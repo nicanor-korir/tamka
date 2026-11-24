@@ -103,7 +103,15 @@ def words_said_by(db: Session, items: Iterable[Item]) -> dict[str, list[Lexeme]]
     return out
 
 
-def own_lexeme_clips(db: Session, lexeme_ids: Sequence[str]) -> dict[str, list[AudioAsset]]:
+def servable_for(native_only: bool) -> ColumnElement[bool]:
+    """`servable()`, or only native recordings for a learner who chose "Native recordings only"
+    (M8-03)."""
+    return AudioAsset.source == AudioSource.native if native_only else servable()
+
+
+def own_lexeme_clips(
+    db: Session, lexeme_ids: Sequence[str], *, native_only: bool = False
+) -> dict[str, list[AudioAsset]]:
     """Servable, current clips recorded for each word itself."""
     out: dict[str, list[AudioAsset]] = defaultdict(list)
     if not lexeme_ids:
@@ -111,7 +119,11 @@ def own_lexeme_clips(db: Session, lexeme_ids: Sequence[str]) -> dict[str, list[A
     rows = db.scalars(
         select(AudioAsset)
         .join(Lexeme, Lexeme.id == AudioAsset.lexeme_id)
-        .where(AudioAsset.lexeme_id.in_(list(lexeme_ids)), lexeme_clip_is_current(), servable())
+        .where(
+            AudioAsset.lexeme_id.in_(list(lexeme_ids)),
+            lexeme_clip_is_current(),
+            servable_for(native_only),
+        )
     )
     for asset in rows:
         assert asset.lexeme_id is not None
@@ -119,17 +131,23 @@ def own_lexeme_clips(db: Session, lexeme_ids: Sequence[str]) -> dict[str, list[A
     return out
 
 
-def best_audio_by_lexeme(db: Session, lexeme_ids: Sequence[str]) -> dict[str, AudioAsset]:
+def best_audio_by_lexeme(
+    db: Session, lexeme_ids: Sequence[str], *, native_only: bool = False
+) -> dict[str, AudioAsset]:
     """Each word's best own clip (no item fallback; see `courses.phrases.clips_for`)."""
     return {
         lid: min(clips, key=lambda a: _rank(a, True))
-        for lid, clips in own_lexeme_clips(db, lexeme_ids).items()
+        for lid, clips in own_lexeme_clips(db, lexeme_ids, native_only=native_only).items()
         if clips
     }
 
 
-def best_audio_by_item(db: Session, item_ids: Sequence[str]) -> dict[str, AudioAsset]:
-    """The clip learners hear for each item (module doc). Items without one are left out."""
+def best_audio_by_item(
+    db: Session, item_ids: Sequence[str], *, native_only: bool = False
+) -> dict[str, AudioAsset]:
+    """The clip learners hear for each item (module doc). Items without one are left out.
+    `native_only`: the learner chose "Native recordings only" (M8-03), so approved synthetic
+    clips are left out as well."""
     if not item_ids:
         return {}
     ids = list(dict.fromkeys(item_ids))
@@ -137,13 +155,15 @@ def best_audio_by_item(db: Session, item_ids: Sequence[str]) -> dict[str, AudioA
     for asset in db.scalars(
         select(AudioAsset)
         .join(Item, Item.id == AudioAsset.item_id)
-        .where(AudioAsset.item_id.in_(ids), audio_is_current(), servable())
+        .where(AudioAsset.item_id.in_(ids), audio_is_current(), servable_for(native_only))
     ):
         assert asset.item_id is not None
         candidates[asset.item_id].append((_rank(asset, True), asset))
     items = list(db.scalars(select(Item).where(Item.id.in_(ids))))
     words = words_said_by(db, items)
-    word_clips = own_lexeme_clips(db, sorted({lx.id for lxs in words.values() for lx in lxs}))
+    word_clips = own_lexeme_clips(
+        db, sorted({lx.id for lxs in words.values() for lx in lxs}), native_only=native_only
+    )
     for item_id, lexemes in words.items():
         for lx in lexemes:
             for asset in word_clips.get(lx.id, []):
