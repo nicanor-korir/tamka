@@ -341,7 +341,7 @@ def test_role_events_are_append_only_and_hold_no_email(clients: Clients, db: Ses
     rows = [(e.event, e.role, e.lang, e.actor_id) for e in events(db)]
     assert rows == [("granted", "reviewer", "sw", None), ("revoked", "reviewer", "sw", None)]
     columns = set(RoleEvent.__table__.columns.keys())
-    assert not any("email" in c for c in columns)
+    assert [c for c in columns if "email" in c] == ["emailed"]  # a flag, never an address
     with pytest.raises(DBAPIError, match="append-only"), clients.engine.begin() as conn:
         conn.execute(text("UPDATE role_events SET emailed = true"))
     with pytest.raises(DBAPIError, match="append-only"), clients.engine.begin() as conn:
