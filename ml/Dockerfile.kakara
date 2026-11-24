@@ -3,7 +3,7 @@
 # onnxruntime and numpy (hash-pinned) and the tamka_ml package. Build from the repo root:
 #   docker build -f ml/Dockerfile.kakara --build-arg API_IMAGE=tamka-api:ci -t tamka-tts .
 # The model itself is not in the image: the CLI downloads the pinned files into /models (a
-# volume) and checks their sha256 on first use. Adds about 80 MB to the API image.
+# volume) and checks their sha256 on first use. Adds roughly 100 MB (onnxruntime and numpy) to the API image.
 ARG API_IMAGE=tamka-api:ci
 FROM ${API_IMAGE}
 USER root

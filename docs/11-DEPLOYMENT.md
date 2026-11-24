@@ -482,7 +482,7 @@ Owner decision 2026-11-24: Nandi words and lesson items without a native recordi
 
 The **TTS Kakara** workflow (`.github/workflows/tts-kakara.yml`, manual only) does it without the storage keys ever leaving the server:
 
-1. It reads the deployed `TAG` from `/opt/tamka/.env` and builds `ml/Dockerfile.kakara` from the repository at that commit, on top of the deployed API image (`tamka-api:TAG`), adding hash-pinned `onnxruntime` and `numpy` (about 80 MB) and the `tamka_ml` package, then pushes `ghcr.io/<owner>/tamka-tts:TAG`.
+1. It reads the deployed `TAG` from `/opt/tamka/.env` and builds `ml/Dockerfile.kakara` from the repository at that commit, on top of the deployed API image (`tamka-api:TAG`), adding hash-pinned `onnxruntime` and `numpy` (roughly 100 MB on top of the API image; the CI images job prints both sizes) and the `tamka_ml` package, then pushes `ghcr.io/<owner>/tamka-tts:TAG`.
 2. Over SSH as `deploy` it logs the server in to GHCR with the job's token (logged out right after the pull) and runs `docker compose --profile tts run --rm tts` in `/opt/tamka`. The `tts` service (compose.yml, profile `tts`, never started by `up`) uses `.env` for the database and storage, is capped at **1 CPU and 1200 MB**, and keeps the model in the `kakara-models` volume.
 3. The first real run downloads Kakara's pinned files from huggingface.co (public; about 330 MB, `kakara.onnx` is most of it) and checks every sha256 against `ml/tamka_ml/tts/kakara.lock.json`; later runs reuse them. It voices each word or item (Kakara is small: expect around a second of CPU per short phrase; not measured on the server yet), uploads the Opus clip and registers it as a pending draft, committing one by one.
 
