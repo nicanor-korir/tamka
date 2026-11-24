@@ -1,0 +1,2616 @@
+{
+  "run_id": "2026-11-24T154352Z-3f3a452",
+  "created_at": "2026-11-24T15:43:52.693544+00:00",
+  "git_sha": "3f3a452819383dabfe50f8494a7d36854b359089",
+  "git_dirty": false,
+  "sets_manifest_sha": "36d6eed6e6c6bd5cbba32cd85dfeb1244dd977159512ca773900e20670febeee",
+  "sets_frozen": true,
+  "sets": [
+    {
+      "name": "sw-kln/public-heldout",
+      "split": "public-heldout",
+      "sha256": "3bee4032a895d4a35129413a0120e5764d3335f7e6efe5ee70ddb2c5ff898564",
+      "n": 200
+    }
+  ],
+  "config": {
+    "path": "eval.v1.yaml",
+    "sha256": "0a01794aaa188ef5e3c21b3496513e624c34f31286eb19732142a774e28e33b4",
+    "seed": 13,
+    "bootstrap_samples": 1000,
+    "splits": [
+      "public-heldout"
+    ],
+    "systems": {
+      "dict-baseline": {
+        "kind": "dict",
+        "lexicon_dir": "../../content/lexicon",
+        "verified_only": true,
+        "lang_fallbacks": {
+          "kln": "kln-nandi"
+        },
+        "lexicon_entries": {
+          "kln-nandi": 5,
+          "sw": 23
+        }
+      },
+      "nllb-600m-zs": {
+        "kind": "nllb",
+        "model": "facebook/nllb-200-distilled-600M",
+        "revision": "f8d333a098d19b4fd9a8b18f94170487ad3f821d",
+        "batch_size": 16,
+        "num_beams": 4,
+        "max_new_tokens": 64,
+        "decoding": {
+          "num_beams": 4,
+          "do_sample": false,
+          "max_new_tokens": 64,
+          "batch_size": 16
+        },
+        "lang_codes": {
+          "en": "eng_Latn",
+          "sw": "swh_Latn",
+          "ki": "kik_Latn"
+        },
+        "versions": {
+          "torch": "2.15.0+cpu",
+          "transformers": "5.24.0"
+        }
+      },
+      "llm-fewshot-rag": {
+        "kind": "llm",
+        "model_env": "LLM_MODEL",
+        "prompt": "prompts/llm-fewshot-rag.v1.txt",
+        "lexicon_dir": "../../content/lexicon",
+        "examples": 5,
+        "effort": "low",
+        "max_tokens": 2048,
+        "max_cost_usd": 2.0,
+        "cache_dir": "../.cache/llm",
+        "splits": [
+          "smoke"
+        ],
+        "lang_fallbacks": {
+          "kln": "kln-nandi"
+        },
+        "prices_per_mtok": {
+          "claude-opus-5-5": {
+            "input": 4.0,
+            "output": 20.0
+          },
+          "claude-sonnet-5-5": {
+            "input": 2.0,
+            "output": 10.0
+          },
+          "claude-haiku-5-5": {
+            "input": 0.1,
+            "output": 0.5
+          }
+        },
+        "model": "claude-haiku-5-5",
+        "prompt_template_sha256": "7a550a8b6eec4a530180fbcd08173bf9b66315e8b87663a58baa502b6de7e425",
+        "fallbacks": null,
+        "price_per_mtok": {
+          "input": 0.1,
+          "output": 0.5
+        },
+        "cost": {
+          "cap_usd": 0.5,
+          "spent_usd": 0.049309,
+          "api_calls": 200,
+          "cache_hits": 0,
+          "usage": {
+            "input_tokens": 71887,
+            "output_tokens": 84240
+          }
+        },
+        "refusals": 0,
+        "truncated": 0
+      }
+    }
+  },
+  "hardware": {
+    "platform": "Linux-7.0.0-1016-aws-x86_64-with-glibc2.43",
+    "machine": "x86_64",
+    "python": "3.12.16",
+    "cpus": 4,
+    "ci": true
+  },
+  "timings_s": {
+    "dict-baseline": 0.001,
+    "nllb-600m-zs": 0.0,
+    "llm-fewshot-rag": 631.276
+  },
+  "results": [
+    {
+      "system_id": "dict-baseline",
+      "lang_pair": "sw-kln",
+      "split": "public-heldout",
+      "set": "sw-kln/public-heldout",
+      "task": "translate",
+      "n": 200,
+      "ref_in_lexicon": 0.0,
+      "metric": "chrf++",
+      "status": "ok",
+      "value": 11.34,
+      "ci": [
+        10.66,
+        12.0
+      ]
+    },
+    {
+      "system_id": "dict-baseline",
+      "lang_pair": "sw-kln",
+      "split": "public-heldout",
+      "set": "sw-kln/public-heldout",
+      "task": "translate",
+      "n": 200,
+      "ref_in_lexicon": 0.0,
+      "metric": "exact",
+      "status": "ok",
+      "value": 0.0,
+      "ci": [
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "system_id": "nllb-600m-zs",
+      "lang_pair": "sw-kln",
+      "split": "public-heldout",
+      "set": "sw-kln/public-heldout",
+      "task": "translate",
+      "n": 200,
+      "metric": "chrf++",
+      "status": "unsupported",
+      "value": null,
+      "ci": null
+    },
+    {
+      "system_id": "nllb-600m-zs",
+      "lang_pair": "sw-kln",
+      "split": "public-heldout",
+      "set": "sw-kln/public-heldout",
+      "task": "translate",
+      "n": 200,
+      "metric": "exact",
+      "status": "unsupported",
+      "value": null,
+      "ci": null
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "lang_pair": "sw-kln",
+      "split": "public-heldout",
+      "set": "sw-kln/public-heldout",
+      "task": "translate",
+      "n": 200,
+      "ref_in_lexicon": 0.0,
+      "metric": "chrf++",
+      "status": "ok",
+      "value": 13.55,
+      "ci": [
+        12.86,
+        14.28
+      ]
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "lang_pair": "sw-kln",
+      "split": "public-heldout",
+      "set": "sw-kln/public-heldout",
+      "task": "translate",
+      "n": 200,
+      "ref_in_lexicon": 0.0,
+      "metric": "exact",
+      "status": "ok",
+      "value": 0.0,
+      "ci": [
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "outputs": [
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0001",
+      "hyp": "abiria hawakuruhusiwa kutoka ndani ya gari"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0002",
+      "hyp": "acha nikuonyeshe kitu cha kushangaza sana"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0003",
+      "hyp": "aina ya miti shambani ni dawa"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0004",
+      "hyp": "alihisi kukosa amani mbele ya baba yake"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0005",
+      "hyp": "alinunua jozi ya viatu kwenye shilingi elfu hamsini"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0006",
+      "hyp": "alipanda mti mrefu"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0007",
+      "hyp": "alisema pesa zaidi inapaswa kugawanywa kwa wabunge"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0008",
+      "hyp": "alitengeneza sanamu kidogo kutoka kwa udongo laini"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0009",
+      "hyp": "alitikisa kichwa kuafiki"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0010",
+      "hyp": "aliweka mikono kwenye usukani na kutazama mbele"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0011",
+      "hyp": "alizaliwa ili asaidie watu duniani"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0012",
+      "hyp": "baba yangu anapenda kusafiri kwa ndege"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0013",
+      "hyp": "babu yangu anachukia kelele nyingi"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0014",
+      "hyp": "bahati nzuri husababisha mafanikio"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0015",
+      "hyp": "bei ya mfugaji na mlaji huwa tofauti"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0016",
+      "hyp": "bwana akamwambia waende kwenye njia kuu na msashamba kuleta watu kwa nyumba yake"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0017",
+      "hyp": "corona ni kimbunga kinachosomba kila kitu"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0018",
+      "hyp": "hakuna aliye mkuu kwa kanisa kushinda mwingine"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0019",
+      "hyp": "hakuweza kuelewa hadithi nzima"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0020",
+      "hyp": "hata hivyo cha muhimu ni kuwa wote wawili walikuwa wamepata daraja ya kwanza"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0021",
+      "hyp": "hatuwezi kufichua maelezo yaliyoainishwa"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0022",
+      "hyp": "hatuwezi kuleta pamoja mabonde bila kushinda zafsi zetu zinazotukumbusha kila siku kuwa sisis ni hivi ama vile"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0023",
+      "hyp": "heri kufa macho kuliko kukosa raha"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0024",
+      "hyp": "hii haitoshi wanawauwa au kuwakata sehemu za mwili"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0025",
+      "hyp": "hii huzua chuki baina ya watu na nchi zingine"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0026",
+      "hyp": "hivi karibuni alikufa baada ya kuzama katika ziwa"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0027",
+      "hyp": "hivyo ndivyo alivyofanya mfalme mmoja wa huko katika nchi ya kusini alisema"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0028",
+      "hyp": "hospitali ni kwenye wagonjwa wanatipiwa"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0029",
+      "hyp": "huku kenya hakuna matata"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0030",
+      "hyp": "idadi kubwa ya watu hutoroka kwao wakati wa vita"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0031",
+      "hyp": "idadi ya wanachama itaongezeka haraka"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0032",
+      "hyp": "ikafika awamu ya kuchagua hadithi kumi na tano bora"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0033",
+      "hyp": "inasherehekewa kama maana amepona"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0034",
+      "hyp": "isitoshe miundo msingi imeweza kuboresha huduma za kimsingi ya kijamii"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0035",
+      "hyp": "jambo la kwanza ni kumshukuru mungu wangu"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0036",
+      "hyp": "je tutafanyaje kwa masomo ambayo tumekosa"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0037",
+      "hyp": "je hawakukufundisha chochote huko nandi"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0038",
+      "hyp": "je unatoza kiasi gani kurekebisha tairi linalopasuka"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0039",
+      "hyp": "je ungependa niangalie"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0040",
+      "hyp": "jeshi lilipoteza baadhi ya askari wake katika shambulio lililofanywa na al shabaab"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0041",
+      "hyp": "john ni mwimbaji wa kipsigis"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0042",
+      "hyp": "jumapili moja asubuhi george aliingia sebuleni na kusema yafuatayo"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0043",
+      "hyp": "kampuni imeamua kufundisha wafanyikazi wake wote juu ya mashine"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0044",
+      "hyp": "kanisa liliandaa fare ya afya ya jamii"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0045",
+      "hyp": "kesho naenda kabarak na nakuru"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0046",
+      "hyp": "kesho tuko baringo kuiba ngombe"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0047",
+      "hyp": "kibet ana picha anataka kumuonyesha jerop"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0048",
+      "hyp": "kijasiri alipendeza katika mavazi yake mapya"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0049",
+      "hyp": "kila jaribio ni hatua kuelekea mafanikio makubwa"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0050",
+      "hyp": "kila mmoja anastahili heshima na upendo"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0051",
+      "hyp": "kiongozi huyo alikufa kwa ajali wa gari"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0052",
+      "hyp": "kipkoech unataka twende kanisani hapana baba sitaki leo nitakwenda kesho peke yangu"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0053",
+      "hyp": "kiplagat alipeleka watu wake baringo"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0054",
+      "hyp": "kiprop ataenda kwao kesho"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0055",
+      "hyp": "kocha aliuliza wachezaji kutoa mafunzo kwa bidii ikiwa wanataka kushinda mchezo wa kesho"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0056",
+      "hyp": "kueneza Chamgei za furaha popote mtu anapopatikana"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0057",
+      "hyp": "kuhifadhi mbegu za kienyeji kilimani"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0058",
+      "hyp": "kuiba sio kitendo kizuri"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0059",
+      "hyp": "kuimba kwa upole kunatuliza roho yangu"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0060",
+      "hyp": "kukata tamaa kunakuzuia kufikia mafanikio yako"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0061",
+      "hyp": "kuna wasichana wengi wazuri huko nje"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0062",
+      "hyp": "kunaweza kuwa na ndizi zilizoiva ndani ya jikoni"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0063",
+      "hyp": "kundi la waimbaji limeenda japan"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0064",
+      "hyp": "kupumzika kidogo kunaweza kutusaidia sana"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0065",
+      "hyp": "kusoma kwa bidii kunazaa matunda ya mafanikio"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0066",
+      "hyp": "kusoma ni ufunguo wa maarifa"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0067",
+      "hyp": "kutakuwa hakuna hasara yoyote ile na wakulima iwatapata faida chungu nzima"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0068",
+      "hyp": "kuwa na tabia ya kusoma vitabu kunaweza kukuza akili yako"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0069",
+      "hyp": "kuweka vitanda vya mboga"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0070",
+      "hyp": "kuzungumza wakati wa tamasha ni ufidhuli"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0071",
+      "hyp": "kwa nini tusimchukulie chupa ya mvinyo"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0072",
+      "hyp": "laiti ningejua jibu la swali hili"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0073",
+      "hyp": "leo nyuso zetu zitangaa katika kiwambo cha kila runinga"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0074",
+      "hyp": "majaji husemekana kuwa wa kweli"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0075",
+      "hyp": "makumbusho ni wazi kwa umma"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0076",
+      "hyp": "mama ameenda sokoni"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0077",
+      "hyp": "mama asiyejua kuchoka kukosa starehe wala pale waendapo wasio na wana"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0078",
+      "hyp": "mama yake huandamana naye kila wakati"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0079",
+      "hyp": "mapenzi yalimtesa msichana yule"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0080",
+      "hyp": "maziwa ni mengi"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0081",
+      "hyp": "mbung huyo aliwacha kutengeneza barabara na kuanza kula pesa hizo"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0082",
+      "hyp": "mfungwa mmoja ametoroka gerezani"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0083",
+      "hyp": "mnara wa kengele wa kanisa ulijengwa kama ishara ya historia ya kanisa"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0084",
+      "hyp": "mti mkubwa umepandwa kando ya barabara"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0085",
+      "hyp": "mtoto aliye pale ni wa nani"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0086",
+      "hyp": "mtu aliyeishi zaidi huonekana mwenye busara"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0087",
+      "hyp": "mungu hasahau hata fadhili ndogo"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0088",
+      "hyp": "mwalimu anafunza wanafunzi wa darasa la saba"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0089",
+      "hyp": "mwalimu mkuu aliondoka mwaka huo"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0090",
+      "hyp": "mwanangu alikufa na ugonjwa wa malaria"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0091",
+      "hyp": "mzee juma alikuwa akikimbizana na pesa zake za uzeeni"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0092",
+      "hyp": "na ni kama moshi kwa macho"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0093",
+      "hyp": "na ruhusa yenyewe ndiyo hiyo wamepewa"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0094",
+      "hyp": "nadhani tunahitaji kuwa waangalifu zaidi"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0095",
+      "hyp": "najua sikupaswa kufanya hivyo"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0096",
+      "hyp": "nakupenda kwa jinsi unavyoniona mimi"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0097",
+      "hyp": "nchi hizo zilikuwa na mafuta mengi"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0098",
+      "hyp": "nenda shambani ukachune mboga tupike"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0099",
+      "hyp": "nikikua na furaha nilipokua na mapenzi na yeye"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0100",
+      "hyp": "nilifeli mtihani kwa sababu sikusoma"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0101",
+      "hyp": "nilipanga kumtambulisha kwake"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0102",
+      "hyp": "nilipata kitu cha kuvutia katika shule"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0103",
+      "hyp": "nilipenda chakula tulichokula kwenye sherehe"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0104",
+      "hyp": "nilitembea barabarani ili kuua wakati"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0105",
+      "hyp": "nilitumia asubuhi kucha nakata kuni"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0106",
+      "hyp": "nilitumia siku nzima kusafisha nyumba yangu"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0107",
+      "hyp": "nilivutiwa na mikataba mingi ya uwongo"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0108",
+      "hyp": "nimeazimia kuwa mwanasayansi"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0109",
+      "hyp": "nimetembelea nandi mara tatu"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0110",
+      "hyp": "nina msaidia mama kupika sima"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0111",
+      "hyp": "nina ugumu wa kutofautisha rangi hizo mbili"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0112",
+      "hyp": "ninahitaji maji moto kutengeneza koo"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0113",
+      "hyp": "ninakushukuru kutoka nadi ya moyo wangu"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0114",
+      "hyp": "ninarembea pamoja na yeye siku zote"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0115",
+      "hyp": "ninathamini urafiki wetu kuliko kitu chochote"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0116",
+      "hyp": "nitakaa hapa ikiwa kweli unataka nifanye"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0117",
+      "hyp": "njia ile ni ndefu sana na yenye changamoto"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0118",
+      "hyp": "nyumba ya nani iko ng'ambo na yako"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0119",
+      "hyp": "pendo lako ni kama matawi yasiyokauka"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0120",
+      "hyp": "safari ya kurudi ilikuwa fupi kwa sababu wengi wetu walikuwa wamechoka"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0121",
+      "hyp": "sayansi imegundua kuwa kuna aina tano za wanadamu"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0122",
+      "hyp": "shangazi yangu anafundisha kwenye shule kubwa"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0123",
+      "hyp": "shell baada ya ganda smashed ndani ya ngome"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0124",
+      "hyp": "shika jina lake mwenyezi mungu ewe mtoto wa shida"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0125",
+      "hyp": "si lazima kufanya hivyo tena"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0126",
+      "hyp": "sikuwahi kufikiria ningefurahi kukuona"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0127",
+      "hyp": "sinema za kutisha zitawatisha watoto"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0128",
+      "hyp": "sipendi mtazamo wake usio na urafiki"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0129",
+      "hyp": "sisi na wao ni ndugu"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0130",
+      "hyp": "siwezi kuamini kuwa kweli tunaishi hapa"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0131",
+      "hyp": "superman itaonyeshwa kwenye ukumbi wa sinema mwezi huu"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0132",
+      "hyp": "tafadhali angalia vitu vyote kwenye orodha hii"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0133",
+      "hyp": "tangazeni maneno haya yasikike duniani kote"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0134",
+      "hyp": "torto ilifanya shimo ndogo katikati ya njia"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0135",
+      "hyp": "tuliosonga mbele tulimwona simba akimkimbiza swara"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0136",
+      "hyp": "tulipata paka maskini kwenye uwanja"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0137",
+      "hyp": "tumsifu yesu kristu"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0138",
+      "hyp": "tuna vipaumbele vingine kwa sasa"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0139",
+      "hyp": "tunaenda rwandakufanya mtihani"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0140",
+      "hyp": "tunakoishi hakuna mito mingi"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0141",
+      "hyp": "tunataka ajue kwamaba hatutishwi"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0142",
+      "hyp": "tunataka kushika yule avuja sheria wa binadamu"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0143",
+      "hyp": "tunataka maji safi ya kunywa"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0144",
+      "hyp": "tusitupilie mbali imani yoyote bila sababu ya maana"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0145",
+      "hyp": "uganda imenunua aina mbili za jets"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0146",
+      "hyp": "ukilinganisha na hapo awali maisha ya kisasa yamekuwa na afadhali"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0147",
+      "hyp": "uliajiri watu wengi na hawakumaliza kulima shamba"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0148",
+      "hyp": "umeme vyakula aina ainati nguo na mifugo huwa mengi si haba"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0149",
+      "hyp": "unachosema hakina mantiki"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0150",
+      "hyp": "unapaswa kuacha michezo kwa muda"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0151",
+      "hyp": "unapaswa kuiona ili kuiamini"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0152",
+      "hyp": "unataka kunywa nini na mlo wako"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0153",
+      "hyp": "upendo wako ni zawadi ambayo sitaiacha kamwe"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0154",
+      "hyp": "ushindi una fahari ndugu"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0155",
+      "hyp": "usikimbie kwa mbio usije ukaanguka"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0156",
+      "hyp": "usisahau kuniombea nifunike kwa damu ya yesu"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0157",
+      "hyp": "uzalishaji wa chakula ni msingi wa maisha na ustawi wa jamii"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0158",
+      "hyp": "wachungaji wanapaswa kukaa katika njia inayokubalika mbele za mungu"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0159",
+      "hyp": "wafanyikazi wengi walifutwa kazi ili kuepukana na janga hilo"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0160",
+      "hyp": "wakati huo alikuwa amefikia pa kutumbukia katika uhalifu"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0161",
+      "hyp": "wakulima watafunzwa njia mbalimbali za kuboresha ukulima wao"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0162",
+      "hyp": "wakuu wa eneo walipata njia za kupiga marufuku uuzaji wa samaki ambao walikuwa wamekamatwa kinyume cha sheria"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0163",
+      "hyp": "walihudhuria ibada ya kanisa huko boston"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0164",
+      "hyp": "walimu walifundisha vizuri"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0165",
+      "hyp": "waliopewa kandarasi hii walileta barakoa ghushi"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0166",
+      "hyp": "wanafunzi walitembea polepole hadi darasani"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0167",
+      "hyp": "wanafunzi wataenda nyumbani saa kumi"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0168",
+      "hyp": "wanariadha wa uganda walishinda medali nne"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0169",
+      "hyp": "wanaume wengi ni jasiri"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0170",
+      "hyp": "watoto wanaweza kuwa wagonjwa wasipocheza"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0171",
+      "hyp": "watu wa uganda ni rafiki"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0172",
+      "hyp": "watu wake walikuwa safi kuliko theluji"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0173",
+      "hyp": "watu wengine hufuata raha tu"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0174",
+      "hyp": "wengine kukaa kwenye genge na wenzao"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0175",
+      "hyp": "wengine kushauriwa kuwa hawatapona na madaktari"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0176",
+      "hyp": "wengine wa dawa za kulevya wamefungwa kutoka nchi zingine"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0177",
+      "hyp": "wewe ndiye utakayenivalisha shati hilo"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0178",
+      "hyp": "yesu hutuonea huruma na kutupea tupendane"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0179",
+      "hyp": "yeye ndiye mtu mchoyo ninayemjua"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0180",
+      "hyp": "yeyote akijaribu kukuzungumzia nyamaza"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0181",
+      "hyp": "yule msichana alijifunza tabia mbaya shuleni"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0182",
+      "hyp": "alikuwa na lengo la kutafuta elimu ya kiwango cha juu"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0183",
+      "hyp": "alimwekea chakula kwenye meza"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0184",
+      "hyp": "anayehudumu katika duka la vitabu la tusome ni mwalimu"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0185",
+      "hyp": "biashara ainati na kupelekea kutungwa kwa biashara nyingi"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0186",
+      "hyp": "kibet alisimama kwa dharura barabarani"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0187",
+      "hyp": "kobe anatembea polepole"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0188",
+      "hyp": "kuongezea michezo imeathirika pakubwa"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0189",
+      "hyp": "mahindi haya yatavunwa kwa wakati mzuri"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0190",
+      "hyp": "moja kwa moja pia umekuwa ukiwapotezea muda mwingi kando na kuwa hauna hakikisho la kiusalama"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0191",
+      "hyp": "mungu ni rafiki"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0192",
+      "hyp": "ni heri tuanze polepole"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0193",
+      "hyp": "nifuate na usiangalie nyuma"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0194",
+      "hyp": "nitaogelea kidogo kwa maji haya baridi"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0195",
+      "hyp": "pole siwezi kukusaidia"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0196",
+      "hyp": "tutalim shamba kesho ikinyesha"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0197",
+      "hyp": "tutapanda maindi mwezi wa nne"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0198",
+      "hyp": "uuliza ndio ujue"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0199",
+      "hyp": "wanahabari wapate ulinzi kamili kwa serikali kwani wanaogepea maisha yao ilhali wameacha familia"
+    },
+    {
+      "system_id": "dict-baseline",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0200",
+      "hyp": "wavivu hawataingia ufalme wa mbinguni"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0001",
+      "hyp": "Abiria ne kakoo kumuk ne gari."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0002",
+      "hyp": "Ngé nyoo kebe ng'ung'et kenge kwei nebo"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0003",
+      "hyp": "Kotik ko chepkoor ne dawa"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0004",
+      "hyp": "Ne ketaa kiyoot kotinye ng'oony kwake"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0005",
+      "hyp": "Ng'alakei kotet ne shilingi elfu hamsini."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0006",
+      "hyp": "Nakotap tuguwa mororoch."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0007",
+      "hyp": "Oeri ne pesa mising’ kowoo koito ne wabunge."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0008",
+      "hyp": "Ne koboisi chepkelyot ne ching'ung'ut kotoo ne tuiyo kwenyen"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0009",
+      "hyp": "Aatinye ng'oror kuonyoi koito."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0010",
+      "hyp": "Nemeyo mikono kaa usukani, ka nenyiny kotaa."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0011",
+      "hyp": "Nelakwa ko ng'ondoi kokwet ne tilil."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0012",
+      "hyp": "Baba yangu anapenda kusafiri kwa ndege"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0013",
+      "hyp": "Kokwek ko kigaaruun kelele ng'alal"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0014",
+      "hyp": "Kiyeeng'ta ng'alal ne nyoke kiprogres."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0015",
+      "hyp": "Bei ne mfugaji ak mlaji koiyo ko ng'alak."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0016",
+      "hyp": "I can't give a reliable Kalenjin translation of this sentence. The verified glossary doesn't cover these words, and I'm not confident enough in Kalenjin grammar to produce a line that a native speaker would accept. Please have a Nandi or Kalenjin speaker check this one before it goes into the app."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0017",
+      "hyp": "Corona ni kimbunga ne koosoob tugul"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0018",
+      "hyp": "Ng'o ne ko ole mising'ei kanisaniin kakoi mising'ei ne ole chamgeen."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0019",
+      "hyp": "Ne ilakwe kumanyo tilil koiyoon."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0020",
+      "hyp": "Kono, ne mising ne ko ng'alek koogoi ne ole ogoi, ne ko kenyiny ole ne-kaa-pat daraja ya kwanza."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0021",
+      "hyp": "Wakoni koboch maelelio ne oigeeyin"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0022",
+      "hyp": "Ng'alek kemeet tugul Mabonde pamoja ko-kemaakany chuchi ng'ororoch nemeesek ng'aluk ne-ng'ilnyi-kwen-kwen ko-mee."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0023",
+      "hyp": "Ng'ondo koito ng'et amun, ne'ngolol kotoosuk chi ne ng'alek kimuga."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0024",
+      "hyp": "Hiyo ne ging'ei, nagoyo kanyi kenge kutoyo kipchepkeet ne ng'otinet."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0025",
+      "hyp": "Kanee koi kiyeek kobo kokwet ak nchi ng'alekap."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0026",
+      "hyp": "Kopoch koe koomi ne ng'ole ko tomet ne tuiyo."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0027",
+      "hyp": "Kaa ne kororyo mfalme moja ne kotoo Kusini, ne kobwo."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0028",
+      "hyp": "Hospitalini ni koo kikoiyotik ng'alekik kiyoiyo"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0029",
+      "hyp": "Kenya nebo, ngoo tugul"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0030",
+      "hyp": "Kokwet ne kiyoe kobor ne ogoi kogoi ko ng'ol ne koboi kenet ko ng'alekap."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0031",
+      "hyp": "Tugul ne mwanachama nebo koboit ng'ong'o"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0032",
+      "hyp": "Kenge koret ne ketab tiyo kiyoot ne ng'aleyo ng'orot."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0033",
+      "hyp": "Imaa kotaasaa ni kaa ketuuk"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0034",
+      "hyp": "Kanyo, miundo msingi ne imerit kobeet huduma ne tuget ne ogoboi tugul ne kokwanyo."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0035",
+      "hyp": "Ng'alek ne kochobo ne kongoi Asisi ne akwanen."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0036",
+      "hyp": "Tuchemi aje masomoni ne tuboiyoi?"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0037",
+      "hyp": "Ta kamakoi koomin ko koret Nandi?"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0038",
+      "hyp": "Ng'ondi ichamu kenyit tairi ne ngoi koyeng'o?"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0039",
+      "hyp": "Ichoo nang'ol?"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0040",
+      "hyp": "Jeshi nogoi askari adule kotenchi kamaet ne shambulio ne kotuiyi ne al-Shabaab."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0041",
+      "hyp": "John ne ng'oroyet ne Kipsigis."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0042",
+      "hyp": "Sabat moja asubuhi George ne oingoi sebuleni ak ne eeny ne kerebe."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0043",
+      "hyp": "Kampuni nebo kotugul kochamke kimuchi ng'alak ne oo mashine."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0044",
+      "hyp": "Kanisa lolwaa fare ya afya ya jamii."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0045",
+      "hyp": "Kesho aget Kabarak ak Nakuru"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0046",
+      "hyp": "Koros tiotuk Baringo kuiyek ng'ombe"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0047",
+      "hyp": "Kibet en picha, nagoogoi kumuuny Jerop"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0048",
+      "hyp": "Kijasiri ne ketaagei kemuutey kiyoot keemitinge kemoi."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0049",
+      "hyp": "Chepkirwok ne koyoe lakwet ne eeng'ei ne eeng'ei; ng'alal ko kochamin ne kiyoe kaa ne kiyanik."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0050",
+      "hyp": "Kotinyin nebeeng' chepkoyo ak kiprochet."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0051",
+      "hyp": "Mogoiyot oo emet kogi ajali ne motor."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0052",
+      "hyp": "Kipkoech, ikonuu tegi kanisani? \"Ko, baba. Ko ng'ole kipindi. Nagee kesho kikaa."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0053",
+      "hyp": "Kiplagat ne tugul kokwetab ne Baringo"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0054",
+      "hyp": "Kiprop ng'alekap kwoo kesho"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0055",
+      "hyp": "Kocha nee oiyo wachezaji kutoa mafunzo kwa bidii, kama ikiwa wanataka kushinda mchezo wa kesho."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0056",
+      "hyp": "Kusaa ng'olon ne tuguk kimuse kobwaen ng'al"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0057",
+      "hyp": "Koreet mbegu ne ng'ooyo koyoi kilimani."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0058",
+      "hyp": "Kuiyo ní kitendo ne ogeeng'ei tugul."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0059",
+      "hyp": "Kumyet mising' nemonik roho ango."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0060",
+      "hyp": "Kotomoi ne ko kobwoni ng'al ne kosoowo kakai kiyoyo kako."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0061",
+      "hyp": "Nemi chepkoriot misiing ng'oror, kelei."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0062",
+      "hyp": "Kanaweza kuwa ndizi chepkuutut konyo jikoni."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0063",
+      "hyp": "Kikwaet ne kooimbeet atugul Japan."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0064",
+      "hyp": "Kopumuk kidogo kobaatei missing"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0065",
+      "hyp": "Kisomei kobidii nebeet matunda ee mafanikio."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0066",
+      "hyp": "Kusoma ni ufunguo wa maarifa."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0067",
+      "hyp": "Ng'alak ko hasara ang'ok ne, kakoret ne bo faida chungu nzima."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0068",
+      "hyp": "Kusomaa buke ng'alekta kukeeny kumeny ng'ooreto yoo."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0069",
+      "hyp": "Kurekeet vitanda vya mboga."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0070",
+      "hyp": "Kotaa ng'ooy kaang'a tamasha ni kosirwa"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0071",
+      "hyp": "Iingoi tomuchukulie chupa ya mvinyo?"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0072",
+      "hyp": "Kaa ingeyaa ng'ola kipchamuutet kokwet kou."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0073",
+      "hyp": "Kotooni nyuuso gaak ingoi ketoore nebo runinga?"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0074",
+      "hyp": "Majajii ko kotiyo kaa ng'alal"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0075",
+      "hyp": "Makumbusho ko kotuny ne kwa kaaleny."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0076",
+      "hyp": "Mama ametoka soko."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0077",
+      "hyp": "Ng'o ne ngoyoi kaisoo kiamunee kenyo ako ko kamanik ane kiyoe ko pwa."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0078",
+      "hyp": "Mamaaniny kiyoot kotuga koshee koboi."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0079",
+      "hyp": "Ng'ondi nekotesi chebiis oo."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0080",
+      "hyp": "Maziwa ni missing."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0081",
+      "hyp": "Mbunge ngo'o nyaaga kumeet barabara, ka koochamu pesa ne."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0082",
+      "hyp": "Kimoi ne mfungwa koyoru gereza"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0083",
+      "hyp": "Mnara ne kengele ne kanisa nebo ketaa ishara ne historia ne kanisa."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0084",
+      "hyp": "Tilil ng'alekap isoyon ne bararaa."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0085",
+      "hyp": "Ng'omnyi ng'ale ko ne ken?"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0086",
+      "hyp": "Ng'olop ne ibaat ng'alek, ne ichoor kiyoot"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0087",
+      "hyp": "Asis ikoyoi ne kongoi ntiyon ko kiyoi"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0088",
+      "hyp": "Mwalimu anafunza wanafunzi wa darasa la saba translates to \"The teacher teaches the Standard Seven pupils."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0089",
+      "hyp": "Mwalimu mkuu ketoi sogoi chepkut."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0090",
+      "hyp": "Mwana wangu alifariki kwa malaria."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0091",
+      "hyp": "Juma ne kotoo kiyoo pesa ne ng'alal ne tuga kikwen."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0092",
+      "hyp": "I can't produce a reliable Kalenjin translation for this phrase. The verified glossary is empty, and I'm not confident of the Kalenjin words for \"smoke\" and \"eyes\" or the idiom. Please have a native speaker check it, or send me a glossary entry for these words."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0093",
+      "hyp": "Ak ruhusa mising ne ko nebo ne ogoi."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0094",
+      "hyp": "Ng'oonnet konyi nekoo kebeet kenyaet tuga-tugaai"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0095",
+      "hyp": "Ang'ony ko ne nebo ichi tugul."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0096",
+      "hyp": "Ankoogei kaa ikooneni ani."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0097",
+      "hyp": "Ng'oik nebo ee kaachine e mafuta chebeen"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0098",
+      "hyp": "Nyoo shamba, koboi mboga, kotuik nimasindo."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0099",
+      "hyp": "Ko nikokwo nagei kipaa ko nikonge kimet ne kaa oun."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0100",
+      "hyp": "Ketiyo test ne koktoyon, kasi ne ketaa tetab."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0101",
+      "hyp": "Nakoyai kokonyotet kakwaak"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0102",
+      "hyp": "Nakwaaɣ ng'alek mising ne sukulu"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0103",
+      "hyp": "Nakeeng'ata chakula ne ngomuchi kebo sherehe."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0104",
+      "hyp": "Nagotembei barabarani ko nawiy kerenge"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0105",
+      "hyp": "Ng'alu asubuhi nakoosi kuny."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0106",
+      "hyp": "Ne kotemi ng'alek tugul kosafisha tinye aguon."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0107",
+      "hyp": "Nakaachenyi kwa mikataba meeng'o ya kuuma ne kaatoni"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0108",
+      "hyp": "Nainyoi kuwa mwanasayansi"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0109",
+      "hyp": "Ntembeet Nandi sokoi"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0110",
+      "hyp": "Ninye koosaidia ng'o kong'alek ugali"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0111",
+      "hyp": "Ng'alekab ole rang ak ele mbili ogobo ne kotaai ketaai ng'alekab."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0112",
+      "hyp": "Aneto maji moto ne kiboy koo"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0113",
+      "hyp": "Kongoi missing, kotik"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0114",
+      "hyp": "Ani nakoyoma ne ye chumoita kamang"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0115",
+      "hyp": "I can't give a reliable Kalenjin translation for this sentence. The verified glossary doesn't cover \"friendship,\" \"value,\" or \"anything,\" and I'd risk producing wording a native speaker wouldn't use. Please have a Nandi speaker check this one."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0116",
+      "hyp": "Ane koo tuga kone ko tugul ak kwelei kiyoi ne kemuk ng'ondoi"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0117",
+      "hyp": "Bor no ketet mising, kenya ne ng'ei ak ng'oi."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0118",
+      "hyp": "Kaatet ne ng'ambo ne yoo?"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0119",
+      "hyp": "Chenge yaiyo ne kaa matawi ako ng'alat ko kipkoyoi"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0120",
+      "hyp": "Safari ne kotuga ne ng'echi, ko ng'alak ne kipkut ne kaan ketinwek."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0121",
+      "hyp": "Sayansi ameptimbwo koo kuna ng'otik ne kiyoot oo'ai?"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0122",
+      "hyp": "Mami agoyi kotugul ne sukul mising."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0123",
+      "hyp": "Ganda ng'ologei ne kotoor ngome ne"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0124",
+      "hyp": "Kigei tui lako Asis Ng'otik, oo mwana ne tur ap kibosos"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0125",
+      "hyp": "Ko tuga kaa ne ng'ai tena"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0126",
+      "hyp": "Ne kiteete ko eegeeny ng'ee ko ichaai aa kiyoo kuiny ko kimengei."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0127",
+      "hyp": "Sinema ne kotuny kaberwek"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0128",
+      "hyp": "Ang'o kimaiyo tabiita ne ng'alekwa ko kakeiyo."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0129",
+      "hyp": "Waan ak ogoi ni kogoch."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0130",
+      "hyp": "I can't produce a reliable Kalenjin translation for this sentence. The verified glossary and examples don't cover its key words, and I'd risk teaching learners incorrect grammar. Please send it to a native Nandi or Kalenjin speaker for review."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0131",
+      "hyp": "Superman ebeeroniyi nebo ukumbi wa sinema koita kenee."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0132",
+      "hyp": "Kiyoi tugul ko ngoi ne kochamgei ole kiyo ne logoi kotik"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0133",
+      "hyp": "Tugulak ne ngoyoke kotuget kobeet ne tugul koloi kororiet."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0134",
+      "hyp": "I can't translate this reliably. The verified glossary doesn't cover \"tortoise,\" \"hole,\" \"middle,\" or \"road,\" and I'm not confident enough in those Kalenjin terms to offer them for a learning app. Please have a native speaker supply the wording for this sentence."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0135",
+      "hyp": "Ng'ong'oi ne tootoni ko kiyoonet ne kiyiinte kiplel ne kisoo kiyeek."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0136",
+      "hyp": "Nemeet paka mamaasi kwenye uwanja"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0137",
+      "hyp": "Kipsifu Yesu Kristo"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0138",
+      "hyp": "Ng'alal kɔɔ ne ko chepkeel ogoi tugak."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0139",
+      "hyp": "Wanyo Rwanda ng'ole mtihani"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0140",
+      "hyp": "Kotoinyo koo ng'oi ole ng'waren."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0141",
+      "hyp": "Kotaa ke kumanyi ko nebo kolik tishwo"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0142",
+      "hyp": "Wanyan kuchok ng'ony ne mobor sheria ne binadamu"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0143",
+      "hyp": "Wanaa ng'oi mosopyo ng'o'ong'o ne tisyo"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0144",
+      "hyp": "Tosoo kebeosei ng'alek kotuny ko kiyai ne kaa kiyo kobwoo ne kiyai."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0145",
+      "hyp": "Uganda ametumbui ndege aina mbili."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0146",
+      "hyp": "Ng'alekit kaa ne kiyai, mogonik ne mising'ole kaa ng'ony ne kiyai."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0147",
+      "hyp": "Ichemek ng'oriik kenyo, kenge kumaliza kaatiet chepkeeniat."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0148",
+      "hyp": "Stima, kemeet ne kemeet, eng'et ak mifugo, ne koiyoot ne kiyoot."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0149",
+      "hyp": "Ne ibwaitan koa ko ng'ole ne ibwaiyo"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0150",
+      "hyp": "Iyoo kotoi kumeneet mising ne ketugul."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0151",
+      "hyp": "Ichi koo kong'on ne ichi kiyei"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0152",
+      "hyp": "Iyaaton nee ichaat ak chakulaak?"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0153",
+      "hyp": "Ng'ororik akwo ne kiboch ng'a ayotoyo kamwe."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0154",
+      "hyp": "Ketiitiet koito, ng'etunik en kiyoi."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0155",
+      "hyp": "Ichoo kotiit kakaa, koyoi kubiyo"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0156",
+      "hyp": "Ikoosomi kumbaarei, nisiiwe kooch Yesu."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0157",
+      "hyp": "Kimyet kobo kiyeeto ne kimukta ak kipkoyo ne kokwet ne kotebo ne chamuc."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0158",
+      "hyp": "Kiptaiyet ne ko ngoyo kakwen ng'ole nyo chepkeyi ne mwendeet Asis."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0159",
+      "hyp": "Ng'ong'otik lakwet nebo ketoch ne koi nigeet ne ke nigoi bo ne koisirei ne kiigoi."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0160",
+      "hyp": "Kipindi hicho, ne imbe ne kobaloi kuingia kwa uhalifu."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0161",
+      "hyp": "Kiyo koito kotuwoi kangoi kebeek kanik ne kotoosio koito."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0162",
+      "hyp": "Kipkoyoi ne eneoni ne kiyamute kobeeyo sirok ne kiyamute ne kingoi kotoo kiyamute kinyume ne sheria."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0163",
+      "hyp": "Ogoorei ibada ee kanisa Boston."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0164",
+      "hyp": "Mwalimuk ketaiyon vizuri"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0165",
+      "hyp": "Ookwo ne neimbei kandarasi tuguno ne okoi masek ng'okwek."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0166",
+      "hyp": "Ingokorionek kobwo tuguk ne ole kerkeet"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0167",
+      "hyp": "Ilmuutiinik nebeiyo emet saa ogom"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0168",
+      "hyp": "Kimbiyoot ko Uganda kiyai medali angwan."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0169",
+      "hyp": "Kokwet mising ni kiyoot."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0170",
+      "hyp": "Kokwet nebeeren kotaaman koyoi kebe ng'ole kochamgei."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0171",
+      "hyp": "Kony ne Uganda ne ng'alal."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0172",
+      "hyp": "Kotinye ne kore kobeyo kogoyon ke theluji."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0173",
+      "hyp": "Kakwek kamuny koyoore kamuny kakwek ne'o kelemyo"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0174",
+      "hyp": "Ng'ale ko koiyo kwenye kundi ne chebeek ak."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0175",
+      "hyp": "Ng'alak ne kotaa ni mising'ei kakokwo ngoo ne kooto ne moyit."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0176",
+      "hyp": "Emet ne kotoot ko chebotyo ne kotondet kochemen chumbe ne kiyaanyi."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0177",
+      "hyp": "Ichi ne ng'oni ko ikechoni shati ng'ei"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0178",
+      "hyp": "Yesu ekooni ng'ondoi, ak ekoposei ketaaei nebendai."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0179",
+      "hyp": "Ye ng'alek ne kuunyi ne kimanyi."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0180",
+      "hyp": "Ng'a ko achamunyie kakoo, tuga."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0181",
+      "hyp": "Chepkoit yoo koitatkei tabiat ng'alal sukulni"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0182",
+      "hyp": "Nebo ne tugul ne koiyan masomoot ne kochaa."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0183",
+      "hyp": "Nebei chakula kotik meza"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0184",
+      "hyp": "Ng'ondoi ko kotinyeet kitaap ne Tusome ko mwalimu."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0185",
+      "hyp": "Biashara aine ng'a koisoi kutungwa biashara mising."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0186",
+      "hyp": "Kibet ochamu barabarani ko dharura"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0187",
+      "hyp": "Kipkuto kogei ng'ole ng'ole"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0188",
+      "hyp": "Michezoni ekoathirik ngwaarak."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0189",
+      "hyp": "Kaimet kenee kobeeyoi ketaa kwoi koo mosiemiet keny."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0190",
+      "hyp": "Tugul, ichakoi ng'alal ibeek mising ne kotoiyi sa'a, koni kon ng'ole kiteng'in kaboino."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0191",
+      "hyp": "Asis ne mureet"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0192",
+      "hyp": "Ni bora tuchoi kochoi"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0193",
+      "hyp": "Ichi aniny, kiyo mi ng'alal ketet."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0194",
+      "hyp": "Ajoogelet kidogo ng'ootiit ne kororik"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0195",
+      "hyp": "Pole, ataa ng'alek kukuisaidia"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0196",
+      "hyp": "Wootalim shamba kesho ichemeet mvua"
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0197",
+      "hyp": "Tomotoot mahindi ap mwezi nne."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0198",
+      "hyp": "Kooyoni koo ichemeet."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0199",
+      "hyp": "Kotaa chamuchi ne mosomisyoot mosiek kwa serikali, ng'alek koyoos ko kipkoyoi ne kiyeek kaa ng'alek kiyinik ne kimeingei."
+    },
+    {
+      "system_id": "llm-fewshot-rag",
+      "set": "sw-kln/public-heldout",
+      "id": "sw-kln.public-heldout.0200",
+      "hyp": "I can't produce a verified Kalenjin translation of this phrase. The glossary has no entries for \"lazy,\" \"kingdom,\" or \"heaven,\" and I'm not confident enough in my own rendering to give it to learners. Please have a native Nandi or Kalenjin speaker check this sentence before it goes into the app."
+    }
+  ]
+}
