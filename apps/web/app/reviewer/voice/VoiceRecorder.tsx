@@ -5,12 +5,15 @@ import { useEffect, useId, useRef, useState } from "react";
 import { ApiError } from "@/lib/api/client";
 import { langTag, languageName } from "@/lib/lesson/language";
 import type { Recording, VoiceInfo } from "@/lib/trust/types";
-import { MAX_SECONDS, confirmRecording, deleteRecording, pickRecordingType, uploadRecording } from "@/lib/voice/api";
+import { MAX_SECONDS, confirmRecording, deleteRecording, pickRecordingType, uploadRecording, type RecordTarget } from "@/lib/voice/api";
 import { ConsentDialog } from "./ConsentDialog";
 import styles from "./voice.module.css";
 
 export interface VoiceRecorderProps {
-  taskId: string;
+  /** Record the review task's item or word ... */
+  taskId?: string;
+  /** ... or, from the "Needs audio" queue, an item or a word directly (P2). */
+  target?: RecordTarget;
   lang: string;
   /** The reviewer's dialects for this language (offered in the consent dialog). */
   dialects: string[];
@@ -56,9 +59,14 @@ const failure = (e: unknown): string =>
  * A recording made for an earlier version of the item is hidden from learners (owner decision
  * 2026-11-23): it's marked "Recorded for an earlier version — confirm or re-record", and the
  * person who recorded it (or a lead, for other reviewers' clips) can confirm it still fits.
+ *
+ * P2: words are recorded the same way (`voice.target === "lexeme"`); a word's recording also plays
+ * for the lesson items that say exactly the word. The server stores every upload as Ogg Opus.
  */
-export function VoiceRecorder({ taskId, lang, dialects, voice, verified, onChange }: VoiceRecorderProps) {
+export function VoiceRecorder({ taskId, target, lang, dialects, voice, verified, onChange }: VoiceRecorderProps) {
   const id = useId();
+  const where: RecordTarget = target ?? { kind: "task", id: taskId ?? "" };
+  const noun = voice.target === "lexeme" ? "word" : "item";
   const [consent, setConsent] = useState(voice.consent);
   const [dialog, setDialog] = useState(false);
   const [phase, setPhase] = useState<Phase>("idle");
@@ -186,7 +194,7 @@ export function VoiceRecorder({ taskId, lang, dialects, voice, verified, onChang
     setError(null);
     setStatus("Uploading…");
     try {
-      const rec = await uploadRecording(taskId, take.blob, take.type);
+      const rec = await uploadRecording(where, take.blob, take.type);
       URL.revokeObjectURL(take.url);
       takeUrlRef.current = null;
       setTake(null);
@@ -195,7 +203,7 @@ export function VoiceRecorder({ taskId, lang, dialects, voice, verified, onChang
       setStatus(
         verified
           ? "Uploaded. Learners now hear your recording instead of the synthetic voice."
-          : "Uploaded. Learners will hear your recording once this item is verified.",
+          : `Uploaded. Learners will hear your recording once this ${noun} is verified.`,
       );
       onChange?.();
       requestAnimationFrame(() => playUploadedRef.current?.focus());
@@ -218,7 +226,7 @@ export function VoiceRecorder({ taskId, lang, dialects, voice, verified, onChang
     try {
       await deleteRecording(uploaded.id);
       setUploaded(null);
-      setStatus("Recording deleted. Learners hear the synthetic voice again, if there is one.");
+      setStatus("Recording deleted. Learners hear an approved synthetic voice again, if there is one.");
       onChange?.();
       recordRef.current?.focus();
     } catch (e) {
@@ -231,7 +239,7 @@ export function VoiceRecorder({ taskId, lang, dialects, voice, verified, onChang
     }
   };
 
-  const heard = verified ? "Learners hear it again." : "Learners will hear it once this item is verified.";
+  const heard = verified ? "Learners hear it again." : `Learners will hear it once this ${noun} is verified.`;
 
   const confirm = async (rec: Recording) => {
     setError(null);
@@ -269,6 +277,11 @@ export function VoiceRecorder({ taskId, lang, dialects, voice, verified, onChang
           <p className={styles.readText} lang={langTag(lang)}>
             {text}
           </p>
+          {voice.covers ? (
+            <p className={styles.muted}>
+              Your recording of this word also plays in {voice.covers === 1 ? "1 lesson item that says" : `${voice.covers} lesson items that say`} exactly this.
+            </p>
+          ) : null}
           <div className={styles.controls}>
             <Button
               ref={recordRef}

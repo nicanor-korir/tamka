@@ -24,7 +24,7 @@ import {
   type TaskDetail,
 } from "@/lib/trust/types";
 import { typeLabel } from "./ProposedItem";
-import { DECISION_LABEL, KIND_LABEL, Section, formatDate, humanize, isTyping } from "./TaskCard";
+import { DECISION_LABEL, KIND_LABEL, ListenCheck, Section, VoiceRecorder, formatDate, humanize, isTyping } from "./TaskCard";
 import styles from "./reviewer.module.css";
 
 /**
@@ -84,6 +84,8 @@ export interface LexemeTaskCardProps {
   focusOnMount?: boolean;
   /** The reviewer leads this language: their approval counts as two (the server weights it). */
   lead?: boolean;
+  /** The recorder gave consent, uploaded or deleted a recording (P2: words are recorded too). */
+  onVoiceChange?: () => void;
 }
 
 /**
@@ -91,7 +93,7 @@ export interface LexemeTaskCardProps {
  * suggested. Same decisions, keys and rules as the item card: Approve (A), Save correction (E),
  * Reject with reasons (R), Skip (S). Learners only see the word once it's verified.
  */
-export function LexemeTaskCard({ detail, busy, onDecide, focusOnMount = false, lead = false }: LexemeTaskCardProps) {
+export function LexemeTaskCard({ detail, busy, onDecide, focusOnMount = false, lead = false, onVoiceChange }: LexemeTaskCardProps) {
   const id = useId();
   const { task, lexeme: lx } = detail;
   const usedBy = detail.used_by ?? [];
@@ -214,6 +216,12 @@ export function LexemeTaskCard({ detail, busy, onDecide, focusOnMount = false, l
           <b>Notes:</b> {lx.notes}
         </p>
       ) : null}
+
+      {/* P2: words are recorded too; the recorder and listen check load on demand. */}
+      {detail.voice?.needs_audio ? (
+        <VoiceRecorder taskId={task.id} lang={lang} dialects={detail.dialects} voice={detail.voice} verified={lx.trust === "verified"} onChange={onVoiceChange} />
+      ) : null}
+      {detail.voice?.listen ? <ListenCheck clip={detail.voice.listen} text={detail.voice.text} lang={lang} /> : null}
 
       <Section title="Where it came from">
         <p data-provenance>

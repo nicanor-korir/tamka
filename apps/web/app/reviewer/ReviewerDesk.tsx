@@ -196,6 +196,9 @@ export function ReviewerDesk({ queue: initialQueue, lang: initialLang, task: ini
           <Link className="tk-btn" href={lang ? `/reviewer/suggest?lang=${encodeURIComponent(lang)}` : "/reviewer/suggest"}>
             Suggest a word
           </Link>
+          <Link className="tk-btn" href={lang ? `/reviewer/audio?lang=${encodeURIComponent(lang)}` : "/reviewer/audio"}>
+            Needs audio
+          </Link>
           <div className={styles.left}>
             <p aria-live="polite">{leftLabel}</p>
             <ProgressBar className={styles.sessionBar} value={progress.value} max={progress.max} label={progress.label} />
@@ -262,12 +265,13 @@ export function ReviewerDesk({ queue: initialQueue, lang: initialLang, task: ini
             />
           ) : detail?.lexeme ? (
             <LexemeTaskCard
-              key={`${detail.task.id}:${detail.lexeme.revision}`}
+              key={`${detail.task.id}:${detail.lexeme.revision}:${cardEpoch}`}
               detail={{ ...detail, lexeme: detail.lexeme }}
               busy={busy}
               focusOnMount={focusTask}
               lead={leads.includes(detail.task.lang)}
               onDecide={(body) => void onDecide(body)}
+              onVoiceChange={() => setVoiceTick((n) => n + 1)}
             />
           ) : (
             <p className={styles.empty}>{left === 0 ? "You're all caught up. New items and learner reports will show up here." : "Pick a task from the queue."}</p>

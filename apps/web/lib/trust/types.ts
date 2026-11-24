@@ -166,10 +166,16 @@ export interface UsedBy {
   trust: string;
 }
 
-/** A reviewer's recording of an item (M7-08, docs/05 → Voice). `url` is signed for an hour. */
+/**
+ * A reviewer's recording of an item or a word (M7-08, P2; docs/05 → Voice). Stored as Ogg Opus.
+ * `url` is signed for an hour.
+ */
 export interface Recording {
   id: string;
-  item_id: string;
+  /** An item recording ... */
+  item_id: string | null;
+  /** ... or a word recording (P2). */
+  lexeme_id?: string | null;
   url: string;
   content_type: string;
   /** The recorder's credit name if they chose credit, else null. */
@@ -177,20 +183,74 @@ export interface Recording {
   created_at: string;
   /** The item revision it was recorded (or last confirmed) for. */
   item_revision?: number | null;
-  /** Recorded for an earlier version of the item: learners don't hear it until it's confirmed. */
+  /** The word revision, for a word recording. */
+  lexeme_revision?: number | null;
+  /** Recorded for an earlier version: learners don't hear it until it's confirmed. */
   stale?: boolean;
 }
 
-/** The recorder on an item task card (GET /reviewer/tasks/{id} → `voice`). */
+export type ListenStatus = "pending" | "approved" | "rejected";
+
+/** A synthetic draft for a listen check (P2). Learners hear it only once it's approved. */
+export interface ListenClip {
+  id: string;
+  url: string;
+  content_type: string;
+  /** e.g. "Kakara (KalenjinAI), synthetic". */
+  speaker: string | null;
+  status: ListenStatus;
+  sounds_right: number;
+  doesnt_sound_right: number;
+  created_at: string;
+}
+
+/** The recorder (and listen check) on an item or word card (`voice` on a task, or GET …/voice). */
 export interface VoiceInfo {
+  target?: "item" | "lexeme";
+  target_id?: string | null;
   needs_audio: boolean;
-  /** Exactly what to read aloud: the item's audio text. */
+  /** Exactly what to read aloud: the item's audio text, or the word. */
   text: string | null;
   /** You have a current voice consent. */
   consent: boolean;
   recording: Recording | null;
-  /** Leads only: other reviewers' recordings of this item made for an earlier version. */
+  /** Leads only: other reviewers' recordings made for an earlier version. */
   earlier_version?: Recording[];
+  /** The newest synthetic draft, where reviewers may approve synthetic audio (Nandi). */
+  listen?: ListenClip | null;
+  /** What learners hear now (only from the "Needs audio" endpoints). */
+  served?: { url: string; source: "native" | "synthetic"; speaker: string | null } | null;
+  /** A word: lesson items that say exactly the word (its recording plays for them too). */
+  covers?: number;
+}
+
+/** GET /reviewer/needs-audio → one language's counts (P2). */
+export interface LanguageAudio {
+  lang: string;
+  name: string;
+  words: number;
+  words_native: number;
+  items: number;
+  items_native: number;
+  drafts_to_check: number;
+}
+
+/** A verified word or lesson item without native audio (P2 "Needs audio" queue). */
+export interface NeedsAudioTarget {
+  kind: "item" | "lexeme";
+  id: string;
+  lang: string;
+  text: string;
+  gloss_en: string | null;
+  covers: number;
+  served: "synthetic" | null;
+  listen: ListenStatus | null;
+}
+
+export interface NeedsAudioPage {
+  languages: LanguageAudio[];
+  targets: NeedsAudioTarget[];
+  total: number;
 }
 
 export type AgeRange = "18-24" | "25-34" | "35-44" | "45-54" | "55-64" | "65+";
@@ -235,7 +295,7 @@ export interface TaskDetail {
   history: Array<{ reviewer: "you" | "another reviewer"; decision: string; dialect: string | null; reasons: string[]; item_revision: number | null; created_at: string }>;
   reports: Array<{ reason: string; details: string | null; created_at: string }>;
   dialects: string[];
-  /** Item tasks (M7-08): the recorder. */
+  /** The recorder (M7-08; word tasks too, P2). */
   voice?: VoiceInfo | null;
 }
 

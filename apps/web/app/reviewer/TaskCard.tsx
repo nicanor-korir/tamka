@@ -12,9 +12,15 @@ import { ProposedItem, typeLabel } from "./ProposedItem";
 import styles from "./reviewer.module.css";
 
 /** The recorder (M7-08) is loaded only when an item card that needs audio is shown. */
-const VoiceRecorder = dynamic(() => import("./voice/VoiceRecorder").then((m) => m.VoiceRecorder), {
+export const VoiceRecorder = dynamic(() => import("./voice/VoiceRecorder").then((m) => m.VoiceRecorder), {
   ssr: false,
   loading: () => <p className={styles.muted}>Loading the recorder…</p>,
+});
+
+/** The listen check of a synthetic draft (P2), loaded only when a card has one. */
+export const ListenCheck = dynamic(() => import("./voice/ListenCheck").then((m) => m.ListenCheck), {
+  ssr: false,
+  loading: () => <p className={styles.muted}>Loading the listen check…</p>,
 });
 
 export const KIND_LABEL: Record<TaskKind, string> = {
@@ -159,6 +165,7 @@ export function TaskCard({ detail, busy, onDecide, focusOnMount = false, lead = 
       {detail.voice?.needs_audio ? (
         <VoiceRecorder taskId={task.id} lang={lang} dialects={detail.dialects} voice={detail.voice} verified={item.trust === "verified"} onChange={onVoiceChange} />
       ) : null}
+      {detail.voice?.listen ? <ListenCheck clip={detail.voice.listen} text={detail.voice.text} lang={lang} /> : null}
 
       {item.explanation ? (
         <p className={styles.explanation}>

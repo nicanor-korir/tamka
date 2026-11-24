@@ -593,6 +593,24 @@
   font: 500 12px/1 var(--font-mono);
 }
 
+/* Needs audio (P2): native audio so far, per language. */
+.audioCounts {
+  margin: 0;
+  padding: 16px 0 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font: 700 16px/24px var(--font-sans);
+  color: var(--ink);
+}
+.audioCounts li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
 /* Not a reviewer / errors */
 .gate {
   max-width: 560px;
