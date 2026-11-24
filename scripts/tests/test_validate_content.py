@@ -80,6 +80,33 @@ def test_non_nfc_string_in_lexicon(content_tree: Path) -> None:
     assert_error(content_tree, "lexicon/ki.jsonl:2", "ki.ni_wega", "text is not NFC")
 
 
+def test_source_forms_validate_and_must_be_nfc(content_tree: Path) -> None:
+    """`form_short` and `variants` (forms a source such as Hollis 1909 gives) are optional,
+    content-only fields; like every string they must be NFC."""
+    edit_lexicon(content_tree, lambda rows: rows[1].update(form_short="Nĩ", variants=["Ni wega"]))
+    assert validate(content_tree).errors == []
+
+    edit_lexicon(content_tree, lambda rows: rows[1].update(variants=[]))
+    assert_error(content_tree, "ki.ni_wega", "schema: variants")
+
+    nfd = unicodedata.normalize("NFD", "Nĩ")
+    edit_lexicon(content_tree, lambda rows: rows[1].update(variants=[nfd]))
+    assert_error(content_tree, "ki.ni_wega", "variants[0] is not NFC")
+
+
+def test_homographs_are_allowed(content_tree: Path) -> None:
+    """Two words spelt the same (e.g. Nandi `ui` "hard" and `ui` "go") are different lexemes:
+    ids must differ, texts may not."""
+
+    def homograph(rows: list[dict[str, Any]]) -> None:
+        rows.append({**rows[1], "id": "ki.ni_wega_2", "gloss_en": "another meaning"})
+
+    edit_lexicon(content_tree, homograph)
+    report = validate(content_tree)
+    assert report.errors == []
+    assert report.lexemes == 3
+
+
 def test_duplicate_item_id(content_tree: Path) -> None:
     def dup(unit: dict[str, Any]) -> None:
         items = unit["lessons"][0]["items"]
