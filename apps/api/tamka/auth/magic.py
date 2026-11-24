@@ -5,7 +5,8 @@
   only its SHA-256 is stored.
 - POST /v1/auth/verify {token}: no CSRF (the one-time token is the credential, and the link is
   often opened in another browser). Creates the user if needed, merges the guest that asked for
-  the link and this browser's guest, and sets a user session.
+  the link and this browser's guest, and sets a user session. For an account scheduled for
+  deletion (M8-03) it sets a restore cookie instead and says so (`scheduled_deletion`).
 - POST /v1/auth/logout: CSRF. Clears the cookies.
 """
 
@@ -28,13 +29,16 @@ from tamka.account.settings import merged as merged_settings
 from tamka.auth.email import EmailError, get_email_sender, magic_link_email
 from tamka.auth.session import (
     CSRF_COOKIE,
+    RESTORE_COOKIE,
     SESSION_COOKIE,
     AppSettings,
     Csrf,
     CurrentLearner,
     DbSession,
     Learner,
+    RestoreGrant,
     resolve_learner,
+    set_restore_cookie,
     set_session_cookies,
 )
 from tamka.core.errors import ApiError
@@ -75,8 +79,15 @@ class UserOut(BaseModel):
     email: str
 
 
+class ScheduledDeletionOut(BaseModel):
+    due_at: datetime  # when the deletion becomes final; until then the account can be restored
+
+
 class VerifyOut(BaseModel):
     user: UserOut
+    # M8-03: the account is scheduled for deletion. No session was started: the browser got a
+    # restore cookie instead, for `POST /v1/me/restore`.
+    scheduled_deletion: ScheduledDeletionOut | None = None
 
 
 def create_magic_link(
@@ -194,7 +205,7 @@ def request_magic_link(
     return Response(status_code=204)
 
 
-@router.post("/verify", response_model=VerifyOut)
+@router.post("/verify", response_model=VerifyOut, response_model_exclude_none=True)
 def verify(
     body: VerifyIn, request: Request, response: Response, db: DbSession, settings: AppSettings
 ) -> VerifyOut:
@@ -210,7 +221,15 @@ def verify(
     guests = [
         g for g in (link.guest_id, current.id if current and current.kind == "guest" else None) if g
     ]
-    user = db.scalar(select(User).where(User.email == link.email))
+    user = db.scalar(select(User).where(User.email == link.email, User.deleted_at.is_(None)))
+    if user is not None and user.deletion_due_at is not None:
+        # Scheduled for deletion (M8-03): no session, no merge yet; "Restore it?" decides.
+        db.commit()
+        set_restore_cookie(response, RestoreGrant(user.id, tuple(dict.fromkeys(guests))), settings)
+        return VerifyOut(
+            user=UserOut(id=user.id, email=str(user.email)),
+            scheduled_deletion=ScheduledDeletionOut(due_at=user.deletion_due_at),
+        )
     if user is None:
         first_guest = db.get(Guest, guests[0]) if guests else None
         user = User(
@@ -231,4 +250,5 @@ def logout(_csrf: Annotated[None, Csrf], response: Response) -> Response:
     out = Response(status_code=204)
     out.delete_cookie(SESSION_COOKIE)
     out.delete_cookie(CSRF_COOKIE)
+    out.delete_cookie(RESTORE_COOKIE)
     return out

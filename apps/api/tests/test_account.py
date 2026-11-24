@@ -1,57 +1,79 @@
-"""M8-03: settings (and the server acting on them), Download my data, Delete my account.
+"""M8-03: settings (and the server acting on them), Download my data, Delete account.
 
 docs/05-API.md → Settings, Your data; docs/09 → User rights. Strict tildes changes server-side
-grading (CLAUDE.md rules 4 and 8); "Native recordings only" hides approved synthetic clips; the
-export holds the learner's own rows only; deleting an account deletes the person and keeps
-anonymised records under a tombstone, and the append-only guards allow exactly that.
+grading (CLAUDE.md rules 4 and 8); "Native recordings only" hides approved synthetic clips on
+every surface; the export holds the learner's own rows only. Deleting an account (owner,
+2026-11-24) schedules it: deactivated at once, restorable by signing in for 30 days, then
+finalised in place by the daily job (`retain` keeps everything, `anonymise` removes the email and
+the recordings). No user row is ever deleted.
 """
 
 import json
 import uuid
 from collections.abc import Iterator
+from datetime import UTC, date, datetime, timedelta
+from pathlib import Path
 from typing import Any, Literal
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, create_engine, delete, func, select, text, update
+from sqlalchemy import Engine, create_engine, delete, func, select, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
+from tamka.account import deletion
 from tamka.account.api import export_limiter
-from tamka.account.erase import subject_hash
+from tamka.account.deletion import subject_hash
 from tamka.account.settings import LearnerSettings, merged, resolve
-from tamka.admin.__main__ import delete_account_cmd, reapply_deletion
-from tamka.auth.magic import merge_guest
+from tamka.admin.__main__ import (
+    delete_account_cmd,
+    finalise_deletions,
+    reapply_deletion,
+    restore_account_cmd,
+    withdraw_voice_cmd,
+)
+from tamka.auth.magic import create_magic_link, merge_guest
 from tamka.auth.session import Learner, encode_session
-from tamka.core.settings import Settings
+from tamka.core.db import get_session
+from tamka.core.settings import Settings, get_settings
 from tamka.grading import fold
+from tamka.main import create_app
 from tamka.models import (
     AccountDeletion,
     Attempt,
     AudioAsset,
-    AudioRating,
     AudioSource,
     Card,
     Enrolment,
     ExerciseType,
     Guest,
     Item,
-    Lexeme,
     MagicLink,
     Report,
     ReviewDecision,
     ReviewerInterest,
     RoleEvent,
     User,
+    UserRoleGrant,
     VoiceConsent,
     VoiceEvent,
 )
-from tamka.storage import InMemoryObjectStore
+from tamka.storage import InMemoryObjectStore, get_object_store
 from tamka.voice.clips import refresh_audio_status
 from tests.dbutil import FIXTURE_CONTENT, loaded_template, scratch_database
 from tests.test_admin_console import Clients
 from tests.test_lessons_api import SECRET, attempt, complete, lesson_item, make_client, play
-from tests.test_voice import CONSENT, PENDING_AUDIO, WEBM, as_user, task_for, upload
+from tests.test_voice import (
+    CONSENT,
+    PENDING_AUDIO,
+    VERIFIED_AUDIO,
+    WEBM,
+    as_user,
+    task_for,
+    upload,
+)
+
+VERIFIED_ITEM = VERIFIED_AUDIO  # sw.u01.l01.i01: verified choose_meaning with audio
 
 # ───────────── pure (no database) ─────────────
 
@@ -189,12 +211,10 @@ def test_settings_defaults_and_patch(engine: Engine, store: InMemoryObjectStore)
 
 
 @db_only
-def test_daily_goal_and_main_course(
+def test_main_course_and_its_own_goal(
     engine: Engine, store: InMemoryObjectStore, db: Session
 ) -> None:
     g = guest_client(engine, store)
-    res = g.patch("/v1/me/settings", json={"daily_min": 15})
-    assert res.json()["error"]["code"] == "no_enrolment"
     enrol(g, "sw", 5)
     enrol(g, "kln-nandi", 10)
     s = g.get("/v1/me/settings").json()["settings"]
@@ -202,13 +222,20 @@ def test_daily_goal_and_main_course(
     assert g.patch("/v1/me/settings", json={"main_lang": "ki"}).json()["error"]["code"] == (
         "language_not_enrolled"
     )
-    s = g.patch("/v1/me/settings", json={"main_lang": "sw", "daily_min": 20}).json()["settings"]
-    assert (s["main_lang"], s["daily_min"]) == ("sw", 20)
-    # The goal is every course's; the path's ring reads it.
+    s = g.patch("/v1/me/settings", json={"main_lang": "sw"}).json()["settings"]
+    assert (s["main_lang"], s["daily_min"]) == ("sw", 5)  # the main course's own goal
+    # Goals are per course now (M8-03b): PATCH /v1/enrolments/{lang}, not the settings.
+    res = g.patch("/v1/me/settings", json={"daily_min": 20})
+    assert (res.status_code, res.json()["error"]["code"]) == (400, "validation_error")
+    assert g.patch("/v1/enrolments/sw", json={"daily_min": 20}).status_code == 200
     gid = uuid.UUID(g.get("/v1/me").json()["id"])
     db.expire_all()
-    mins = db.scalars(select(Enrolment.daily_min).where(Enrolment.guest_id == gid)).all()
-    assert sorted(mins) == [20, 20]
+    mins = dict(
+        db.execute(
+            select(Enrolment.lang, Enrolment.daily_min).where(Enrolment.guest_id == gid)
+        ).all()
+    )
+    assert mins == {"sw": 20, "kln-nandi": 10}
     assert g.get("/v1/courses/sw/path").json()["stats"]["daily_min"] == 20
     s = g.patch("/v1/me/settings", json={"main_lang": None}).json()["settings"]
     assert s["main_lang"] == "kln-nandi"
@@ -340,75 +367,113 @@ def test_export_has_own_rows_only(engine: Engine, store: InMemoryObjectStore, db
     assert limited.status_code == 429 and limited.json()["error"]["code"] == "rate_limited"
 
 
-# ───────────── Delete my account ─────────────
+# ───────────── Delete account: scheduled, restorable for 30 days, then final ─────────────
+
+T0 = datetime(2026, 11, 24, 10, 0, tzinfo=UTC)
 
 
-@db_only
-def test_delete_account(engine: Engine, store: InMemoryObjectStore, db: Session) -> None:
-    email = "leaving@example.com"
-    c = as_user(engine, db, store, email, "sw", lead=True)
+class Clock:
+    """Freezes `tamka.account.deletion.utcnow` (the deletion clock)."""
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch, at: datetime) -> None:
+        self.now = at
+        monkeypatch.setattr(deletion, "utcnow", lambda: self.now)
+
+    def set(self, at: datetime) -> None:
+        self.now = at
+
+
+def app_client(engine: Engine, store: InMemoryObjectStore, **settings: Any) -> TestClient:
+    """`make_client` with chosen settings (an email outbox, the final action)."""
+    app = create_app()
+
+    def session() -> Iterator[Session]:
+        with Session(engine, expire_on_commit=False) as s:
+            yield s
+
+    conf = Settings(session_secret=SECRET, fsrs_fuzzing=False, **settings)
+    app.dependency_overrides[get_session] = session
+    app.dependency_overrides[get_settings] = lambda: conf
+    app.dependency_overrides[get_object_store] = lambda: store
+    return TestClient(app)
+
+
+def as_user_with(c: TestClient, uid: uuid.UUID) -> TestClient:
+    c.cookies.set("tamka_session", session_cookie("user", uid))
+    c.cookies.set("tamka_csrf", "csrf-token")
+    c.headers["X-CSRF-Token"] = "csrf-token"
+    return c
+
+
+def sign_in(c: TestClient, db: Session, email: str) -> Any:
+    """Open a fresh magic link for `email` in this browser."""
+    token = create_magic_link(db, email, ttl=timedelta(minutes=15))
+    db.commit()
+    return c.post("/v1/auth/verify", json={"token": token})
+
+
+def recorded(
+    engine: Engine, db: Session, store: InMemoryObjectStore, email: str, **kw: Any
+) -> tuple[TestClient, uuid.UUID, str]:
+    """A Kiswahili reviewer with progress, settings and a native recording of VERIFIED_ITEM
+    under a credited voice consent. Returns their client, id and the recording's storage key."""
+    c = as_user(engine, db, store, email, "sw", **kw)
     uid = user_id(db, email)
     enrol(c, "sw")
     run = play(c, db, "sw.u01.l01")
     assert complete(c, "sw.u01.l01", run.token).status_code == 200
     c.patch("/v1/me/settings", json={"theme": "dark"})
-    # A recording under a voice consent (credited by name).
     consent = {**CONSENT, "credit": True, "credit_name": "Wanjiru"}
     assert c.post("/v1/reviewer/voice-consent", json=consent).status_code == 201
-    task = task_for(db, PENDING_AUDIO)
-    up = upload(c, task, WEBM)
+    up = upload(c, task_for(db, VERIFIED_ITEM), WEBM)
     assert up.status_code == 201, up.text
     db.expire_all()
     key = db.scalar(select(AudioAsset.storage_key).where(AudioAsset.recorded_by == uid))
     assert key is not None and store.get(key) is not None
-    # Reviewer work: a lead's approval verifies the item (signed `user:<id>`).
-    res = c.post(
-        f"/v1/reviewer/tasks/{task}/decision",
-        json={"decision": "approve", "dialect": "standard", "reasons": []},
+    return c, uid, key
+
+
+def heard(engine: Engine, store: InMemoryObjectStore) -> str | None:
+    """What another learner hears for VERIFIED_ITEM: "native", "synthetic" or None."""
+    source: str | None = lesson_item(make_client(engine, store, pending=False), VERIFIED_ITEM).get(
+        "audio_source"
     )
-    assert res.status_code == 200, res.text
-    # Rows elsewhere that name the person.
-    db.add(
-        AudioRating(
-            asset_id=uuid.uuid4(), user_id=uid, lang="sw", item_id=PENDING_AUDIO, revision=1,
-            text="x", verdict="sounds_right",
-        )
-    )  # fmt: skip
-    db.add(Report(item_id="sw.u01.l01.i01", user_id=uid, reason="wrong_translation"))
-    db.execute(update(Lexeme).where(Lexeme.id == "sw.asante").values(suggested_by=uid))
-    db.add(ReviewerInterest(email=email, lang="kln-nandi", proficiency="fluent"))
-    invitee = User(email="invitee@example.com")
-    db.add(invitee)
-    db.flush()
-    invitee_id = invitee.id
-    # As a lead they invited someone (P7): the event names them as the actor.
-    db.add(RoleEvent(event="invited", role="reviewer", lang="sw", user_id=invitee_id, actor_id=uid))
+    return source
+
+
+def ts(value: str) -> datetime:
+    return datetime.fromisoformat(value)
+
+
+def deletion_events(db: Session) -> list[tuple[str, str | None]]:
+    db.expire_all()
+    return [
+        (r.event, r.final_action)
+        for r in db.scalars(select(AccountDeletion).order_by(AccountDeletion.id))
+    ]
+
+
+@db_only
+def test_delete_schedules_and_deactivates_now(
+    engine: Engine,
+    store: InMemoryObjectStore,
+    db: Session,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    Clock(monkeypatch, T0)
+    email = "leaving@example.com"
+    c, uid, key = recorded(engine, db, store, email)
+    assert heard(engine, store) == "native"
     merged_guest = Guest(merged_into=uid)
     db.add(merged_guest)
-    db.flush()
-    gid = merged_guest.id
-    db.add(
-        MagicLink(
-            token_hash="h" * 64, email=email, guest_id=gid,
-            expires_at=func.now(),
-        )
-    )  # fmt: skip
     db.commit()
-
-    def count(model: Any, column: Any, who: uuid.UUID) -> int:
-        return int(db.scalar(select(func.count()).select_from(model).where(column == who)) or 0)
-
-    counts = {
-        "attempts": count(Attempt, Attempt.user_id, uid),
-        "cards": count(Card, Card.user_id, uid),
-        "decisions": count(ReviewDecision, ReviewDecision.reviewer_id, uid),
-    }
-    assert all(counts.values()), counts
     elsewhere = make_client(engine, store, pending=False)  # another device of the same account
     elsewhere.cookies.set("tamka_session", session_cookie("user", uid))
     old_guest = make_client(engine, store, pending=False)
-    old_guest.cookies.set("tamka_session", session_cookie("guest", gid))
+    old_guest.cookies.set("tamka_session", session_cookie("guest", merged_guest.id))
     assert old_guest.get("/v1/me").json()["kind"] == "user"
+    attempts = db.scalar(select(func.count()).select_from(Attempt).where(Attempt.user_id == uid))
 
     # Guarded: guests can't, and the confirmation must be typed.
     g = guest_client(engine, store)
@@ -417,180 +482,460 @@ def test_delete_account(engine: Engine, store: InMemoryObjectStore, db: Session)
     )
     bad = c.post("/v1/me/delete", json={"confirm": "yes"})
     assert bad.status_code == 400 and bad.json()["error"]["code"] == "confirmation_required"
+    assert c.get("/v1/me").json()["deletion_policy"] == {"grace_days": 30, "final_action": "retain"}
 
-    res = c.post("/v1/me/delete", json={"confirm": "Delete"})
-    assert res.status_code == 204, res.text
+    outbox = tmp_path / "outbox"
+    mailer = as_user_with(app_client(engine, store, email_outbox_dir=str(outbox)), uid)
+    res = mailer.post("/v1/me/delete", json={"confirm": "Delete"})
+    assert res.status_code == 200, res.text
+    due = T0 + timedelta(days=30)
+    body = res.json()["deletion"]
+    assert (ts(body["due_at"]), body["final_action"]) == (due, "retain")
     assert "tamka_session" in res.headers.get("set-cookie", "")
 
+    # Signed out everywhere, at once.
+    for client in (c, elsewhere, old_guest):
+        assert client.get("/v1/me").status_code == 401
+    # Nothing moved or erased: the row, the email, the progress and the recording all stay.
     db.expire_all()
-    # The person is gone, every session with them.
-    assert db.get(User, uid) is None
-    assert db.scalar(select(User).where(User.email == email)) is None
-    assert elsewhere.get("/v1/me").status_code == 401
-    assert old_guest.get("/v1/me").status_code == 401
-    assert db.get(Guest, gid) is None
+    user = db.get(User, uid)
+    assert user is not None and user.email == email and user.deleted_at is None
+    assert (user.deletion_requested_at, user.deletion_due_at) == (T0, due)
+    assert user.settings == {"theme": "dark"}
+    assert db.scalar(select(func.count()).select_from(Attempt).where(Attempt.user_id == uid)) == (
+        attempts
+    )
+    assert db.scalar(select(func.count()).select_from(UserRoleGrant).where(
+        UserRoleGrant.user_id == uid
+    )) == 1  # fmt: skip
+    assert store.get(key) is not None
+    # ...but a deactivated account's recording is never served.
+    assert heard(engine, store) != "native"
+    assert deletion_events(db) == [("scheduled", None)]
+    record = db.scalar(select(AccountDeletion))
+    assert record is not None and record.subject_sha256 == subject_hash(uid)
+    assert record.due_at == due
+    # The confirmation email: the date and how to restore, no tracking.
+    sent = [json.loads(p.read_text()) for p in sorted(outbox.glob("*.json"))]
+    assert [m["subject"] for m in sent] == [
+        "Your Tamka account will be deleted on 24 December 2026"
+    ]
+    assert sent[0]["to"] == email and "/save?intent=login" in sent[0]["text"]
+    assert "Restore" in sent[0]["text"]
+
+    # Scheduling twice changes nothing (and sends nothing).
+    again = deletion.schedule_deletion(db, uid)
+    db.commit()
+    assert again.already and again.due_at == due and deletion_events(db) == [("scheduled", None)]
+
+
+@db_only
+def test_sign_in_offers_restore_and_restore_brings_everything_back(
+    engine: Engine,
+    store: InMemoryObjectStore,
+    db: Session,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    Clock(monkeypatch, T0)
+    email = "back@example.com"
+    c, uid, key = recorded(engine, db, store, email)
+    assert c.post("/v1/me/delete", json={"confirm": "delete"}).status_code == 200
+
+    # A browser with a guest session signs in with a magic link: no session, a restore offer.
+    browser = guest_client(engine, store)
+    guest_id = uuid.UUID(browser.get("/v1/me").json()["id"])
+    res = sign_in(browser, db, email)
+    assert res.status_code == 200, res.text
+    assert res.json()["user"] == {"id": str(uid), "email": email}
+    assert ts(res.json()["scheduled_deletion"]["due_at"]) == T0 + timedelta(days=30)
+    assert "tamka_restore" in browser.cookies
+    assert browser.get("/v1/me").json()["kind"] == "guest"  # still the guest, not the account
+
+    # Restoring needs the CSRF header, and the restore cookie.
+    browser.headers["X-CSRF-Token"] = browser.cookies["tamka_csrf"]
+    stranger = guest_client(engine, store)
+    res = stranger.post("/v1/me/restore")
+    assert (res.status_code, res.json()["error"]["code"]) == (401, "restore_expired")
+    del browser.headers["X-CSRF-Token"]
+    assert browser.post("/v1/me/restore").status_code == 403
+    browser.headers["X-CSRF-Token"] = browser.cookies["tamka_csrf"]
+    res = browser.post("/v1/me/restore")
+    assert res.status_code == 200, res.text
+    assert res.json()["user"] == {"id": str(uid), "email": email}
+    browser.headers["X-CSRF-Token"] = browser.cookies["tamka_csrf"]
+    me = browser.get("/v1/me").json()
+    assert (me["kind"], me["id"], me["email"]) == ("user", str(uid), email)
+    assert me["settings"] == {"theme": "dark"} and [e["lang"] for e in me["enrolments"]] == ["sw"]
+    assert "reviewer" in me["roles"]
+    db.expire_all()
+    user = db.get(User, uid)
+    assert user is not None and user.deletion_requested_at is None and user.deletion_due_at is None
+    guest = db.get(Guest, guest_id)
+    assert guest is not None and guest.merged_into == uid  # merged, as a sign-in would
+    assert heard(engine, store) == "native" and store.get(key) is not None
+    assert deletion_events(db) == [("scheduled", None), ("restored", None)]
+
+    # "Keep it scheduled": the restore cookie is forgotten and nothing changes.
+    assert browser.post("/v1/me/delete", json={"confirm": "delete"}).status_code == 200
+    other = make_client(engine, store, pending=False)
+    assert sign_in(other, db, email).json()["scheduled_deletion"]
+    other.headers["X-CSRF-Token"] = other.cookies["tamka_csrf"]
+    assert other.delete("/v1/me/restore").status_code == 204
+    res = other.post("/v1/me/restore")
+    assert (res.status_code, res.json()["error"]["code"]) == (401, "restore_expired")
+    db.expire_all()
+    user = db.get(User, uid)
+    assert user is not None and user.deletion_due_at is not None
+
+
+@db_only
+def test_finalise_after_30_days_retain_keeps_everything(
+    engine: Engine,
+    store: InMemoryObjectStore,
+    db: Session,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    clock = Clock(monkeypatch, T0)
+    email = "retained@example.com"
+    c, uid, key = recorded(engine, db, store, email, lead=True)
+    db.add(Report(item_id="sw.u01.l01.i01", user_id=uid, reason="wrong_translation", details="x"))
+    db.commit()
+    assert c.post("/v1/me/delete", json={"confirm": "delete"}).status_code == 200
+
+    # Not before the 30 days are over (the daily job runs every night).
+    clock.set(T0 + timedelta(days=29, hours=23))
+    assert finalise_deletions(db, store) == ["0 account deletion(s) finalised (retain)"]
+    clock.set(T0 + timedelta(days=30, minutes=1))
+    assert finalise_deletions(db, store, dry_run=True) == [
+        f"would finalise {subject_hash(uid)} (retain, 0 recording(s) deleted)",
+        "1 account deletion(s) would finalise (retain)",
+    ]
+    lines = finalise_deletions(db, store)
+    assert lines[-1] == "1 account deletion(s) finalised (retain)"
+    assert finalise_deletions(db, store)[-1] == "0 account deletion(s) finalised (retain)"
+
+    db.expire_all()
+    user = db.get(User, uid)
+    assert user is not None and user.deleted_at == T0 + timedelta(days=30, minutes=1)
+    assert user.email == email and user.settings == {"theme": "dark"}  # kept: retain
+    assert db.scalar(select(func.count()).select_from(Attempt).where(Attempt.user_id == uid))
+    assert db.scalar(select(Report.details).where(Report.user_id == uid)) == "x"
+    assert store.get(key) is not None and heard(engine, store) != "native"  # kept, never served
+    consent = db.scalar(select(VoiceConsent).where(VoiceConsent.user_id == uid))
+    assert consent is not None and consent.withdrawn_at is None
+    # Roles end; the audit log says so.
+    assert db.scalar(select(UserRoleGrant).where(UserRoleGrant.user_id == uid)) is None
+    revoked = db.scalars(select(RoleEvent).where(RoleEvent.event == "revoked")).all()
+    assert [(e.role, e.lang, e.user_id, e.actor_id) for e in revoked] == [("lead", "sw", uid, uid)]
+    assert deletion_events(db) == [("scheduled", None), ("finalised", "retain")]
+    # It never signs in again, and can't be restored; the email can start a new account.
+    assert c.get("/v1/me").status_code == 401
+    browser = make_client(engine, store, pending=False)
+    res = sign_in(browser, db, email)
+    assert res.status_code == 200 and "scheduled_deletion" not in res.json()
+    fresh = uuid.UUID(res.json()["user"]["id"])
+    assert fresh != uid and browser.get("/v1/me").json()["enrolments"] == []
+    assert restore_account_cmd(db, subject_hash(uid)) == (
+        f"no account to restore for {subject_hash(uid)}"
+    )
+    # The kept recordings can still be withdrawn on request (the consent promises deletion).
+    assert withdraw_voice_cmd(db, store, email) == (
+        f"withdrew the voice consent of {email}: 1 recording(s) deleted"
+    )
+    assert store.get(key) is None
+    db.expire_all()
+    consent = db.scalar(select(VoiceConsent).where(VoiceConsent.user_id == uid))
+    assert consent is not None and consent.withdrawn_at is not None
+
+
+@db_only
+def test_finalise_anonymise_removes_identifiers_and_recordings(
+    engine: Engine,
+    store: InMemoryObjectStore,
+    db: Session,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    clock = Clock(monkeypatch, T0)
+    email = "erased@example.com"
+    c, uid, key = recorded(engine, db, store, email, lead=True)
+    task = task_for(db, PENDING_AUDIO)
+    decided = c.post(
+        f"/v1/reviewer/tasks/{task}/decision",
+        json={"decision": "approve", "dialect": "standard", "reasons": []},
+    )
+    assert decided.status_code == 200, decided.text
+    db.add(Report(item_id="sw.u01.l01.i01", user_id=uid, reason="wrong_translation", details="x"))
+    db.add(ReviewerInterest(email=email, lang="kln-nandi", proficiency="fluent"))
+    db.add(MagicLink(token_hash="h" * 64, email=email, expires_at=func.now()))
+    db.commit()
+    decisions = db.scalar(
+        select(func.count()).select_from(ReviewDecision).where(ReviewDecision.reviewer_id == uid)
+    )
+    assert c.post("/v1/me/delete", json={"confirm": "delete"}).status_code == 200
+
+    clock.set(T0 + timedelta(days=31))
+    assert finalise_deletions(db, store, action="anonymise")[0] == (
+        f"finalised {subject_hash(uid)} (anonymise, 1 recording(s) deleted)"
+    )
+    db.expire_all()
+    user = db.get(User, uid)
+    assert user is not None and user.deleted_at is not None  # the row stays
+    assert (user.email, user.display_name, user.settings) == (None, None, {})
     assert (
         db.scalar(select(func.count()).select_from(MagicLink).where(MagicLink.email == email)) == 0
     )
     assert db.scalar(select(ReviewerInterest).where(ReviewerInterest.email == email)) is None
-    # Recordings: deleted from storage and the database; consents withdrawn, name cleared.
+    # Recordings deleted (consent-based: the consent promises it); the consent is withdrawn.
     assert store.get(key) is None
-    assert db.scalar(select(AudioAsset).where(AudioAsset.storage_key == key)) is None
-
-    # What's kept moved to one tombstone: anonymous, no email.
-    tomb = db.scalar(select(User).where(User.deleted_at.is_not(None)))
-    assert tomb is not None and tomb.email is None and tomb.settings == {}
-    t = tomb.id
-    assert count(Attempt, Attempt.user_id, t) == counts["attempts"]
-    assert count(Card, Card.user_id, t) == counts["cards"]
-    assert count(ReviewDecision, ReviewDecision.reviewer_id, t) == counts["decisions"]
-    assert count(Attempt, Attempt.user_id, uid) == 0
-    assert count(Enrolment, Enrolment.user_id, t) == 0
+    assert db.scalar(select(AudioAsset).where(AudioAsset.recorded_by == uid)) is None
+    consent = db.scalar(select(VoiceConsent).where(VoiceConsent.user_id == uid))
+    assert consent is not None and consent.withdrawn_at and consent.credit_name is None
+    # Learning data, review work, reports (with details) and logs stay on the same id.
+    assert db.scalar(select(func.count()).select_from(Attempt).where(Attempt.user_id == uid))
+    assert db.scalar(select(func.count()).select_from(Card).where(Card.user_id == uid))
+    assert db.scalar(
+        select(func.count()).select_from(ReviewDecision).where(ReviewDecision.reviewer_id == uid)
+    ) == decisions  # fmt: skip
+    assert db.scalar(select(Report.details).where(Report.user_id == uid)) == "x"
     signed = db.get(Item, PENDING_AUDIO)
-    assert signed is not None and f"user:{t}" in signed.reviewed_by
-    assert f"user:{uid}" not in json.dumps(db.scalars(select(Item.reviewed_by)).all())
-    consents = db.scalars(select(VoiceConsent).where(VoiceConsent.user_id == t)).all()
-    assert consents and all(c.withdrawn_at and c.credit_name is None for c in consents)
-    kinds = db.scalars(select(VoiceEvent.kind).where(VoiceEvent.user_id == t)).all()
-    assert {"consent_given", "recording_uploaded", "recording_deleted", "consent_withdrawn"} <= set(
-        kinds
+    assert signed is not None and f"user:{uid}" in signed.reviewed_by
+    kinds = set(db.scalars(select(VoiceEvent.kind).where(VoiceEvent.user_id == uid)))
+    assert {
+        "consent_given",
+        "recording_uploaded",
+        "recording_deleted",
+        "consent_withdrawn",
+    } <= kinds
+    assert db.scalar(select(func.count()).select_from(Enrolment).where(Enrolment.user_id == uid))
+    record = db.scalars(select(AccountDeletion).order_by(AccountDeletion.id)).all()[-1]
+    assert (record.event, record.final_action, record.recordings_deleted) == (
+        "finalised",
+        "anonymise",
+        1,
     )
-    assert db.scalar(select(AudioRating.user_id)) == t
-    assert db.scalar(select(Report.user_id).where(Report.reason == "wrong_translation")) == t
-    lexeme = db.get(Lexeme, "sw.asante")
-    assert lexeme is not None and lexeme.suggested_by == t
-    # Role audit log (P7/A-01): every row that named them now names the tombstone, none deleted;
-    # their roles end with a `revoked` event (the lead role in sw), by them.
-    rows = [
-        (e.event, e.role, e.lang, e.user_id, e.actor_id)
-        for e in db.scalars(select(RoleEvent).order_by(RoleEvent.id))
-    ]
-    assert rows == [
-        ("granted", "lead", "sw", t, None),
-        ("invited", "reviewer", "sw", invitee_id, t),
-        ("revoked", "lead", "sw", t, t),
-    ]
-    # A non-personal record of the deletion.
-    record = db.scalar(select(AccountDeletion))
-    assert record is not None and record.subject_sha256 == subject_hash(uid)
-    assert record.recordings_deleted == 1
-
-    # The email can sign up again: a fresh account.
+    # The address is free for a new account.
     db.add(User(email=email))
     db.commit()
     assert user_id(db, email) != uid
 
 
 @db_only
-def test_append_only_guards_allow_only_the_move_to_a_tombstone(
+def test_append_only_guards_no_longer_move_rows(
     engine: Engine, store: InMemoryObjectStore, db: Session
 ) -> None:
+    """Nothing moves a deleted account's rows any more (migration 0021): the `tamka.erasing`
+    exception is gone, even towards an old tombstone."""
     c = as_user(engine, db, store, "guard@example.com", "sw")  # a `granted` role event
     play(c, db, "sw.u01.l01")
     uid = user_id(db, "guard@example.com")
-    live = User(email="other@example.com")
     tomb = User(deleted_at=func.now())
-    db.add_all([live, tomb])
+    db.add(tomb)
     db.commit()
-    p = {"u": uid, "live": live.id, "t": tomb.id}
+    p = {"u": uid, "t": tomb.id}
     for stmt in (
-        # No flag: append-only as ever.
         "UPDATE attempts SET user_id = :t WHERE user_id = :u",
-        "UPDATE role_events SET user_id = :t WHERE user_id = :u",
-        # The flag, but to a live account.
-        "SET LOCAL tamka.erasing = 'on'; UPDATE attempts SET user_id = :live WHERE user_id = :u",
-        # The flag, but changing something else too.
-        "SET LOCAL tamka.erasing = 'on'; "
-        "UPDATE attempts SET user_id = :t, verdict = 'incorrect' WHERE user_id = :u",
-        "SET LOCAL tamka.erasing = 'on'; DELETE FROM attempts WHERE user_id = :u",
+        "SET LOCAL tamka.erasing = 'on'; UPDATE attempts SET user_id = :t WHERE user_id = :u",
+        "SET LOCAL tamka.erasing = 'on'; UPDATE role_events SET user_id = :t WHERE user_id = :u",
         "SET LOCAL tamka.erasing = 'on'; UPDATE role_events SET lang = 'ki' WHERE user_id = :u",
-        "SET LOCAL tamka.erasing = 'on'; UPDATE role_events SET user_id = NULL WHERE user_id = :u",
     ):
         with pytest.raises(DBAPIError, match="append-only"), engine.begin() as conn:
             for part in stmt.split("; "):
                 conn.execute(text(part), p)
-    with engine.begin() as conn:
-        conn.execute(text("SET LOCAL tamka.erasing = 'on'"))
-        moved = conn.execute(text("UPDATE attempts SET user_id = :t WHERE user_id = :u"), p)
-        assert moved.rowcount > 0
+
+
+# ───────────── the last admin, the CLI and re-applying after a restore ─────────────
+
+
+@db_only
+def test_the_last_active_admin_cant_schedule_a_deletion(
+    engine: Engine, store: InMemoryObjectStore, db: Session
+) -> None:
+    owner = as_user(engine, db, store, "owner@example.com", admin=True)
+    refused = owner.post("/v1/me/delete", json={"confirm": "delete"})
+    assert refused.status_code == 409 and refused.json()["error"]["code"] == "last_admin"
+    assert deletion_events(db) == []
+    with pytest.raises(SystemExit, match="last admin"):
+        delete_account_cmd(db, store, "owner@example.com", send_email=False)
+    db.rollback()
+
+    # With a second admin, the owner can go; then the second is the last *active* admin.
+    second = as_user(engine, db, store, "second@example.com", admin=True)
+    assert owner.post("/v1/me/delete", json={"confirm": "delete"}).status_code == 200
+    refused = second.post("/v1/me/delete", json={"confirm": "delete"})
+    assert refused.status_code == 409 and refused.json()["error"]["code"] == "last_admin"
+    # The owner is restored (by the CLI, as for an emailed request); now the second can go.
+    assert restore_account_cmd(db, "owner@example.com") == "restored owner@example.com"
+    assert restore_account_cmd(db, "owner@example.com") == (
+        "owner@example.com wasn't scheduled for deletion"
+    )
+    assert second.post("/v1/me/delete", json={"confirm": "delete"}).status_code == 200
+
+
+@db_only
+def test_cli_delete_now_and_reapply_after_a_restore(
+    engine: Engine, store: InMemoryObjectStore, db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    clock = Clock(monkeypatch, T0)
+    as_user(engine, db, store, "a@example.com")
+    as_user(engine, db, store, "b@example.com")
+    as_user(engine, db, store, "c@example.com")
+    a, b, cc = (user_id(db, f"{x}@example.com") for x in "abc")
+
+    out = delete_account_cmd(db, store, "a@example.com", send_email=False)
+    assert (
+        out
+        == f"deletion of a@example.com scheduled: final on 2026-12-24, subject {subject_hash(a)}"
+    )
+    assert "already" in delete_account_cmd(db, store, "a@example.com", send_email=False)
+    out = delete_account_cmd(db, store, "b@example.com", now=True, action="anonymise")
+    assert out.startswith("deleted the account of b@example.com (anonymise)")
+    db.expire_all()
+    user_b = db.get(User, b)
+    assert user_b is not None and user_b.deleted_at is not None and user_b.email is None
+    assert delete_account_cmd(db, store, "b@example.com") == "no account for b@example.com"
+
+    # After a backup restore: a scheduled line → the same due date; a finalised line → final now.
+    out = reapply_deletion(db, store, subject_hash(cc), due=date(2026, 12, 20))
+    assert out == f"scheduled again: final on 2026-12-20, subject {subject_hash(cc)}"
+    db.expire_all()
+    user_c = db.get(User, cc)
+    assert user_c is not None and user_c.deletion_due_at == datetime(2026, 12, 20, 3, tzinfo=UTC)
+    clock.set(datetime(2026, 12, 21, tzinfo=UTC))
+    out = reapply_deletion(db, store, subject_hash(a), action="retain")
+    assert out == f"deleted again (retain): subject {subject_hash(a)}"
+    assert reapply_deletion(db, store, subject_hash(a)).startswith("no account matches")
+    # A scheduled line whose date has passed is final at once.
+    db.expire_all()
+    user_c = db.get(User, cc)
+    assert user_c is not None
+    user_c.deletion_requested_at = user_c.deletion_due_at = None
+    db.commit()
+    out = reapply_deletion(db, store, subject_hash(cc), due=date(2026, 12, 1), action="retain")
+    assert out.startswith("deleted again (retain)")
 
 
 # ───────────── the admin console (A-01) and deletion ─────────────
 
 
 @db_only
-def test_the_last_admin_cant_delete_their_account(
-    engine: Engine, store: InMemoryObjectStore, db: Session
+def test_the_admin_console_lists_and_restores_scheduled_deletions(
+    engine: Engine, store: InMemoryObjectStore, db: Session, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    owner = as_user(engine, db, store, "owner@example.com", admin=True)
-    refused = owner.post("/v1/me/delete", json={"confirm": "delete"})
-    assert refused.status_code == 409 and refused.json()["error"]["code"] == "last_admin"
-    db.expire_all()
-    assert user_id(db, "owner@example.com")  # nothing happened
-    assert db.scalar(select(func.count()).select_from(AccountDeletion)) == 0
-    with pytest.raises(SystemExit, match="last admin"):
-        delete_account_cmd(db, store, "owner@example.com")
-    db.rollback()
-
-    # With a second admin, either can go.
-    as_user(engine, db, store, "second@example.com", admin=True)
-    assert owner.post("/v1/me/delete", json={"confirm": "delete"}).status_code == 204
-    db.expire_all()
-    assert db.scalar(select(User).where(User.email == "owner@example.com")) is None
-    revoked = db.scalars(select(RoleEvent).where(RoleEvent.event == "revoked")).all()
-    assert [(e.role, e.lang) for e in revoked] == [("admin", None)]
-
-    # Re-applying a deletion after a restore isn't stopped by the rule (it already happened).
-    second = user_id(db, "second@example.com")
-    out = reapply_deletion(db, store, subject_hash(second))
-    db.commit()
-    assert out.startswith("deleted again") and db.get(User, second) is None
-
-
-@db_only
-def test_the_admin_console_never_shows_a_tombstone(
-    engine: Engine, store: InMemoryObjectStore, db: Session
-) -> None:
+    clock = Clock(monkeypatch, T0)
     clients = Clients(engine, db, store)
     admin = clients.user("owner@example.com", admin=True)
     leaving = clients.user("leaving@example.com", "sw")
     clients.user("staying@example.com", "sw")
+    lid = user_id(db, "leaving@example.com")
     task = task_for(db, PENDING_AUDIO)
     decided = leaving.post(
         f"/v1/reviewer/tasks/{task}/decision",
         json={"decision": "approve", "dialect": "standard", "reasons": []},
     )
     assert decided.status_code == 200, decided.text
-    sw = next(r for r in admin.get("/v1/admin/overview").json()["languages"] if r["code"] == "sw")
-    before = sw["reviewers"]
-    assert leaving.post("/v1/me/delete", json={"confirm": "delete"}).status_code == 204
-    db.expire_all()
-    tomb = db.scalar(select(User.id).where(User.deleted_at.is_not(None)))
-    assert tomb is not None
+    assert leaving.post("/v1/me/delete", json={"confirm": "delete"}).status_code == 200
 
-    # People: not in the default list, nor any filter or search.
+    page = admin.get("/v1/admin/deletions").json()
+    assert page["final_action"] == "retain" and page["grace_days"] == 30
+    [row] = page["scheduled"]
+    assert (row["user_id"], row["email"], row["roles"]) == (
+        str(lid),
+        "leaving@example.com",
+        ["reviewer"],
+    )
+    assert (ts(row["requested_at"]), ts(row["due_at"])) == (T0, T0 + timedelta(days=30))
+    person = next(p for p in admin.get("/v1/admin/people").json()["people"] if p["id"] == str(lid))
+    assert ts(person["deletion_due_at"]) == T0 + timedelta(days=30)
+    learner = clients.user("learner@example.com")
+    assert learner.get("/v1/admin/deletions").status_code == 403
+    assert learner.post(f"/v1/admin/deletions/{lid}/restore").status_code == 403
+
+    # Restore from the console: the person can sign in again.
+    res = admin.post(f"/v1/admin/deletions/{lid}/restore")
+    assert res.status_code == 200 and res.json() == {"restored": True}
+    assert leaving.get("/v1/me").json()["email"] == "leaving@example.com"
+    assert admin.get("/v1/admin/deletions").json()["scheduled"] == []
+
+    # Finalised: gone from People and the console's lists; "Deleted account" in the logs.
+    assert leaving.post("/v1/me/delete", json={"confirm": "delete"}).status_code == 200
+    clock.set(T0 + timedelta(days=31))
+    finalise_deletions(db, store)
     emails = [p["email"] for p in admin.get("/v1/admin/people").json()["people"]]
     assert emails == ["owner@example.com", "staying@example.com"]
     for params in ({"role": "reviewer"}, {"lang": "sw"}, {"q": "@"}, {"q": "leaving"}):
         listed = admin.get("/v1/admin/people", params=params).json()["people"]
-        assert str(tomb) not in {p["id"] for p in listed}, params
-        assert "leaving@example.com" not in {p["email"] for p in listed}, params
-    gone = admin.post("/v1/admin/roles/revoke", json={"user_id": str(tomb), "role": "reviewer"})
+        assert str(lid) not in {p["id"] for p in listed}, params
+    gone = admin.post(f"/v1/admin/deletions/{lid}/restore")
     assert gone.status_code == 404 and gone.json()["error"]["code"] == "user_not_found"
-
-    # Overview: one Kiswahili reviewer fewer.
-    sw = next(r for r in admin.get("/v1/admin/overview").json()["languages"] if r["code"] == "sw")
-    assert sw["reviewers"]["regular"] == before["regular"] - 1
-
-    # Audit log and reviewer quality: the tombstone is labelled, never an email.
+    gone = admin.post("/v1/admin/roles/revoke", json={"user_id": str(lid), "role": "reviewer"})
+    assert gone.status_code == 404 and gone.json()["error"]["code"] == "user_not_found"
     events = admin.get("/v1/admin/role-events").json()["events"]
-    theirs = [e for e in events if e["user"] and e["user"]["id"] == str(tomb)]
+    theirs = [e for e in events if e["user"] and e["user"]["id"] == str(lid)]
     assert {(e["event"], e["role"]) for e in theirs} == {
         ("granted", "reviewer"),
         ("revoked", "reviewer"),
     }
-    assert all(e["user"] == {"id": str(tomb), "email": None, "deleted": True} for e in theirs)
+    assert all(e["user"] == {"id": str(lid), "email": None, "deleted": True} for e in theirs)
     quality = admin.get("/v1/admin/reviewers", params={"lang": "sw"}).json()["reviewers"]
-    ghost = next(r for r in quality if r["user_id"] == str(tomb))
+    ghost = next(r for r in quality if r["user_id"] == str(lid))
     assert ghost["deleted"] is True and ghost["email"] is None and ghost["decisions"] == 1
-    assert all(not r["deleted"] for r in quality if r["user_id"] != str(tomb))
+
+
+# ───────────── "Native recordings only" everywhere (owner decision 5) ─────────────
+
+
+@db_only
+def test_native_only_applies_to_every_surface(
+    engine: Engine, store: InMemoryObjectStore, db: Session
+) -> None:
+    """Word pages and the lexicon, the path's key phrases, the phrase of the day and the landing
+    sample follow the learner's own setting; visitors and other learners keep the default."""
+    plain = guest_client(engine, store)
+    enrol(plain, "sw")
+    phrase = plain.get("/v1/courses/sw/phrase-of-the-day").json()["phrase"]["id"]
+    path = plain.get("/v1/courses/sw/path").json()
+    key = path["units"][0]["lessons"][0]["key_phrase"]["id"]
+    words = sorted({phrase, key})
+    # Only approved synthetic clips: for those words, and for the sample's item.
+    db.execute(delete(AudioAsset))
+    for w in words:
+        db.add(
+            AudioAsset(
+                lexeme_id=w, source=AudioSource.synthetic, listen_status="approved",
+                storage_key=f"audio/sw/{w}/synthetic.opus", sha256="0" * 64,
+            )
+        )  # fmt: skip
+    item = db.get(Item, VERIFIED_ITEM)
+    assert item is not None
+    db.add(
+        AudioAsset(
+            item_id=item.id, source=AudioSource.synthetic, listen_status="approved",
+            storage_key="audio/sw/item/synthetic.opus", sha256="0" * 64,
+        )
+    )  # fmt: skip
+    refresh_audio_status(db, list(db.scalars(select(Item))))
+    db.commit()
+
+    native = guest_client(engine, store)
+    enrol(native, "sw")
+    assert native.patch("/v1/me/settings", json={"native_audio_only": True}).status_code == 200
+    visitor = make_client(engine, store, pending=False)
+
+    def sources(c: TestClient) -> dict[str, str | None]:
+        out: dict[str, str | None] = {}
+        word = c.get(f"/v1/lexicon/{phrase}").json()["word"]
+        out["word page"] = word.get("audio_source")
+        listed = c.get("/v1/lexicon", params={"lang": "sw", "q": word["text"]}).json()["items"]
+        out["lexicon"] = next(e for e in listed if e["id"] == phrase).get("audio_source")
+        out["sample"] = c.get("/v1/demo/item").json()["item"].get("audio_source")
+        if c is not visitor:
+            p = c.get("/v1/courses/sw/path").json()
+            out["key phrase"] = p["units"][0]["lessons"][0]["key_phrase"].get("audio_source")
+            day = c.get("/v1/courses/sw/phrase-of-the-day").json()["phrase"]
+            out["phrase of the day"] = day.get("audio_source")
+            out["lesson"] = lesson_item(c, VERIFIED_ITEM).get("audio_source")
+        return out
+
+    assert set(sources(plain).values()) == {"synthetic"}
+    assert set(sources(visitor).values()) == {"synthetic"}
+    assert set(sources(native).values()) == {None}, sources(native)

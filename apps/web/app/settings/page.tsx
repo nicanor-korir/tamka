@@ -6,7 +6,7 @@ import { apiGet, hasSessionCookie } from "@/lib/api-server";
 import { appNav } from "@/lib/learn/nav";
 import type { CoursePath, Me } from "@/lib/learn/types";
 import { languageName } from "@/lib/lesson/language";
-import { DEFAULT_SETTINGS, type Settings } from "@/lib/settings/api";
+import { DEFAULT_SETTINGS, deletionDate, type Settings } from "@/lib/settings/api";
 import { courseSummary, learningSince, type CourseRow } from "@/lib/settings/view";
 import type { ConsentStatus } from "@/lib/trust/types";
 import { SettingsPanel, type AccountView } from "./SettingsPanel";
@@ -47,7 +47,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   ]);
   const courses: CourseRow[] = enrolments.map((e, i) => {
     const path = paths[i];
-    return { lang: e.lang, name: languageName(e.lang), summary: path?.ok ? courseSummary(path.data) : null };
+    return { lang: e.lang, name: languageName(e.lang), summary: path?.ok ? courseSummary(path.data) : null, dailyMin: e.daily_min, goal: e.goal };
   });
 
   const account: AccountView | null = me
@@ -56,8 +56,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         email: me.email ?? null,
         reviewer: me.roles.includes("reviewer"),
         consent: consent?.ok ? consent.data : null,
+        deletion: me.deletion_policy ?? null,
       }
     : null;
+  // After "Delete account" (M8-03): `?deleted=<when it becomes final>`.
+  const scheduledFor = typeof deleted === "string" && /^\d{4}-\d{2}-\d{2}T/.test(deleted) ? deletionDate(deleted) : "";
   const nav = appNav("profile", 0, settings.main_lang ?? undefined);
   const initial = me?.kind === "user" && me.email ? me.email.slice(0, 1).toUpperCase() : null;
   const since = me?.created_at ? learningSince(me.created_at) : null;
@@ -71,7 +74,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
       </header>
 
       <main id="main" className={styles.main}>
-        {deleted === "1" ? <Banner tone="success">Your account was deleted. Thank you for learning with Tamka.</Banner> : null}
+        {scheduledFor ? (
+          <Banner tone="success">
+            Your account is closed and will be deleted on {scheduledFor}. Changed your mind? Sign in before then to restore it. Thank you for learning with Tamka.
+          </Banner>
+        ) : null}
         <div className={styles.head}>
           <span className={styles.avatar} aria-hidden="true">
             {initial ?? <Icon name="user" />}

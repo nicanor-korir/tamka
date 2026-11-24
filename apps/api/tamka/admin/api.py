@@ -10,31 +10,40 @@ whole email addresses here (docs/09); none is ever logged (the access log has th
 - `GET /role-events`: the append-only role audit log.
 - `GET /reviewers`: reviewer quality (decisions, overturned approvals, last active).
 - `GET /audio`, `POST /audio/transcode`: clips by source; old browser recordings → Opus.
+- `GET /deletions`, `POST /deletions/{user_id}/restore`: accounts scheduled for deletion (M8-03)
+  and restoring one before its date.
 """
 
 from __future__ import annotations
 
 import threading
+import uuid
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
+from sqlalchemy import select
 
+from tamka.account.deletion import GRACE, AccountNotFound, restore_account
 from tamka.auth.roles import CurrentAdmin
 from tamka.auth.session import AppSettings, Csrf, DbSession
 from tamka.core.errors import ApiError
+from tamka.models import User, UserRole, UserRoleGrant
 from tamka.storage import ObjectStore, get_object_store
 from tamka.voice.transcode import Transcoder, get_transcoder
 
 from . import audio, overview, people
 from .schemas import (
     AudioPage,
+    DeletionsPage,
     GrantIn,
     Overview,
     PeoplePage,
+    RestoreOut,
     ReviewersPage,
     RevokeIn,
     RoleChangeOut,
     RoleEventsPage,
+    ScheduledDeletion,
     Status,
     TranscodeIn,
     TranscodeOut,
@@ -146,3 +155,57 @@ def admin_transcode(
         ],
         remaining=audio.count_not_opus(db),
     )
+
+
+# ───────────── account deletions (M8-03) ─────────────
+
+
+@router.get("/deletions", response_model=DeletionsPage)
+def admin_deletions(_admin: CurrentAdmin, db: DbSession, settings: AppSettings) -> DeletionsPage:
+    """Accounts scheduled for deletion, soonest first, with the roles they held (kept until the
+    deletion is final). Finalised ones aren't listed: the audit log shows them as "Deleted
+    account"."""
+    users = list(
+        db.scalars(
+            select(User)
+            .where(User.deleted_at.is_(None), User.deletion_due_at.is_not(None))
+            .order_by(User.deletion_due_at, User.id)
+        )
+    )
+    roles: dict[uuid.UUID, set[str]] = {}
+    for user_id, role in db.execute(
+        select(UserRoleGrant.user_id, UserRoleGrant.role).where(
+            UserRoleGrant.user_id.in_([u.id for u in users]),
+            UserRoleGrant.role.in_((UserRole.reviewer, UserRole.admin)),
+        )
+    ):
+        roles.setdefault(user_id, set()).add(role.value)
+    return DeletionsPage(
+        scheduled=[
+            ScheduledDeletion(
+                user_id=u.id,
+                email=u.email,
+                requested_at=u.deletion_requested_at,  # type: ignore[arg-type]
+                due_at=u.deletion_due_at,  # type: ignore[arg-type]
+                roles=sorted(roles.get(u.id, set())),  # type: ignore[arg-type]
+            )
+            for u in users
+        ],
+        final_action=settings.account_deletion_final_action,
+        grace_days=GRACE.days,
+    )
+
+
+@router.post("/deletions/{user_id}/restore", response_model=RestoreOut)
+def admin_restore(
+    user_id: uuid.UUID, _admin: CurrentAdmin, _csrf: Annotated[None, Csrf], db: DbSession
+) -> RestoreOut:
+    """Restore an account scheduled for deletion (as the person can by signing in). `404
+    user_not_found` for no account or a deletion already final."""
+    try:
+        restored = restore_account(db, user_id)
+    except AccountNotFound as exc:
+        db.rollback()
+        raise ApiError(404, "user_not_found", "There's no such account to restore.") from exc
+    db.commit()
+    return RestoreOut(restored=restored)

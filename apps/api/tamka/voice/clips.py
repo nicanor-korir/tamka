@@ -12,6 +12,13 @@ lexicon and word pages, the landing sample and the reviewer's "Needs audio" queu
    e.g. a choose_meaning prompt "Chamgei" practising the word "Chamgei") may use that word's clip,
    as the offline native uploader does (`tamka_ml.tts.native`). The other way round (a word page
    using an item's clip) is `courses.phrases.clips_for`.
+5. **Active recorders only** (M8-03): a recording by an account that is scheduled for deletion or
+   deleted is never served (it stays stored under the `retain` final action, unused).
+6. **Native recordings only** (M8-03, owner decision 5): for a learner who chose it, synthetic
+   clips are left out everywhere. Every function that picks clips takes `native_only` with no
+   default, so each caller decides: learner-facing routes pass
+   `tamka.account.settings.hears_native_only(db, learner)` (False for visitors); internal ones
+   (audio status, coverage, the reviewer desk) pass False.
 """
 
 from __future__ import annotations
@@ -20,7 +27,7 @@ from collections import defaultdict
 from collections.abc import Iterable, Sequence
 from typing import Any
 
-from sqlalchemy import ColumnElement, or_, select
+from sqlalchemy import ColumnElement, and_, or_, select
 from sqlalchemy.orm import Session
 
 from tamka.content.load import needs_audio
@@ -31,6 +38,7 @@ from tamka.models import (
     Item,
     ItemLexeme,
     Lexeme,
+    User,
     audio_is_current,
 )
 from tamka.text import nfc
@@ -38,9 +46,26 @@ from tamka.text import nfc
 KAKARA_SPEAKER = "Kakara (KalenjinAI), synthetic"
 
 
+def recorder_active() -> ColumnElement[bool]:
+    """SQL: not a recording by an account scheduled for deletion or deleted (rule 5)."""
+    return or_(
+        AudioAsset.recorded_by.is_(None),
+        select(User.id)
+        .where(
+            User.id == AudioAsset.recorded_by,
+            User.deletion_requested_at.is_(None),
+            User.deleted_at.is_(None),
+        )
+        .exists(),
+    )
+
+
 def servable() -> ColumnElement[bool]:
     """SQL: learners may hear this clip (if it's also current)."""
-    return or_(AudioAsset.source == AudioSource.native, AudioAsset.listen_status == "approved")
+    return and_(
+        or_(AudioAsset.source == AudioSource.native, AudioAsset.listen_status == "approved"),
+        recorder_active(),
+    )
 
 
 def lexeme_clip_is_current() -> ColumnElement[bool]:
@@ -105,12 +130,14 @@ def words_said_by(db: Session, items: Iterable[Item]) -> dict[str, list[Lexeme]]
 
 def servable_for(native_only: bool) -> ColumnElement[bool]:
     """`servable()`, or only native recordings for a learner who chose "Native recordings only"
-    (M8-03)."""
-    return AudioAsset.source == AudioSource.native if native_only else servable()
+    (rule 6)."""
+    if native_only:
+        return and_(AudioAsset.source == AudioSource.native, recorder_active())
+    return servable()
 
 
 def own_lexeme_clips(
-    db: Session, lexeme_ids: Sequence[str], *, native_only: bool = False
+    db: Session, lexeme_ids: Sequence[str], *, native_only: bool
 ) -> dict[str, list[AudioAsset]]:
     """Servable, current clips recorded for each word itself."""
     out: dict[str, list[AudioAsset]] = defaultdict(list)
@@ -132,7 +159,7 @@ def own_lexeme_clips(
 
 
 def best_audio_by_lexeme(
-    db: Session, lexeme_ids: Sequence[str], *, native_only: bool = False
+    db: Session, lexeme_ids: Sequence[str], *, native_only: bool
 ) -> dict[str, AudioAsset]:
     """Each word's best own clip (no item fallback; see `courses.phrases.clips_for`)."""
     return {
@@ -143,10 +170,10 @@ def best_audio_by_lexeme(
 
 
 def best_audio_by_item(
-    db: Session, item_ids: Sequence[str], *, native_only: bool = False
+    db: Session, item_ids: Sequence[str], *, native_only: bool
 ) -> dict[str, AudioAsset]:
     """The clip learners hear for each item (module doc). Items without one are left out.
-    `native_only`: the learner chose "Native recordings only" (M8-03), so approved synthetic
+    `native_only`: the learner chose "Native recordings only" (rule 6), so approved synthetic
     clips are left out as well."""
     if not item_ids:
         return {}
@@ -174,7 +201,7 @@ def best_audio_by_item(
 def refresh_audio_status(db: Session, items: Sequence[Item]) -> int:
     """`items.audio_status` from the servable clips (own or a word's). Returns rows changed."""
     db.flush()
-    best = best_audio_by_item(db, [i.id for i in items if item_needs_audio(i)])
+    best = best_audio_by_item(db, [i.id for i in items if item_needs_audio(i)], native_only=False)
     changed = 0
     for item in items:
         if not item_needs_audio(item):

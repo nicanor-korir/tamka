@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { param, query, type PeoplePage } from "@/lib/admin/api";
+import { param, query, type DeletionsPage, type PeoplePage } from "@/lib/admin/api";
 import { adminLanguages } from "@/lib/admin/server";
 import { apiGet, hasSessionCookie } from "@/lib/api-server";
 import { AdminProblem, AdminShell, LOGIN } from "../AdminShell";
 import styles from "../admin.module.css";
 import { PeopleDesk } from "./PeopleDesk";
+import { ScheduledDeletions } from "./ScheduledDeletions";
 
 export const metadata: Metadata = { title: "People and roles · Admin · Tamka" };
 
@@ -23,9 +24,10 @@ export default async function PeopleRoute({ searchParams }: { searchParams: Prom
   const role = ["reviewer", "lead", "admin"].includes(param(p.role)) ? param(p.role) : "";
   const lang = param(p.lang);
   const offset = Math.max(0, Number.parseInt(param(p.offset), 10) || 0);
-  const [res, languages] = await Promise.all([
+  const [res, languages, deletions] = await Promise.all([
     apiGet<PeoplePage>(`/v1/admin/people${query({ q, role, lang, offset: offset || null })}`, { session: true }),
     adminLanguages(),
+    apiGet<DeletionsPage>("/v1/admin/deletions", { session: true }),
   ]);
   if (!res.ok) {
     if (res.status === 401) redirect(LOGIN);
@@ -80,6 +82,7 @@ export default async function PeopleRoute({ searchParams }: { searchParams: Prom
       </form>
 
       <PeopleDesk page={res.data} languages={languages} role={role} lang={lang} />
+      {deletions.ok ? <ScheduledDeletions page={deletions.data} /> : null}
     </AdminShell>
   );
 }

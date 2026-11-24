@@ -469,3 +469,24 @@
     top: 24px;
   }
 }
+
+/* A course's own daily goal and learning reason (M8-03b). */
+.section > section.courseGoals {
+  display: flex;
+  flex-direction: column;
+}
+.courseGoals > .row {
+  padding: 8px 0 0;
+}
+.courseGoalsTitle {
+  font: var(--text-label);
+}
+.courseGoalsTitle :global(.tk-lang) {
+  cursor: default;
+}
+.select {
+  width: auto;
+  min-width: 220px;
+  max-width: 100%;
+  padding-right: var(--space-8);
+}

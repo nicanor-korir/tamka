@@ -152,6 +152,17 @@ describe("path helpers", () => {
 describe("<LearnView>", () => {
   const me = { kind: "guest" as const, enrolments: [enrolment("sw", "2026-11-01T00:00:00Z"), enrolment("ki", "2026-11-02T00:00:00Z")] };
 
+  it("M8-03b: says why the learner is learning this course, and where to change it", () => {
+    const { unmount } = render(<LearnView me={me} lang="sw" path={course()} />);
+    const line = document.querySelector("[data-reason]")!;
+    expect(line.textContent).toBe("You're learning Kiswahili for family and heritage. Change");
+    expect(screen.getByRole("link", { name: "Change why you're learning" }).getAttribute("href")).toBe("/settings#learning");
+    unmount();
+    const other = { ...me, enrolments: [{ ...enrolment("sw", "2026-11-01T00:00:00Z"), goal: "other" as const }] };
+    render(<LearnView me={other} lang="sw" path={course()} />);
+    expect(document.querySelector("[data-reason]")).toBeNull();
+  });
+
   it("renders done, current and locked nodes with links to lessons", async () => {
     const { container } = render(<LearnView me={me} lang="sw" path={course({ streak_days: 2, xp_week: 34 })} />);
     expect(screen.getByRole("heading", { level: 1, name: "Your Kiswahili path" })).toBeTruthy();

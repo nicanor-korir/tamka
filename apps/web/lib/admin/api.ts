@@ -51,6 +51,23 @@ export interface Person {
   languages: PersonLanguage[];
   last_decision_at: string | null;
   you: boolean;
+  /** M8-03: scheduled for deletion, final on this date. */
+  deletion_due_at?: string | null;
+}
+
+/** GET /v1/admin/deletions (M8-03): accounts scheduled for deletion, soonest first. */
+export interface ScheduledDeletion {
+  user_id: string;
+  email: string | null;
+  requested_at: string;
+  due_at: string;
+  roles: Array<"reviewer" | "admin">;
+}
+
+export interface DeletionsPage {
+  scheduled: ScheduledDeletion[];
+  final_action: "retain" | "anonymise";
+  grace_days: number;
 }
 
 export interface PeoplePage {
@@ -155,6 +172,8 @@ export interface RevokeBody {
 
 export const grantRole = (body: GrantBody): Promise<RoleChange> => postJson<RoleChange>("/admin/roles/grant", body);
 export const revokeRole = (body: RevokeBody): Promise<RoleChange> => postJson<RoleChange>("/admin/roles/revoke", body);
+export const restoreDeletedAccount = (userId: string): Promise<{ restored: boolean }> =>
+  postJson<{ restored: boolean }>(`/admin/deletions/${encodeURIComponent(userId)}/restore`, {});
 export const transcodeClips = (limit: number, dryRun: boolean): Promise<TranscodeOut> =>
   postJson<TranscodeOut>("/admin/audio/transcode", { limit, dry_run: dryRun });
 

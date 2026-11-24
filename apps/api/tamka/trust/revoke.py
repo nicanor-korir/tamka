@@ -58,7 +58,9 @@ def revoke(
 ) -> RevokeReport:
     if not reason.strip():
         raise RevokeError("a reason is required: it is the record of why")
-    reviewer = db.scalar(select(User).where(User.email == reviewer_email))
+    reviewer = db.scalar(
+        select(User).where(User.email == reviewer_email, User.deleted_at.is_(None))
+    )
     if reviewer is None:
         raise RevokeError(f"no user {reviewer_email}")
     report = RevokeReport()

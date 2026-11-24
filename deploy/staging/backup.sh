@@ -4,7 +4,11 @@
 #
 #   sh backup.sh init             once: add RESTIC_PASSWORD to .env if missing, create the repository
 #   sh backup.sh install-cron     once: run `nightly` at 03:30 (server time) from deploy's crontab
-#   sh backup.sh nightly          dump + audio mirror → restic snapshot → retention; `check` on Sundays
+#   sh backup.sh nightly          the daily account-deletion job (M8-03), then dump + audio mirror →
+#                                 restic snapshot → retention; `check` on Sundays
+#   sh backup.sh finalise-deletions
+#                                 only the daily job: finalise account deletions whose 30 days are
+#                                 over (python -m tamka.admin finalise-deletions in the api container)
 #   sh backup.sh check            verify the repository (structure + a 10% sample of the data)
 #   sh backup.sh snapshots        list the snapshots
 #   sh backup.sh restore-test [SNAPSHOT]
@@ -145,6 +149,15 @@ nightly_done() {
   fi
 }
 
+# The daily account-deletion job (M8-03; docs/11 → Daily jobs): accounts whose 30-day grace
+# period is over are finalised with ACCOUNT_DELETION_FINAL_ACTION. It runs here because this is
+# the server's one nightly cron, before the dump so the snapshot has the result. Its failure
+# doesn't stop the backup, but the night ends FAILED (and pings /fail) so it gets noticed.
+cmd_finalise_deletions() {
+  log "account deletions: finalise the ones now due"
+  dc exec -T api python -m tamka.admin finalise-deletions
+}
+
 cmd_nightly() {
   if [ -n "${BACKUP_LOG:-}" ]; then
     # Keep the log short, then append this run to it.
@@ -159,8 +172,11 @@ cmd_nightly() {
   fi
   trap nightly_done EXIT
   log "nightly backup start"
+  deletions=0
+  cmd_finalise_deletions || deletions=$?
   cmd_backup
   if [ "$(date -u +%u)" = 7 ] || [ "${BACKUP_CHECK:-}" = always ]; then cmd_check; fi
+  [ "$deletions" -eq 0 ] || die "the account-deletion job failed (exit $deletions); the backup itself is OK"
 }
 
 # Restores SNAPSHOT's db/ (and, with $2 = all, the audio too; else the files listed in $3) to
@@ -271,6 +287,7 @@ case "${1:-}" in
   init) cmd_init ;;
   install-cron) cmd_install_cron ;;
   nightly) cmd_nightly ;;
+  finalise-deletions) cmd_finalise_deletions ;;
   backup) cmd_backup ;;
   check) cmd_check ;;
   snapshots) check_password; restic snapshots --host "$HOST_TAG" ;;

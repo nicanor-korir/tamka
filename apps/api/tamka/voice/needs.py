@@ -132,8 +132,8 @@ def overview(db: Session, langs: Sequence[str]) -> Overview:
     items = [(i, lang, (u, ln, i.position)) for i, lang, u, ln in rows]
     audible = [(i, lang, pos) for i, lang, pos in items if item_audio_text(i) is not None]
 
-    item_best = best_audio_by_item(db, [i.id for i, _, _ in audible])
-    word_best = best_audio_by_lexeme(db, [lx.id for lx in lexemes])
+    item_best = best_audio_by_item(db, [i.id for i, _, _ in audible], native_only=False)
+    word_best = best_audio_by_lexeme(db, [lx.id for lx in lexemes], native_only=False)
     verified_words = {lx.id: lx for lx in lexemes}
     said = words_said_by(db, [i for i, _, _ in audible])
     covered_by: dict[str, str] = {}  # item → the verified word it says exactly

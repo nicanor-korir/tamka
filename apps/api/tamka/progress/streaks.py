@@ -4,8 +4,10 @@
   lesson or review session was completed (owner decision 2026-11-23). Minutes don't matter.
 - The streak counts consecutive streak days ending today, or ending yesterday when the learner
   hasn't practised yet today: a streak never "breaks" during the day it can still be kept.
-- The *daily goal* is separate: today's lesson and review minutes against `daily_min`, shown as a
-  progress ring on /learn. Meeting it doesn't change the streak.
+- The *daily goal* is separate and per course (M8-03b): today's lesson and review minutes in a
+  course against that course's `daily_min`, shown as a progress ring on /learn. Meeting it doesn't
+  change the streak. A day counts as "goal met" on the all-languages calendar (/progress) when
+  the goal of any course practised that day was met (`goal_days`).
 - XP per lesson is computed at completion (10 + 1 per accepted answer + 5 for a perfect lesson);
   `xp_week` sums it over the local week starting Monday.
 """
@@ -13,7 +15,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -50,6 +52,7 @@ class Practice:
     at: datetime  # when the session ended
     duration_ms: int
     xp: int = 0
+    lang: str | None = None  # the course it was in (None: unknown, counted under no course)
 
 
 def practice_days(sessions: Iterable[Practice], tz: ZoneInfo) -> set[date]:
@@ -64,9 +67,18 @@ def minutes_by_day(sessions: Iterable[Practice], tz: ZoneInfo) -> dict[date, flo
     return minutes
 
 
-def goal_days(sessions: Iterable[Practice], tz: ZoneInfo, daily_min: int) -> set[date]:
-    """Local days whose minutes reach the daily goal (the ring on /learn, not the streak)."""
-    return {d for d, m in minutes_by_day(sessions, tz).items() if m >= daily_min}
+def goal_days(
+    sessions: Iterable[Practice], tz: ZoneInfo, goals: Mapping[str, int], default: int
+) -> set[date]:
+    """Local days on which some course's minutes reached that course's daily goal (`goals`:
+    {lang: minutes}; `default` for a course without one). Per course, not summed: ten minutes
+    of Kiswahili and ten of Nandi don't meet a 15-minute Kiswahili goal."""
+    per: dict[tuple[date, str | None], float] = defaultdict(float)
+    for s in sessions:
+        per[(local_day(s.at, tz), s.lang)] += s.duration_ms / 60_000
+    return {
+        d for (d, lang), m in per.items() if m >= (goals.get(lang, default) if lang else default)
+    }
 
 
 def streak_days(days: set[date], today: date) -> int:
@@ -92,15 +104,25 @@ class Stats:
     streak_days: int
     xp_week: int
     practised_today: bool  # today is a streak day
-    minutes_today: float  # lesson + review minutes today (the daily-goal ring)
+    minutes_today: float  # lesson + review minutes today in the course (the daily-goal ring)
     goal_met_today: bool  # minutes_today >= daily_min
 
 
-def stats(sessions: list[Practice], tz_name: str | None, daily_min: int, now: datetime) -> Stats:
+def stats(
+    sessions: list[Practice],
+    tz_name: str | None,
+    daily_min: int,
+    now: datetime,
+    *,
+    lang: str | None = None,
+) -> Stats:
+    """Streak and XP over every session; the ring's minutes only in `lang` (the course whose
+    `daily_min` it is; None: every session)."""
     tz = zone(tz_name)
     today = local_day(now, tz)
     days = practice_days(sessions, tz)
-    minutes = minutes_by_day(sessions, tz).get(today, 0.0)
+    course = [s for s in sessions if lang is None or s.lang == lang]
+    minutes = minutes_by_day(course, tz).get(today, 0.0)
     return Stats(
         streak_days=streak_days(days, today),
         xp_week=xp_this_week(sessions, tz, today),

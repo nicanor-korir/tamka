@@ -6,6 +6,7 @@ import { AudioView } from "@/app/admin/audio/AudioView";
 import { AuditView } from "@/app/admin/audit/AuditView";
 import { OverviewView } from "@/app/admin/OverviewView";
 import { PeopleDesk } from "@/app/admin/people/PeopleDesk";
+import { ScheduledDeletions } from "@/app/admin/people/ScheduledDeletions";
 import { ReviewersView } from "@/app/admin/reviewers/ReviewersView";
 import {
   grantMessage,
@@ -227,10 +228,47 @@ describe("<PeopleDesk>", () => {
     expect(router.refresh).not.toHaveBeenCalled();
   });
 
+  it("M8-03: a person scheduled for deletion is tagged with the date", () => {
+    render(<PeopleDesk page={people({ people: [person({ deletion_due_at: "2026-12-24T10:00:00Z" })], total: 1 })} languages={LANGS} role="" lang="" />);
+    expect(screen.getByText("Deletion on 24 Dec 2026")).toBeTruthy();
+  });
+
   it("pages long lists with the filters kept", () => {
     render(<PeopleDesk page={people({ total: 120, q: "ex" })} languages={LANGS} role="lead" lang="sw" />);
     expect(screen.getByRole("link", { name: "Next" }).getAttribute("href")).toBe("/admin/people?q=ex&role=lead&lang=sw&offset=50");
     expect(screen.getByRole("table", { name: "Accounts whose email contains “ex” (120)" })).toBeTruthy();
+  });
+});
+
+describe("<ScheduledDeletions>", () => {
+  const page = {
+    scheduled: [{ user_id: "u-9", email: "leaving@example.com", requested_at: "2026-11-24T10:00:00Z", due_at: "2026-12-24T10:00:00Z", roles: ["reviewer" as const] }],
+    final_action: "retain" as const,
+    grace_days: 30,
+  };
+
+  it("lists each with its date, and restores one", async () => {
+    reply = (url) => (url === "/api/v1/admin/deletions/u-9/restore" ? new Response(JSON.stringify({ restored: true }), { status: 200 }) : new Response("{}", { status: 404 }));
+    const { container } = render(<ScheduledDeletions page={page} />);
+    const table = screen.getByRole("table", { name: "Accounts scheduled for deletion (1)" });
+    const row = within(table).getByRole("row", { name: /leaving@example.com/ });
+    expect(row.textContent).toContain("24 Nov 2026");
+    expect(row.textContent).toContain("24 Dec 2026");
+    expect(row.textContent).toContain("Reviewer");
+    expect(screen.getByText(/everything is kept, the email too/)).toBeTruthy();
+    await noAxe(container);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Restore leaving@example.com" }));
+    });
+    await waitFor(() => expect(screen.getByText("Restored leaving@example.com. They can sign in again.")).toBeTruthy());
+    expect(calls.at(-1)).toMatchObject({ url: "/api/v1/admin/deletions/u-9/restore", method: "POST" });
+    expect(calls.at(-1)!.headers["X-CSRF-Token"]).toBe("tok123");
+    expect(router.refresh).toHaveBeenCalled();
+  });
+
+  it("says so when there are none", () => {
+    render(<ScheduledDeletions page={{ ...page, scheduled: [] }} />);
+    expect(screen.getByText("No account is scheduled for deletion.")).toBeTruthy();
   });
 });
 

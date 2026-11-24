@@ -1,10 +1,10 @@
-"""The learner's daily goal in minutes: the one place progress reads it (M8-02).
+"""The learner's daily goals in minutes: the one place progress reads them (M8-02, M8-03b).
 
-The goal is the enrolment's `daily_min` (5/10/15/20, chosen in onboarding), as on /learn's ring.
-M8-03 Settings keeps it there: "Daily goal" in /settings (`PATCH /v1/me/settings {daily_min}`)
-writes it to every enrolment of the learner, so /settings, /learn and /progress agree. If the goal
-ever moves (e.g. into `users.settings`), change this function and /progress follows. Nothing else
-in `tamka.progress` reads `daily_min`.
+Each course has its own goal: the enrolment's `daily_min` (5/10/15/20), chosen in onboarding for
+that course and changed per course in /settings (`PATCH /v1/enrolments/{lang}`), as on /learn's
+ring. /progress shows the course's goal and marks a calendar day "goal met" when the goal of any
+course practised that day was met (`tamka.progress.streaks.goal_days`). If the goals ever move,
+change these functions and /progress follows. Nothing else in `tamka.progress` reads `daily_min`.
 """
 
 from __future__ import annotations
@@ -18,8 +18,16 @@ from tamka.models import Enrolment
 DEFAULT_DAILY_GOAL_MIN = 10  # the enrolments.daily_min default
 
 
-def daily_goal_minutes(db: Session, learner: Learner, lang: str) -> int:
-    """The daily goal for `lang`: the enrolment's `daily_min`, else the default (10)."""
+def daily_goals(db: Session, learner: Learner) -> dict[str, int]:
+    """{lang: daily goal} for every course the learner is enrolled in (one query)."""
     owner = getattr(Enrolment, learner.column) == learner.id
-    goal = db.scalar(select(Enrolment.daily_min).where(owner, Enrolment.lang == lang))
-    return int(goal) if goal else DEFAULT_DAILY_GOAL_MIN
+    return {
+        lang: int(mins)
+        for lang, mins in db.execute(select(Enrolment.lang, Enrolment.daily_min).where(owner))
+        if mins
+    }
+
+
+def daily_goal_minutes(goals: dict[str, int], lang: str) -> int:
+    """The daily goal for `lang`: its enrolment's `daily_min`, else the default (10)."""
+    return goals.get(lang, DEFAULT_DAILY_GOAL_MIN)

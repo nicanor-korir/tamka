@@ -5,6 +5,8 @@
  */
 import { API_BASE, APP_VERSION_HEADER, ApiError, CSRF_COOKIE, asApiError, patchJson, readCookie } from "@/lib/api/client";
 import { applyReduceMotion, applyThemeChoice, deviceReduceMotion, deviceThemeChoice, type ThemeChoice } from "@/components/theme";
+import { REASONS } from "@/lib/learn/reason";
+import type { DeletionPolicy, Enrolment, Goal } from "@/lib/learn/types";
 
 export const PLAYBACK_RATES = [0.5, 0.75, 1, 1.25, 1.5] as const;
 export const DAILY_MINUTES = [5, 10, 15, 20] as const;
@@ -20,11 +22,27 @@ export interface Settings {
   reduce_motion: boolean;
   /** The course /learn opens (the chosen main course, else the newest); null without a course. */
   main_lang: string | null;
-  /** The main course's daily goal in minutes; null without a course. */
+  /** The main course's daily goal in minutes; null without a course (read only: goals are per course). */
   daily_min: number | null;
 }
 
-export type SettingsPatch = Partial<Omit<Settings, "daily_min">> & { daily_min?: (typeof DAILY_MINUTES)[number] };
+export type SettingsPatch = Partial<Omit<Settings, "daily_min">>;
+
+/** PATCH /v1/enrolments/{lang}: a course's own daily goal and learning reason (M8-03b). */
+export interface CoursePatch {
+  daily_min?: (typeof DAILY_MINUTES)[number];
+  goal?: Goal;
+}
+
+export const patchCourse = async (lang: string, patch: CoursePatch): Promise<Enrolment> =>
+  (await patchJson<{ enrolment: Enrolment }>(`/enrolments/${encodeURIComponent(lang)}`, patch)).enrolment;
+
+/** What the live region says after a course's goal or reason is saved. */
+export function courseSavedMessage(name: string, patch: CoursePatch): string {
+  if (patch.daily_min !== undefined) return `${name} daily goal: ${patch.daily_min} minutes. Saved.`;
+  const reason = REASONS.find((r) => r.id === patch.goal);
+  return `${name}: ${reason ? reason.title.replace("&", "and") : "reason"}. Saved.`;
+}
 
 export const DEFAULT_SETTINGS: Settings = {
   strict_tildes: false,
@@ -61,8 +79,6 @@ export function savedMessage(patch: SettingsPatch): string {
       return `Playback speed ${rateLabel(Number(value))}. Saved.`;
     case "theme":
       return `Theme: ${value === "system" ? "system" : value}. Saved.`;
-    case "daily_min":
-      return `Daily goal: ${value} minutes. Saved.`;
     case "main_lang":
       return "Main course changed. Saved.";
     default:
@@ -89,23 +105,62 @@ export async function downloadMyData(): Promise<void> {
 }
 
 export const DELETE_WORD = "delete";
+/** Until the API says otherwise (GET /v1/me → deletion_policy). */
+export const DEFAULT_DELETION_POLICY: DeletionPolicy = { grace_days: 30, final_action: "retain" };
 
-/** POST /v1/me/delete. The server signs this browser out (the cookies go with the account). */
-export async function deleteAccount(confirm: string): Promise<void> {
-  const res = await fetch(`${API_BASE}/me/delete`, {
-    method: "POST",
+export interface ScheduledDeletion {
+  due_at: string;
+  final_action: DeletionPolicy["final_action"];
+}
+
+/** A request with the CSRF header and no guest-session retry (the account flows below need exactly this browser's cookies). */
+async function send(method: "POST" | "DELETE", path: string, payload?: unknown): Promise<Response> {
+  const res = await fetch(`${API_BASE}${path}`, {
+    method,
     credentials: "same-origin",
     headers: { "Content-Type": "application/json", "X-CSRF-Token": readCookie(CSRF_COOKIE) ?? "", "X-App-Version": APP_VERSION_HEADER },
-    body: JSON.stringify({ confirm }),
+    body: payload === undefined ? undefined : JSON.stringify(payload),
   });
   if (!res.ok) throw await asApiError(res);
+  return res;
 }
+
+/**
+ * POST /v1/me/delete: schedules the deletion (owner, 2026-11-24: a 30-day grace period). The account
+ * is closed now and the server signs this browser out; signing in before `due_at` offers "Restore".
+ */
+export async function deleteAccount(confirm: string): Promise<ScheduledDeletion> {
+  const res = await send("POST", "/me/delete", { confirm });
+  return ((await res.json()) as { deletion: ScheduledDeletion }).deletion;
+}
+
+/** POST /v1/me/restore, after signing in to an account scheduled for deletion: it is back, and this browser is signed in. */
+export async function restoreAccount(): Promise<void> {
+  await send("POST", "/me/restore", {});
+}
+
+/** DELETE /v1/me/restore: "Keep it scheduled" (forget the restore offer in this browser). */
+export async function forgetRestore(): Promise<void> {
+  await send("DELETE", "/me/restore");
+}
+
+/** "24 December 2026" (the date the deletion becomes final; UTC, as the server's daily job). */
+export function deletionDate(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
+}
+
+/** The date a deletion asked for now would become final. */
+export const deletionDateFrom = (policy: DeletionPolicy, now: Date = new Date()): string =>
+  deletionDate(new Date(now.getTime() + policy.grace_days * 86_400_000).toISOString());
 
 export function settingsErrorMessage(error: unknown): string {
   if (error instanceof ApiError) {
     if (error.code === "rate_limited") return "You've downloaded your data a few times in the last hour. Try again later.";
     if (error.code === "confirmation_required") return `Type “${DELETE_WORD}” to confirm.`;
     if (error.code === "last_admin") return "This is the last admin account. Make someone else an admin before deleting it.";
+    if (error.code === "restore_expired") return "That sign-in has expired. Sign in again to restore your account.";
+    if (error.code === "account_deleted") return "This account has been deleted for good. You can sign up again as a new learner.";
     if (error.status === 401) return "Your session has ended. Reload the page and sign in again.";
   }
   return "That didn't save. Check your connection and try again.";

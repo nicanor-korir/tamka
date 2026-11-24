@@ -8,8 +8,12 @@
     uv run python -m tamka.admin interest-contacted <id>
     uv run python -m tamka.admin interest-delete <email>
     uv run python -m tamka.admin transcode-clips [--dry-run]
-    uv run python -m tamka.admin delete-account <email>
-    uv run python -m tamka.admin reapply-deletion <subject_sha256>
+    uv run python -m tamka.admin delete-account <email> [--now]
+    uv run python -m tamka.admin restore-account <email | subject_sha256>
+    uv run python -m tamka.admin finalise-deletions [--dry-run]
+    uv run python -m tamka.admin reapply-deletion <subject_sha256> [--due YYYY-MM-DD]
+        [--action retain|anonymise]
+    uv run python -m tamka.admin withdraw-voice <email>
 
 The user is created if the email has no account yet; they sign in with a magic link.
 `--lead` makes the reviewer a lead for that language: one approval from a lead counts as two.
@@ -30,18 +34,33 @@ The admin console (`/admin`, A-01) does all of this in the browser and is the us
 CLI stays as the fallback (docs/11 → Admin console). `revoke … admin` refuses to remove the last
 admin, as the console does.
 
-`delete-account` (M8-03) deletes an account exactly as "Delete my account" in /settings does
-(tamka.account.erase; docs/09 → User rights), for someone who asks by email; like /settings it
-refuses the last admin's account. It prints the deletion's subject hash. `reapply-deletion` is for
-after restoring a backup (docs/11 → B5): it deletes the restored account whose id hashes to a
-subject from an `account deleted` log line or an `account_deletions` row made after the snapshot.
+Account deletion (M8-03; tamka.account.deletion, docs/09 → User rights; owner 2026-11-24: a
+30-day grace period, and no user is ever permanently deleted):
+
+- `delete-account` schedules a deletion exactly as "Delete account" in /settings does, for someone
+  who asks by email: the account is deactivated now and final in 30 days (refuses the last admin).
+  `--now` also finalises it at once, for a request that asks for that. Prints the subject hash.
+- `restore-account` restores an account scheduled for deletion (as the person can by signing in,
+  or an admin on /admin/people).
+- `finalise-deletions` is the daily job (the nightly `backup.sh` run on the server, docs/11):
+  finalises every account whose 30 days are over with ACCOUNT_DELETION_FINAL_ACTION (`retain` or
+  `anonymise`), one commit per account. Safe to run more than once.
+- `reapply-deletion` is for after restoring a backup (docs/11 → B5), per log line made after the
+  snapshot: `account deletion scheduled` → `--due <its date>` (finalised at once if that date has
+  passed); `account deletion finalised` (or a pre-0021 `account deleted`) → no `--due`, with the
+  logged `--action`. The last-admin rule doesn't stop it (it happened already). For an `account
+  deletion restored` line, run `restore-account <subject>`.
+- `withdraw-voice` withdraws a person's voice consent and deletes their recordings, as "Withdraw
+  voice consent" does, for someone who asks by email; it also works for an account whose deletion
+  is final under `retain` (which keeps the recordings, unused, under the consent given).
 """
 
 from __future__ import annotations
 
 import argparse
 import sys
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, time
+from typing import TYPE_CHECKING
 
 from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
@@ -70,6 +89,9 @@ from tamka.models import (
 )
 from tamka.storage import ObjectStore
 from tamka.text import nfc
+
+if TYPE_CHECKING:
+    from tamka.account.deletion import FinalAction
 from tamka.voice.transcode import Transcoder, ffmpeg_transcode
 
 
@@ -201,31 +223,150 @@ def transcode_clips(
     return [r.line() for r in audio.transcode_clips(db, store, transcode, dry_run=dry_run)]
 
 
-def delete_account_cmd(db: Session, store: ObjectStore, email: str) -> str:
-    from tamka.account.erase import AccountError, delete_account
+def _final_action(action: str | None) -> FinalAction:
+    from tamka.account.deletion import FINAL_ACTIONS
+    from tamka.core.settings import get_settings
 
-    user = find_user(db, nfc(email).strip().lower())
-    if user is None or user.deleted_at is not None:
+    chosen = action or get_settings().account_deletion_final_action
+    for known in FINAL_ACTIONS:
+        if chosen == known:
+            return known
+    raise SystemExit(f"--action must be one of {', '.join(FINAL_ACTIONS)}")
+
+
+def _day(at: datetime) -> str:
+    return f"{at:%Y-%m-%d}"
+
+
+def delete_account_cmd(
+    db: Session,
+    store: ObjectStore,
+    email: str,
+    *,
+    now: bool = False,
+    action: FinalAction | None = None,
+    send_email: bool = True,
+) -> str:
+    """Schedule (and with `now`, finalise) the deletion of `email`'s account. Commits."""
+    from tamka.account import emails
+    from tamka.account.deletion import AccountError, finalise_deletion, schedule_deletion
+    from tamka.core.settings import get_settings
+
+    user = find_user(db, email)
+    if user is None:
         return f"no account for {email}"
+    uid, address = user.id, user.email
     try:
-        erased = delete_account(db, store, user.id, by_self=False)
+        scheduled = schedule_deletion(db, uid)
     except AccountError as exc:
         raise SystemExit(exc.message) from exc
+    db.commit()
+    if now:
+        final = finalise_deletion(db, store, uid, action=action or _final_action(None))
+        db.commit()
+        return (
+            f"deleted the account of {email} ({final.action}): subject {final.subject_sha256}, "
+            f"{final.recordings_deleted} recording(s) deleted"
+        )
+    if send_email and address and not scheduled.already:
+        settings = get_settings()
+        emails.send_soft(
+            settings,
+            emails.deletion_scheduled(
+                address,
+                due_at=scheduled.due_at,
+                final_action=settings.account_deletion_final_action,
+                web=settings.web_base_url,
+            ),
+        )
+    verb = "was already scheduled" if scheduled.already else "scheduled"
     return (
-        f"deleted the account of {email}: subject {erased.subject_sha256}, "
-        f"{erased.recordings_deleted} recording(s) deleted"
+        f"deletion of {email} {verb}: final on {_day(scheduled.due_at)}, "
+        f"subject {scheduled.subject_sha256}"
     )
 
 
-def reapply_deletion(db: Session, store: ObjectStore, subject: str) -> str:
-    """After a restore the deletion happened already, so the last-admin rule doesn't stop it."""
-    from tamka.account.erase import delete_account, find_by_subject
+def restore_account_cmd(db: Session, who: str) -> str:
+    """Restore by email, or by subject hash (a `restored` log line after a backup restore).
+    Commits."""
+    from tamka.account.deletion import AccountNotFound, find_by_subject, restore_account
 
-    uid = find_by_subject(db, subject.strip().lower())
+    who = who.strip()
+    if "@" in who:
+        user = find_user(db, who)
+        uid = user.id if user else None
+    else:
+        uid = find_by_subject(db, who)
     if uid is None:
-        return f"no live account matches {subject} (already deleted, or never restored)"
-    erased = delete_account(db, store, uid, by_self=False, allow_last_admin=True)
-    return f"deleted again: subject {erased.subject_sha256}"
+        return f"no account to restore for {who}"
+    try:
+        restored = restore_account(db, uid)
+    except AccountNotFound:
+        return f"the deletion of {who} is already final"
+    db.commit()
+    return f"restored {who}" if restored else f"{who} wasn't scheduled for deletion"
+
+
+def finalise_deletions(
+    db: Session, store: ObjectStore, *, action: FinalAction | None = None, dry_run: bool = False
+) -> list[str]:
+    """The daily job: one line per account finalised, then a summary. Commits per account."""
+    from tamka.account.deletion import finalise_due
+
+    chosen = action or _final_action(None)
+    done = finalise_due(db, store, action=chosen, dry_run=dry_run)
+    verb = "would finalise" if dry_run else "finalised"
+    lines = [
+        f"{verb} {f.subject_sha256} ({f.action}, {f.recordings_deleted} recording(s) deleted)"
+        for f in done
+    ]
+    lines.append(f"{len(done)} account deletion(s) {verb} ({chosen})")
+    return lines
+
+
+def reapply_deletion(
+    db: Session,
+    store: ObjectStore,
+    subject: str,
+    *,
+    due: date | None = None,
+    action: FinalAction | None = None,
+) -> str:
+    """After a restore the deletion happened already, so the last-admin rule doesn't stop it.
+    Commits."""
+    from tamka.account.deletion import (
+        finalise_deletion,
+        find_by_subject,
+        schedule_deletion,
+        utcnow,
+    )
+
+    uid = find_by_subject(db, subject)
+    if uid is None:
+        return f"no account matches {subject} (already final, or never restored)"
+    if due is not None:
+        due_at = datetime.combine(due, time(3, 0), tzinfo=UTC)
+        scheduled = schedule_deletion(db, uid, due_at=due_at, check_last_admin=False)
+        db.commit()
+        if scheduled.due_at > utcnow():
+            return f"scheduled again: final on {_day(scheduled.due_at)}, subject {subject}"
+    final = finalise_deletion(db, store, uid, action=action or _final_action(None))
+    db.commit()
+    return f"deleted again ({final.action}): subject {final.subject_sha256}"
+
+
+def withdraw_voice_cmd(db: Session, store: ObjectStore, email: str) -> str:
+    """Withdraw the voice consent of every account with this email (a live one, and any whose
+    deletion is final but kept it) and delete their recordings. Commits."""
+    from tamka.voice import service as voice
+
+    address = nfc(email).strip().lower()
+    ids = list(db.scalars(select(User.id).where(User.email == address)))
+    if not ids:
+        return f"no account for {email}"
+    deleted = sum(voice.withdraw(db, store, uid) for uid in ids)
+    db.commit()
+    return f"withdrew the voice consent of {email}: {deleted} recording(s) deleted"
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -252,20 +393,49 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("email")
     t = sub.add_parser("transcode-clips", help="store old browser recordings as Opus (one-off)")
     t.add_argument("--dry-run", action="store_true", help="list what would change")
-    da = sub.add_parser("delete-account", help="delete an account (as in /settings)")
+    da = sub.add_parser("delete-account", help="schedule an account's deletion (as in /settings)")
     da.add_argument("email")
-    ra = sub.add_parser("reapply-deletion", help="after a restore: delete an account again")
+    da.add_argument("--now", action="store_true", help="finalise it now instead of in 30 days")
+    rs = sub.add_parser("restore-account", help="restore an account scheduled for deletion")
+    rs.add_argument("who", help="the email, or a subject hash from the log")
+    fd = sub.add_parser("finalise-deletions", help="the daily job: finalise deletions now due")
+    fd.add_argument("--dry-run", action="store_true", help="list what would be finalised")
+    ra = sub.add_parser("reapply-deletion", help="after a restore: apply a deletion again")
     ra.add_argument("subject", help="the subject hash from the log or account_deletions")
+    ra.add_argument("--due", type=date.fromisoformat, help="a scheduled line's due date")
+    ra.add_argument("--action", choices=["retain", "anonymise"], help="a finalised line's action")
+    wv = sub.add_parser("withdraw-voice", help="withdraw voice consent, delete the recordings")
+    wv.add_argument("email")
     args = parser.parse_args(argv)
-    if args.cmd in ("delete-account", "reapply-deletion"):
+    if args.cmd == "withdraw-voice":
         from tamka.storage import get_object_store
+
+        with Session(get_engine()) as db:
+            print(withdraw_voice_cmd(db, get_object_store(), args.email))
+        return 0
+    if args.cmd in ("delete-account", "restore-account", "finalise-deletions", "reapply-deletion"):
+        from tamka.core.logging import configure_logging
+        from tamka.core.settings import get_settings
+        from tamka.storage import get_object_store
+
+        # The `account deletion …` lines (a subject hash each) go to the log, as from the API:
+        # after a backup restore they say what to re-apply (docs/11 → B5).
+        configure_logging(get_settings().log_level)
 
         with Session(get_engine()) as db:
             store = get_object_store()
             if args.cmd == "delete-account":
-                print(delete_account_cmd(db, store, args.email))
+                print(delete_account_cmd(db, store, args.email, now=args.now))
+            elif args.cmd == "restore-account":
+                print(restore_account_cmd(db, args.who))
+            elif args.cmd == "finalise-deletions":
+                print("\n".join(finalise_deletions(db, store, dry_run=args.dry_run)))
             else:
-                print(reapply_deletion(db, store, args.subject))
+                print(
+                    reapply_deletion(
+                        db, store, args.subject, due=args.due, action=_final_action(args.action)
+                    )
+                )
             db.commit()
         return 0
     if args.cmd == "transcode-clips":

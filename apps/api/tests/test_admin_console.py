@@ -285,7 +285,7 @@ def test_overview_counts_content_per_language(clients: Clients, db: Session) -> 
     ).all()
     audible = [i.id for i in verified if item_audio_text(i) is not None]
     assert VERIFIED_AUDIO in audible
-    best = best_audio_by_item(db, audible)
+    best = best_audio_by_item(db, audible, native_only=False)
     native = {i for i, a in best.items() if a.source is AudioSource.native}
     assert sw["audio"]["needs_audio"] == len(audible)
     assert sw["audio"]["native"] == len(native)

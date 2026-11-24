@@ -40,7 +40,11 @@ def normalise_email(email: str) -> str:
 
 
 def find_user(db: Session, email: str) -> User | None:
-    return db.scalar(select(User).where(User.email == normalise_email(email)))
+    """The account for `email` that isn't finally deleted (one at most: `users_email_live`). It may
+    be scheduled for deletion (M8-03)."""
+    return db.scalar(
+        select(User).where(User.email == normalise_email(email), User.deleted_at.is_(None))
+    )
 
 
 def find_or_create_user(db: Session, email: str) -> User:
@@ -77,13 +81,21 @@ def check_admin_removal(db: Session, user: User, *, actor_id: uuid.UUID | None) 
     """Refuse to take admin from `user` if they are the last admin, or (console) themselves.
 
     The admin rows are locked first, so two admins removing each other at the same moment can't
-    leave Tamka with none: the second waits, then sees only one admin left."""
+    leave Tamka with none: the second waits, then sees only one admin left. Only active accounts
+    count: an admin whose account is scheduled for deletion (M8-03) can't sign in."""
     if actor_id is not None and actor_id == user.id:
         raise RoleError(
             403, "own_admin", "You can't remove your own admin role. Ask another admin to do it."
         )
     admins = db.scalars(
-        select(UserRoleGrant.user_id).where(UserRoleGrant.role == UserRole.admin).with_for_update()
+        select(UserRoleGrant.user_id)
+        .join(User, User.id == UserRoleGrant.user_id)
+        .where(
+            UserRoleGrant.role == UserRole.admin,
+            User.deletion_requested_at.is_(None),
+            User.deleted_at.is_(None),
+        )
+        .with_for_update(of=UserRoleGrant)
     ).all()
     if user.id in admins and len(admins) <= 1:
         raise RoleError(
