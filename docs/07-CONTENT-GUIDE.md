@@ -10,6 +10,7 @@ content/
   schema/lexicon.schema.json       JSON Schema for lexicon lines
   languages.json                   language registry
   lexicon/{lang}.jsonl             one lexeme per line
+  topics/{lang}.yaml               word id → unit topic (P4; owner-editable; see Topics)
   {lang}/unit-NN-<slug>.json       one unit: guidebook + lessons + items
 ```
 
@@ -46,7 +47,23 @@ Required: `id`, `lang`, `text`, `gloss_en`, `trust`, `sources`. Use `dialect` fo
 }
 ```
 
-Optional item field `provenance` (object) records where an item came from; the generation CLI writes `{"source": "gen", …}` (schema `$defs.provenance`). Authored items leave it out.
+Optional item field `provenance` (object) records where an item came from; the generation CLI writes `{"source": "gen", …}` and the unit builder (P4) `{"source": "template", "template": "units-template.v1", "lexeme_ids": […], "distractor_ids": […], "run_id": "…"}` (schema `$defs.provenance`). Authored items leave it out.
+
+## Topics (`content/topics/sw.yaml`, P4)
+
+The unit builder (`python -m tamka_ml.units`, docs/06 §4 → Unit builder) puts every **verified** word in the unit of its topic: greetings, introductions, numbers, market, food, family, directions, time, work or feelings (unit numbers per language in `ml/configs/units.v1.yaml`). The topic of each word lives in this file:
+
+```yaml
+lang: kln-nandi
+words:
+  kln-nandi.kametit: family  # "mother" · pending_review · gloss keyword "mother"
+  kln-nandi.ui: null  # "hard" · pending_review · no keyword matched
+```
+
+- **The owner (or a lead) edits it.** Change a topic, or write `null` to keep a word out of every unit. Comments are only notes. Pending words can be given a topic in advance: they're used once verified.
+- **Suggestions.** `python -m tamka_ml.units topics --lang <lang>` (and the Units workflow, before each build) adds every word that has no line yet, with a suggested topic and why: part of speech (`number` → numbers), else English keywords in the gloss, else `null`. It never changes a line that's already there, so your edits stay. There is no AI in it; check the suggestions, they're a starting point.
+- **Without a line**, an AI candidate word (P3) uses the topic of its batch; any other word is unassigned and `plan` lists it.
+- A word that an existing lesson already teaches stays in that lesson's unit; its line says "taught in an existing unit" and changing it has no effect.
 
 ## Writing rules
 
@@ -131,6 +148,9 @@ On Linux, `uv run --extra tts python -m tamka_ml.tts.batch run` does all three s
      These five reasons (plus Unnatural and Offensive) are on every word card. They feed the **AI-proposed words** panel on /quality: the share of candidates reviewers reject or have to correct per language (a word you correct before approving counts against the AI too, owner decision 2026-11-24), with a 95% interval, once 50 are decided. A rejected candidate stays in the database and in JSON as `rejected`, and the next batch is told not to propose it again. **Nandi candidates need a lead's approval** (owner, P3): approvals from other Nandi reviewers are recorded, but the word is verified only once a Nandi lead approves it; a lead's approval alone is enough. The model's confidence is shown for context only: a 95% is no evidence that the word exists.
    - **Suggest a word.** Reviewers can add a missing word from the desk ("Suggest a word" → `/reviewer/suggest`): language (one of theirs), word, meaning, an optional example sentence, where people say it (their dialect), politeness, and optionally the part of speech. It becomes a `pending_review` lexeme with `sources: ["contributor"]` and a `new_lexeme` task that someone else must approve (the suggester can't), unless the suggester is a lead for that language: a lead may approve their own word, and that verifies it (owner decision 2026-11-23). Learners can't suggest words in the MVP. The artboard's optional recording isn't on the suggest form: record the word on its task card or in Needs audio instead (P2).
 4. The export writes reviewers' decisions back to JSON: `cd apps/api && uv run python -m tamka.content.export ../../content` (`--dry-run` to preview). It updates `trust`, `reviewed_by` (`user:<id>` for in-app reviewers) and `reviewed_revision`, and for items a reviewer corrected, `prompt`, `answer` and `explanation`; for words a reviewer corrected, `text`, `gloss_en`, `pos`, `dialect`, `register` and `notes`. Words suggested in the app are appended to `content/lexicon/<lang>.jsonl` (pending or verified; rejected suggestions stay out). The loader keeps an app correction when the JSON still has the older text (reported as "export needed"). Loading the exported JSON afterwards changes nothing. The nightly **Export reviews** workflow runs it on staging and merges the result into `content/` on main as a `github-actions[bot]` commit, skipping any entry edited on main since the deploy (docs/11 → Nightly export of review decisions). Run it by hand before editing content that reviewers are working on.
+   - **Template items** (P4, `python -m tamka_ml.units`, the **Units** workflow; docs/11 → Units). New lessons built only from verified words, with no AI-written text: "what does this word mean?", "which word means …?", "type what you hear" (only for words with a recording) and a matching exercise. They're `pending_review` with a TODO in `notes` and a `provenance` of `source: "template"`; the task card's **Where it came from** lists source `template` and the template version. The words are already checked, so check the exercise: is the word's meaning the right answer here, and could any wrong option or pair also be right (two words for "boy", one spelling with two meanings)? The builder avoids those it can detect (same spelling, same or overlapping gloss). Each item needs the usual approvals.
+   - **Owner decision (open): may template items skip review?** They contain only verified words and their verified glosses, so the remaining risk is a confusing option, not wrong language. The builder has `--auto-verify-templates`, which writes them `verified` (`reviewed_by: ["auto:units-template.v1"]`) so they reach learners as soon as their words are verified. It is **off**, isn't offered by the Units workflow, and stays off until the owner approves it; until then every template item goes through review.
+   - **Sentence drafts** from the Units workflow are ordinary generated drafts (step 1, "Sentence drafts").
 5. Production loads only `verified` items.
 6. **Labelling rejected drafts (leads, optional, M8-01).** Drafts the automatic checks rejected never reach the queue, so nobody knows whether a check threw away a good one. A lead for the language can read them in `ml/generated/<run_id>.jsonl` (lines with `"status": "rejected"`: target text, English, back-translation, reasons) and record a verdict in `ml/generated/labels/<anything>.jsonl`, one line per draft: `{"run_id": "…", "index": 3, "good": true}` (`good`: a native speaker would approve it as drafted; one that would need an edit is `false`). Optionally add `"label": "false_rejection"` (or `"true_rejection"`), `"source"` (who you are, e.g. `"owner"`), `"date"` and a short `"note"`. Label only drafts you're sure about, and don't fix or retype the text. Labels feed the calibration report (docs/06 §4 → Calibration): without them, "wrongly rejected" is not measured and every rejected draft counts as bad. Labels on accepted drafts are ignored (reviewers decide those in the app).
 
@@ -141,6 +161,7 @@ On Linux, `uv run --extra tts python -m tamka_ml.tts.batch run` does all three s
 | Kiswahili | `content/sw/unit-01-greetings.json`, `unit-02-market.json` | Seeds | `verified` by the owner (2026-11-22), except 7 unit-02 items still `pending_review` |
 | Gĩkũyũ | `content/ki/unit-01-greetings.json` | Seeds | `verified` by the owner (2026-11-22). Unit 2 (market) is to be written with reviewers |
 | Nandi | `content/kln-nandi/unit-01-greetings.json` | Seeds | Chamgei, Iamunee and Saisere come from the owner and are proposed `verified`, with the owner as reviewer (PRD open question 3). Everything else is pending |
+| Units 3–10 (sw), 2–10 (Nandi) | `content/<lang>/unit-NN-<topic>.json` | Made by the Units workflow (P4) | Template items and sentence drafts, all `pending_review`, from verified words only; not on /learn until verified. Topics in `content/topics/<lang>.yaml` (suggestions pre-filled 2026-11-24 for the owner to review) |
 | Nandi words | `content/lexicon/kln-nandi.jsonl` | 275 words from Hollis 1909 (owner, 2026-11-24) | `pending_review`, `sources: ["hollis1909"]`, in 1909 spellings: each one waits in `/reviewer` (filter "Words") for the Nandi lead to approve, correct (e.g. modernise a spelling) or reject. No lesson uses them yet. The owner's 5 verified words are unchanged |
 
 The MVP target is 2 units × 3 lessons × 10 items for sw and ki, and 1 unit for Nandi. Grow the content with reviewers, not ahead of them.

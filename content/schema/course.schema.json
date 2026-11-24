@@ -31,11 +31,14 @@
   "$defs": {
     "trust": { "enum": ["verified", "pending_review", "rejected", "ai_generated"] },
     "provenance": {
-      "description": "Where the item came from (docs/06 §4). Generated drafts carry source 'gen' and are shown with origin ai_generated. Not part of the content hash: editing it never resets trust.",
+      "description": "Where the item came from (docs/06 §4). Generated drafts carry source 'gen' and are shown with origin ai_generated. Template items (P4, tamka_ml.units) carry source 'template': built only from verified lexemes, their origin comes from those lexemes. Not part of the content hash: editing it never resets trust.",
       "type": "object",
       "required": ["source"],
       "properties": {
-        "source": { "enum": ["author", "gen"] },
+        "source": { "enum": ["author", "gen", "template"] },
+        "template": { "type": "string", "minLength": 1, "description": "Template version (P4), e.g. units-template.v1." },
+        "lexeme_ids": { "type": "array", "items": { "type": "string" }, "description": "Template items: the verified lexemes the item was built from." },
+        "distractor_ids": { "type": "array", "items": { "type": "string" }, "description": "Template choose_* items: the verified lexemes the wrong options come from." },
         "system_id": { "type": "string", "minLength": 1 },
         "model": { "type": "string", "minLength": 1 },
         "model_revision": { "type": "string" },
@@ -55,8 +58,12 @@
         "seed": { "type": "integer" },
         "run_id": { "type": "string", "pattern": "-[0-9a-f]{6}$" }
       },
-      "if": { "properties": { "source": { "const": "gen" } } },
-      "then": { "required": ["system_id", "model", "prompt_template_sha256", "retrieved_ids", "scores", "seed", "run_id"] }
+      "allOf": [
+        { "if": { "properties": { "source": { "const": "gen" } } },
+          "then": { "required": ["system_id", "model", "prompt_template_sha256", "retrieved_ids", "scores", "seed", "run_id"] } },
+        { "if": { "properties": { "source": { "const": "template" } } },
+          "then": { "required": ["template", "lexeme_ids", "run_id"] } }
+      ]
     },
     "item": {
       "type": "object",

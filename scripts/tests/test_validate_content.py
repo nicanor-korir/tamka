@@ -350,3 +350,50 @@ def test_nandi_candidate_needs_lead(content_tree: Path) -> None:
 
     edit_lexicon(content_tree, nandi)
     assert_error(content_tree, "kln-nandi.placeholder", "needs provenance.needs_lead: true")
+
+
+# ── P4: template items (python -m tamka_ml.units) ────────────────────────────────────────────
+# ml/tests/test_units.py keeps this golden unit equal to the builder's real output on the API's
+# fixture content plus the Hollis lines in ml/tests/fixtures/units (verified for the test only).
+TEMPLATE_UNIT = REPO / "ml" / "tests" / "fixtures" / "units" / "kln-nandi" / "unit-06-family.json"
+HOLLIS_LINES = REPO / "ml" / "tests" / "fixtures" / "units" / "kln-nandi-hollis.jsonl"
+
+
+@pytest.fixture
+def template_tree(generated_tree: Path) -> Path:
+    lexicon = generated_tree / "lexicon" / "kln-nandi.jsonl"
+    text = lexicon.read_text(encoding="utf-8").rstrip("\n") + "\n"
+    lexicon.write_text(text + HOLLIS_LINES.read_text(encoding="utf-8"), "utf-8")
+    shutil.copy(TEMPLATE_UNIT, generated_tree / "kln-nandi" / TEMPLATE_UNIT.name)
+    return generated_tree
+
+
+def template_item(root: Path) -> tuple[dict[str, Any], dict[str, Any]]:
+    unit = json.loads((root / "kln-nandi" / TEMPLATE_UNIT.name).read_text(encoding="utf-8"))
+    return unit, unit["lessons"][0]["items"][0]
+
+
+def test_template_items_validate(template_tree: Path) -> None:
+    report = validate(template_tree)
+    assert report.ok, report.errors
+    _, item = template_item(template_tree)
+    assert item["trust"] == "pending_review" and item["provenance"]["source"] == "template"
+
+
+@pytest.mark.parametrize(
+    ("edit", "message"),
+    [
+        (lambda i: i["provenance"].update(lexeme_ids=["kln-nandi.chamgei"]), "lexeme_ids"),
+        (lambda i: i["provenance"].pop("template"), "'template' is a required property"),
+        (lambda i: i.update(id=i["id"][:-3] + "gabc123.01"), "needs provenance"),
+    ],
+)
+def test_template_provenance_rules(
+    template_tree: Path, edit: Callable[[dict[str, Any]], Any], message: str
+) -> None:
+    unit, item = template_item(template_tree)
+    edit(item)
+    (template_tree / "kln-nandi" / TEMPLATE_UNIT.name).write_text(
+        json.dumps(unit, ensure_ascii=False, indent=2), "utf-8"
+    )
+    assert any(message in e for e in validate(template_tree).errors), validate(template_tree).errors

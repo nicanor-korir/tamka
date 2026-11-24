@@ -1,0 +1,130 @@
+# Unit builder (P4; docs/06-ML-AND-EVALS.md §4 → Unit builder). Paths are relative to this file.
+# Every build run records this file's SHA-256.
+#
+#   uv run python -m tamka_ml.units plan  --lang sw [--units 1-10] [--audio-from URL | --audio-ids FILE]
+#   uv run python -m tamka_ml.units topics --lang sw          # pre-fill content/topics/sw.yaml
+#   uv run python -m tamka_ml.units build --lang sw [--units 1-10] [--sentences | --no-sentences] \
+#       [--dry-run] [--max-cost 0.50] [--audio-from URL | --audio-ids FILE]
+#
+# The outline (owner, P3/P4) has 10 topics in a fixed order. Each language maps a topic to a unit
+# number; unit files that already exist keep their ids, lessons and items (new lessons are only
+# appended). Titles and subtitles are English only: no Kenyan-language text lives in this file.
+version: 1
+content_dir: ../../content
+records_dir: ../generated/units   # <run_id>.json: one record per build
+topics_dir: topics                # in the content dir: <lang>.yaml, word id → topic (owner-editable;
+                                  # docs/07 → Topics)
+
+outline:
+  greetings:
+    title: Greetings
+    subtitle: Hello, thank you, goodbye
+  introductions:
+    title: Introductions
+    subtitle: Names, who you are, where you are from
+  numbers:
+    title: Numbers
+    subtitle: Counting and how many
+  market:
+    title: At the market
+    subtitle: Buying, selling and prices
+  food:
+    title: Food and drink
+    subtitle: Everyday foods, eating and cooking
+  family:
+    title: Family
+    subtitle: Family members and people
+  directions:
+    title: Directions
+    subtitle: Places and finding the way
+  time:
+    title: Time
+    subtitle: Days, parts of the day, today and tomorrow
+  work:
+    title: Work
+    subtitle: Jobs, working and resting
+  feelings:
+    title: Feelings
+    subtitle: How you feel
+
+# Topic → unit number per language. Kiswahili already has unit 1 (greetings) and unit 2 (market),
+# so the outline is slotted around them; numbers come next because unit 2's guidebook promises
+# noun-class agreement with numbers "in Unit 3". Nandi already has unit 1 (greetings).
+languages:
+  sw:
+    units:
+      greetings: 1      # content/sw/unit-01-greetings.json (existing)
+      market: 2         # content/sw/unit-02-market.json (existing)
+      numbers: 3
+      introductions: 4
+      food: 5
+      family: 6
+      directions: 7
+      time: 8
+      work: 9
+      feelings: 10
+  kln-nandi:
+    units:
+      greetings: 1      # content/kln-nandi/unit-01-greetings.json (existing)
+      introductions: 2
+      numbers: 3
+      market: 4
+      food: 5
+      family: 6
+      directions: 7
+      time: 8
+      work: 9
+      feelings: 10
+
+# Template items (no AI text): built only from verified words, `pending_review` until reviewers
+# verify them (`--auto-verify-templates` exists but is off: an owner decision, docs/07).
+templates:
+  version: units-template.v1   # recorded in each item's provenance
+  words_per_lesson: 3          # new words introduced per lesson
+  min_words_per_lesson: 2      # fewer waits for the next verified word of the topic
+  options: 4                   # choose_* options (answer + up to 3 distractors)
+  match_pairs: {min: 3, max: 5}
+  listen_lesson_min: 3         # words taught earlier with audio but no listen_type item → a
+  listen_lesson_max: 8         # "Listening practice" lesson once at least this many wait
+
+# Sentence drafts (LLM): the generator in sentence mode (configs/generate.v2.yaml), one call per
+# lesson of a unit with at least `min_unit_words` verified words, scoped to that unit's words.
+sentences:
+  config: generate.v2.yaml
+  min_unit_words: 6
+  per_lesson: 3                # drafts asked for per lesson (accepted ones are fewer)
+  types: [choose_meaning, choose_target]   # alternating by lesson
+  # For `plan`'s estimate only (the run itself is capped by the real usage, below).
+  est_output_tokens: 1500      # per call: ~3 drafts of JSON plus low-effort thinking
+  estimate_model: claude-opus-5-5   # used when LLM_MODEL isn't set
+max_cost_usd: 0.50             # per build, across all its LLM calls; --max-cost overrides
+
+# Topic suggestions for `topics` (a deterministic English-gloss heuristic, no LLM). A suggestion
+# is only a pre-fill: the owner reviews and edits content/topics/<lang>.yaml. Parts of speech
+# first, then the topic whose keywords occur most often in the gloss (ties: outline order).
+pos_topics:
+  number: numbers
+topic_keywords:
+  greetings: [hello, hi, goodbye, bye, greeting, "how are you", thank, thanks, welcome,
+              "good morning", "good night", "good evening", sorry, please, "excuse me"]
+  introductions: [name, "my name", friend, stranger, "who?", "where from", "nice to meet",
+                  "i", "you", "he", "she", "we", "they", yes, "no"]
+  numbers: [one, two, three, four, five, six, seven, eight, nine, ten, twenty, thirty, forty,
+            fifty, hundred, thousand, "how many", number, count]
+  market: [market, "market-place", buy, sell, price, "how much", money, shilling, shillings,
+           pay, cheap, expensive, shop, bag, basket, trade, cost]
+  food: [food, eat, drink, cook, water, milk, tea, bread, meat, tomato, tomatoes, onion, onions,
+         banana, maize, beans, rice, porridge, salt, sugar, honey, fruit, vegetable, egg, soup,
+         beer, hunger, hungry, thirst, thirsty, pot, spoon, knife, cup, fish]
+  family: [family, mother, father, child, children, son, daughter, brother, sister, wife,
+           husband, grandmother, grandfather, uncle, aunt, baby, boy, girl, twin, elder, man,
+           woman, person, people, parent, marry]
+  directions: [left, right, near, far, here, there, road, way, path, town, place, where, come,
+               go, house, home, door, river, hill, mountain, valley, journey, straight, behind,
+               inside, outside]
+  time: [day, days, night, morning, evening, afternoon, dawn, today, tomorrow, yesterday, week,
+         month, year, hour, time, now, later, soon, early, late, slowly]
+  work: [work, job, worker, farm, field, dig, hoe, herd, shepherd, teacher, doctor, build,
+         write, teach, rest, tool, chief, warrior, "cook (person)", sweep, sew]
+  feelings: [happy, sad, angry, afraid, fear, love, like, hate, tired, sick, ill, pain, glad,
+             cry, weep, laugh, worried, well, healthy, feel, feeling]

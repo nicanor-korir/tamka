@@ -589,6 +589,43 @@ The job summary shows the run id, the number accepted and whether it was committ
 
 **By hand** 💻 (for a look at the prompt and filters; needs `ANTHROPIC_API_KEY` in your shell, and it spends money unless the response is cached): `cd ml && uv sync --extra llm && uv run python -m tamka_ml.candidates --lang sw --topic greetings --max 30 --dry-run`.
 
+## Units (P4)
+
+Fills the 10-unit outline from **verified** words (docs/06 §4 → Unit builder). The **Units** workflow (`.github/workflows/units.yml`, manual only) runs `python -m tamka_ml.units` and commits the result to `main`; staging then deploys it and the new items appear in `/reviewer`. Learners see nothing until reviewers verify the items (and every word in them).
+
+**Once** 🌐: the repository variable `STAGING_SITE_HOST` (already set for Deploy staging) is how the workflow finds out which words have a recording (`https://<site host>/api/v1/lexicon`, public). For sentence drafts, the secret `ANTHROPIC_API_KEY` and the variable `LLM_MODEL` (the same ones as the Generate workflow). `main` must accept pushes from `github-actions[bot]` (as for Candidates).
+
+**Before the first run** 💻: read `content/topics/<lang>.yaml` (docs/07 → Topics). Each word has a suggested unit topic; change the ones that are wrong, set `null` for words that belong in no unit, commit. The workflow adds lines for new words on every run but never changes yours.
+
+**Run it** 🌐: GitHub → **Actions** → **Units** → **Run workflow**, branch `main`:
+
+- **lang**: `sw` or `kln-nandi`;
+- **units**: `1-10` (or a few, e.g. `3,5`);
+- **sentences**: leave it off for template items only (free, no AI text). Tick it to also ask the LLM for sentence drafts, one call per lesson of each unit with at least 6 verified words;
+- **max_cost_usd**: empty = $0.50 for the whole run (the run stops cleanly at the cap; what's done is kept). Run `plan` first (below) to see the estimate;
+- **audio**: leave it ticked (listen_type items only for words with a recording on staging);
+- **dry_run**: tick it the first time: the build runs in a scratch copy, and the log shows what it would write.
+
+Expected log (counts vary):
+
+```
+Unit plan for sw: 23 verified words; audio known
+unit          topic         file       words  new wait pending lessons items listen sent.
+sw.u01        greetings     existing      11    0    1       0       1     8      7     2
+…
+  + sw.u01.l03 “Listening practice” (sw.nzuri, …): 7 listen_type, 1 match_pairs
+  … sw.u01 waits for one more verified word: sw.habari
+Template items: 15 (pending_review; no LLM call)
+Sentence drafts (--sentences): 4 calls with claude-opus-5-5: estimated $0.1627, worst case $0.3704; cap $0.50
+
+Build 2026-11-24T1200Z-ab12cd: 15 template items in 2 new lessons; 5 sentence drafts accepted from 4 calls; $0.1400 spent of $0.50 (4 API calls, 0 cache hits)
+run record: …/ml/generated/units/2026-11-24T1200Z-ab12cd.json
+```
+
+Without dry run, on `main`, the job then validates the content, commits `content/` and `ml/generated/` as `github-actions[bot]` (**`Units: sw 1-10 (15 template items, 5 sentence drafts, pending)`**), and starts **CI** on main; when CI passes, **Deploy staging** loads the content. Open `/reviewer`: the template items and sentence drafts are item tasks of the new lessons. The job summary shows the log; the artifact `units` has the log, the patch and the run record. Re-running is safe: words already taught and lessons that already have sentence drafts are skipped, so only newly verified words add lessons.
+
+**Plan by hand** 💻 (free, writes nothing): `cd ml && uv run python -m tamka_ml.units plan --lang sw --audio-from https://<site host>/api` prints the units, words per unit, the words waiting for a topic or a second word, the items a build would make and the estimated LLM cost. `uv run python -m tamka_ml.units topics --lang sw` adds missing topic lines locally.
+
 ## CI/CD (GitHub Actions)
 
 - `ci.yml` (every PR): install → lint → typecheck → unit tests (web, api, ml) → content validate → build → e2e smoke (Playwright, against a docker-compose stack) → axe → bundle budget.

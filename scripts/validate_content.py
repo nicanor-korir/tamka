@@ -20,6 +20,8 @@ Checks:
 - `trust: verified` requires a non-empty `reviewed_by`
 - generated items (`<lesson>.g<run-short>.NN`, M8-01) carry `provenance.source: "gen"` whose
   `run_id` ends in that run-short, and an item with `provenance.source: "gen"` has such an id
+- template items (P4, `provenance.source: "template"`) list exactly their lexemes in
+  `provenance.lexeme_ids`
 - Nandi items that expect audio get a warning (native recordings only)
 - AI candidate words (P3, `sources` include `ai-candidate`) carry `provenance.source:
   "ai-candidate"` with a `run_id`, and the other way round; a Nandi candidate carries
@@ -248,6 +250,8 @@ def check_provenance(item: dict[str, Any], label: str, report: Report) -> None:
         report.error(label, f"provenance.run_id does not end in -{generated.group(1)}")
     elif prov.get("source") == "gen" and not generated:
         report.error(label, "provenance.source 'gen' needs a generated id (<lesson>.g<run>.NN)")
+    if prov.get("source") == "template" and prov.get("lexeme_ids") != item.get("lexemes"):
+        report.error(label, "a template item's provenance.lexeme_ids must equal its lexemes")
 
 
 def check_units(

@@ -1,0 +1,199 @@
+name: Units
+
+# P4 unit builder (docs/06-ML-AND-EVALS.md §4 → Unit builder; docs/11 → Units). On demand only.
+#
+# 1. `python -m tamka_ml.units topics` adds any word missing from content/topics/<lang>.yaml with
+#    a suggested topic (an English-gloss heuristic; entries already there are never changed).
+# 2. `python -m tamka_ml.units build` fills the 10-unit outline from VERIFIED words:
+#    - template items (choose_meaning, choose_target, match_pairs, and listen_type for words with
+#      a clip on staging) appended as new lessons to content/<lang>/unit-NN-<topic>.json, all
+#      pending_review. No LLM call, no cost.
+#    - with "sentences": sentence drafts from the M8-06 generator, one call per lesson of a unit
+#      with at least 6 verified words, under ONE cost cap for the whole run (max_cost_usd,
+#      default $0.50). Needs the ANTHROPIC_API_KEY secret and the LLM_MODEL variable (as the
+#      Generate workflow); Kiswahili drafts are back-translated with NLLB.
+#    The run record is ml/generated/units/<run_id>.json (plus one ml/generated/<run_id>.jsonl per
+#    generator call).
+# 3. The content is validated, then (on main, not a dry run) committed to main as
+#    github-actions[bot] and CI is started on main; when it passes, Deploy staging loads the new
+#    items into /reviewer. Learners see nothing until reviewers verify the items (and their words).
+# Never runs on pull requests (the CLI refuses LLM calls there too). From another branch, or with
+# "dry run", nothing is committed: the diff, the log and the run record are in the artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      lang:
+        description: "Language (Sheng and Kenyan English are paused)"
+        required: true
+        type: choice
+        options: [sw, kln-nandi]
+        default: sw
+      units:
+        description: "Unit numbers, e.g. 1-10 or 3,5"
+        required: true
+        default: "1-10"
+      sentences:
+        description: "Also draft sentence items with the LLM (costs money; capped)"
+        type: boolean
+        default: false
+      max_cost_usd:
+        description: "Cost cap for all LLM calls of this run in USD (default: configs/units.v1.yaml, $0.50)"
+        required: false
+        default: ""
+      audio:
+        description: "Read which words have a clip from staging (for listen_type items)"
+        type: boolean
+        default: true
+      dry_run:
+        description: "Dry run: build in a scratch copy, commit nothing"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write # commit the units to main
+  actions: write # start CI on main after the bot commit
+
+concurrency:
+  group: units
+  cancel-in-progress: false
+
+env:
+  HF_HOME: ${{ github.workspace }}/.hf-cache
+  HF_HUB_DISABLE_TELEMETRY: "1"
+  TOKENIZERS_PARALLELISM: "false"
+
+jobs:
+  units:
+    name: Build units
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      LLM_MODEL: ${{ vars.LLM_MODEL }}
+      UNITS_MAX_COST_USD: ${{ inputs.max_cost_usd }}
+      SITE: ${{ vars.STAGING_SITE_HOST }}
+      IN_LANG: ${{ inputs.lang }}
+      IN_UNITS: ${{ inputs.units }}
+      IN_SENTENCES: ${{ inputs.sentences }}
+      IN_AUDIO: ${{ inputs.audio }}
+      IN_DRY_RUN: ${{ inputs.dry_run }}
+      COMMIT: ${{ github.ref == 'refs/heads/main' && inputs.dry_run != true }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check inputs and secrets
+        run: |
+          case "$IN_UNITS" in
+            ''|*[!0-9,-]*) echo "::error::units must look like 1-10 or 3,5"; exit 1 ;;
+          esac
+          if [ "$IN_SENTENCES" = "true" ] && { [ -z "$ANTHROPIC_API_KEY" ] || [ -z "$LLM_MODEL" ]; }; then
+            echo "::error::sentence drafts need the ANTHROPIC_API_KEY secret and the LLM_MODEL variable"
+            exit 1
+          fi
+          if [ "$IN_AUDIO" = "true" ] && [ -z "$SITE" ]; then
+            echo "::error::set the STAGING_SITE_HOST variable (docs/11), or untick audio"; exit 1
+          fi
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - uses: actions/cache@v4
+        if: inputs.sentences
+        with:
+          path: .hf-cache
+          key: hf-nllb-200-distilled-600M-f8d333a098d19b4fd9a8b18f94170487ad3f821d
+      # LLM responses, keyed by (model, prompt template SHA-256, request): a re-run is free.
+      - uses: actions/cache@v4
+        if: inputs.sentences
+        with:
+          path: ml/.cache/llm
+          key: llm-responses-units-${{ github.run_id }}
+          restore-keys: |
+            llm-responses-units-
+            llm-responses-
+      - name: Install
+        working-directory: ml
+        run: |
+          if [ "$IN_SENTENCES" = "true" ]; then
+            uv sync --locked --extra llm --extra nllb
+          else
+            uv sync --locked
+          fi
+      - name: Topics (pre-fill missing entries)
+        working-directory: ml
+        run: uv run python -m tamka_ml.units topics --lang "$IN_LANG"
+      - name: Build
+        working-directory: ml
+        run: |
+          set -o pipefail
+          RUN_ID="$(date -u +%Y-%m-%dT%H%MZ)-$(openssl rand -hex 3)"
+          echo "RUN_ID=$RUN_ID" >> "$GITHUB_ENV"
+          set -- build --lang "$IN_LANG" --units "$IN_UNITS" --run-id "$RUN_ID"
+          if [ "$IN_SENTENCES" = "true" ]; then set -- "$@" --sentences; fi
+          if [ "$IN_AUDIO" = "true" ]; then set -- "$@" --audio-from "https://$SITE/api"; fi
+          if [ "$IN_DRY_RUN" = "true" ]; then set -- "$@" --dry-run; fi
+          uv run python -m tamka_ml.units "$@" | tee "$RUNNER_TEMP/units.log"
+      - name: Content still validates
+        run: uv run scripts/validate_content.py content
+      - name: Commit to main
+        run: |
+          git add -N content ml/generated 2>/dev/null || true
+          git diff --stat -- content ml/generated
+          RECORD="ml/generated/units/$RUN_ID.json"
+          if [ ! -f "$RECORD" ]; then
+            echo "No run record (dry run): nothing to commit."; exit 0
+          fi
+          SUMMARY=$(python3 - "$RECORD" <<'PY'
+          import json, sys
+          r = json.load(open(sys.argv[1]))
+          drafts = sum(x["accepted"] for x in r["sentences"]["runs"])
+          print(f"{r['template_items']} template items, {drafts} sentence drafts")
+          PY
+          )
+          echo "SUMMARY=$SUMMARY" >> "$GITHUB_ENV"
+          if [ "$COMMIT" != true ]; then
+            git diff -- content; echo "Not on main: nothing committed (the files are in the artifact)."; exit 0
+          fi
+          if [ -z "$(git status --porcelain -- content ml/generated)" ]; then
+            echo "Nothing changed."; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add content ml/generated
+          git commit -q -m "Units: $IN_LANG $IN_UNITS ($SUMMARY, pending)" \
+            -m "Run $RUN_ID (python -m tamka_ml.units, workflow run $GITHUB_RUN_ID). Items built from verified words, pending_review for native review (docs/06 §4 → Unit builder)."
+          for attempt in 1 2 3; do
+            if git push -q origin HEAD:main; then
+              echo "PUSHED=true" >> "$GITHUB_ENV"; git log -1 --oneline; exit 0
+            fi
+            echo "main moved; rebasing onto the new main (attempt $attempt)"
+            git fetch -q origin main
+            git rebase -q origin/main || { echo "::error::the content changed on main meanwhile; run again"; exit 1; }
+            uv run scripts/validate_content.py content
+          done
+          echo "::error::main kept moving; run again"; exit 1
+      - name: Start CI on main (then Deploy staging)
+        if: env.PUSHED == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref main --repo "$GITHUB_REPOSITORY"
+      - name: Collect
+        if: always()
+        run: |
+          mkdir -p "$RUNNER_TEMP/units"
+          cp "$RUNNER_TEMP/units.log" "$RUNNER_TEMP/units/" 2>/dev/null || true
+          git add -N content ml/generated 2>/dev/null || true
+          git diff -- content ml/generated > "$RUNNER_TEMP/units/units.patch" || true
+          cp "ml/generated/units/$RUN_ID.json" "$RUNNER_TEMP/units/" 2>/dev/null || true
+          {
+            echo "## Units: $IN_LANG $IN_UNITS"
+            echo ""
+            echo "Run \`${RUN_ID:-none}\`: ${SUMMARY:-nothing built}; committed: ${PUSHED:-false}."
+            echo '```'
+            tail -n 60 "$RUNNER_TEMP/units.log" 2>/dev/null || echo "(no log)"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: units
+          path: ${{ runner.temp }}/units
+          retention-days: 30

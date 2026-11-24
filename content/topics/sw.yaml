@@ -1,0 +1,36 @@
+# Unit topic of each sw word (P4; docs/07 → Topics). Owner-editable: change a topic, or set
+# it to null to keep a word out of every unit. The unit builder (`python -m tamka_ml.units`) puts
+# each VERIFIED word in the unit of its topic; pending words wait here until they are verified.
+#
+# Topics: greetings, introductions, numbers, market, food, family, directions, time, work, feelings
+#
+# New words are added at the end by `python -m tamka_ml.units topics --lang sw` with a
+# suggestion (an English-gloss keyword heuristic, no AI; the comment says why). Entries already
+# here are never changed by the tool. A word missing from this file uses the topic of its
+# candidate batch (P3), if any; otherwise it is unassigned. A word an existing lesson already
+# teaches stays in that lesson's unit ("taught in an existing unit"): its topic here is a note.
+lang: sw
+words:
+  sw.habari: greetings  # "news; hello (greeting)" · verified · gloss keyword "hello"
+  sw.habari_yako: greetings  # "How are you? (lit. your news?)" · verified · taught in an existing unit
+  sw.nzuri: greetings  # "good, fine (reply to Habari)" · verified · taught in an existing unit
+  sw.asante: greetings  # "thank you" · verified · taught in an existing unit
+  sw.asante_sana: greetings  # "thank you very much" · verified · taught in an existing unit
+  sw.karibu: greetings  # "welcome; you're welcome" · verified · taught in an existing unit
+  sw.kwaheri: greetings  # "goodbye" · verified · taught in an existing unit
+  sw.ndiyo: greetings  # "yes" · verified · taught in an existing unit
+  sw.hapana: greetings  # "no" · verified · taught in an existing unit
+  sw.jina_langu_ni: greetings  # "my name is …" · verified · taught in an existing unit
+  sw.unaitwa_nani: greetings  # "What is your name?" · verified · taught in an existing unit
+  sw.habari_ya_asubuhi: greetings  # "good morning" · verified · taught in an existing unit
+  sw.moja: market  # "one" · verified · taught in an existing unit
+  sw.mbili: market  # "two" · verified · taught in an existing unit
+  sw.tatu: market  # "three" · verified · taught in an existing unit
+  sw.nne: market  # "four" · verified · taught in an existing unit
+  sw.tano: market  # "five" · verified · taught in an existing unit
+  sw.bei_gani: market  # "How much is it?" · verified · taught in an existing unit
+  sw.nataka: market  # "I want" · verified · taught in an existing unit
+  sw.nyanya: market  # "tomato, tomatoes" · verified · taught in an existing unit
+  sw.vitunguu: market  # "onions" · verified · taught in an existing unit
+  sw.shilingi: market  # "shilling(s)" · verified · taught in an existing unit
+  sw.sokoni: market  # "at the market" · verified · taught in an existing unit

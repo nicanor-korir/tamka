@@ -20,6 +20,7 @@ import importlib.util
 import os
 import secrets
 import sys
+from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -30,6 +31,7 @@ from tamka_ml.evals.run import git_state
 from tamka_ml.evals.systems.llm import (
     CachedLlm,
     CostCapExceeded,
+    Ledger,
     LlmConfigError,
     Price,
     all_text,
@@ -214,7 +216,6 @@ def _run(args: argparse.Namespace, *, client: Any, backtranslator: BackTranslato
     config_path: Path = args.config.resolve()
     config = load_config(config_path)
     base = config_path.parent
-    seed = int(config["seed"])
     content = (args.content or base / config["content_dir"]).resolve()
     records = (args.records or base / config["records_dir"]).resolve()
     spec = Spec(
@@ -225,6 +226,74 @@ def _run(args: argparse.Namespace, *, client: Any, backtranslator: BackTranslato
         n=args.n,
         mode=args.mode,
     )
+    generate(
+        spec,
+        config_path=config_path,
+        content=content,
+        records=records,
+        run_id=args.run_id or new_run_id(),
+        dry_run=args.dry_run,
+        client=client,
+        backtranslator=backtranslator,
+        cache_dir=args.cache_dir,
+    )
+    return 0
+
+
+@dataclass
+class Generation:
+    """What one generation run did (for callers such as the unit builder, P4)."""
+
+    run_id: str
+    lesson_id: str
+    accepted: int
+    rejected: int
+    cost: dict[str, Any]
+    record: Path | None  # None on a dry run
+
+
+def _this_run(before: dict[str, Any], after: dict[str, Any]) -> dict[str, Any]:
+    """This run's share of a (possibly shared) ledger; the cap is the ledger's."""
+    usage = {k: v - before["usage"].get(k, 0) for k, v in after["usage"].items()}
+    return {
+        "cap_usd": after["cap_usd"],
+        "spent_usd": round(after["spent_usd"] - before["spent_usd"], 6),
+        "api_calls": after["api_calls"] - before["api_calls"],
+        "cache_hits": after["cache_hits"] - before["cache_hits"],
+        "usage": usage,
+    }
+
+
+def nllb_backtranslator(config: dict[str, Any], lang: str) -> BackTranslator | None:
+    """The configured back-translator; refuses when it would be needed but NLLB isn't installed."""
+    backtranslator = build_backtranslator(config, int(config["seed"]))
+    if (
+        backtranslator is not None
+        and backtranslator.supports(lang)
+        and importlib.util.find_spec("torch") is None
+    ):
+        raise ConfigError("back-translation needs NLLB: run `uv sync --extra nllb` first")
+    return backtranslator
+
+
+def generate(
+    spec: Spec,
+    *,
+    config_path: Path,
+    content: Path,
+    records: Path,
+    run_id: str,
+    dry_run: bool,
+    client: Any,
+    backtranslator: BackTranslator | None,
+    cache_dir: Path | None = None,
+    ledger: Ledger | None = None,
+) -> Generation:
+    """One generation run for one lesson spec (the CLI's whole job). `ledger`: share one cost
+    ledger (and so one cost cap) across several runs (the unit builder, P4)."""
+    config = load_config(config_path)
+    base = config_path.parent
+    seed = int(config["seed"])
     rules = sentence_rules(config, spec.mode)
     tree = load_tree(content)
     check_spec(spec, tree, dict(config.get("refuse") or {}), int(config.get("max_n", 20)))
@@ -236,19 +305,15 @@ def _run(args: argparse.Namespace, *, client: Any, backtranslator: BackTranslato
     )
 
     if backtranslator is None:
-        backtranslator = build_backtranslator(config, seed)
-        if (
-            backtranslator is not None
-            and backtranslator.supports(spec.lang)
-            and importlib.util.find_spec("torch") is None
-        ):
-            raise ConfigError("back-translation needs NLLB: run `uv sync --extra nllb` first")
+        backtranslator = nllb_backtranslator(config, spec.lang)
 
-    run_id = args.run_id or new_run_id()
     out = records / f"{run_id}.jsonl"
-    if out.exists() and not args.dry_run:
+    if out.exists() and not dry_run:
         raise ExportError(f"{out} exists: a run id is used once")
-    drafter = build_drafter(config, base, spec.type, client, args.cache_dir, spec.mode)
+    drafter = build_drafter(config, base, spec.type, client, cache_dir, spec.mode)
+    if ledger is not None:
+        drafter.llm.ledger = ledger
+    before = drafter.llm.cost()
     drafts, record = drafter.draft(spec, retrieval)
 
     thresholds = Thresholds(**{k: float(v) for k, v in config["checks"].items()})
@@ -291,16 +356,17 @@ def _run(args: argparse.Namespace, *, client: Any, backtranslator: BackTranslato
 
     for o in outcomes:
         _print_outcome(o)
-    cost = drafter.llm.cost()
+    cost = _this_run(before, drafter.llm.cost())
     print(
         f"\n{len(items)} of {len(outcomes)} drafts accepted for {spec.lesson_id} ({spec.type}, "
         f"{spec.mode} mode); "
         f"run {run_id}; ${cost['spent_usd']:.4f} spent of ${cost['cap_usd']:.2f} "
         f"({cost['api_calls']} API calls, {cost['cache_hits']} cache hits)"
     )
-    if args.dry_run:
+    result = Generation(run_id, spec.lesson_id, len(items), len(outcomes) - len(items), cost, None)
+    if dry_run:
         print("dry run: nothing written")
-        return 0
+        return result
 
     sha, dirty = git_state(base)
     run_meta = {
@@ -339,4 +405,5 @@ def _run(args: argparse.Namespace, *, client: Any, backtranslator: BackTranslato
         print(f"appended {len(items)} pending_review items to {retrieval.path}")
     write_records(out, run_meta, outcomes)
     print(f"run record: {out}")
-    return 0
+    result.record = out
+    return result
