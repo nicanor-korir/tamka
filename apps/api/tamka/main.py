@@ -11,6 +11,7 @@ from tamka.admin.api import router as admin_router
 from tamka.auth.magic import router as auth_router
 from tamka.auth.session import router as session_router
 from tamka.core import db
+from tamka.core.bodylimit import BodyLimitMiddleware
 from tamka.core.errors import install_error_handlers
 from tamka.core.logging import configure_logging, request_context_middleware
 from tamka.core.settings import get_settings
@@ -35,7 +36,9 @@ def create_app() -> FastAPI:
         description="Lessons, attempts, FSRS reviews and the trust loop. Contract: docs/05-API.md.",
     )
     install_error_handlers(app)
-    # Order: CORS is outermost so even error responses carry CORS headers.
+    # Order (outermost first): CORS, so even error responses carry CORS headers; the request
+    # context (request id, access log); the body cap (S-01), so its 413 has a request id.
+    app.add_middleware(BodyLimitMiddleware)
     app.middleware("http")(request_context_middleware)
     app.add_middleware(
         CORSMiddleware,

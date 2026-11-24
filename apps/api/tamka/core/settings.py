@@ -54,6 +54,13 @@ class Settings(BaseSettings):
     reviewer_interest_per_day: int = Field(default=5, ge=1, le=1000)
     # M8-03 "Download my data": exports per hour per learner. e2e raises it.
     data_export_per_hour: int = Field(default=5, ge=1, le=1000)
+    # S-01 (docs/05 → Rate limits): new guest sessions per hour per IP (a guest is a database
+    # row, and free guests would otherwise multiply every per-learner limit), answers per hour per
+    # learner, and reports per day per IP (on top of 20 per learner). e2e raises the IP ones,
+    # because every e2e browser shares 127.0.0.1.
+    guest_sessions_per_hour: int = Field(default=120, ge=1, le=100_000)
+    attempts_per_hour: int = Field(default=600, ge=1, le=100_000)
+    reports_per_day_per_ip: int = Field(default=60, ge=1, le=100_000)
     # Who hears about a new reviewer sign-up: comma-separated addresses (the owner, leads). Empty =
     # nobody is emailed; the sign-up still shows on /reviewer/applications.
     reviewer_signup_notify: str = ""

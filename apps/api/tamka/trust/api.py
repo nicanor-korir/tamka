@@ -9,7 +9,7 @@ import uuid
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, or_, select, update
 from sqlalchemy.orm import Session
@@ -17,7 +17,7 @@ from sqlalchemy.orm import Session
 from tamka.auth.roles import CurrentReviewer
 from tamka.auth.session import AppSettings, Csrf, CurrentLearner, DbSession
 from tamka.core.errors import ApiError
-from tamka.core.ratelimit import RateLimiter
+from tamka.core.ratelimit import RateLimiter, client_ip
 from tamka.lessons import service as lessons
 from tamka.models import (
     ITEM_TASK_KINDS,
@@ -52,6 +52,8 @@ router = APIRouter(prefix="/v1", tags=["trust"])
 Store = Annotated[ObjectStore, Depends(get_object_store)]
 
 report_limiter = RateLimiter(limit=20, window_s=24 * 3600)
+# S-01: per IP too (REPORTS_PER_DAY_PER_IP), so fresh guests can't multiply the per-learner cap.
+report_ip_limiter = RateLimiter(limit=60, window_s=24 * 3600)
 suggest_limiter = RateLimiter(limit=30, window_s=24 * 3600)
 
 
@@ -661,12 +663,16 @@ def suggest_word(
 @router.post("/reports", response_model=ReportCreated, status_code=201)
 def create_report(
     body: ReportIn,
+    request: Request,
     learner: CurrentLearner,
     _csrf: Annotated[None, Csrf],
     db: DbSession,
     settings: AppSettings,
 ) -> ReportCreated:
-    if not report_limiter.allow(f"{learner.kind}:{learner.id}"):
+    ip = client_ip(request, settings.trusted_proxy_hops)
+    if not report_limiter.allow(f"{learner.kind}:{learner.id}") or not report_ip_limiter.allow(
+        f"ip:{ip}", limit=settings.reports_per_day_per_ip
+    ):
         raise ApiError(
             429, "rate_limited", "That's a lot of reports today. Thank you! Try tomorrow."
         )

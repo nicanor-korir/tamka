@@ -38,7 +38,7 @@ from tamka.auth.session import (
     set_session_cookies,
 )
 from tamka.core.errors import ApiError
-from tamka.core.ratelimit import RateLimiter
+from tamka.core.ratelimit import RateLimiter, client_ip
 from tamka.models import Guest, MagicLink, User
 from tamka.text import nfc
 
@@ -152,19 +152,6 @@ def merge_guest(db: Session, guest_id: uuid.UUID, user_id: uuid.UUID) -> bool:
 
 
 # ───────────── routes ─────────────
-
-
-def client_ip(request: Request, trusted_hops: int) -> str:
-    """The learner's IP for rate limits. Each trusted proxy appends the address it saw to
-    X-Forwarded-For, so the client is the entry `trusted_hops` from the right; anything further
-    left could be spoofed by the client and is ignored."""
-    peer = request.client.host if request.client else "unknown"
-    if trusted_hops <= 0:
-        return peer
-    hops = [h.strip() for h in request.headers.get("x-forwarded-for", "").split(",") if h.strip()]
-    if len(hops) < trusted_hops:
-        return peer
-    return hops[-trusted_hops]
 
 
 @router.post("/magic-link", status_code=204)

@@ -53,6 +53,9 @@ export default defineConfig({
         // P7: the same for reviewer sign-ups (5 a day per IP in production), and the owner's
         // "new reviewer sign-up" email goes to the outbox too (e2e/reviewer-signup.spec.ts).
         REVIEWER_INTEREST_PER_DAY: "100",
+        // S-01: new guest sessions and reports are limited per IP too (120 an hour, 60 a day).
+        GUEST_SESSIONS_PER_HOUR: "10000",
+        REPORTS_PER_DAY_PER_IP: "10000",
         REVIEWER_SIGNUP_NOTIFY: "e2e-owner@example.com",
         WEB_BASE_URL: webOrigin,
       },

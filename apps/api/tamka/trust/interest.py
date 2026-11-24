@@ -20,10 +20,9 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, literal_column
 from sqlalchemy.dialects.postgresql import insert
 
-from tamka.auth.magic import client_ip
 from tamka.auth.session import AppSettings, Csrf, CurrentLearner, DbSession
 from tamka.core.errors import ApiError
-from tamka.core.ratelimit import RateLimiter
+from tamka.core.ratelimit import RateLimiter, client_ip
 from tamka.core.settings import Settings
 from tamka.models import Language, ReviewerInterest
 from tamka.text import nfc
