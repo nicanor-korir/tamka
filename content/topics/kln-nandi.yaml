@@ -2,13 +2,18 @@
 # it to null to keep a word out of every unit. The unit builder (`python -m tamka_ml.units`) puts
 # each VERIFIED word in the unit of its topic; pending words wait here until they are verified.
 #
-# Topics: greetings, introductions, numbers, market, food, family, directions, time, work, feelings
+# Topics: greetings, introductions, numbers, market, food, family, directions, time, work, feelings,
+# body, animals, nature, home, describing, actions (the last six added 2026-11-24, owner)
 #
 # New words are added at the end by `python -m tamka_ml.units topics --lang kln-nandi` with a
 # suggestion (an English-gloss keyword heuristic, no AI; the comment says why). Entries already
 # here are never changed by the tool. A word missing from this file uses the topic of its
 # candidate batch (P3), if any; otherwise it is unassigned. A word an existing lesson already
 # teaches stays in that lesson's unit ("taught in an existing unit"): its topic here is a note.
+#
+# 2026-11-24 (owner): every word has a topic, chosen from its English gloss ("by its English
+# gloss"). The pending Hollis (1909) words are also listed in content/verify/kln-nandi-words.yaml,
+# where the owner verifies them (docs/07 → Owner verification file); their topic stays here.
 lang: kln-nandi
 words:
   kln-nandi.chamgei: greetings  # "hello" · verified · taught in an existing unit
@@ -16,244 +21,244 @@ words:
   kln-nandi.saisere: greetings  # "bye bye, goodbye" · verified · taught in an existing unit
   kln-nandi.kongoi: greetings  # "thank you" · verified · taught in an existing unit
   kln-nandi.kongoi_missing: greetings  # "thank you very much" · verified · taught in an existing unit
-  kln-nandi.toiyat: null  # "white ant" · pending_review · no keyword matched
-  kln-nandi.eut: null  # "arm, hand" · pending_review · no keyword matched
-  kln-nandi.kotet: null  # "arrow" · pending_review · no keyword matched
-  kln-nandi.oriat: null  # "ash" · pending_review · no keyword matched
-  kln-nandi.patet: null  # "back (of the body)" · pending_review · no keyword matched
+  kln-nandi.toiyat: animals  # "white ant" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.eut: body  # "arm, hand" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.kotet: home  # "arrow" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.oriat: home  # "ash" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.patet: body  # "back (of the body)" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.lolet: market  # "small bag" · pending_review · gloss keyword "bag"
-  kln-nandi.segemyat: null  # "bee" · pending_review · no keyword matched
-  kln-nandi.tarityet: null  # "bird" · pending_review · no keyword matched
-  kln-nandi.korotik: null  # "blood" · pending_review · no keyword matched
-  kln-nandi.kowet: null  # "bone" · pending_review · no keyword matched
-  kln-nandi.soet: null  # "buffalo" · pending_review · no keyword matched
-  kln-nandi.kirkit: null  # "bull" · pending_review · no keyword matched
-  kln-nandi.tapurpuriet: null  # "butterfly, moth" · pending_review · no keyword matched
+  kln-nandi.segemyat: animals  # "bee" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.tarityet: animals  # "bird" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.korotik: body  # "blood" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.kowet: body  # "bone" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.soet: animals  # "buffalo" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.kirkit: animals  # "bull" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.tapurpuriet: animals  # "butterfly, moth" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.lakwet: family  # "child" · pending_review · gloss keyword "child"
-  kln-nandi.poldet: null  # "cloud" · pending_review · no keyword matched
-  kln-nandi.rewot: null  # "dew" · pending_review · no keyword matched
-  kln-nandi.seset: null  # "dog" · pending_review · no keyword matched
-  kln-nandi.kurket: directions  # "door" · pending_review · gloss keyword "door"
-  kln-nandi.emet: null  # "earth, land, country" · pending_review · no keyword matched
-  kln-nandi.konda: null  # "eye" · pending_review · no keyword matched
+  kln-nandi.poldet: nature  # "cloud" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.rewot: nature  # "dew" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.seset: animals  # "dog" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.kurket: home  # "door" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.emet: nature  # "earth, land, country" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.konda: body  # "eye" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.kwanda: family  # "father" · pending_review · gloss keyword "father"
-  kln-nandi.kororiet: null  # "feather" · pending_review · no keyword matched
+  kln-nandi.kororiet: animals  # "feather" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.imbaret: work  # "field" · pending_review · gloss keyword "field"
-  kln-nandi.mat: null  # "fire" · pending_review · no keyword matched
-  kln-nandi.kwendet: null  # "firewood" · pending_review · no keyword matched
+  kln-nandi.mat: home  # "fire" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.kwendet: home  # "firewood" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.injiriot: food  # "fish" · pending_review · gloss keyword "fish"
-  kln-nandi.lukutiet: null  # "fist" · pending_review · no keyword matched
-  kln-nandi.kimitiat: null  # "flea" · pending_review · no keyword matched
-  kln-nandi.taptet: null  # "flower" · pending_review · no keyword matched
+  kln-nandi.lukutiet: body  # "fist" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.kimitiat: animals  # "flea" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.taptet: nature  # "flower" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.omdit: food  # "food" · pending_review · gloss keyword "food"
-  kln-nandi.keldo: null  # "foot, leg" · pending_review · no keyword matched
-  kln-nandi.mornet: null  # "finger" · pending_review · no keyword matched
-  kln-nandi.mororochet: null  # "frog" · pending_review · no keyword matched
-  kln-nandi.kipurienget: null  # "fog" · pending_review · no keyword matched
-  kln-nandi.tiondo: null  # "animal" · pending_review · no keyword matched
-  kln-nandi.lokoiyot: null  # "answer, news" · pending_review · no keyword matched
+  kln-nandi.keldo: body  # "foot, leg" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.mornet: body  # "finger" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.mororochet: animals  # "frog" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.kipurienget: nature  # "fog" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.tiondo: animals  # "animal" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.lokoiyot: introductions  # "answer, news" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.chereret: family  # "baby" · pending_review · gloss keyword "baby"
   kln-nandi.kiplekwet: family  # "baby" · pending_review · gloss keyword "baby"
   kln-nandi.makomyat: food  # "banana" · pending_review · gloss keyword "banana"
-  kln-nandi.itokut: null  # "bed" · pending_review · no keyword matched
+  kln-nandi.itokut: home  # "bed" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.maiyat: food  # "beer" · pending_review · gloss keyword "beer"
-  kln-nandi.moiet: null  # "belly, stomach" · pending_review · no keyword matched
+  kln-nandi.moiet: body  # "belly, stomach" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.ngetet: family  # "boy" · pending_review · gloss keyword "boy"
   kln-nandi.lemindet: family  # "boy" · pending_review · gloss keyword "boy"
-  kln-nandi.moita: null  # "calf" · pending_review · no keyword matched
-  kln-nandi.teget: null  # "chest, breast" · pending_review · no keyword matched
-  kln-nandi.tamnet: null  # "chin" · pending_review · no keyword matched
-  kln-nandi.anget: null  # "cloth" · pending_review · no keyword matched
-  kln-nandi.koristo: null  # "cold (noun)" · pending_review · no keyword matched
+  kln-nandi.moita: animals  # "calf" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.teget: body  # "chest, breast" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.tamnet: body  # "chin" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.anget: home  # "cloth" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.koristo: nature  # "cold (noun)" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.kaoindet: work  # "cook (person)" · pending_review · gloss keyword "cook person"
   kln-nandi.korirunet: time  # "dawn, morning" · pending_review · gloss keyword "morning"
-  kln-nandi.sigiriet: null  # "donkey" · pending_review · no keyword matched
+  kln-nandi.sigiriet: animals  # "donkey" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.poiyot: family  # "elder, old man" · pending_review · gloss keyword "elder"
-  kln-nandi.peliot: null  # "elephant" · pending_review · no keyword matched
-  kln-nandi.punyot: null  # "enemy" · pending_review · no keyword matched
+  kln-nandi.peliot: animals  # "elephant" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.punyot: introductions  # "enemy" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.imenet: time  # "evening" · pending_review · gloss keyword "evening"
   kln-nandi.koskolingut: time  # "afternoon, evening" · pending_review · gloss keyword "evening"
-  kln-nandi.toket: null  # "face" · pending_review · no keyword matched
-  kln-nandi.mwaita: null  # "fat (noun)" · pending_review · no keyword matched
+  kln-nandi.toket: body  # "face" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.mwaita: body  # "fat (noun)" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.nyokoriet: feelings  # "fear" · pending_review · gloss keyword "fear"
-  kln-nandi.poriet: null  # "fight" · pending_review · no keyword matched
-  kln-nandi.timdo: null  # "forest, wood" · pending_review · no keyword matched
+  kln-nandi.poriet: feelings  # "fight" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.timdo: nature  # "forest, wood" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.choruet: introductions  # "friend" · pending_review · gloss keyword "friend"
-  kln-nandi.ureriet: null  # "game, play" · pending_review · no keyword matched
+  kln-nandi.ureriet: work  # "game, play" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.chepto: family  # "girl, daughter" · pending_review · gloss keyword "daughter"
   kln-nandi.inguget: family  # "grandfather" · pending_review · gloss keyword "grandfather"
   kln-nandi.ingogiet: family  # "grandmother" · pending_review · gloss keyword "grandmother"
-  kln-nandi.susuot: null  # "grass" · pending_review · no keyword matched
-  kln-nandi.koret: null  # "ground" · pending_review · no keyword matched
-  kln-nandi.sumeyot: null  # "hair" · pending_review · no keyword matched
-  kln-nandi.metit: null  # "head" · pending_review · no keyword matched
-  kln-nandi.legemet: directions  # "hill" · pending_review · gloss keyword "hill"
-  kln-nandi.ingokiet: null  # "hen" · pending_review · no keyword matched
-  kln-nandi.kuinet: null  # "horn" · pending_review · no keyword matched
-  kln-nandi.rubet: food  # "hunger" · pending_review · gloss keyword "hunger"
-  kln-nandi.kutiet: null  # "insect" · pending_review · no keyword matched
-  kln-nandi.ngetundo: null  # "lion" · pending_review · no keyword matched
-  kln-nandi.koito: null  # "liver" · pending_review · no keyword matched
-  kln-nandi.chiito: family  # "person, man" · pending_review · gloss keyword "man"
-  kln-nandi.piik: family  # "people" · pending_review · gloss keyword "people"
+  kln-nandi.susuot: nature  # "grass" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.koret: nature  # "ground" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.sumeyot: body  # "hair" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.metit: body  # "head" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.legemet: nature  # "hill" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.ingokiet: animals  # "hen" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.kuinet: animals  # "horn" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.rubet: body  # "hunger" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.kutiet: animals  # "insect" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.ngetundo: animals  # "lion" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.koito: body  # "liver" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.chiito: introductions  # "person, man" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.piik: introductions  # "people" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.ipandiat: food  # "maize" · pending_review · gloss keyword "maize"
   kln-nandi.cheko: food  # "milk" · pending_review · gloss keyword "milk"
   kln-nandi.kametit: family  # "mother" · pending_review · gloss keyword "mother"
   kln-nandi.arawet: time  # "moon, month" · pending_review · gloss keyword "month"
-  kln-nandi.tuluet: directions  # "mountain" · pending_review · gloss keyword "mountain"
-  kln-nandi.kutit: null  # "mouth" · pending_review · no keyword matched
+  kln-nandi.tuluet: nature  # "mountain" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.kutit: body  # "mouth" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.kainet: introductions  # "name" · pending_review · gloss keyword "name"
-  kln-nandi.katit: null  # "neck" · pending_review · no keyword matched
-  kln-nandi.serut: null  # "nose" · pending_review · no keyword matched
-  kln-nandi.toret: null  # "pig" · pending_review · no keyword matched
-  kln-nandi.robta: null  # "rain" · pending_review · no keyword matched
-  kln-nandi.muriat: null  # "rat" · pending_review · no keyword matched
-  kln-nandi.ainet: directions  # "river" · pending_review · gloss keyword "river"
+  kln-nandi.katit: body  # "neck" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.serut: body  # "nose" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.toret: animals  # "pig" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.robta: nature  # "rain" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.muriat: animals  # "rat" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.ainet: nature  # "river" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.oret: directions  # "road, way" · pending_review · gloss keyword "road"
-  kln-nandi.porowet: null  # "rope, string, thread" · pending_review · no keyword matched
-  kln-nandi.kechiriet: null  # "sheep" · pending_review · no keyword matched
-  kln-nandi.tikikiet: null  # "shoulder" · pending_review · no keyword matched
-  kln-nandi.mukuleldo: null  # "heart" · pending_review · no keyword matched
-  kln-nandi.parakut: null  # "heaven, sky" · pending_review · no keyword matched
+  kln-nandi.porowet: home  # "rope, string, thread" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.kechiriet: animals  # "sheep" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.tikikiet: body  # "shoulder" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.mukuleldo: body  # "heart" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.parakut: nature  # "heaven, sky" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.akwet: work  # "herd of cattle" · pending_review · gloss keyword "herd"
   kln-nandi.mokombet: work  # "hoe" · pending_review · gloss keyword "hoe"
   kln-nandi.kumiat: food  # "honey" · pending_review · gloss keyword "honey"
   kln-nandi.manongotiot: family  # "husband" · pending_review · gloss keyword "husband"
-  kln-nandi.kimaketyet: null  # "hyena" · pending_review · no keyword matched
+  kln-nandi.kimaketyet: animals  # "hyena" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.rutoito: directions  # "journey" · pending_review · gloss keyword "journey"
-  kln-nandi.kutunda: null  # "knee" · pending_review · no keyword matched
+  kln-nandi.kutunda: body  # "knee" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.chepkeswet: food  # "knife" · pending_review · gloss keyword "knife"
-  kln-nandi.nianjet: null  # "lake" · pending_review · no keyword matched
-  kln-nandi.sokot: null  # "leaf" · pending_review · no keyword matched
-  kln-nandi.cheplanget: null  # "leopard" · pending_review · no keyword matched
-  kln-nandi.lembechet: null  # "lie, falsehood" · pending_review · no keyword matched
-  kln-nandi.kerichot: null  # "medicine" · pending_review · no keyword matched
+  kln-nandi.nianjet: nature  # "lake" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.sokot: nature  # "leaf" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.cheplanget: animals  # "leopard" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.lembechet: introductions  # "lie, falsehood" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.kerichot: body  # "medicine" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.pendo: food  # "meat, flesh" · pending_review · gloss keyword "meat"
-  kln-nandi.polet: null  # "noise" · pending_review · no keyword matched
-  kln-nandi.teta: null  # "ox, cow" · pending_review · no keyword matched
+  kln-nandi.polet: home  # "noise" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.teta: animals  # "ox, cow" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.teret: food  # "pot" · pending_review · gloss keyword "pot"
-  kln-nandi.makoriot: family  # "rich man" · pending_review · gloss keyword "man"
-  kln-nandi.kesiokut: null  # "roof" · pending_review · no keyword matched
-  kln-nandi.tikitiot: null  # "root" · pending_review · no keyword matched
+  kln-nandi.makoriot: introductions  # "rich man" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.kesiokut: home  # "roof" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.tikitiot: nature  # "root" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.munyuk: food  # "salt" · pending_review · gloss keyword "salt"
-  kln-nandi.kesuot: null  # "seed" · pending_review · no keyword matched
-  kln-nandi.uruet: null  # "shadow (of a thing)" · pending_review · no keyword matched
+  kln-nandi.kesuot: nature  # "seed" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.uruet: nature  # "shadow (of a thing)" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.mistoat: work  # "shepherd" · pending_review · gloss keyword "shepherd"
-  kln-nandi.ruondo: null  # "sleep (noun)" · pending_review · no keyword matched
-  kln-nandi.iyeto: null  # "smoke" · pending_review · no keyword matched
-  kln-nandi.erenet: null  # "snake" · pending_review · no keyword matched
+  kln-nandi.ruondo: body  # "sleep (noun)" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.iyeto: home  # "smoke" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.erenet: animals  # "snake" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.sutek: food  # "soup" · pending_review · gloss keyword "soup"
-  kln-nandi.kecheiat: null  # "star" · pending_review · no keyword matched
+  kln-nandi.kecheiat: nature  # "star" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.koiita: food  # "stone, egg" · pending_review · gloss keyword "egg"
-  kln-nandi.asista: null  # "sun" · pending_review · no keyword matched
-  kln-nandi.katutiet: null  # "tail" · pending_review · no keyword matched
-  kln-nandi.keldet: null  # "tooth" · pending_review · no keyword matched
-  kln-nandi.ketit: null  # "tree" · pending_review · no keyword matched
+  kln-nandi.asista: nature  # "sun" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.katutiet: animals  # "tail" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.keldet: body  # "tooth" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.ketit: nature  # "tree" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.pek: food  # "water" · pending_review · gloss keyword "water"
   kln-nandi.kwando: family  # "wife" · pending_review · gloss keyword "wife"
-  kln-nandi.usoonet: null  # "wind" · pending_review · no keyword matched
-  kln-nandi.korket: family  # "woman" · pending_review · gloss keyword "woman"
-  kln-nandi.ngoliot: null  # "word" · pending_review · no keyword matched
+  kln-nandi.usoonet: nature  # "wind" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.korket: introductions  # "woman" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.ngoliot: introductions  # "word" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.poiisiet: work  # "work" · pending_review · gloss keyword "work"
-  kln-nandi.kiet: null  # "world" · pending_review · no keyword matched
-  kln-nandi.kupesto: null  # "thigh" · pending_review · no keyword matched
-  kln-nandi.katet: null  # "thorn" · pending_review · no keyword matched
-  kln-nandi.mookto: null  # "throat" · pending_review · no keyword matched
-  kln-nandi.imanet: null  # "truth" · pending_review · no keyword matched
-  kln-nandi.kirukto: null  # "stick" · pending_review · no keyword matched
+  kln-nandi.kiet: nature  # "world" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.kupesto: body  # "thigh" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.katet: nature  # "thorn" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.mookto: body  # "throat" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.imanet: introductions  # "truth" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.kirukto: home  # "stick" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.mukanget: food  # "spoon" · pending_review · gloss keyword "spoon"
-  kln-nandi.tiendo: null  # "song, dance" · pending_review · no keyword matched
+  kln-nandi.tiendo: work  # "song, dance" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.toot: introductions  # "stranger" · pending_review · gloss keyword "stranger"
-  kln-nandi.chorin: null  # "thief" · pending_review · no keyword matched
-  kln-nandi.kiito: null  # "thing" · pending_review · no keyword matched
-  kln-nandi.melelda: food  # "thirst" · pending_review · gloss keyword "thirst"
-  kln-nandi.tumatet: null  # "tobacco" · pending_review · no keyword matched
+  kln-nandi.chorin: introductions  # "thief" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.kiito: home  # "thing" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.melelda: body  # "thirst" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.tumatet: home  # "tobacco" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.saramiat: family  # "twin" · pending_review · gloss keyword "twin"
   kln-nandi.imamet: family  # "uncle (mother's brother)" · pending_review · gloss keyword "brother"
-  kln-nandi.otepwet: directions  # "valley" · pending_review · gloss keyword "valley"
+  kln-nandi.otepwet: nature  # "valley" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.inguot: food  # "vegetable" · pending_review · gloss keyword "vegetable"
   kln-nandi.murenet: work  # "warrior" · pending_review · gloss keyword "warrior"
-  kln-nandi.kepepchet: null  # "wing" · pending_review · no keyword matched
-  kln-nandi.oloitiget: null  # "zebra" · pending_review · no keyword matched
+  kln-nandi.kepepchet: animals  # "wing" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.oloitiget: animals  # "zebra" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.kiruogindet: work  # "chief, spokesman" · pending_review · gloss keyword "chief"
   kln-nandi.kapwaliot: market  # "market-place" · pending_review · gloss keyword "market"
-  kln-nandi.kapchemosin: null  # "story" · pending_review · no keyword matched
-  kln-nandi.ngecheret: null  # "stool, chair" · pending_review · no keyword matched
-  kln-nandi.ya: null  # "bad" · pending_review · no keyword matched
-  kln-nandi.tui: null  # "black" · pending_review · no keyword matched
-  kln-nandi.mie: null  # "good" · pending_review · no keyword matched
-  kln-nandi.kararan: null  # "beautiful" · pending_review · no keyword matched
-  kln-nandi.oo: null  # "big, great" · pending_review · no keyword matched
-  kln-nandi.mining: null  # "small, little" · pending_review · no keyword matched
-  kln-nandi.koi: null  # "long, tall" · pending_review · no keyword matched
-  kln-nandi.os: null  # "old" · pending_review · no keyword matched
-  kln-nandi.mioni: feelings  # "sick" · pending_review · gloss keyword "sick"
-  kln-nandi.nyikis: null  # "thick, fat, heavy" · pending_review · no keyword matched
-  kln-nandi.kim: null  # "strong" · pending_review · no keyword matched
-  kln-nandi.tangus: null  # "soft" · pending_review · no keyword matched
-  kln-nandi.lei: null  # "white, light" · pending_review · no keyword matched
-  kln-nandi.lel: null  # "new" · pending_review · no keyword matched
-  kln-nandi.tepes: null  # "wide" · pending_review · no keyword matched
-  kln-nandi.rurot: null  # "ripe" · pending_review · no keyword matched
-  kln-nandi.ngatip: null  # "sharp" · pending_review · no keyword matched
-  kln-nandi.nuach: null  # "short" · pending_review · no keyword matched
-  kln-nandi.chang: null  # "many" · pending_review · no keyword matched
-  kln-nandi.ui: null  # "hard" · pending_review · no keyword matched
-  kln-nandi.mukul: feelings  # "well, healthy" · pending_review · gloss keyword "well"
-  kln-nandi.kaitit: null  # "cold" · pending_review · no keyword matched
-  kln-nandi.sus: null  # "bite" · pending_review · no keyword matched
-  kln-nandi.til: null  # "cut" · pending_review · no keyword matched
+  kln-nandi.kapchemosin: introductions  # "story" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.ngecheret: home  # "stool, chair" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.ya: describing  # "bad" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.tui: describing  # "black" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.mie: describing  # "good" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.kararan: describing  # "beautiful" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.oo: describing  # "big, great" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.mining: describing  # "small, little" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.koi: describing  # "long, tall" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.os: describing  # "old" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.mioni: body  # "sick" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.nyikis: describing  # "thick, fat, heavy" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.kim: describing  # "strong" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.tangus: describing  # "soft" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.lei: describing  # "white, light" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.lel: describing  # "new" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.tepes: describing  # "wide" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.rurot: describing  # "ripe" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.ngatip: describing  # "sharp" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.nuach: describing  # "short" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.chang: describing  # "many" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.ui: describing  # "hard" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.mukul: body  # "well, healthy" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.kaitit: describing  # "cold" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.sus: actions  # "bite" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.til: actions  # "cut" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.pal: work  # "dig" · pending_review · gloss keyword "dig"
   kln-nandi.am: food  # "eat" · pending_review · gloss keyword "eat"
-  kln-nandi.sich: null  # "get, find" · pending_review · no keyword matched
-  kln-nandi.kas: null  # "hear, listen, understand" · pending_review · no keyword matched
+  kln-nandi.sich: actions  # "get, find" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.kas: actions  # "hear, listen, understand" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.cham: feelings  # "love" · pending_review · gloss keyword "love"
-  kln-nandi.mwa: null  # "say, speak" · pending_review · no keyword matched
-  kln-nandi.lapat: null  # "run" · pending_review · no keyword matched
-  kln-nandi.tepi: null  # "sit, live, stay" · pending_review · no keyword matched
-  kln-nandi.tonon: null  # "stand" · pending_review · no keyword matched
-  kln-nandi.nam: null  # "take" · pending_review · no keyword matched
-  kln-nandi.rat: null  # "tie" · pending_review · no keyword matched
-  kln-nandi.mach: null  # "want, wish" · pending_review · no keyword matched
+  kln-nandi.mwa: actions  # "say, speak" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.lapat: actions  # "run" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.tepi: actions  # "sit, live, stay" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.tonon: actions  # "stand" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.nam: actions  # "take" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.rat: actions  # "tie" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.mach: actions  # "want, wish" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.rir: feelings  # "weep, cry" · pending_review · gloss keyword "cry"
-  kln-nandi.iun: null  # "wash, clean" · pending_review · no keyword matched
-  kln-nandi.chup: null  # "abuse" · pending_review · no keyword matched
-  kln-nandi.tep: null  # "ask" · pending_review · no keyword matched
+  kln-nandi.iun: actions  # "wash, clean" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.chup: actions  # "abuse" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.tep: actions  # "ask" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.tech: work  # "build" · pending_review · gloss keyword "build"
   kln-nandi.al: market  # "buy" · pending_review · gloss keyword "buy"
-  kln-nandi.kur: null  # "call" · pending_review · no keyword matched
+  kln-nandi.kur: actions  # "call" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.wech: feelings  # "hate" · pending_review · gloss keyword "hate"
-  kln-nandi.pir: null  # "hit, strike" · pending_review · no keyword matched
-  kln-nandi.par: null  # "kill" · pending_review · no keyword matched
-  kln-nandi.ngany: null  # "open" · pending_review · no keyword matched
-  kln-nandi.som: null  # "pray" · pending_review · no keyword matched
-  kln-nandi.riep: null  # "push" · pending_review · no keyword matched
-  kln-nandi.konor: null  # "put" · pending_review · no keyword matched
-  kln-nandi.ker: null  # "shut" · pending_review · no keyword matched
+  kln-nandi.pir: actions  # "hit, strike" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.par: actions  # "kill" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.ngany: actions  # "open" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.som: actions  # "pray" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.riep: actions  # "push" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.konor: actions  # "put" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.ker: actions  # "shut" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.nap: work  # "sew" · pending_review · gloss keyword "sew"
-  kln-nandi.chor: null  # "steal" · pending_review · no keyword matched
-  kln-nandi.rany: null  # "stop" · pending_review · no keyword matched
+  kln-nandi.chor: actions  # "steal" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.rany: actions  # "stop" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.sir: work  # "write" · pending_review · gloss keyword "write"
-  kln-nandi.kany: null  # "wait" · pending_review · no keyword matched
-  kln-nandi.tua: null  # "touch" · pending_review · no keyword matched
+  kln-nandi.kany: actions  # "wait" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.tua: actions  # "touch" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.nyo: directions  # "come" · pending_review · gloss keyword "come"
-  kln-nandi.iro: null  # "look" · pending_review · no keyword matched
-  kln-nandi.nai: null  # "know" · pending_review · no keyword matched
+  kln-nandi.iro: actions  # "look" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.nai: actions  # "know" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.ui_go: directions  # "go" · pending_review · gloss keyword "go"
-  kln-nandi.tien: null  # "sing" · pending_review · no keyword matched
-  kln-nandi.ipwat: null  # "remember, think" · pending_review · no keyword matched
-  kln-nandi.imut: null  # "send" · pending_review · no keyword matched
+  kln-nandi.tien: actions  # "sing" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.ipwat: actions  # "remember, think" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.imut: actions  # "send" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.itun: family  # "marry" · pending_review · gloss keyword "marry"
   kln-nandi.imuny: work  # "rest" · pending_review · gloss keyword "rest"
-  kln-nandi.ichut: null  # "pull" · pending_review · no keyword matched
+  kln-nandi.ichut: actions  # "pull" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.ipuch: work  # "sweep" · pending_review · gloss keyword "sweep"
   kln-nandi.inet: work  # "teach" · pending_review · gloss keyword "teach"
-  kln-nandi.ureren: null  # "play" · pending_review · no keyword matched
-  kln-nandi.toromben: null  # "jump" · pending_review · no keyword matched
-  kln-nandi.poroch: null  # "finish" · pending_review · no keyword matched
-  kln-nandi.mian: feelings  # "be ill" · pending_review · gloss keyword "ill"
-  kln-nandi.lukui: null  # "swallow" · pending_review · no keyword matched
-  kln-nandi.yam: null  # "dry, become dry" · pending_review · no keyword matched
+  kln-nandi.ureren: actions  # "play" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.toromben: actions  # "jump" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.poroch: actions  # "finish" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.mian: body  # "be ill" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.lukui: actions  # "swallow" · pending_review · by its English gloss (owner, 2026-11-24)
+  kln-nandi.yam: actions  # "dry, become dry" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.akenge: numbers  # "one" · pending_review · part of speech number
   kln-nandi.aeng: numbers  # "two" · pending_review · part of speech number
   kln-nandi.somok: numbers  # "three" · pending_review · part of speech number
@@ -276,7 +281,7 @@ words:
   kln-nandi.okwek: introductions  # "you (many)" · pending_review · gloss keyword "you"
   kln-nandi.ichek: introductions  # "they" · pending_review · gloss keyword "they"
   kln-nandi.ngo: introductions  # "who?" · pending_review · gloss keyword "who"
-  kln-nandi.ne: null  # "what?" · pending_review · no keyword matched
+  kln-nandi.ne: introductions  # "what?" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.ata: numbers  # "how many?" · pending_review · gloss keyword "how many"
   kln-nandi.nguno: time  # "now" · pending_review · gloss keyword "now"
   kln-nandi.rani: time  # "today" · pending_review · gloss keyword "today"
@@ -284,10 +289,10 @@ words:
   kln-nandi.amut: time  # "yesterday" · pending_review · gloss keyword "yesterday"
   kln-nandi.yu: directions  # "here" · pending_review · gloss keyword "here"
   kln-nandi.yun: directions  # "there" · pending_review · gloss keyword "there"
-  kln-nandi.wei: null  # "yes" · pending_review · no keyword matched
+  kln-nandi.wei: introductions  # "yes" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.achecha: introductions  # "no" · pending_review · gloss keyword "no"
-  kln-nandi.mutio: time  # "slowly, gently" · pending_review · gloss keyword "slowly"
+  kln-nandi.mutio: describing  # "slowly, gently" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.loo: directions  # "far, far off" · pending_review · gloss keyword "far"
-  kln-nandi.tukul: null  # "all, together" · pending_review · no keyword matched
+  kln-nandi.tukul: describing  # "all, together" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.sopai: greetings  # "greeting said to a man (1909 usage; reply: Epa)" · pending_review · gloss keyword "greeting"
   kln-nandi.takwenya: greetings  # "greeting said to a woman (1909 usage; reply: Igo)" · pending_review · gloss keyword "greeting"

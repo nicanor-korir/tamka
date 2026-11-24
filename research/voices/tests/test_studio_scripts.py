@@ -192,3 +192,31 @@ def test_owner_candidates_script_loads_whole() -> None:
         if not content_id.startswith("kln-nandi.s."):  # a word: it is in the lexicon
             assert content_id in lexicon, line
     assert {line.source.split(",")[1] for line in owner} == {"hollis1909", "owner"}
+
+
+def test_the_same_line_in_two_files_is_one_line_and_no_problem(tmp_path: Path) -> None:
+    """A word verified through the owner verification file is in both 00-verified-lessons.tsv and
+    20-verify-words.tsv with the same id and text: it is shown once, with no script problem."""
+    paths = make_paths(tmp_path)
+    first = load_script(paths.scripts, "sw", {}).lines[0]
+    (paths.scripts / "sw" / "20-verify-words.tsv").write_text(
+        f"id\ttext\tgloss_en\tsource\n{first.id}\t{first.text}\t\tsw.x,owner,verified\n", "utf-8"
+    )
+    script = load_script(paths.scripts, "sw", {})
+    assert script.problems == []
+    assert [line.id for line in script.lines].count(first.id) == 1
+
+
+def test_verify_words_script_loads_whole() -> None:
+    """`20-verify-words.tsv` (written by `python -m tamka_ml.units verify`): every line loads, its
+    id is the text's id (recordings made from 10-owner-candidates.tsv stay tied to it), and every
+    line names a lexicon word, its sources and `verified` or `pending`."""
+    path = SCRIPTS_DIR / "kln-nandi" / "20-verify-words.tsv"
+    script = load_script(SCRIPTS_DIR, "kln-nandi", {})
+    assert script.problems == []
+    lines = [line for line in script.lines if line.file == path.name]
+    assert lines
+    for line in lines:
+        assert line.id == TextTarget(lang="kln-nandi", text=line.text).id
+        word, *sources, status = line.source.split(",")
+        assert word.startswith("kln-nandi.") and sources and status in {"verified", "pending"}

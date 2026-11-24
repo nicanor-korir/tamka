@@ -2,7 +2,8 @@
 # it to null to keep a word out of every unit. The unit builder (`python -m tamka_ml.units`) puts
 # each VERIFIED word in the unit of its topic; pending words wait here until they are verified.
 #
-# Topics: greetings, introductions, numbers, market, food, family, directions, time, work, feelings
+# Topics: greetings, introductions, numbers, market, food, family, directions, time, work, feelings,
+# body, animals, nature, home, describing, actions (the last six added 2026-11-24, owner)
 #
 # New words are added at the end by `python -m tamka_ml.units topics --lang sw` with a
 # suggestion (an English-gloss keyword heuristic, no AI; the comment says why). Entries already
@@ -34,3 +35,30 @@ words:
   sw.vitunguu: market  # "onions" · verified · taught in an existing unit
   sw.shilingi: market  # "shilling(s)" · verified · taught in an existing unit
   sw.sokoni: market  # "at the market" · verified · taught in an existing unit
+  sw.habari_gani: greetings  # "What's the news? (greeting)" · pending_review · topic of the candidate batch
+  sw.hujambo: greetings  # "Are you well? (to one person)" · pending_review · topic of the candidate batch
+  sw.sijambo: greetings  # "I am well" · pending_review · topic of the candidate batch
+  sw.hamjambo: greetings  # "Are you all well? (to several people)" · pending_review · topic of the candidate batch
+  sw.hatujambo: greetings  # "We are well" · pending_review · topic of the candidate batch
+  sw.habari_za_jioni: greetings  # "good evening" · pending_review · topic of the candidate batch
+  sw.habari_za_mchana: greetings  # "good afternoon" · pending_review · topic of the candidate batch
+  sw.njema: greetings  # "good, fine (reply to Habari gani?)" · pending_review · topic of the candidate batch
+  sw.lala_salama: greetings  # "sleep well, good night" · pending_review · topic of the candidate batch
+  sw.usiku_mwema: greetings  # "good night" · pending_review · topic of the candidate batch
+  sw.tutaonana: greetings  # "see you (later)" · pending_review · topic of the candidate batch
+  sw.kwaheri_ya_kuonana: greetings  # "goodbye until we meet again" · pending_review · topic of the candidate batch
+  sw.nimefurahi_kukutana_nawe: greetings  # "I am happy to meet you" · pending_review · topic of the candidate batch
+  sw.shikamoo: greetings  # "respectful greeting to an elder" · pending_review · topic of the candidate batch
+  sw.marahaba: greetings  # "reply to shikamoo (I am pleased)" · pending_review · topic of the candidate batch
+  sw.pole: greetings  # "sorry (sympathy, e.g. for trouble)" · pending_review · topic of the candidate batch
+  sw.pole_sana: greetings  # "I am very sorry (sympathy)" · pending_review · topic of the candidate batch
+  sw.samahani: greetings  # "excuse me; sorry" · pending_review · topic of the candidate batch
+  sw.tafadhali: greetings  # "please" · pending_review · topic of the candidate batch
+  sw.nashukuru: greetings  # "I thank (you)" · pending_review · topic of the candidate batch
+  sw.karibu_tena: greetings  # "come again; welcome back" · pending_review · topic of the candidate batch
+  sw.mungu_akubariki: greetings  # "God bless you" · pending_review · topic of the candidate batch
+  sw.hakuna_matata: greetings  # "no problem; don't worry" · pending_review · topic of the candidate batch
+  sw.sawa: greetings  # "okay" · pending_review · topic of the candidate batch
+  sw.uko_vipi: greetings  # "How are you? (informal, to one person)" · pending_review · topic of the candidate batch
+  sw.mambo: greetings  # "what's up? (informal greeting)" · pending_review · topic of the candidate batch
+  sw.baadaye: greetings  # "later" · pending_review · topic of the candidate batch

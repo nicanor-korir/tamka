@@ -94,6 +94,20 @@ def test_source_forms_validate_and_must_be_nfc(content_tree: Path) -> None:
     assert_error(content_tree, "ki.ni_wega", "variants[0] is not NFC")
 
 
+def test_owner_verification_record_validates(content_tree: Path) -> None:
+    """`verification` (written by `python -m tamka_ml.units verify`, docs/07 → Owner verification
+    file) is an optional, content-only record with a fixed shape."""
+    record = {"decision": "verified", "by": "owner", "role": "ki lead",
+              "via": "content/verify/ki-words.yaml", "date": "2026-11-24",
+              "corrected_from": {"gloss_en": "thanks"}}  # fmt: skip
+    edit_lexicon(content_tree, lambda rows: rows[1].update(verification=record))
+    assert validate(content_tree).errors == []
+
+    bad = {**record, "decision": "ok"}
+    edit_lexicon(content_tree, lambda rows: rows[1].update(verification=bad))
+    assert_error(content_tree, "ki.ni_wega", "schema: verification")
+
+
 def test_homographs_are_allowed(content_tree: Path) -> None:
     """Two words spelt the same (e.g. Nandi `ui` "hard" and `ui` "go") are different lexemes:
     ids must differ, texts may not."""
