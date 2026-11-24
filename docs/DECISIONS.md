@@ -30,7 +30,7 @@ Standing rules that still hold: don't invent Kenyan-language content (new words 
 
 ### Account, settings and progress
 - **Owner:** guest settings are saved on the server ("saved in server").
-- **Owner:** account deletion has a **30-day grace period**, soft deletion only; **no user is ever permanently deleted**. After 30 days the default final action is `retain`: the account stays deactivated and everything is kept. Setting `ACCOUNT_DELETION_FINAL_ACTION=anonymise` replaces the email with a placeholder instead.
+- **Owner:** account deletion has a **30-day grace period**, soft deletion only; **no user is ever permanently deleted**. After 30 days the default final action is `retain`: the account stays deactivated and everything is kept. Setting `ACCOUNT_DELETION_FINAL_ACTION=anonymise` removes the email and other direct identifiers (and deletes the voice recordings) instead. Built on branch `m8-03-followups` (docs/02 → M8-03).
 - **Owner:** "this won't be launched in germany, so don't worry about GDPR". Launch market is Kenya. Note in docs/09: Kenya's Data Protection Act 2019 (s. 40) has a right to erasure; `anonymise` is the switch if needed.
 - **Owner:** reports a deleted learner filed are kept ("used in the system").
 - **Owner:** goals are personal: each course has its own daily goal plus a learning reason (new scope, **M8-03b Personal goals**).
