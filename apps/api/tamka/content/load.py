@@ -20,7 +20,9 @@ Rules (see docs/07-CONTENT-GUIDE.md → Loading):
 - `--only-verified` (production, docs/13): items that don't resolve to `verified` are skipped, so
   production never stores unreviewed items. An item it already serves that the JSON now marks
   `rejected` is set to `rejected` (no longer served; reported as "withdrawn"). An edit still waiting
-  for review leaves the last verified text in place until the edit is signed.
+  for review leaves the last verified text in place until the edit is signed. Words load at every
+  trust level (items need them; learners still see verified words only), but no review task is
+  opened for them: production has no review queue.
 - An item's `provenance` (where it came from, e.g. `{source: "gen", …}` from the generation CLI)
   is stored in `items.provenance` but is not part of the content hash: changing it never bumps
   the revision or resets trust (it describes the text; it isn't the text). The same holds for a
@@ -267,7 +269,9 @@ def _lexeme_matches_older_revision(
     )
 
 
-def _load_lexemes(session: Session, root: Path, report: LoadReport) -> set[str]:
+def _load_lexemes(
+    session: Session, root: Path, report: LoadReport, *, review_tasks: bool = True
+) -> set[str]:
     counts = report.counts["lexemes"]
     seen: set[str] = set()
     for path in sorted((root / "lexicon").glob("*.jsonl")):
@@ -285,7 +289,7 @@ def _load_lexemes(session: Session, root: Path, report: LoadReport) -> set[str]:
                 # A reviewer corrected the word in the app (M7-07); this JSON is the older text.
                 report.behind.append(lid)
                 counts.unchanged += 1
-                _sync_lexeme_task(session, row, report)
+                _sync_lexeme_task(session, row, report, open_new=review_tasks)
                 continue
             revision = 1 if row is None else row.revision + (1 if changed else 0)
             trust = resolve_trust(
@@ -330,19 +334,22 @@ def _load_lexemes(session: Session, root: Path, report: LoadReport) -> set[str]:
                     counts.unchanged += 1
             session.flush()
             snapshot_lexeme(session, row)
-            _sync_lexeme_task(session, row, report)
+            _sync_lexeme_task(session, row, report, open_new=review_tasks)
     return seen
 
 
-def _sync_lexeme_task(session: Session, row: Lexeme, report: LoadReport) -> None:
+def _sync_lexeme_task(
+    session: Session, row: Lexeme, report: LoadReport, *, open_new: bool = True
+) -> None:
     """Unreviewed lexemes get an open `lexeme` review task (M7-07); verified or rejected ones
-    close it."""
+    close it. `open_new=False` (--only-verified, production): no new tasks, since production has
+    no review queue (reviewers work on staging; their decisions reach it through git)."""
     from tamka.trust.lexemes import ensure_lexeme_task, open_lexeme_task
     from tamka.trust.service import resolve_task
 
     task = open_lexeme_task(session, row.id)
     if row.trust in (TrustStatus.pending_review, TrustStatus.ai_generated):
-        if task is None:
+        if task is None and open_new:
             ensure_lexeme_task(session, row)
             report.tasks_opened.append(row.id)
     elif task is not None:
@@ -589,7 +596,7 @@ def load_content(session: Session, root: Path, *, only_verified: bool = False) -
     report = LoadReport()
     _load_languages(session, root, report)
     session.flush()
-    lexemes_seen = _load_lexemes(session, root, report)
+    lexemes_seen = _load_lexemes(session, root, report, review_tasks=not only_verified)
     session.flush()
     units_seen, lessons_seen, items_seen = _load_units(session, root, report, only_verified)
     session.flush()

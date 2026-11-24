@@ -130,4 +130,6 @@ jobs:
             echo "### Staging deployed"
             echo ""
             echo "https://$SITE at \`${TAG::7}\`"
+            echo ""
+            echo "To production (docs/13 step 10): Actions → Deploy production → Run workflow → sha \`$TAG\`"
           } >> "$GITHUB_STEP_SUMMARY"

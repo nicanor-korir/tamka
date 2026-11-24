@@ -236,7 +236,7 @@ check_go_live() {
   if [ -n "$(get ERROR_TRACKING_DSN)" ]; then pass "error tracking vendor configured"
   else note "no ERROR_TRACKING_DSN: errors go to the self-hosted log only (a choice; docs/13 → Go-live checklist)"; fi
   code=$(status "https://$SITE/privacy")
-  [ "$code" = 200 ] && pass "/privacy is published (have it reviewed before launch)" || warn "/privacy answered $code"
+  [ "$code" = 200 ] && pass "/privacy is published (have it reviewed before launch)" || warn "/privacy answered $code: publish the privacy notice before launch (docs/13 → Go-live checklist)"
 }
 
 printf 'Tamka production preflight: %s (%s)\n' "$MODE" "$(date -u +%FT%TZ)"

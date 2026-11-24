@@ -27,6 +27,8 @@ SITE=tamka.localhost
 MEDIA=media.tamka.localhost
 step() { printf '\n== %s\n' "$*"; }
 fail() { echo "FAILED: $*" >&2; exit 1; }
+# sed on .env in place, keeping its mode (GNU and BSD sed differ on -i).
+edit_env() { sed "$@" .env > "$TMP/env.new" && cat "$TMP/env.new" > .env; }
 cleanup() {
   docker compose down -v --remove-orphans >/dev/null 2>&1 || true
   # backups/ is written by root inside the containers; CI's runner is thrown away anyway.
@@ -47,16 +49,16 @@ sh init-env.sh "$SITE" "$MEDIA" ops@example.com
 if sh init-env.sh check; then fail "check passed without RESEND_API_KEY, EMAIL_FROM and RESTIC_REPOSITORY"; fi
 if sh init-env.sh "$SITE" "$MEDIA" ops@example.com; then fail "init-env.sh overwrote .env"; fi
 S3_KEY=$(sed -n 's/^S3_SECRET_ACCESS_KEY=//p' .env)
-sed -i \
+edit_env \
   -e 's/^RESEND_API_KEY=.*/RESEND_API_KEY=re_ci_not_a_real_key/' \
   -e 's/^EMAIL_FROM=.*/EMAIL_FROM="Tamka <no-reply@mail.example.org>"/' \
   -e 's#^RESTIC_REPOSITORY=.*#RESTIC_REPOSITORY=s3:http://storage:9000/tamka-restic-ci#' \
   -e 's/^AWS_ACCESS_KEY_ID=.*/AWS_ACCESS_KEY_ID=tamka/' \
   -e "s/^AWS_SECRET_ACCESS_KEY=.*/AWS_SECRET_ACCESS_KEY=$S3_KEY/" \
-  -e 's/^AWS_DEFAULT_REGION=.*/AWS_DEFAULT_REGION=us-east-1/' .env
+  -e 's/^AWS_DEFAULT_REGION=.*/AWS_DEFAULT_REGION=us-east-1/'
 sh init-env.sh check
 cp .env "$TMP/env.good"
-sed -i 's/^SESSION_SECRET=.*/SESSION_SECRET=dev-only-change-me/' .env
+edit_env -e 's/^SESSION_SECRET=.*/SESSION_SECRET=dev-only-change-me/'
 if sh init-env.sh check; then fail "check accepted the dev SESSION_SECRET"; fi
 cp "$TMP/env.good" .env
 echo "SERVE_PENDING_CONTENT=true" >> .env
@@ -74,7 +76,8 @@ services=$(docker compose config --services | sort | tr '\n' ' ')
 config=$(docker compose config)
 [ "$(printf '%s\n' "$config" | grep -c 'published:')" = 3 ] || fail "only Caddy may publish ports (80, 443, 443/udp)"
 printf '%s\n' "$config" | grep -q 'SERVE_PENDING_CONTENT: "false"' || fail "compose doesn't fix SERVE_PENDING_CONTENT=false"
-printf '%s\n' "$config" | grep -q 'only-verified' || fail "the release step doesn't load --only-verified"
+docker compose --profile release config | grep -q -- '--only-verified' || fail "the release step doesn't load --only-verified"
+if docker compose --profile release --profile backup config --services | grep -qx tts; then fail "production has a tts service"; fi
 docker compose run --rm --no-deps -T --entrypoint caddy caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 
 step "deploy: db + storage, storage-init, release (verified only), up --wait, Caddy reload"

@@ -287,6 +287,22 @@ def test_only_verified_skips_pending_items(db: Session, content: Path) -> None:
     assert db.scalar(select(func.count()).where(Item.trust != TrustStatus.verified)) == 0
 
 
+def test_only_verified_opens_no_review_tasks(db: Session, content: Path) -> None:
+    """Production has no review queue: unreviewed words load (items need them) without tasks."""
+    path = content / "lexicon" / "ki.jsonl"
+    rows = [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
+    rows[0]["trust"] = "pending_review"
+    rows[0].pop("reviewed_by", None)
+    path.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows), encoding="utf-8")
+    report = load(db, content, only_verified=True)
+    lx = db.get(Lexeme, rows[0]["id"])
+    assert lx is not None and lx.trust is TrustStatus.pending_review
+    assert report.tasks_opened == []
+    assert db.scalar(select(func.count()).select_from(ReviewTask)) == 0
+    # The same content loaded for staging opens the word's task.
+    assert rows[0]["id"] in load(db, content).tasks_opened
+
+
 def test_only_verified_withdraws_a_served_item_the_json_rejects(db: Session, content: Path) -> None:
     """Production (M7-04): a rejection that reaches git stops the item being served there."""
     load(db, content, only_verified=True)
