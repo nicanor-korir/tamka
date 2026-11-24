@@ -1,8 +1,9 @@
 import Link from "next/link";
+import type { ReactNode } from "react";
 import { Logo } from "@/components/Logo";
 import { langColorStyle } from "@/lib/languages";
 import { SPLIT_LABEL, direction, fmt1, leaderboard, percent, runDate, showPreviewBanner, systemLabel, type LeaderRow } from "@/lib/quality/format";
-import type { AutoCheckMisses, CandidateRejection, FullRun, Quality, Split } from "@/lib/quality/types";
+import type { AutoCheckMisses, CandidateRejection, CandidateRun, FullRun, HeldoutResult, Quality, Split, WordProbe } from "@/lib/quality/types";
 import { rejectReasonLabel, wordReasonLabel } from "@/lib/trust/wordReasons";
 import styles from "./quality.module.css";
 
@@ -15,7 +16,11 @@ const LANG_NAME: Record<string, string> = { sw: "Kiswahili", ki: "Gĩkũyũ", "k
  */
 export function QualityView({ quality, run }: { quality: Quality; run: FullRun | null }) {
   const { latest, kpis } = quality;
-  const rows = leaderboard(latest.results, latest.routes);
+  // P6: public held-out results come from their own newest runs (`public_heldout`), so a later
+  // smoke-only run doesn't hide them; older APIs only have the latest run's.
+  const heldout = quality.public_heldout;
+  const fromLatest = heldout ? latest.results.filter((r) => r.split !== "public-heldout") : latest.results;
+  const rows = leaderboard([...fromLatest, ...(heldout ?? [])], latest.routes);
   const splits = [...new Set(rows.map((r) => r.split))];
   const names = Object.fromEntries(quality.reviewers.map((r) => [r.lang, r.name]));
   const unsupported = rows.filter((r) => r.status === "unsupported");
@@ -81,7 +86,16 @@ export function QualityView({ quality, run }: { quality: Quality; run: FullRun |
           {rows.length === 0 ? (
             <p className={styles.empty}>No eval run has been imported yet. Results appear here after the first run of the eval harness.</p>
           ) : (
-            splits.map((split) => <Leaderboard key={split} split={split} rows={rows.filter((r) => r.split === split)} names={names} routed={routed} />)
+            splits.map((split) => (
+              <Leaderboard
+                key={split}
+                split={split}
+                rows={rows.filter((r) => r.split === split)}
+                names={names}
+                routed={routed}
+                note={split === "public-heldout" ? <HeldoutNote results={heldout ?? []} /> : null}
+              />
+            ))
           )}
           {rows.length > 0 && !routed ? (
             <p className={styles.footnote} data-no-route>
@@ -99,6 +113,8 @@ export function QualityView({ quality, run }: { quality: Quality; run: FullRun |
         <AutoCheckMissesPanel misses={quality.auto_check_misses ?? null} />
 
         <CandidateWordsPanel rows={quality.candidate_rejection ?? []} />
+
+        <WordProbePanel rows={quality.word_probe ?? []} runs={quality.candidate_runs ?? []} />
 
         <section className={`tk-card ${styles.panel}`} aria-labelledby="reviewers-title">
           <div className={styles.panelHead}>
@@ -152,6 +168,12 @@ export function QualityView({ quality, run }: { quality: Quality; run: FullRun |
                 </li>
               ) : null}
               {lookups.length ? <li>Smoke-set references come from the same verified lexicon that the dictionary baseline and the LLM read, so those scores are lookups.</li> : null}
+              {rows.some((r) => r.split === "public-heldout") ? (
+                <li>
+                  The public held-out set comes from a published corpus, so models may have seen it during training and its scores may be too high. Its Kalenjin
+                  dialect isn&apos;t recorded, so it isn&apos;t a Nandi score.
+                </li>
+              ) : null}
               {unsupported.length ? (
                 <li>
                   {[...new Set(unsupported.map((r) => systemLabel(r.system)))].join(", ")} can&apos;t translate{" "}
@@ -406,12 +428,172 @@ function LangChip({ code, name }: { code: string; name: string }) {
   );
 }
 
-function Leaderboard({ split, rows, names, routed }: { split: Split; rows: LeaderRow[]; names: Record<string, string>; routed: boolean }) {
+/**
+ * P6: under the public held-out heading: the contamination caveat (the set is published, so the
+ * models may have seen it) and the run(s) the rows come from.
+ */
+function HeldoutNote({ results }: { results: HeldoutResult[] }) {
+  const runs = [...new Map(results.map((r) => [r.run_id, r.run_created_at])).entries()];
+  return (
+    <p className={`${styles.caption} ${styles.caveat}`} data-heldout-caveat>
+      <strong>Public data: models may have seen it.</strong> Sentences from a published corpus (CC BY 4.0), never used for training here, so scores may be too
+      high; the Kalenjin dialect isn&apos;t recorded.
+      {runs.length ? (
+        <>
+          {" "}
+          {runs.length === 1 ? "Run" : "Runs"}{" "}
+          {runs.map(([id, at], i) => (
+            <span key={id}>
+              {i ? ", " : ""}
+              <span className="tk-mono">{id}</span> ({runDate(at)})
+            </span>
+          ))}
+          .
+        </>
+      ) : null}
+    </p>
+  );
+}
+
+const VERDICT_LABEL: Record<string, string> = { correct: "Correct", partial: "Partly right", wrong: "Wrong", abstained: "Said “I don’t know”" };
+
+/**
+ * P6: does the AI know the words we teach? For each native-verified word, the model is asked what
+ * it means in English (the meaning is never shown) and its answer is scored against the verified
+ * meaning with fixed rules, no AI judge. Counts always; shares with a 95% Wilson interval from 20
+ * words. Below: the candidate-word runs, where a model proposing nothing for a topic is the same
+ * finding seen from the other side.
+ */
+function WordProbePanel({ rows, runs }: { rows: WordProbe[]; runs: CandidateRun[] }) {
+  const models = [...new Set(rows.map((r) => r.model).filter((m): m is string => Boolean(m)))];
+  return (
+    <section className={`tk-card ${styles.panel}`} aria-labelledby="probe-title" data-word-probe>
+      <div className={styles.panelHead}>
+        <h2 id="probe-title" className={styles.h2}>
+          Does the AI know the words?
+        </h2>
+        <p className={styles.caption}>
+          For every native-verified word, we ask the AI model what it means in English, without showing the meaning, and score its answer against the verified
+          meaning with fixed rules (no AI judge). Saying &ldquo;I don&apos;t know&rdquo; is allowed and counted on its own. Shares and a 95% interval appear once 20
+          words of a language are probed.
+        </p>
+      </div>
+      {rows.length === 0 ? (
+        <p className={styles.empty}>No probe has run yet.</p>
+      ) : (
+        <div className={styles.scroll} role="region" aria-label="Word knowledge per language" tabIndex={0}>
+          <table className={styles.table}>
+            <thead>
+              <tr>
+                <th scope="col">Language</th>
+                <th scope="col" className={styles.num}>
+                  Words (n)
+                </th>
+                {rows[0]!.verdicts.map((v) => (
+                  <th key={v.verdict} scope="col" className={styles.num}>
+                    {VERDICT_LABEL[v.verdict] ?? v.verdict}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map((r) => (
+                <tr key={r.lang}>
+                  <th scope="row">
+                    <LangChip code={r.lang} name={r.name} />
+                  </th>
+                  {r.run_id === null ? (
+                    <td className={`${styles.num} ${styles.muted}`} colSpan={1 + r.verdicts.length}>
+                      Not measured yet
+                    </td>
+                  ) : (
+                    <>
+                      <td className={`${styles.num} tk-mono`}>
+                        {r.n}
+                        {r.measured ? null : <span className={styles.muted}> of {r.min_n}</span>}
+                      </td>
+                      {r.verdicts.map((v) => (
+                        <td key={v.verdict} className={`${styles.num} tk-mono`}>
+                          {v.words}
+                          {v.share !== null ? <span className={styles.share}> · {percent(v.share)}</span> : null}
+                          {v.ci ? (
+                            <span className={styles.ci}>
+                              <span className="visually-hidden">95% interval </span>
+                              {percent(v.ci[0])}–{percent(v.ci[1])}
+                            </span>
+                          ) : null}
+                        </td>
+                      ))}
+                    </>
+                  )}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {rows.some((r) => r.run_id !== null && !r.measured) ? (
+        <p className={styles.footnote}>Fewer than 20 words probed: counts only, no share yet.</p>
+      ) : null}
+      {models.length ? (
+        <p className={styles.footnote}>
+          Model <span className="tk-mono">{models.join(", ")}</span>
+          {rows
+            .filter((r) => r.run_id)
+            .map((r) => (
+              <span key={r.lang}>
+                {" "}
+                · {r.name}: run <span className="tk-mono">{r.run_id}</span>
+                {r.created_at ? ` (${runDate(r.created_at)})` : ""}
+              </span>
+            ))}
+        </p>
+      ) : null}
+      {runs.length ? (
+        <div className={styles.split} data-candidate-runs>
+          <h3 className={styles.h3}>Words the AI proposed per topic</h3>
+          <ul className={styles.runs}>
+            {runs.map((r) => (
+              <li key={r.run_id}>
+                {r.name}, {r.topic}:{" "}
+                <strong>
+                  {r.proposed} {r.proposed === 1 ? "word" : "words"} proposed
+                </strong>
+                {r.model ? (
+                  <>
+                    {" "}
+                    by <span className="tk-mono">{r.model}</span>
+                  </>
+                ) : null}
+                {r.proposed === 0 ? " (it declined to propose any)" : ""} · run <span className="tk-mono">{r.run_id}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+function Leaderboard({
+  split,
+  rows,
+  names,
+  routed,
+  note = null,
+}: {
+  split: Split;
+  rows: LeaderRow[];
+  names: Record<string, string>;
+  routed: boolean;
+  note?: ReactNode;
+}) {
   return (
     <div className={styles.split}>
       <h3 className={styles.h3}>
         <span className={split === "clean" ? "tk-tag" : styles.splitTag}>{SPLIT_LABEL[split]}</span>
       </h3>
+      {note}
       <div className={styles.scroll} role="region" aria-label={`Leaderboard: ${SPLIT_LABEL[split]}`} tabIndex={0}>
         <table className={styles.table}>
           <thead>

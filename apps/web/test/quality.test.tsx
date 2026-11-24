@@ -2,7 +2,7 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { QualityView } from "@/app/quality/QualityView";
 import { direction, leaderboard, percent, splitPair } from "@/lib/quality/format";
-import type { AutoCheckMisses, CandidateRejection, EvalResult, FullRun, Quality } from "@/lib/quality/types";
+import type { AutoCheckMisses, CandidateRejection, CandidateRun, EvalResult, FullRun, HeldoutResult, Quality, WordProbe } from "@/lib/quality/types";
 
 vi.mock("next/link", () => ({ default: ({ href, children, ...rest }: { href: string; children: React.ReactNode }) => <a href={href} {...rest}>{children}</a> }));
 
@@ -290,6 +290,120 @@ describe("<QualityView>", () => {
   it("P3: an older API without the field shows the panel empty", () => {
     render(<QualityView quality={quality()} run={RUN} />);
     expect(within(screen.getByRole("region", { name: "AI-proposed words" })).getByText("No AI-proposed words yet.")).toBeTruthy();
+  });
+
+  // P6: synthetic numbers, not results.
+  const heldout = (system: string, metric: string, value: number | null): HeldoutResult => ({
+    ...result(system, "sw-kln", metric, value, { split: "public-heldout", set: "sw-kln/public-heldout", n: 200 }),
+    run_id: "2026-11-24T150000Z-aaa1111",
+    run_created_at: "2026-11-24T15:00:00+00:00",
+  });
+  const HELDOUT = [
+    heldout("llm-fewshot-rag", "chrf++", 30.5),
+    heldout("llm-fewshot-rag", "exact", 1),
+    heldout("nllb-600m-zs", "chrf++", null),
+    heldout("nllb-600m-zs", "exact", null),
+  ];
+
+  it("P6: public held-out rows come from their own run, with the contamination caveat", () => {
+    // The latest run's own held-out row is replaced by `public_heldout` (no duplicate rows).
+    const stale = result("llm-fewshot-rag", "sw-kln", "chrf++", 1, { split: "public-heldout" });
+    const latest = { ...quality().latest, results: [...RESULTS, stale] };
+    render(<QualityView quality={quality({ latest, public_heldout: HELDOUT, headline_split: "public-heldout" })} run={RUN} />);
+    const table = screen.getByRole("region", { name: "Leaderboard: Public held-out set (contamination risk)" });
+    const rows = within(table).getAllByRole("row").slice(1);
+    expect(rows).toHaveLength(2);
+    expect(rows[0]!.textContent).toContain("Kalenjin (dialect not recorded)");
+    expect(rows[0]!.textContent).toContain("30.5");
+    expect(rows[0]!.textContent).not.toContain("1.0");
+    expect(rows[1]!.textContent).toContain("Not supported");
+    const caveat = document.querySelector("[data-heldout-caveat]")!;
+    expect(caveat.textContent).toContain("Public data: models may have seen it.");
+    expect(caveat.textContent).toContain("Run 2026-11-24T150000Z-aaa1111 (24 Nov 2026)");
+    expect(screen.getByText(/models may have seen it during training and its scores may be too high/)).toBeTruthy();
+    // Smoke results of the latest run still show under their own label.
+    expect(screen.getByRole("heading", { level: 3, name: "Harness check, not a benchmark" })).toBeTruthy();
+  });
+
+  const probe = (over: Partial<WordProbe> = {}): WordProbe => ({
+    lang: "sw",
+    name: "Kiswahili",
+    run_id: "probe-2026-11-24T1400Z-c0ffee",
+    created_at: "2026-11-24T14:00:00+00:00",
+    model: "claude-haiku-5-5",
+    n: 25,
+    min_n: 20,
+    measured: true,
+    verdicts: [
+      { verdict: "correct", words: 18, share: 0.72, ci: [0.5242, 0.8572] },
+      { verdict: "partial", words: 3, share: 0.12, ci: [0.0417, 0.3] },
+      { verdict: "wrong", words: 2, share: 0.08, ci: [0.0222, 0.2497] },
+      { verdict: "abstained", words: 2, share: 0.08, ci: [0.0222, 0.2497] },
+    ],
+    refusals: 0,
+    truncated: 0,
+    labelled: 0,
+    ...over,
+  });
+  const NANDI = probe({
+    lang: "kln-nandi",
+    name: "Nandi",
+    n: 5,
+    measured: false,
+    verdicts: [
+      { verdict: "correct", words: 0, share: null, ci: null },
+      { verdict: "partial", words: 0, share: null, ci: null },
+      { verdict: "wrong", words: 0, share: null, ci: null },
+      { verdict: "abstained", words: 5, share: null, ci: null },
+    ],
+  });
+  const RUNS: CandidateRun[] = [
+    { run_id: "2026-11-24T1314Z-614ff1", created_at: null, lang: "sw", name: "Kiswahili", topic: "greetings", model: "claude-haiku-5-5", proposed: 27, accepted: 27 },
+    { run_id: "2026-11-24T1316Z-e338e1", created_at: null, lang: "kln-nandi", name: "Nandi", topic: "greetings", model: "claude-haiku-5-5", proposed: 0, accepted: 0 },
+  ];
+
+  it("P6: the word probe shows shares and intervals from 20 words, counts only below", () => {
+    render(<QualityView quality={quality({ word_probe: [probe(), NANDI], candidate_runs: RUNS })} run={RUN} />);
+    const panel = screen.getByRole("region", { name: "Does the AI know the words?" });
+    const table = within(panel).getByRole("region", { name: "Word knowledge per language" });
+    expect(within(table).getAllByRole("columnheader").map((h) => h.textContent)).toEqual([
+      "Language",
+      "Words (n)",
+      "Correct",
+      "Partly right",
+      "Wrong",
+      "Said “I don’t know”",
+    ]);
+    const sw = within(table).getByRole("row", { name: /Kiswahili/ });
+    expect(within(sw).getAllByRole("cell").map((c) => c.textContent)).toEqual([
+      "25",
+      "18 · 72%95% interval 52%–86%",
+      "3 · 12%95% interval 4%–30%",
+      "2 · 8%95% interval 2%–25%",
+      "2 · 8%95% interval 2%–25%",
+    ]);
+    const nandi = within(table).getByRole("row", { name: /Nandi/ });
+    expect(within(nandi).getAllByRole("cell").map((c) => c.textContent)).toEqual(["5 of 20", "0", "0", "0", "5"]);
+    expect(within(panel).getByText("Fewer than 20 words probed: counts only, no share yet.")).toBeTruthy();
+    expect(panel.textContent).toContain("Model claude-haiku-5-5");
+    const runs = panel.querySelector("[data-candidate-runs]")!;
+    const items = within(runs as HTMLElement).getAllByRole("listitem").map((li) => li.textContent);
+    expect(items).toEqual([
+      "Kiswahili, greetings: 27 words proposed by claude-haiku-5-5 · run 2026-11-24T1314Z-614ff1",
+      "Nandi, greetings: 0 words proposed by claude-haiku-5-5 (it declined to propose any) · run 2026-11-24T1316Z-e338e1",
+    ]);
+  });
+
+  it("P6: a language never probed says Not measured yet; an older API says no probe yet", () => {
+    const never = probe({ lang: "kln-nandi", name: "Nandi", run_id: null, created_at: null, model: null, n: 0, measured: false });
+    const { unmount } = render(<QualityView quality={quality({ word_probe: [never] })} run={RUN} />);
+    const panel = screen.getByRole("region", { name: "Does the AI know the words?" });
+    const row = within(panel).getByRole("row", { name: /Nandi/ });
+    expect(within(row).getAllByRole("cell").map((c) => c.textContent)).toEqual(["Not measured yet"]);
+    expect(panel.querySelector("[data-candidate-runs]")).toBeNull();
+    unmount();
+    render(<QualityView quality={quality()} run={RUN} />);
+    expect(within(screen.getByRole("region", { name: "Does the AI know the words?" })).getByText("No probe has run yet.")).toBeTruthy();
   });
 
   it("drops the banner once a clean split is the headline", () => {

@@ -209,6 +209,26 @@
 .footnote {
   font: var(--text-caption);
   color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+/* P6: a verdict's share next to its count in the word-knowledge table. */
+.share {
+  color: var(--ink-muted);
+}
+/* P6: the candidate-word runs under the word-knowledge table (run ids are long: wrap them). */
+.runs {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-left: 20px;
+  font: var(--text-body);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+/* P6: the contamination caveat under the public held-out heading. */
+.caveat {
+  overflow-wrap: anywhere;
+  color: var(--ink);
 }
 /* "Reviewer-only" next to a reject reason (M8-06): the global tag style, spaced from the label. */
 .onlyTag {
