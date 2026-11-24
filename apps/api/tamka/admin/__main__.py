@@ -23,6 +23,10 @@ or ask for it. Every grant and revoke is logged in `role_events` (no email addre
 (WebM, Ogg or MP4) are transcoded to Ogg Opus 24 kbps in place. For each clip: the Opus object is
 uploaded, the row is switched to it and committed, and only then is the old object deleted (unless
 another row still uses it). One line per clip is printed; nothing else changes.
+
+The admin console (`/admin`, A-01) does all of this in the browser and is the usual way in; this
+CLI stays as the fallback (docs/11 → Admin console). `revoke … admin` refuses to remove the last
+admin, as the console does.
 """
 
 from __future__ import annotations
@@ -31,20 +35,24 @@ import argparse
 import sys
 from datetime import UTC, datetime
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, select
 from sqlalchemy.orm import Session
 
+from tamka.admin import audio
 from tamka.auth.grants import (
     EventRole,
+    RoleError,
     find_or_create_user,
     find_user,
     grant_reviewer,
     grant_role,
     log_role_event,
+    revoke_language,
+    revoke_lead,
+    revoke_role,
 )
 from tamka.core.db import get_engine
 from tamka.models import (
-    AudioAsset,
     Language,
     ReviewerInterest,
     ReviewerLanguage,
@@ -52,16 +60,9 @@ from tamka.models import (
     UserRole,
     UserRoleGrant,
 )
-from tamka.storage import IMMUTABLE_CACHE_CONTROL, ObjectStore, audio_key
+from tamka.storage import ObjectStore
 from tamka.text import nfc
-from tamka.voice.service import sniff, target_of
-from tamka.voice.transcode import (
-    OPUS_CONTENT_TYPE,
-    OPUS_EXT,
-    TranscodeError,
-    Transcoder,
-    ffmpeg_transcode,
-)
+from tamka.voice.transcode import Transcoder, ffmpeg_transcode
 
 
 def _user(db: Session, email: str, *, create: bool) -> User | None:
@@ -107,30 +108,17 @@ def revoke(
     if lead:
         if role != "reviewer" or lang is None:
             raise SystemExit("--lead needs: revoke <email> reviewer --lang <code> --lead")
-        unlead = update(ReviewerLanguage).where(
-            ReviewerLanguage.user_id == user.id, ReviewerLanguage.lang == lang
-        )
-        if dialect is not None:
-            unlead = unlead.where(ReviewerLanguage.dialect == dialect)
-        db.execute(unlead.values(is_lead=False))
+        revoke_lead(db, user, lang, dialect)
         log_role_event(db, "revoked", "lead", lang=lang, user_id=user.id, actor_id=None)
         return f"{user.email} is no longer a lead for {lang}"
     if role == "reviewer" and lang is not None:
-        stmt = delete(ReviewerLanguage).where(
-            ReviewerLanguage.user_id == user.id, ReviewerLanguage.lang == lang
-        )
-        if dialect is not None:
-            stmt = stmt.where(ReviewerLanguage.dialect == dialect)
-        db.execute(stmt)
+        revoke_language(db, user, lang, dialect)
         log_role_event(db, "revoked", "reviewer", lang=lang, user_id=user.id, actor_id=None)
         return f"removed {lang}{'/' + dialect if dialect else ''} from {user.email}"
-    db.execute(
-        delete(UserRoleGrant).where(
-            UserRoleGrant.user_id == user.id, UserRoleGrant.role == UserRole(role)
-        )
-    )
-    if role == "reviewer":
-        db.execute(delete(ReviewerLanguage).where(ReviewerLanguage.user_id == user.id))
+    try:
+        revoke_role(db, user, UserRole(role), actor_id=None)  # never the last admin (A-01)
+    except RoleError as exc:
+        raise SystemExit(exc.message) from exc
     revoked: EventRole = "admin" if role == "admin" else "reviewer"
     log_role_event(db, "revoked", revoked, lang=None, user_id=user.id, actor_id=None)
     return f"revoked {role} from {user.email}"
@@ -200,47 +188,9 @@ def transcode_clips(
     *,
     dry_run: bool = False,
 ) -> list[str]:
-    """Every clip not stored as Opus → Opus, in place (module doc). Commits per clip."""
-    out: list[str] = []
-    rows = db.scalars(
-        select(AudioAsset)
-        .where(AudioAsset.storage_key.not_like(f"%.{OPUS_EXT}"))
-        .order_by(AudioAsset.created_at, AudioAsset.id)
-    ).all()
-    for asset in rows:
-        old = asset.storage_key
-        target = target_of(db, asset)
-        data = store.get(old)
-        container = sniff(data) if data else None
-        if target is None or data is None or container is None:
-            why = "no item or word" if target is None else "object missing or unreadable"
-            out.append(f"skip {asset.id} {old}: {why}")
-            continue
-        try:
-            clip = transcode(data, container)
-        except TranscodeError as exc:
-            out.append(f"skip {asset.id} {old}: {exc.code}")
-            continue
-        new = audio_key(target.lang, target.id, asset.source.value, clip.sha256, OPUS_EXT)
-        line = f"{asset.id} {old} ({len(data)} B) -> {new} ({len(clip.data)} B)"
-        if dry_run:
-            out.append(f"would transcode {line}")
-            continue
-        if store.head_metadata(new) is None:
-            store.put(
-                new,
-                clip.data,
-                content_type=OPUS_CONTENT_TYPE,
-                cache_control=IMMUTABLE_CACHE_CONTROL,
-                metadata={"source": asset.source.value},
-            )
-        asset.storage_key, asset.sha256, asset.duration_ms = new, clip.sha256, clip.duration_ms
-        db.commit()  # the row points at the Opus object before the old one goes
-        still_used = db.scalar(select(AudioAsset.id).where(AudioAsset.storage_key == old).limit(1))
-        if still_used is None:
-            store.delete(old)
-        out.append(f"transcoded {line}")
-    return out
+    """Every clip not stored as Opus → Opus, in place (module doc; `tamka.admin.audio`, shared
+    with the admin console). Commits per clip. One line per clip."""
+    return [r.line() for r in audio.transcode_clips(db, store, transcode, dry_run=dry_run)]
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -11,12 +11,13 @@
  *   button-like links. Links inside running text are exempt (WCAG 2.5.8 inline exception).
  * - Reduced motion: with prefers-reduced-motion, nothing animates for more than 50 ms.
  * The manual screen-reader pass (VoiceOver, TalkBack) is a checklist in docs/10.
+ * Admin console pages (A-01) run the same checks signed in as an admin (one sign-in per worker).
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, test, type Page } from "@playwright/test";
-import { SW, completeLessonViaApi, enrolGuest } from "./helpers";
+import { expect, test, type Cookie, type Page, type TestInfo } from "@playwright/test";
+import { SW, completeLessonViaApi, enrolGuest, grantAdmin, signIn } from "./helpers";
 
 const REPORT_DIR = path.resolve(__dirname, "../test-results/a11y");
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"];
@@ -29,6 +30,8 @@ interface AuditPage {
   guest?: boolean;
   /** Runs after enrolling the guest, before goto (e.g. finish a lesson for real-looking data). */
   prepare?: (page: Page) => Promise<void>;
+  /** A-01: signed in as an admin. */
+  admin?: boolean;
   /** Runs after goto, before the checks (e.g. open a state). */
   setup?: (page: Page) => Promise<void>;
   ready: (page: Page) => Promise<unknown>;
@@ -80,6 +83,12 @@ const PAGES: AuditPage[] = [
   { name: "reviewer-gate", url: "/reviewer", ready: h1 },
   { name: "auth-callback-error", url: "/auth/callback", ready: h1 },
   { name: "not-found", url: "/this-page-does-not-exist", ready: h1 },
+  // A-01: the admin console, with the e2e database's real data.
+  { name: "admin", url: "/admin", admin: true, ready: h1 },
+  { name: "admin-people", url: "/admin/people", admin: true, ready: h1 },
+  { name: "admin-audit", url: "/admin/audit", admin: true, ready: h1 },
+  { name: "admin-reviewers", url: "/admin/reviewers", admin: true, ready: h1 },
+  { name: "admin-audio", url: "/admin/audio", admin: true, ready: h1 },
 ];
 
 const LESSON_RESULT = {
@@ -98,12 +107,26 @@ const LESSON_RESULT = {
   },
 };
 
-async function open(page: Page, target: AuditPage): Promise<void> {
+/** One admin sign-in per worker (sign-in links are rate limited); its cookies go to each page. */
+let adminCookies: Cookie[] | null = null;
+async function asAdmin(page: Page, testInfo: TestInfo): Promise<void> {
+  if (adminCookies === null) {
+    const email = `e2e-a11y-admin-${testInfo.workerIndex}-${testInfo.retry}@example.com`;
+    grantAdmin(email);
+    const context = await signIn(page.context().browser()!, email, testInfo);
+    adminCookies = await context.cookies();
+    await context.close();
+  }
+  await page.context().addCookies(adminCookies);
+}
+
+async function open(page: Page, target: AuditPage, testInfo: TestInfo): Promise<void> {
   await page.emulateMedia({ reducedMotion: "reduce" });
   if (target.name === "lesson-done") {
     await page.addInitScript((result) => sessionStorage.setItem("tamka.lessonResult.sw.u01.l01", JSON.stringify(result)), LESSON_RESULT);
   }
   if (target.guest) await enrolGuest(page, "sw");
+  if (target.admin) await asAdmin(page, testInfo);
   if (target.prepare) await target.prepare(page);
   await page.goto(target.url);
   if (target.setup) await target.setup(page);
@@ -122,10 +145,10 @@ for (const target of PAGES) {
       { label: "desktop dark", viewport: DESKTOP, colorScheme: "dark" as const },
       { label: "phone light", viewport: PHONE, colorScheme: "light" as const },
     ]) {
-      test(`axe (${label})`, async ({ page }) => {
+      test(`axe (${label})`, async ({ page }, testInfo) => {
         await page.setViewportSize(viewport);
         await page.emulateMedia({ colorScheme });
-        await open(page, target);
+        await open(page, target, testInfo);
         const results = await new AxeBuilder({ page }).withTags(TAGS).analyze();
         const findings = results.violations.map((v) => ({ id: v.id, impact: v.impact, help: v.help, nodes: v.nodes.map((n) => n.target.join(" ")) }));
         report(`${target.name}-${label.replace(" ", "-")}`, { url: target.url, findings, passes: results.passes.length });
@@ -134,9 +157,9 @@ for (const target of PAGES) {
       });
     }
 
-    test("keyboard: skip link first, visible focus on every Tab stop", async ({ page }) => {
+    test("keyboard: skip link first, visible focus on every Tab stop", async ({ page }, testInfo) => {
       await page.setViewportSize(DESKTOP);
-      await open(page, target);
+      await open(page, target, testInfo);
       // Start from the top of the document, as a keyboard user arriving on the page would. (Pages
       // that focus their first control on load move the Tab starting point, and blur() keeps it.)
       // Retried: a page that moves focus once it has hydrated (onboarding focuses the first card)
@@ -172,9 +195,9 @@ for (const target of PAGES) {
       expect(missing, `no visible focus indicator on: ${missing.join(", ")}`).toEqual([]);
     });
 
-    test("touch targets ≥ 44 px (phone)", async ({ page }) => {
+    test("touch targets ≥ 44 px (phone)", async ({ page }, testInfo) => {
       await page.setViewportSize(PHONE);
-      await open(page, target);
+      await open(page, target, testInfo);
       const small = await page.evaluate(() => {
         // Controls only: decorative chips (a .tk-lang <span>) aren't targets.
         const selector =
@@ -203,9 +226,9 @@ for (const target of PAGES) {
       expect(small, small.join("\n")).toEqual([]);
     });
 
-    test("reduced motion: nothing keeps animating", async ({ page }) => {
+    test("reduced motion: nothing keeps animating", async ({ page }, testInfo) => {
       await page.setViewportSize(DESKTOP);
-      await open(page, target);
+      await open(page, target, testInfo);
       await page.waitForTimeout(300);
       const running = await page.evaluate(() =>
         document

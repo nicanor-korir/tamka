@@ -5,7 +5,7 @@
  */
 import path from "node:path";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { SW, completeLessonViaApi, enrolGuest, grantReviewer, recordableTask, signIn } from "./helpers";
+import { SW, completeLessonViaApi, enrolGuest, grantAdmin, grantReviewer, recordableTask, signIn } from "./helpers";
 
 const OUT = path.resolve(__dirname, "../screenshots");
 
@@ -212,6 +212,56 @@ test.describe("screenshots: reviewer applications", () => {
         await page.goto("/reviewer?lang=sw&welcome=1");
         await expect(page.getByRole("region", { name: "Welcome to the reviewer desk" })).toBeVisible();
         await page.screenshot({ path: path.join(OUT, `reviewer-welcome-${viewport.name}-${colorScheme}.png`) });
+        await page.close();
+      });
+    }
+  }
+});
+
+// A-01: the owner's admin console (overview, people and roles, audit log, reviewer quality, audio)
+// for an admin, after a Kiswahili sign-up and a Nandi lead grant so the tables have real rows.
+test.describe("screenshots: admin console", () => {
+  test.describe.configure({ mode: "serial" });
+  let context: BrowserContext;
+
+  test.beforeAll(async ({ browser }, testInfo) => {
+    const run = `${Date.now()}-${testInfo.workerIndex}-${testInfo.retry}`;
+    const guest = await browser.newContext({ baseURL: testInfo.project.use.baseURL });
+    await guest.request.post("/api/v1/session/guest");
+    const csrf = (await guest.cookies()).find((c) => c.name === "tamka_csrf")?.value ?? "";
+    const offer = await guest.request.post("/api/v1/reviewer-interest", {
+      headers: { "X-CSRF-Token": csrf },
+      data: { email: `zawadi-${run}@example.com`, lang: "sw", proficiency: "native", dialect: "Nairobi", can_record: true, consent: true },
+    });
+    expect(offer.status()).toBe(204);
+    await guest.close();
+    const email = `e2e-shots-admin-${run}@example.com`;
+    grantAdmin(email);
+    grantReviewer(`e2e-shots-nandi-lead-${run}@example.com`, "kln-nandi", { lead: true });
+    context = await signIn(browser, email, testInfo);
+  });
+  test.afterAll(async () => {
+    await context.close();
+  });
+
+  const PAGES = [
+    { name: "admin-overview", url: "/admin", h1: "Admin console" },
+    { name: "admin-people", url: "/admin/people", h1: "People and roles" },
+    { name: "admin-audit", url: "/admin/audit", h1: "Audit log" },
+    { name: "admin-reviewers", url: "/admin/reviewers", h1: "Reviewer quality" },
+    { name: "admin-audio", url: "/admin/audio", h1: "Audio" },
+  ];
+  for (const colorScheme of ["light", "dark"] as const) {
+    for (const viewport of VIEWPORTS) {
+      test(`admin console (${viewport.name}, ${colorScheme})`, async () => {
+        const page = await context.newPage();
+        await page.setViewportSize(viewport.size);
+        await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+        for (const shot of PAGES) {
+          await page.goto(shot.url);
+          await expect(page.getByRole("heading", { level: 1, name: shot.h1 })).toBeVisible();
+          await page.screenshot({ path: path.join(OUT, `${shot.name}-${viewport.name}-${colorScheme}.png`), fullPage: true });
+        }
         await page.close();
       });
     }

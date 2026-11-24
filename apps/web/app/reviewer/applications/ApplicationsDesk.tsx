@@ -139,6 +139,11 @@ export function ApplicationsDesk({ initial, lang: initialLang }: ApplicationsDes
           <Link className="tk-link" href={lang ? `/reviewer?lang=${encodeURIComponent(lang)}` : "/reviewer"}>
             Back to the review queue
           </Link>
+          {page.can_invite_lead ? (
+            <Link className="tk-link" href="/admin">
+              Admin console
+            </Link>
+          ) : null}
         </div>
       </header>
 
