@@ -203,3 +203,43 @@ retry loop (Kiswahili only; each attempt's CER is in the manifest).
 5. Gĩkũyũ has no replacement candidate yet (MMS-TTS kik is NC; ki is `coming_soon`).
 6. NLLB: replace the back-translation check and the eval baseline with a commercially licensed
    system (separate task).
+
+## Recording studio
+
+Added 2026-11-24 at the owner's request. The owner records their own voice, **Kiswahili first,
+then Nandi**, on a USB microphone, as training data for a future fine-tuned Tamka voice. Runbook:
+[research/voices/studio/README.md](../research/voices/studio/README.md).
+
+- **Local only.** A standard-library server on `127.0.0.1` (`uv run python -m
+  tamka_voices.studio` in `research/voices`) serves one page. The page records raw PCM
+  (echo cancellation, noise suppression and auto gain off; AudioWorklet, with a ScriptProcessor
+  fallback) and encodes 16-bit mono WAV at the device rate in the browser. The server keeps only
+  16-bit PCM mono WAV, at most 30 s and 10 MB per take. Recordings go to the git-ignored
+  `research/voices/studio/recordings/<speaker>/<lang>/` (`wav/`, LJSpeech-style `metadata.csv`,
+  `takes.jsonl`). Nothing is uploaded, and the page's CSP blocks any outside request.
+- **Script.** `scripts/<lang>/00-verified-lessons.tsv` is generated from verified, signed content
+  only: 23 Kiswahili and 5 Nandi lines, with "Jina langu ni …" flagged as a placeholder. The owner
+  adds `10-owner-*.tsv` files (`source = owner`); tools write no Kenyan-language text. Lines that
+  match the Nandi clean eval set (`evals/sets/*kln-nandi*/clean*`, P6) are refused, so eval text
+  never becomes training data.
+- **Consent** follows the voice-donation rules in docs/09. Nothing is pre-ticked. Required: 18+,
+  and consent to TTS training. Optional: the trained voice may be used in the product; the
+  recordings may be shared (default no). It is saved with its date and the exact text in
+  `recordings/<speaker>/consent.json`. Withdrawal is `--delete-speaker <name>`, which deletes the
+  folder after the name is typed again.
+- **Quality checks** on every take (clipping, level, leading and trailing silence, noise floor and
+  SNR, duration against the text). They warn and never block. The same code runs in the browser
+  and on the server, a test checks that they agree, and only the server's numbers are logged.
+  `studio report` prints per-language totals (accepted lines and minutes, skips, sample rates, QC
+  warnings).
+
+**Training comes later, with a separate approval.** Not part of this task: no model download, no
+GPU, no paid service. Before any fine-tune the owner decides:
+1. the Kiswahili base model: **Kokoro-82M** (Apache-2.0, as Kakara did for Kalenjin) or
+   **Kakara** itself (already Kalenjin-tuned, which may suit Nandi better than Kiswahili);
+2. the GPU budget (a rented GPU as in ADR 0006);
+3. whether `metadata.csv` needs number and abbreviation expansion (`normalized_text` is the NFC
+   text for now; the rules need a native reviewer).
+
+The owner's recordings also get a row in the docs/06 licence register before they're used in
+training (CLAUDE.md rule 6).

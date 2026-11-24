@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Tamka voice studio</title>
+  <link rel="stylesheet" href="/static/studio.css">
+  <script type="module" src="/static/studio.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#line">Skip to the script line</a>
+  <header class="top">
+    <h1>Tamka voice studio</h1>
+    <p class="muted">Local only: recordings stay on this computer and are never uploaded.</p>
+  </header>
+
+  <main>
+    <section class="card" aria-labelledby="setup-h">
+      <h2 id="setup-h">Speaker and language</h2>
+      <div class="row">
+        <label class="field">
+          <span>Speaker</span>
+          <select id="speaker"></select>
+        </label>
+        <label class="field" id="new-speaker-field" hidden>
+          <span>New speaker name <small>(a-z, 0-9, - or _)</small></span>
+          <input id="new-speaker" type="text" autocomplete="off" spellcheck="false"
+                 pattern="[a-z0-9][a-z0-9_\-]{0,31}" maxlength="32">
+        </label>
+        <button id="use-speaker" class="btn" type="button" hidden>Use this name</button>
+        <label class="field">
+          <span>Language</span>
+          <select id="lang"></select>
+        </label>
+      </div>
+    </section>
+
+    <section class="card" id="consent" aria-labelledby="consent-h" hidden>
+      <h2 id="consent-h">Before you record: consent</h2>
+      <p id="consent-intro"></p>
+      <form id="consent-form">
+        <fieldset>
+          <legend>Tick what you agree to</legend>
+          <div id="consent-boxes"></div>
+        </fieldset>
+        <p id="consent-withdraw" class="muted"></p>
+        <button id="consent-submit" class="btn btn-primary" type="submit" disabled>
+          Agree and continue
+        </button>
+      </form>
+    </section>
+
+    <section class="card" aria-labelledby="mic-h">
+      <h2 id="mic-h">Microphone</h2>
+      <div class="row">
+        <button id="mic-on" class="btn" type="button">Turn on the microphone</button>
+        <label class="field">
+          <span>Input device</span>
+          <select id="device" disabled>
+            <option value="">Turn on the microphone first</option>
+          </select>
+        </label>
+      </div>
+      <div class="meter-wrap">
+        <span id="meter-label">Input level</span>
+        <div id="meter" class="meter" role="meter" aria-labelledby="meter-label"
+             aria-valuemin="-60" aria-valuemax="0" aria-valuenow="-60" aria-valuetext="silent">
+          <span class="meter-fill"></span>
+          <span class="meter-mark" aria-hidden="true"></span>
+        </div>
+        <span id="meter-db" class="mono" aria-hidden="true">-∞ dBFS</span>
+      </div>
+      <p id="mic-info" class="muted"></p>
+      <p id="mic-warning" class="note note-warn" hidden></p>
+    </section>
+
+    <section class="card line-card" id="line" tabindex="-1" aria-labelledby="line-h">
+      <h2 id="line-h" class="sr-only">Script line</h2>
+      <div class="line-meta">
+        <span id="line-pos" class="mono"></span>
+        <span id="line-id" class="mono"></span>
+        <span id="line-status" class="badge"></span>
+      </div>
+      <p id="line-text" class="line-text">Pick a speaker and a language.</p>
+      <p id="line-gloss" class="gloss"></p>
+      <p id="line-source" class="muted small"></p>
+      <p id="line-flag" class="note note-warn" hidden></p>
+      <p id="line-excluded" class="note note-bad" hidden></p>
+
+      <div class="controls" role="group" aria-label="Recording controls">
+        <button id="btn-record" class="btn btn-primary btn-record" type="button">
+          <span id="record-label">Record</span> <kbd>Space</kbd>
+        </button>
+        <button id="btn-play" class="btn" type="button">Play take <kbd>P</kbd></button>
+        <button id="btn-retake" class="btn" type="button">Re-take <kbd>R</kbd></button>
+        <button id="btn-prev" class="btn" type="button"><span aria-hidden="true">←</span> Previous</button>
+        <button id="btn-accept" class="btn btn-good" type="button">Accept &amp; next <kbd>→</kbd></button>
+        <button id="btn-skip" class="btn btn-ghost" type="button">Skip… <kbd>S</kbd></button>
+      </div>
+      <audio id="player" controls preload="none" aria-label="The current take"></audio>
+    </section>
+
+    <section class="card" id="qc" aria-labelledby="qc-h">
+      <h2 id="qc-h">Take check <small id="qc-source" class="muted"></small></h2>
+      <ul id="qc-warnings" class="warnings" aria-live="polite"></ul>
+      <table class="metrics">
+        <caption class="sr-only">Measurements of the current take</caption>
+        <tbody id="qc-table"></tbody>
+      </table>
+    </section>
+
+    <section class="card" aria-labelledby="progress-h">
+      <h2 id="progress-h">Progress</h2>
+      <div id="progress-bar" class="bar" role="progressbar" aria-labelledby="progress-h"
+           aria-valuemin="0" aria-valuemax="1" aria-valuenow="0">
+        <span class="bar-fill"></span>
+      </div>
+      <dl class="stats">
+        <div><dt>Lines done</dt><dd id="stat-done" class="mono">0 / 0</dd></div>
+        <div><dt>Accepted minutes</dt><dd id="stat-minutes" class="mono">0.0</dd></div>
+        <div><dt>Skipped</dt><dd id="stat-skipped" class="mono">0</dd></div>
+        <div><dt>This session</dt><dd id="stat-session" class="mono">0:00</dd></div>
+      </dl>
+      <div id="break" class="note note-warn" role="status" hidden>
+        <p>You've been recording for <span id="break-minutes">45</span> minutes. Take a break:
+          rest your voice and drink some water. Your tone stays more even over short sessions.</p>
+        <button id="break-ok" class="btn" type="button">OK</button>
+      </div>
+    </section>
+
+    <section class="card" id="problems" aria-labelledby="problems-h" hidden>
+      <h2 id="problems-h">Script problems</h2>
+      <p class="muted">These rows were left out. Fix them in the TSV files and reload the page.</p>
+      <ul id="problems-list"></ul>
+    </section>
+
+    <details class="card help">
+      <summary>Keyboard shortcuts</summary>
+      <dl class="keys">
+        <div><dt><kbd>Space</kbd></dt><dd>Record / stop</dd></div>
+        <div><dt><kbd>P</kbd> or <kbd>Enter</kbd></dt><dd>Play the take</dd></div>
+        <div><dt><kbd>R</kbd></dt><dd>Re-take (record again)</dd></div>
+        <div><dt><kbd>→</kbd></dt><dd>Accept the take and go to the next line</dd></div>
+        <div><dt><kbd>←</kbd></dt><dd>Previous line</dd></div>
+        <div><dt><kbd>S</kbd></dt><dd>Skip the line (with a reason)</dd></div>
+      </dl>
+      <p class="muted">Shortcuts pause while you type in a field. On a focused button, Space and
+        Enter press that button.</p>
+    </details>
+  </main>
+
+  <p id="status" class="status" role="status" aria-live="polite"></p>
+
+  <dialog id="skip-dialog" aria-labelledby="skip-h">
+    <form id="skip-form" method="dialog">
+      <h2 id="skip-h">Skip this line</h2>
+      <fieldset>
+        <legend>Why?</legend>
+        <label class="check"><input type="radio" name="reason" value="Not sure how to say it" required> Not sure how to say it</label>
+        <label class="check"><input type="radio" name="reason" value="Placeholder, not a full sentence"> Placeholder, not a full sentence</label>
+        <label class="check"><input type="radio" name="reason" value="The text looks wrong"> The text looks wrong</label>
+        <label class="check"><input type="radio" name="reason" value="Other"> Other</label>
+      </fieldset>
+      <label class="field">
+        <span>Note (optional)</span>
+        <input id="skip-note" type="text" maxlength="200" autocomplete="off">
+      </label>
+      <div class="row">
+        <button class="btn btn-primary" type="submit" value="skip">Skip line</button>
+        <button class="btn" type="submit" value="cancel" formnovalidate>Cancel</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>
