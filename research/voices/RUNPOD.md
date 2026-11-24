@@ -125,7 +125,7 @@ re-checks every dataset file against the manifest's sha256 after the copy.)
 💻 Start it inside tmux on the pod, so a dropped SSH connection doesn't stop it:
 
 ```sh
-pod -t 'cd /workspace/tamka/research/voices && tmux new -s r09 "source ~/.local/bin/env && uv sync --locked --extra gpu && uv run --extra gpu python -m tamka_voices.pipeline --config configs/finetune.LANG.yaml --speaker SPEAKER 2>&1 | tee pipeline.log"'
+pod -t 'cd /workspace/tamka/research/voices && tmux new -s r09 ". ~/.local/bin/env && uv sync --locked --extra gpu && uv run --extra gpu python -m tamka_voices.pipeline --config configs/finetune.LANG.yaml --speaker SPEAKER 2>&1 | tee pipeline.log"'
 ```
 
 It runs, in order, and stops at the first problem: checks (config, models.lock, dataset, budget)
@@ -138,6 +138,10 @@ If the pod or the connection dies: run the same command again. Training resumes 
 checkpoint (weights, optimiser, data position), finished steps are skipped, and the GPU-hours cap
 counts every session. To stop early on purpose: `pod 'touch /workspace/tamka/research/voices/out/finetune/RUN_NAME/STOP'`
 (it saves first), or Ctrl+C in tmux.
+
+If it stops with "CUDA out of memory": on the pod, edit `configs/finetune.LANG.yaml` to set
+`train.gradient_checkpointing: true` (or `batch_size: 2` with `grad_accum: 4`, the same 8 clips a
+step) **and a new `run_name`** (a resumed run refuses a changed config), then run the command again.
 
 ## 6. Pull the results back
 
