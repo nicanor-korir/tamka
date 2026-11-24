@@ -1,0 +1,21 @@
+{
+  "about": "Kakara, pinned for the product pipeline (P2; docs/06 licence register, docs/12). Copied from research/voices/models.lock (ml/tests/test_tts_kakara.py checks that they match). tamka_ml.tts.kakara downloads exactly these files at this revision from huggingface.co and checks each sha256 before it imports anything from them. Only the male voice is used (owner, 2026-11-24).",
+  "repo_id": "KalenjinAI/kakara",
+  "revision": "0d9262cc95ff79e3c97641b274863fccf64b12ca",
+  "licence": "Apache-2.0",
+  "card_licence": "apache-2.0",
+  "base_model": "hexgrad/Kokoro-82M (Apache-2.0)",
+  "attribution": "Kakara by KalenjinAI (Apache-2.0), a fine-tune of Kokoro-82M by hexgrad (Apache-2.0), trained on the ANV Kalenjin dataset (Anv-ke/Kalenjin, CC BY 4.0).",
+  "voice": "male",
+  "files": {
+    "config.json": "5abb01e2403b072bf03d04fde160443e209d7a0dad49a423be15196b9b43c17f",
+    "kakara.onnx": "d817f1b88fee01c2bd702b4cc08dd025ad91411eaabe42100e5934f8b89e92f2",
+    "kakara.py": "4c2bc06a21879d98d3513859c6d1de60b0a2806f4d90bf74af9814b9a67be720",
+    "kln_english.py": "b78c3e083f80d0254ddd121657baeac1f9e1612379cd9a3eea380c69202f32f8",
+    "kln_g2p.py": "b9ba208059e05a6838c24eff83ba5aefe87be489f0379314b2bce05049fc8ff1",
+    "resources/en_lexicon.json": "f62d288bdb75717d83911b8bfc5775eefc1c4a5d58af52f925f17831cc4276d4",
+    "resources/kln_words.txt": "0201652ae4e8e7f63d3c46425f66e843a940609661a1a18051a498bc40d3c238",
+    "resources/not_english.txt": "72ee36712e1d32cc52f6e11712950a6a715caf8646eb854e9c2cd85753086cb2",
+    "voices/male.npy": "06eac87707a9a8377ed458220887fa2a0e453c423fab85c115f131d0ae6a10e9"
+  }
+}

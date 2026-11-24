@@ -175,8 +175,28 @@ services:
     mem_limit: 256m
     restart: "no"
 
+  # ── Kakara draft clips for Nandi (P2; docs/11 → Kakara drafts on staging) ──
+  # Not long-running, not started by `up` (profile `tts`): the `TTS Kakara` workflow runs
+  #   docker compose --profile tts run --rm tts [--limit N] [--dry-run]
+  # with the tamka-tts image it built for the deployed TAG (ml/Dockerfile.kakara). The pinned
+  # model is downloaded once into the kakara-models volume. Drafts are never served until a
+  # Nandi reviewer approves them in the desk. Capped so the other apps on the server keep room.
+  tts:
+    image: ${IMAGE_PREFIX:-ghcr.io/nicanor-korir}/tamka-tts:${TAG:?set TAG to the git sha}
+    profiles: [tts]
+    env_file: .env
+    depends_on:
+      db: { condition: service_healthy }
+      storage: { condition: service_healthy }
+    volumes:
+      - kakara-models:/models
+    mem_limit: 1200m
+    cpus: 1
+    restart: "no"
+
 volumes:
   db-data:
   storage-data:
   caddy-data:
   caddy-config:
+  kakara-models:

@@ -49,6 +49,9 @@ jobs:
         with:
           enable-cache: true
       - run: pnpm install --frozen-lockfile
+      # P2: the API transcodes the recording e2e's uploads to Opus with ffmpeg.
+      - name: Install ffmpeg (recording uploads are transcoded)
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg
       - name: Lint
         run: pnpm --filter web --filter @tamka/ui lint
       - name: Typecheck
@@ -164,6 +167,8 @@ jobs:
           enable-cache: true
       - name: Create extensions
         run: psql "postgresql://tamka:tamka@localhost:5432/tamka" -v ON_ERROR_STOP=1 -f ../../infra/postgres/init.sql
+      - name: Install ffmpeg (P2 transcoder tests)
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends ffmpeg
       - run: uv sync --locked
       - run: uv run ruff check .
       - run: uv run ruff format --check .
@@ -268,7 +273,17 @@ jobs:
       - name: API image runs the release commands' entry points
         if: matrix.name == 'tamka-api'
         run: |
-          docker run --rm tamka-api:ci sh -ec 'alembic --help >/dev/null && python -m tamka.content.load --help >/dev/null && python -m tamka.admin --help >/dev/null && ls /srv/content /srv/evals/results /srv/ml/reports/generation-calibration.json >/dev/null && echo ok'
+          docker run --rm tamka-api:ci sh -ec 'alembic --help >/dev/null && python -m tamka.content.load --help >/dev/null && python -m tamka.admin --help >/dev/null && ffmpeg -hide_banner -encoders | grep -q libopus && ls /srv/content /srv/evals/results /srv/ml/reports/generation-calibration.json >/dev/null && echo ok'
+      # P2: the Kakara runner (TTS Kakara workflow) builds on the API image; check it installs
+      # its hash-pinned wheels and starts (no model is downloaded here).
+      - name: Kakara runner image builds on the API image
+        if: matrix.name == 'tamka-api'
+        run: |
+          # The default (docker) builder sees the locally loaded tamka-api:ci.
+          docker buildx build --builder default -q -f ml/Dockerfile.kakara --build-arg API_IMAGE=tamka-api:ci -t tamka-tts:ci .
+          docker run --rm tamka-tts:ci --help >/dev/null
+          docker run --rm --entrypoint python tamka-tts:ci -c 'import onnxruntime, numpy; print("onnxruntime", onnxruntime.__version__)'
+          docker images --format '{{.Repository}}:{{.Tag}} {{.Size}}' | grep -E '^tamka-(api|tts):ci'
       - name: Web image has the standalone server
         if: matrix.name == 'tamka-web'
         run: docker run --rm tamka-web:ci sh -ec 'test -f apps/web/server.js && test -d apps/web/.next/static && echo ok'

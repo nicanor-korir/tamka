@@ -1,0 +1,18 @@
+# Runtime of the Kakara draft clips (tamka_ml.tts.kakara, P2) on top of the API image
+# (ml/Dockerfile.kakara). Kakara's card: onnxruntime + numpy (soundfile only for its `save`,
+# which we don't use). Installed with --no-deps --require-hashes: every package is listed with
+# the sha256 of its PyPI wheel for CPython 3.12 on Linux x86_64 and aarch64.
+# Versions picked 2026-11-24 (numpy as in ml/uv.lock; the rest released at least two weeks earlier).
+onnxruntime==1.31.1 \
+    --hash=sha256:1f3dea47f2f0e5117c2404cea7d21fd253ae7836a3bf167a501cdfbb2600d536 \
+    --hash=sha256:0b9a492176886992e0e875f06bc0367e333f5fff11711a2d642e18b02f3009cc
+numpy==2.5.5 \
+    --hash=sha256:704d819265e5d1064d932968e9ee85fff2103ccc78c05b878c06943ba27b8507 \
+    --hash=sha256:a0750f2156d53446caca85663d0b65d67214e1664b9050454a731ea1418d176a
+flatbuffers==25.12.19 \
+    --hash=sha256:7634f50c427838bb021c2d66a3d1168e9d199b0607e6329399f04846d42e20b4
+packaging==26.3 \
+    --hash=sha256:d7193f7c8e4e93f444fde0262bf90af30e16fa0ad0ad44cb553c87339b23cd1c
+protobuf==7.36.2 \
+    --hash=sha256:89f23aa53c24553a2416fd4fd1ec06f74fa42b14b546d8883128813f775bbfd2 \
+    --hash=sha256:e11e1f0180583a2af89db6a2ecd9e8dc40aa6d2988ca175bfd0e6d12ea72d74e

@@ -1,0 +1,127 @@
+name: TTS Kakara
+
+# P2 (docs/11 → Kakara drafts on staging; docs/12). Manual only. Makes Kakara draft clips (male
+# voice) for verified Nandi words and lesson items that have no native audio, ON the staging
+# server, as `pending` drafts: learners never hear one until a Nandi reviewer says "Sounds right"
+# in the reviewer desk (/reviewer/audio).
+#
+# 1. Reads the deployed TAG from /opt/tamka/.env: the tts image must match the API's models.
+# 2. Builds ml/Dockerfile.kakara from the repository at that TAG on top of the deployed API image
+#    (ghcr.io/<owner>/tamka-api:TAG) and pushes ghcr.io/<owner>/tamka-tts:TAG.
+# 3. Over SSH: logs the server in to GHCR with this job's token (stdin, logged out right after
+#    the pull) and runs `docker compose --profile tts run --rm tts`, which downloads the pinned
+#    Kakara files from huggingface.co into a volume (sha256-checked) on first use, then writes
+#    the drafts. Database and storage credentials never leave /opt/tamka/.env on the server.
+#
+# Start with "dry run" (the default) to see what would be voiced. Secrets: the staging ones from
+# deploy-staging.yml (STAGING_SSH_HOST, STAGING_SSH_USER, STAGING_SSH_KEY, STAGING_SSH_KNOWN_HOSTS).
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Voice at most this many words/items (empty = all)"
+        type: string
+        default: ""
+      dry_run:
+        description: "Dry run: only list what would be voiced"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  packages: write # push the tamka-tts image
+
+concurrency:
+  group: tts-kakara
+  cancel-in-progress: false
+
+env:
+  IMAGE_PREFIX: ghcr.io/${{ github.repository_owner }}
+
+jobs:
+  kakara:
+    name: Kakara drafts on staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    environment: staging
+    steps:
+      - name: Check inputs and secrets
+        env:
+          HOST: ${{ secrets.STAGING_SSH_HOST }}
+          LIMIT: ${{ inputs.limit }}
+        run: |
+          if [ -z "$HOST" ]; then
+            echo "::error::set the STAGING_SSH_* secrets (docs/11 step 7)"; exit 1
+          fi
+          if [ -n "$LIMIT" ] && ! printf '%s' "$LIMIT" | grep -qx '[1-9][0-9]*'; then
+            echo "::error::limit must be a whole number"; exit 1
+          fi
+      - name: SSH setup
+        env:
+          KEY: ${{ secrets.STAGING_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+      - name: Deployed version
+        env:
+          TARGET: ${{ secrets.STAGING_SSH_USER }}@${{ secrets.STAGING_SSH_HOST }}
+        run: |
+          TAG=$(ssh -i ~/.ssh/id_deploy "$TARGET" "sed -n 's/^TAG=//p' /opt/tamka/.env" | tr -d '[:space:]')
+          case "$TAG" in
+            "" | *[!0-9a-f]*) echo "::error::no deployed TAG in /opt/tamka/.env (deploy staging first)"; exit 1 ;;
+          esac
+          echo "TAG=$TAG" >> "$GITHUB_ENV"
+          echo "Staging runs $TAG."
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ env.TAG }}
+      - name: The deployed commit has the Kakara runner
+        run: |
+          test -f ml/Dockerfile.kakara && grep -q '^  tts:' deploy/staging/compose.yml || {
+            echo "::error::staging runs a commit without P2's Kakara runner; deploy a newer commit first"; exit 1; }
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ml/Dockerfile.kakara
+          push: true
+          build-args: API_IMAGE=${{ env.IMAGE_PREFIX }}/tamka-api:${{ env.TAG }}
+          tags: ${{ env.IMAGE_PREFIX }}/tamka-tts:${{ env.TAG }}
+      - name: Run on staging
+        env:
+          TARGET: ${{ secrets.STAGING_SSH_USER }}@${{ secrets.STAGING_SSH_HOST }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+          LIMIT: ${{ inputs.limit }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          ARGS=""
+          [ -n "$LIMIT" ] && ARGS="--limit $LIMIT"
+          [ "$DRY_RUN" = true ] && ARGS="$ARGS --dry-run"
+          printf '%s' "$GHCR_TOKEN" | ssh -i ~/.ssh/id_deploy "$TARGET" \
+            "docker login ghcr.io -u '$ACTOR' --password-stdin >/dev/null"
+          ssh -i ~/.ssh/id_deploy "$TARGET" \
+            "cd /opt/tamka && export TAG=$TAG IMAGE_PREFIX=$IMAGE_PREFIX \
+             && { docker compose --profile tts pull --quiet tts; rc=\$?; docker logout ghcr.io >/dev/null; [ \$rc -eq 0 ]; } \
+             && docker compose --profile tts run --rm -T tts $ARGS" | tee "$RUNNER_TEMP/kakara.log"
+      - name: Summary
+        if: always()
+        run: |
+          {
+            echo "### Kakara drafts on staging"
+            echo ""
+            echo "Staging runs \`${TAG:-unknown}\`. Dry run: ${{ inputs.dry_run }}."
+            echo ""
+            echo '```'
+            tail -n 40 "$RUNNER_TEMP/kakara.log" 2>/dev/null || echo "(no output)"
+            echo '```'
+            echo ""
+            echo "Nandi reviewers listen to new drafts in /reviewer/audio; nothing is served before that."
+          } >> "$GITHUB_STEP_SUMMARY"
