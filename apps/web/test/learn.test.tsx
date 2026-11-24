@@ -223,10 +223,13 @@ describe("<LearnView>", () => {
   it("navigation: Learn is current, Review is live with its due count, unbuilt routes say Soon, Talk is hidden", () => {
     render(<LearnView me={me} lang="sw" path={course({ reviews_due: 3 })} />);
     const side = screen.getByRole("navigation", { name: "App" });
-    expect(within(side).getAllByRole("link").map((a) => a.textContent)).toEqual(["Learn", "Review", "Lexicon"]);
+    expect(within(side).getAllByRole("link").map((a) => a.textContent)).toEqual(["Learn", "Review", "Lexicon", "Progress"]);
     expect(within(side).getByRole("link", { name: "Lexicon" }).getAttribute("href")).toBe("/lexicon");
     expect(within(side).getByRole("link", { name: "Review, 3 due" }).getAttribute("href")).toBe("/review?lang=sw");
-    expect(within(side).getAllByText("Soon")).toHaveLength(2);
+    expect(within(side).getByRole("link", { name: "Progress" }).getAttribute("href")).toBe("/progress?lang=sw");
+    expect(within(side).getAllByText("Soon")).toHaveLength(1);
+    // Phones have no Progress tab (Mobile home artboard): the streak and XP link there instead.
+    expect(screen.getByRole("link", { name: /^Your progress:/ }).getAttribute("href")).toBe("/progress?lang=sw");
     const tabs = screen.getByRole("navigation", { name: "Tabs" });
     expect(within(tabs).getByRole("link", { name: "Learn" }).getAttribute("aria-current")).toBe("page");
     expect(within(tabs).getByRole("link", { name: "Review, 3 due" }).querySelector(".tk-count")?.getAttribute("data-count")).toBe("3");

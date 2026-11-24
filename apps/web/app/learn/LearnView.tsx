@@ -22,6 +22,7 @@ import {
 import type { CoursePath, KeyPhrase, Me, PathUnit, PhraseOfTheDay } from "@/lib/learn/types";
 import { languageName } from "@/lib/lesson/language";
 import { REVIEW_SIGNUP_LANGS, helpReviewCopy, reviewerJoinHref } from "@/lib/reviewers";
+import { progressHref } from "@/lib/progress/view";
 import { reviewHref } from "@/lib/review/api";
 import { Notes } from "@/components/trust/Notes";
 import { SignOut } from "@/components/SignOut";
@@ -79,13 +80,15 @@ export function LearnView({ me, lang, path, notifications = [], phrase = null }:
 
       <aside className={styles.status} aria-label="Language and stats">
         <LanguageSwitcher current={lang} enrolled={me.enrolments.map((e) => e.lang)} />
-        <div className={styles.stats}>
+        {/* The way to /progress on phones, where the tab bar has no Progress tab (M8-02). */}
+        <Link className={styles.stats} href={progressHref(lang)}>
+          <span className="visually-hidden">Your progress: </span>
           <Stat kind="streak" value={stats.streak_days} />
           <span>
             <Stat kind="xp" value={stats.xp_week} />
             <span className="visually-hidden"> this week</span>
           </span>
-        </div>
+        </Link>
       </aside>
 
       <main id="main" className={styles.path}>

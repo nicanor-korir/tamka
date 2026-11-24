@@ -2,16 +2,20 @@
 import type { NavItem } from "@tamka/ui";
 
 /**
- * Routes that exist today. Later milestones flip these on: /progress and
- * /settings (M8). Talk is v2 and isn't listed at all (docs/08: hidden until v2).
+ * Routes that exist today. /settings (M8-03) flips `profile` on. Talk is v2 and isn't listed at
+ * all (docs/08: hidden until v2).
  */
-export const LIVE_ROUTES = { review: true, lexicon: true, progress: false, profile: false } as const;
+export const LIVE_ROUTES = { review: true, lexicon: true, progress: true, profile: false } as const;
 
 type Section = "learn" | "review" | "lexicon" | "progress" | "profile";
 
 /**
  * `reviewsDue` is the badge on Review (path `reviews_due` or summary `due_now`, per language).
- * `lang` keeps Learn and Review on the language the learner is looking at.
+ * `lang` keeps Learn, Review and Progress on the language the learner is looking at.
+ *
+ * Progress (M8-02) is in the desktop sidebar only. The phone tab bar keeps the Mobile home
+ * artboard's tabs (Learn, Review, Lexicon, Profile; Talk raised in v2): on phones, the streak and
+ * XP at the top of /learn link to /progress instead.
  */
 export function appNav(active: Section, reviewsDue: number, lang?: string): { sidebar: NavItem[]; tabs: NavItem[] } {
   const q = lang ? `?lang=${encodeURIComponent(lang)}` : "";
@@ -30,7 +34,7 @@ export function appNav(active: Section, reviewsDue: number, lang?: string): { si
   const learn = item("learn", `/learn${q}`, "Learn", "home");
   const review = item("review", `/review${q}`, "Review", "clock");
   const lexicon = item("lexicon", "/lexicon", "Lexicon", "book");
-  const progress = item("progress", "/progress", "Progress", "chart");
+  const progress = item("progress", `/progress${q}`, "Progress", "chart");
   const profile = item("profile", "/settings", "Profile", "user");
   return { sidebar: [learn, review, lexicon, progress, profile], tabs: [learn, review, lexicon, profile] };
 }

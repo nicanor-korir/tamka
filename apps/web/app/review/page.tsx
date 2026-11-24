@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { apiGet, hasSessionCookie } from "@/lib/api-server";
 import { pickLanguage } from "@/lib/learn/path";
 import type { Me } from "@/lib/learn/types";
+import { parseMode } from "@/lib/review/api";
 import { defaultWord } from "@/lib/review/summary";
 import type { LexemeMemory, ReviewSummary } from "@/lib/review/types";
 import type { Notification } from "@/lib/trust/types";
@@ -15,10 +16,11 @@ export const metadata: Metadata = { title: "Review · Tamka" };
 
 /**
  * /review (M4-03). Same language rule as /learn: `?lang=` if enrolled, else the newest enrolment;
- * no session or no enrolment → onboarding.
+ * no session or no enrolment → onboarding. `?mode=listening` preselects the Listening review
+ * (the weakest-skill tip on /progress links here).
  */
-export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ lang?: string | string[] }> }) {
-  const { lang: requested } = await searchParams;
+export default async function ReviewPage({ searchParams }: { searchParams: Promise<{ lang?: string | string[]; mode?: string | string[] }> }) {
+  const { lang: requested, mode } = await searchParams;
   if (!(await hasSessionCookie())) redirect("/start");
 
   const me = await apiGet<Me>("/v1/me", { session: true });
@@ -46,6 +48,7 @@ export default async function ReviewPage({ searchParams }: { searchParams: Promi
       now={now.toISOString()}
       timeZone={me.data.timezone || undefined}
       notifications={notes.ok ? notes.data.notifications : []}
+      mode={parseMode(mode)}
     />
   );
 }

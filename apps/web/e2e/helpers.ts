@@ -251,8 +251,15 @@ export async function recordableTask(page: Page): Promise<VoiceTaskDetail> {
 /**
  * Finishes a lesson through the API, as this page's guest (design pass screenshots: a returning
  * learner). Each answer is the content/ answer (the source of truth); the server grades it.
+ * `wrongFirst`: the first N choose / listen items get a wrong answer before the right one (M8-02
+ * screenshots: skills that aren't all 100 %). `durationMs`: the lesson's minutes (default 4).
  */
-export async function completeLessonViaApi(page: Page, lessonId: string, items: Map<string, ContentItem>): Promise<void> {
+export async function completeLessonViaApi(
+  page: Page,
+  lessonId: string,
+  items: Map<string, ContentItem>,
+  { wrongFirst = 0, durationMs = 240_000 }: { wrongFirst?: number; durationMs?: number } = {},
+): Promise<void> {
   const csrf = (await page.context().cookies()).find((c) => c.name === "tamka_csrf")?.value;
   expect(csrf).toBeTruthy();
   const headers = { "X-CSRF-Token": csrf! };
@@ -260,8 +267,17 @@ export async function completeLessonViaApi(page: Page, lessonId: string, items: 
     items: Array<{ id: string; revision: number; type: string; options?: string[]; pairs?: { left: Array<{ id: string; text: string }>; right: Array<{ id: string; text: string }> } }>;
     lesson_session_id: string;
   };
-  for (const dto of lesson.items) {
+  for (const [n, dto] of lesson.items.entries()) {
     const { answer } = items.get(dto.id)!;
+    if (n < wrongFirst && dto.type !== "match_pairs") {
+      const wrong =
+        dto.type === "listen_type" ? { text: "x" } : { choice: (dto.options!.indexOf(answer.options![answer.correct!]!) + 1) % dto.options!.length };
+      const res = await page.request.post("/api/v1/attempts", {
+        headers,
+        data: { item_id: dto.id, item_revision: dto.revision, context: "lesson", answer: wrong, latency_ms: 4000 },
+      });
+      expect(res.ok(), await res.text()).toBe(true);
+    }
     let body: unknown;
     if (dto.type === "choose_meaning" || dto.type === "choose_target") body = { choice: dto.options!.indexOf(answer.options![answer.correct!]!) };
     else if (dto.type === "listen_type") body = { text: answer.accepted![0] };
@@ -272,6 +288,6 @@ export async function completeLessonViaApi(page: Page, lessonId: string, items: 
     });
     expect(res.ok(), await res.text()).toBe(true);
   }
-  const done = await page.request.post(`/api/v1/lessons/${lessonId}/complete`, { headers, data: { duration_ms: 240_000, lesson_session_id: lesson.lesson_session_id } });
+  const done = await page.request.post(`/api/v1/lessons/${lessonId}/complete`, { headers, data: { duration_ms: durationMs, lesson_session_id: lesson.lesson_session_id } });
   expect(done.ok(), await done.text()).toBe(true);
 }

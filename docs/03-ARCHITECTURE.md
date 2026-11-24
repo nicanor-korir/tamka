@@ -34,7 +34,7 @@
 - **Routes:**
   - `/`, `/start` (onboarding), `/learn` (home), `/lesson/[id]`, `/review`, `/review/session`, `/lexicon`, `/quality`;
   - `/reviewer` (queue), `/auth/callback`;
-  - `/settings` (M8), `/progress` (M8).
+  - `/progress` (M8-02, `GET /v1/me/progress`), `/settings` (M8).
 - **Data:** server components fetch from the API with the session cookie forwarded. The lesson player and review session are client components using a small reducer state machine (below).
 - **Styling:** `packages/ui` provides `tamka.css` (tokens plus `tk-*` classes). No CSS-in-JS. Tailwind is optional, for layout only, and must map to the tokens.
 - **PWA:** a service worker caches the app shell plus the current and next lesson payloads and audio. Offline attempts are queued in IndexedDB and synced when back online.
