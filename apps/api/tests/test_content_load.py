@@ -287,6 +287,32 @@ def test_only_verified_skips_pending_items(db: Session, content: Path) -> None:
     assert db.scalar(select(func.count()).where(Item.trust != TrustStatus.verified)) == 0
 
 
+def test_only_verified_withdraws_a_served_item_the_json_rejects(db: Session, content: Path) -> None:
+    """Production (M7-04): a rejection that reaches git stops the item being served there."""
+    load(db, content, only_verified=True)
+    assert item(db, "ki.u01.l01.i01").trust is TrustStatus.verified
+    edit_unit(content, KI_UNIT, lambda u: first_item(u).update(trust="rejected"))
+    report = load(db, content, only_verified=True)
+    assert report.withdrawn == ["ki.u01.l01.i01"]
+    db.expire_all()
+    assert item(db, "ki.u01.l01.i01").trust is TrustStatus.rejected
+    # Idempotent: the next load has nothing more to withdraw.
+    assert load(db, content, only_verified=True).withdrawn == []
+
+
+def test_only_verified_keeps_the_last_verified_text_until_an_edit_is_signed(
+    db: Session, content: Path
+) -> None:
+    load(db, content, only_verified=True)
+    edit_unit(content, KI_UNIT, lambda u: first_item(u).update(explanation="Edited, unsigned."))
+    report = load(db, content, only_verified=True)
+    assert report.withdrawn == []
+    db.expire_all()
+    row = item(db, "ki.u01.l01.i01")
+    assert (row.revision, row.trust) == (1, TrustStatus.verified)
+    assert row.explanation != "Edited, unsigned."
+
+
 def test_unknown_lexeme_is_an_error(db: Session, content: Path) -> None:
     edit_unit(content, KI_UNIT, lambda u: first_item(u).update(lexemes=["ki.not_a_lexeme"]))
     with pytest.raises(ContentError, match=r"ki\.u01\.l01\.i01.*ki\.not_a_lexeme"):

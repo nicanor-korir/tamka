@@ -1,8 +1,10 @@
 #!/usr/bin/env sh
 # Encrypted backups of the staging database and audio with restic (P1; docs/11 → Backups).
 # Lives in /opt/tamka next to compose.yml and .env; run it as the deploy user.
+# Production runs this same script (Deploy production copies it; docs/13 → Backups) with
+# BACKUP_HOST_TAG=tamka-production and BACKUP_OFFSITE_ONLY=yes in its .env.
 #
-#   sh backup.sh init             once: add RESTIC_PASSWORD to .env if missing, create the repository
+#   sh backup.sh init            once: add RESTIC_PASSWORD to .env if missing, create the repository
 #   sh backup.sh install-cron     once: run `nightly` at 03:30 (server time) from deploy's crontab
 #   sh backup.sh nightly          dump + audio mirror → restic snapshot → retention; `check` on Sundays
 #   sh backup.sh check            verify the repository (structure + a 10% sample of the data)
@@ -18,12 +20,13 @@
 # /backups/restic-src/audio/<object keys>. SNAPSHOT defaults to `latest`.
 # Settings (in .env): RESTIC_REPOSITORY, RESTIC_PASSWORD, optional RESTIC_KEEP_DAILY (7),
 # RESTIC_KEEP_WEEKLY (4), RESTIC_KEEP_MONTHLY (6), BACKUP_PING_URL (a dead-man's-switch URL:
-# pinged on success, `<url>/fail` on failure). The cron line sets BACKUP_LOG.
+# pinged on success, `<url>/fail` on failure), BACKUP_HOST_TAG (tamka-staging: the snapshots'
+# host), BACKUP_OFFSITE_ONLY (yes = refuse a repository on this server's disk). The cron line sets
+# BACKUP_LOG.
 set -eu
 
 cd "$(dirname "$0")"
 HERE=$(pwd)
-HOST_TAG=tamka-staging
 SRC=/backups/restic-src
 
 log() { printf '%s %s\n' "$(date -u +%FT%TZ)" "$*"; }
@@ -47,6 +50,18 @@ pg() { dc run --rm --no-deps -T backup "export PGPASSWORD=\"\$POSTGRES_PASSWORD\
 
 rand() { head -c 48 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c "$1"; }
 
+HOST_TAG=$(setting BACKUP_HOST_TAG tamka-staging)
+
+# Production (BACKUP_OFFSITE_ONLY=yes): a repository on this server's disk would be lost with it.
+check_offsite() {
+  [ "$(setting BACKUP_OFFSITE_ONLY '')" = yes ] || return 0
+  repo=$(setting RESTIC_REPOSITORY '')
+  case "$repo" in
+    "" | /* | local:* | ./* | ../*)
+      die "RESTIC_REPOSITORY='$repo' is not off this server (BACKUP_OFFSITE_ONLY=yes; docs/13 step 6)" ;;
+  esac
+}
+
 ensure_env() {
   [ -f .env ] || die ".env not found in $HERE (docs/11 step 6)"
   if grep -q '^RESTIC_PASSWORD=.' .env; then
@@ -69,10 +84,12 @@ EOF
 
 check_password() {
   [ -n "$(setting RESTIC_PASSWORD '')" ] || die "RESTIC_PASSWORD is not set: run 'sh backup.sh init' first"
+  check_offsite
 }
 
 cmd_init() {
   ensure_env
+  check_offsite
   mkdir -p restic-ssh && chmod 700 restic-ssh
   if restic cat config >/dev/null 2>&1; then
     log "repository already initialised: $(setting RESTIC_REPOSITORY /backups/restic)"
@@ -276,5 +293,5 @@ case "${1:-}" in
   snapshots) check_password; restic snapshots --host "$HOST_TAG" ;;
   restore-test) shift; cmd_restore_test "$@" ;;
   restore) shift; cmd_restore "$@" ;;
-  *) sed -n '2,24p' "$0"; exit 2 ;;
+  *) sed -n '2,25p' "$0"; exit 2 ;;
 esac

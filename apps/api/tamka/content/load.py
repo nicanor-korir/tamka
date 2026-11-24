@@ -17,6 +17,10 @@ Rules (see docs/07-CONTENT-GUIDE.md → Loading):
   reported as `behind` and the database version is kept; export to update the JSON.
 - Every pending item and lexeme has an open review task (lexemes: kind `lexeme`, M7-07);
   a signed `verified` or a `rejected` in JSON resolves it.
+- `--only-verified` (production, docs/13): items that don't resolve to `verified` are skipped, so
+  production never stores unreviewed items. An item it already serves that the JSON now marks
+  `rejected` is set to `rejected` (no longer served; reported as "withdrawn"). An edit still waiting
+  for review leaves the last verified text in place until the edit is signed.
 - An item's `provenance` (where it came from, e.g. `{source: "gen", …}` from the generation CLI)
   is stored in `items.provenance` but is not part of the content hash: changing it never bumps
   the revision or resets trust (it describes the text; it isn't the text). The same holds for a
@@ -96,6 +100,8 @@ class LoadReport:
     behind: list[str] = field(default_factory=list)  # JSON older than a reviewer correction
     tasks_opened: list[str] = field(default_factory=list)
     tasks_resolved: list[str] = field(default_factory=list)
+    # --only-verified: items it served before that the JSON now rejects (no longer served).
+    withdrawn: list[str] = field(default_factory=list)
 
     @property
     def changed(self) -> int:
@@ -123,6 +129,8 @@ class LoadReport:
             lines.append(f"review tasks opened: {len(self.tasks_opened)}")
         if self.tasks_resolved:
             lines.append(f"review tasks resolved: {', '.join(self.tasks_resolved)}")
+        if self.withdrawn:
+            lines.append(f"rejected, no longer served: {', '.join(self.withdrawn)}")
         return "\n".join(lines)
 
 
@@ -458,6 +466,11 @@ def _load_item(
     )
     if only_verified and trust is not TrustStatus.verified:
         counts.skipped += 1
+        if row is not None and row.trust is TrustStatus.verified and trust is TrustStatus.rejected:
+            # Production: reviewers rejected an item it already serves. Stop serving it. (An edit
+            # that still waits for review keeps the last verified text served until it's signed.)
+            _set_if_different(row, {"trust": trust})
+            report.withdrawn.append(iid)
         return
     lexeme_ids = list(entry["lexemes"])
     missing = [lx for lx in lexeme_ids if session.get(Lexeme, lx) is None]

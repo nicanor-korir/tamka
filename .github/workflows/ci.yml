@@ -297,6 +297,15 @@ jobs:
           cp .env.shared .env && TAG=ci docker compose config --services | sort | tr '\n' ' ' | tee /dev/stderr \
             | grep -qx 'api backup db storage storage-init tamka-edge web ' && echo shared-proxy ok
           TAG=ci docker compose config | grep -q 'published' && { echo "shared-proxy mode publishes a port"; exit 1; } || true
+      # M7-04 production (docs/13): the compose file with a dummy .env from its init-env.sh, and the
+      # scripts. The whole stack runs in the Production rehearsal job below.
+      - name: Production compose file is valid; production scripts (shellcheck)
+        if: matrix.name == 'tamka-api'
+        run: |
+          shellcheck -s sh deploy/production/*.sh
+          cd deploy/production && sh init-env.sh tamka.example.com media.tamka.example.com ops@example.com
+          TAG=ci docker compose config --quiet && echo ok
+          rm -f .env
       # P1: the ops scripts end to end against the real staging stack (db, storage, release, api):
       # the nightly review export merges one decision into content/, then backup.sh backs up the
       # database and a known audio object with restic, runs the restore drill, and after wiping
@@ -309,6 +318,40 @@ jobs:
           cd deploy/staging && rm -f .env .env.shared
           TAG=ci IMAGE_PREFIX=local sh test-ops.sh
 
+  # M7-04 production (docs/13 → CI rehearsal): the production stack as Deploy production runs it,
+  # on this runner: init-env.sh (weak values refused), release with verified content only, Caddy
+  # with real TLS (its local CA for *.localhost), `preflight.sh after-deploy`, and backups to an
+  # S3 repository (a bucket in the stack stands in for R2/B2) with the restore drill. The images
+  # come from the Images job's build cache.
+  production:
+    name: Production rehearsal (stack, TLS, preflight, backups)
+    needs: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: API image (from the Images job's cache)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/api/Dockerfile
+          load: true
+          build-args: API_ORIGIN=http://api:8000
+          tags: local/tamka-api:ci
+          cache-from: type=gha,scope=tamka-api
+      - name: Web image (from the Images job's cache)
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: apps/web/Dockerfile
+          load: true
+          build-args: API_ORIGIN=http://api:8000
+          tags: local/tamka-web:ci
+          cache-from: type=gha,scope=tamka-web
+      - name: Rehearse a production deploy
+        run: TAG=ci IMAGE_PREFIX=local sh deploy/production/test-stack.sh
+
   # Bot workflows (Candidates, Units, Export reviews) commit to main with the job's token and then
   # dispatch this workflow on main. GitHub emits no workflow_run event for runs started by the
   # job's token, so Deploy staging never hears about them; this hop dispatches it instead, with
@@ -317,7 +360,7 @@ jobs:
   # job above passed: a failed, skipped or cancelled CI never deploys.
   deploy-staging:
     name: Deploy staging (dispatched CI on main)
-    needs: [web, api, ml, research, content, images]
+    needs: [web, api, ml, research, content, images, production]
     if: success() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
