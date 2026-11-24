@@ -333,6 +333,7 @@ describe("<QualityView>", () => {
     model: "claude-haiku-5-5",
     n: 25,
     min_n: 20,
+    target_n: 100,
     measured: true,
     verdicts: [
       { verdict: "correct", words: 18, share: 0.72, ci: [0.5242, 0.8572] },
@@ -385,6 +386,10 @@ describe("<QualityView>", () => {
     const nandi = within(table).getByRole("row", { name: /Nandi/ });
     expect(within(nandi).getAllByRole("cell").map((c) => c.textContent)).toEqual(["5 of 20", "0", "0", "0", "5"]);
     expect(within(panel).getByText("Fewer than 20 words probed: counts only, no share yet.")).toBeTruthy();
+    // Owner decision 2026-11-24: 20 words for now, 100 later; the note goes once min_n reaches it.
+    expect(panel.textContent).toContain(
+      "Shares and a 95% interval appear once 20 words of a language are probed (for now: we will raise this to 100 as more words are verified).",
+    );
     expect(panel.textContent).toContain("Model claude-haiku-5-5");
     const runs = panel.querySelector("[data-candidate-runs]")!;
     const items = within(runs as HTMLElement).getAllByRole("listitem").map((li) => li.textContent);
@@ -404,6 +409,13 @@ describe("<QualityView>", () => {
     unmount();
     render(<QualityView quality={quality()} run={RUN} />);
     expect(within(screen.getByRole("region", { name: "Does the AI know the words?" })).getByText("No probe has run yet.")).toBeTruthy();
+  });
+
+  it("P6: the probe bar comes from the API; the raise note goes once it reaches its target", () => {
+    render(<QualityView quality={quality({ word_probe: [probe({ n: 120, min_n: 100 })] })} run={RUN} />);
+    const panel = screen.getByRole("region", { name: "Does the AI know the words?" });
+    expect(panel.textContent).toContain("Shares and a 95% interval appear once 100 words of a language are probed.");
+    expect(panel.textContent).not.toContain("we will raise this");
   });
 
   it("drops the banner once a clean split is the headline", () => {

@@ -176,7 +176,8 @@ class WordProbe(BaseModel):
     created_at: datetime | None
     model: str | None
     n: int  # verified words probed
-    min_n: int  # shares and intervals from this n (20)
+    min_n: int  # shares and intervals from this n (20 for now)
+    target_n: int  # what min_n will be raised to (100; owner decision 2026-11-24)
     measured: bool
     verdicts: list[ProbeVerdict]  # correct, partial, wrong, abstained (counts always)
     refusals: int  # abstentions that were refusals

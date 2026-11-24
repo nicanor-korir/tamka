@@ -8,7 +8,9 @@ imported by `python -m tamka.evals.load` with the eval runs, once per run id.
 /quality shows, per language (`sw` and `kln-nandi` always), the newest run that probed it: n and
 the count of each verdict, always (they are counts, not estimates); each verdict's share with a
 95% Wilson score interval only once n ≥ `MIN_PROBED` (20 words: below that an interval is wider
-than ±0.2 and says little); before that "Not measured yet". Also the P3 candidate runs the newest
+than ±0.2 and says little); before that "Not measured yet". `MIN_PROBED` is the one place the bar
+is set: 20 for now, raised to `TARGET_PROBED` (100) as more words are verified (owner decision
+2026-11-24); /quality says so while the two differ. Also the P3 candidate runs the newest
 probe record carries (how many words the model proposed per language and topic: 0 proposed means
 the model abstained from the whole topic).
 """
@@ -27,7 +29,10 @@ from tamka.models import Language, WordProbeRun
 
 KIND = "word-probe"
 VERSION = 1
+# Shares and intervals from this many probed words. Owner, 2026-11-24: "20 is okay for now only",
+# the target is 100. Raising the bar is this one line (the API, docs and /quality read it).
 MIN_PROBED = 20
+TARGET_PROBED = 100
 VERDICTS = ("correct", "partial", "wrong", "abstained")
 PROBE_LANGS = ("sw", "kln-nandi")  # always listed (owner direction 2026-11-23)
 
@@ -123,6 +128,7 @@ class ProbeStats:
             "model": self.model,
             "n": n,
             "min_n": MIN_PROBED,
+            "target_n": TARGET_PROBED,
             "measured": measured,
             "verdicts": verdicts,
             "refusals": self.refusals,

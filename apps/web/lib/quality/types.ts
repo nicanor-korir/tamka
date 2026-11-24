@@ -67,7 +67,8 @@ export type ProbeVerdictName = "correct" | "partial" | "wrong" | "abstained";
 
 /**
  * P6: the model's English answer for each verified word of a language, scored against the gloss.
- * Counts always; `share` and `ci` (95% Wilson) are null until `n` ≥ `min_n` (20).
+ * Counts always; `share` and `ci` (95% Wilson) are null until `n` ≥ `min_n` (20 for now);
+ * `target_n` (100) is what `min_n` will be raised to (owner decision 2026-11-24).
  */
 export interface WordProbe {
   lang: string;
@@ -77,6 +78,7 @@ export interface WordProbe {
   model: string | null;
   n: number;
   min_n: number;
+  target_n: number;
   measured: boolean;
   verdicts: { verdict: ProbeVerdictName; words: number; share: number | null; ci: [number, number] | null }[];
   refusals: number;

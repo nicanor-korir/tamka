@@ -17,7 +17,13 @@ from sqlalchemy.orm import Session
 
 from tamka.evals.candidates import wilson
 from tamka.evals.load import load_results, main
-from tamka.evals.probe import MIN_PROBED, ProbeLoadError, ProbeStats, import_probe
+from tamka.evals.probe import (
+    MIN_PROBED,
+    TARGET_PROBED,
+    ProbeLoadError,
+    ProbeStats,
+    import_probe,
+)
 from tamka.storage import InMemoryObjectStore
 from tests.dbutil import loaded_template, scratch_database
 from tests.test_evals import result, run_record, write
@@ -126,6 +132,8 @@ def test_probe_counts_always_shares_from_20(
     body = api.get("/v1/quality").json()
     sw, nandi = body["word_probe"]
     assert (sw["lang"], sw["n"], sw["measured"], sw["min_n"]) == ("sw", 25, True, MIN_PROBED)
+    # The bar (20 for now) and its target (100, owner decision 2026-11-24) are sent to /quality.
+    assert nandi["min_n"] <= nandi["target_n"] == TARGET_PROBED
     assert sw["run_id"] == PROBE_ID and sw["model"] == "claude-haiku-5-5"
     correct = next(v for v in sw["verdicts"] if v["verdict"] == "correct")
     assert correct["words"] == 18 and correct["share"] == 0.72

@@ -37,7 +37,7 @@ Tamka is commercial, so a **non-commercial (NC)** licence is a blocker for anyth
 | Kalenjin–Kiswahili parallel corpus (USIU-Africa; Zenodo 13355021; ~30k pairs) | MT training and eval | **Check the Zenodo record** | Also mirrored as `thinkKenya/kenyan-low-resource-language-data` |
 | USIU-Africa et al., Kalenjin–Kiswahili Parallel Corpus v1.0.0 (Lacuna Fund; doi:10.5281/zenodo.13355021) | Eval only: `evals/sets/sw-kln/public-heldout.jsonl` (200 lines, contamination risk; dialect not recorded, so `kln`, not Nandi). Never trained on. Run on demand by the Measure workflow (P6) | Zenodo record: CC BY 4.0; repository LICENSE: Apache-2.0 (copy + NOTICE of changes next to the set) | Built by `tamka_ml.evals.build_public_heldout` from the pinned zip |
 | A. C. Hollis, *The Nandi: Their Language and Folk-lore*, Oxford: Clarendon Press, 1909 (source id `hollis1909`) | 275 Nandi words in `content/lexicon/kln-nandi.jsonl` (`sources: ["hollis1909"]`, all `pending_review` until the Nandi lead approves or corrects each one in `/reviewer`), and 274 of those words plus 53 sentences in the studio script `research/voices/studio/scripts/kln-nandi/10-owner-candidates.tsv` | Public domain in the US (published before 1930) and Kenya; UK status to confirm before a UK launch (author's death year to confirm — believed 1961, which would mean UK protection until end of 2031) | Added by the owner (Nandi lead) 2026-11-24, typed in by hand from the book. Credit: "Source: A. C. Hollis, The Nandi (1909)", shown on the word page of every word whose `sources` include `hollis1909` (`tamka.trust.provenance.PUBLISHED_SOURCES`). 1909 spellings (e.g. *pek*, *cheko*) are kept as written; the lead may modernise them in review |
-| Owner- and reviewer-authored content | Lessons, clean test sets | Project licence (CC BY-SA 4.0 suggested) | Contributors agree to it on joining |
+| Owner- and reviewer-authored content | Lessons, clean test sets (each published in `evals/sets/` after its first run, owner 2026-11-24; lines carry `CC-BY-SA-4.0`) | Project licence (CC BY-SA 4.0 suggested) | Contributors agree to it on joining |
 | `sacrebleu` | chrF++ | Apache 2.0 | |
 | `fsrs` (py-fsrs) | Scheduler | MIT | |
 
@@ -48,7 +48,7 @@ Tamka is commercial, so a **non-commercial (NC)** licence is a blocker for anyth
 - Location: `evals/sets/{lang_pair}/{split}.jsonl`. The format is in `evals/README.md`.
 - **Two kinds of set per pair:**
   - `public-heldout`: a held-out slice of a public parallel corpus. Easy to build, but **contamination risk**, because LLMs may have seen it.
-  - `clean`: 100–300 sentences newly written or translated by our reviewers and never published before the run. This is the headline number. The Nandi clean set's format, validator and privacy rules are in §8.2 → Clean set format (P6).
+  - `clean`: 100–300 sentences newly written or translated by our reviewers and never published before the run. This is the headline number. Lifecycle (owner decision 2026-11-24): **private → first run → published → seen data**: the set stays out of git until its first run, is then committed and published, and from then on is contaminated for future runs, so every later measurement round needs a fresh set. The Nandi clean set's format, validator, privacy and publishing rules are in §8.2 → Clean set format (P6).
 - Freezing: `evals/sets/MANIFEST.sha256` is committed. The harness refuses to run if a file's hash doesn't match, unless you pass `--allow-unfrozen` for drafts.
 
 ### Systems (v1)
@@ -94,7 +94,7 @@ cd ml && uv run python -m tamka_ml.evals.run --config configs/eval.v1.yaml \
   --systems dict-baseline,nllb-600m-zs,llm-fewshot-rag --splits public-heldout [--dry-run]
 ```
 
-On `evals/sets/sw-kln/public-heldout.jsonl` (200 lines, Kiswahili → Kalenjin): `dict-baseline` is the floor (its output is mostly the copied Kiswahili, since only a handful of Nandi words are verified), `nllb-600m-zs` is "unsupported" (no Kalenjin in NLLB), and `llm-fewshot-rag` runs with `LLM_MODEL`. Estimated LLM cost from the dry run: about **$0.77** on Claude Opus 5.5 (worst case $8.56, so the $2 cap stops it first) or about **$0.02** on Haiku 5.5. The run is written to `evals/results/<run_id>.json` like any other and imported by `tamka.evals.load`; `/quality` shows its rows under "Public held-out set (contamination risk)" with the caveat "Public data: models may have seen it" (docs/05 → `public_heldout`). It is a **Kalenjin** score (dialect not recorded), not a Nandi one. Routes may be picked from it (clean beats it once a clean set runs). **Results: none committed yet** (the first real run is dispatched after merge).
+On `evals/sets/sw-kln/public-heldout.jsonl` (200 lines, Kiswahili → Kalenjin): `dict-baseline` is the floor (its output is mostly the copied Kiswahili, since only a handful of Nandi words are verified), `nllb-600m-zs` is "unsupported" (no Kalenjin in NLLB), and `llm-fewshot-rag` runs with `LLM_MODEL`. Estimated LLM cost from the dry run: about **$0.77** on Claude Opus 5.5 (worst case $8.56, so the $2 cap stops it first) or about **$0.02** on Haiku 5.5. The run is written to `evals/results/<run_id>.json` like any other and imported by `tamka.evals.load`; `/quality` shows its rows under "Public held-out set (contamination risk)" with the caveat "Public data: models may have seen it" (docs/05 → `public_heldout`). It is a **Kalenjin** score (dialect not recorded), not a Nandi one. Routes may be picked from it (clean beats it once a clean set runs). **First results** (run `2026-11-24T154352Z-3f3a452`, Measure workflow run 45428742278, `llm-fewshot-rag` on Claude Haiku 5.5, $0.05): chrF++ `llm-fewshot-rag` 13.6 (95% CI 12.9–14.3), `dict-baseline` 11.3 (10.7–12.0), NLLB unsupported; exact match 0 for both. The owner decided **not** to repeat it on Opus 5.5: the Haiku results stay (2026-11-24).
 
 ### Word-knowledge probe (P6; `ml/tamka_ml/evals/probe.py`)
 
@@ -121,7 +121,9 @@ cd ml && uv run python -m tamka_ml.evals.probe [--lang sw,kln-nandi] [--dry-run]
 - **Owner labels** (optional). `ml/generated/labels/probe/*.jsonl`, one line per label: `{"lexeme_id", "answer", "verdict"}` plus optional `source`, `date`, `note`. A label overrules the automatic verdict for that exact answer (whitespace-insensitive) in the next run, which is free from the cache; the record keeps both (`verdict_source: "label"`, `auto`). Two different labels for one answer are an error.
 - **Record** `evals/results/probe-<run_id>.json` (+ `.md`): `kind: "word-probe"`, `version: 1`, run id, time, git sha, config and prompt SHA-256, model and response models, request settings, cost, the scorer settings, `summary` per language (`n`, `correct`, `partial`, `wrong`, `abstained`, `refusals`, `truncated`, `labelled`), `words` (above) and `candidate_runs`: the `run` line of every P3 candidate record in `ml/generated/candidates/` (language, topic, model, proposed, accepted), so /quality can show where the model declines to propose words at all. Immutable; imported by `tamka.evals.load` into `word_probe_runs`.
 - **/quality** (docs/05 → `word_probe`, `candidate_runs`): per language, the newest run that probed it; n and each verdict's count always, its share with a **95% Wilson interval only from n ≥ 20** (below that an interval is wider than ±0.2; the counts are exact and still shown). Abstentions are counted on their own, never as wrong.
-- **First finding (P3, already measured).** The candidate queue's first runs with Claude Haiku 5.5: Kiswahili greetings, 27 words proposed (run `2026-11-24T1314Z-614ff1`); **Nandi greetings, 0 proposed** (run `2026-11-24T1316Z-e338e1`): the model declines to propose Nandi words. The probe measures the same thing word by word. **Probe results: none committed yet** (the first real run is dispatched after merge).
+- **The 20-word bar is provisional** (owner decision 2026-11-24: "20 words is minimal, we will need like 100 as we continue. 20 is okay for now only"). It is one constant, `MIN_PROBED` in `apps/api/tamka/evals/probe.py`, sent to the page as `min_n`; the target, `TARGET_PROBED` = 100, is sent as `target_n`, and /quality says "for now: we will raise this to 100 as more words are verified" while the two differ. Raising the bar is that one line (the API test fixtures with 25 words then need more words). At 100, a language shows shares only once 100 of its verified words are probed.
+- **First finding (P3, already measured).** The candidate queue's first runs with Claude Haiku 5.5: Kiswahili greetings, 27 words proposed (run `2026-11-24T1314Z-614ff1`); **Nandi greetings, 0 proposed** (run `2026-11-24T1316Z-e338e1`): the model declines to propose Nandi words. The probe measures the same thing word by word.
+- **First probe** (run `probe-2026-11-24T1555Z-49e0e8`, Measure workflow run 45428742278, Claude Haiku 5.5, $0.0005): Kiswahili, 23 verified words: 22 correct, 1 partial; Nandi, 5 verified words: 1 wrong ("Chamgei", hello, answered "thank you"), 4 "I don't know". Nandi is below the 20-word bar, so /quality shows its counts only.
 
 ### Output (`evals/results/{run_id}.json`)
 
@@ -360,7 +362,7 @@ Nandi is the hardest of the core languages: little data, mixed-dialect labels an
 
 | Set | Size | How |
 | --- | --- | --- |
-| `evals/sets/sw-kln-nandi/clean.jsonl` and `en-kln-nandi/clean.jsonl` | 150–300 sentences each | Written fresh by Nandi speakers across greetings, family, market, directions, everyday talk. Never published before a run |
+| `evals/sets/sw-kln-nandi/clean.jsonl` and `en-kln-nandi/clean.jsonl` | 150–300 sentences each | Written fresh by Nandi speakers across greetings, family, market, directions, everyday talk. Never published before its first run; published after it (then seen data: the next round writes `clean.v2`) |
 | `evals/speech/kln-nandi/clean/` | 200 clips, ≥ 10 speakers, 50/50 gender split where possible | Speakers read the clean sentences **plus** 1–2 min of free speech each. Transcribed and double-checked |
 | `evals/sets/kln-nandi/tts-rating.jsonl` | 50 sentences | For listening tests (MOS 1–5 plus "sounds Nandi?" yes/no) |
 
@@ -381,7 +383,7 @@ The owner writes the 150-line Nandi clean set by hand. **One file gives both tex
 | `alt_kln_nandi` | optional | other correct Nandi renderings, separated by `\|` (extra references for chrF++) |
 | `notes` | optional | for readers only; never sent to a model |
 
-2. **Check** while writing (`--draft` skips the size rule), then **build** when done:
+2. **Check** while writing (`--draft` skips the size rule), then **build** when done (`--set-version N` for a later round's fresh set):
 
    ```sh
    cd ml
@@ -391,14 +393,22 @@ The owner writes the 150-line Nandi clean set by hand. **One file gives both tex
    ```
 
    The validator lists **every** problem with its line and column and rejects the file for: a header that isn't the template's; a missing topic or Nandi sentence, or neither Kiswahili nor English; any cell that isn't NFC (CLAUDE.md rule 3; `normalize` rewrites the file as NFC); characters outside the language's set (`checks.CHARSETS`: Nandi and Kiswahili are Latin letters, space, `. , ? ! - …` and apostrophes; no digits, write numbers as words); a topic outside the five; a Nandi sentence under 2 or over 25 words, or any text over 200 characters; a bad or duplicate id; a duplicate Nandi sentence, Kiswahili or English source (NFC, casefolded, punctuation dropped; a second way to say the same thing goes in `alt_kln_nandi`); **a Nandi sentence or alternative that is already public**: any Nandi text in `content/` (lexicon and unit files, any trust), the voice-studio scripts (`research/voices/studio/scripts/kln-nandi/*.tsv`) or another eval set's references (a published sentence is not clean); and, unless `--draft`, a set outside 150 to 300 lines.
-3. **Lines** follow `evals/schema/clean-line.schema.json` (the general format in `evals/README.md`): `{"id": "sw-kln-nandi.clean.<id>", "src_lang": "sw"|"en", "tgt_lang": "kln-nandi", "src", "refs": [Nandi, …alternatives], "domain": <topic>, "dialect": "nandi", "source": "owner", "license": "CC-BY-SA-4.0", "notes"}`. `build` also writes a `MANIFEST.sha256` for the two files, so the harness loads them frozen, and refuses to overwrite an existing set (a frozen set is never edited; add `clean.v2`).
+3. **Lines** follow `evals/schema/clean-line.schema.json` (the general format in `evals/README.md`): `{"id": "sw-kln-nandi.clean.<id>", "src_lang": "sw"|"en", "tgt_lang": "kln-nandi", "src", "refs": [Nandi, …alternatives], "domain": <topic>, "dialect": "nandi", "source": "owner", "license": "CC-BY-SA-4.0", "notes"}`. `build` also writes a `MANIFEST.sha256` for the two files, so the harness loads them frozen, and refuses to overwrite an existing set (a frozen set is never edited; a later round's set is built with `--set-version 2`, which writes `clean.v2.jsonl`).
 4. **Private until its first run.** `evals/private/` is git-ignored (`.gitignore`), `build` refuses to write into the public `evals/sets/`, and `check`/`build` warn when the input file is somewhere git would track. Run it locally with `--sets`; the results JSON carries each set's SHA-256 and the model outputs, never the references (but `dict-baseline`'s outputs echo the source words it can't translate, so committed results reveal much of the Kiswahili and English sources, never the Nandi), so it can be committed and shown on `/quality` (split `clean`, the headline):
 
    ```sh
    uv run python -m tamka_ml.evals.run --config configs/eval.v1.yaml --sets ../evals/private/sets --splits clean
    ```
 
-   Running it in Actions needs the file there without publishing it (e.g. a base64 repository secret decoded in the job); that, and whether to publish the set after its first run, are owner decisions (docs/02 → P6).
+   Commit the run's `evals/results/<run_id>.json` (+ `.md`). Running it in GitHub Actions instead would need the file there unpublished (e.g. a base64 repository secret decoded in the job); that path is not built: the owner runs the first run locally.
+5. **Published after its first run** (owner decision 2026-11-24: "yes to all, should be on git and published"; the repository is public):
+
+   ```sh
+   uv run python -m tamka_ml.evals.clean_set publish ../evals/private/sets
+   ```
+
+   `publish` refuses (and writes nothing) unless a **frozen** eval run in `evals/results/*.json` lists the set under `sets` with the same name (`sw-kln-nandi/clean`) and SHA-256: the run happened on exactly these bytes (an `--allow-unfrozen` draft run doesn't count). It also refuses a file that isn't NFC (CLAUDE.md rule 3; the set's `src` and `refs` are checked by the harness loader, the whole file by `publish`) and a different file already at the public path. It then copies each clean set **byte for byte** to `evals/sets/{pair}/clean.jsonl`, so the public set has the path, name and SHA-256 the run recorded; adds it to `evals/sets/MANIFEST.sha256` (sorted by path, the existing lines unchanged); and writes `evals/sets/{pair}/clean.published.json` (`set`, `file`, `sha256`, `lines`, `source`, `license`, **`published_after_run`**: the first frozen run that scored it, `runs`, `published_at`, `notice`) and a generated `evals/sets/{pair}/NOTICE.md`. Running it again changes nothing. Commit `evals/sets/` with the run's results; the private copy can then be deleted (the public one is identical).
+6. **Then it is seen data.** Once public, models and anyone building a training corpus can read the set, so a later score on it is not a clean measurement. The harness refuses to score a published set as `clean` again (matched by SHA-256 against every `*.published.json` record, so a private copy is refused too); its Nandi sentences count as already public for the next owner file (the validator reads the public eval sets); and **each later measurement round needs a fresh owner-written set**: a new TSV, built with `--set-version 2` (then 3, …) into a fresh directory, run, and published the same way. The published set's first-run results stay valid: they were measured before it was public.
 
 ### 8.3 Speech recognition
 

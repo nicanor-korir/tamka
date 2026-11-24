@@ -460,12 +460,14 @@ const VERDICT_LABEL: Record<string, string> = { correct: "Correct", partial: "Pa
 /**
  * P6: does the AI know the words we teach? For each native-verified word, the model is asked what
  * it means in English (the meaning is never shown) and its answer is scored against the verified
- * meaning with fixed rules, no AI judge. Counts always; shares with a 95% Wilson interval from 20
- * words. Below: the candidate-word runs, where a model proposing nothing for a topic is the same
- * finding seen from the other side.
+ * meaning with fixed rules, no AI judge. Counts always; shares with a 95% Wilson interval from
+ * `min_n` words (20 for now; the API's single setting, to be raised to `target_n`, 100). Below:
+ * the candidate-word runs, where a model proposing nothing for a topic is the same finding seen
+ * from the other side.
  */
 function WordProbePanel({ rows, runs }: { rows: WordProbe[]; runs: CandidateRun[] }) {
   const models = [...new Set(rows.map((r) => r.model).filter((m): m is string => Boolean(m)))];
+  const bar = rows[0]; // every row carries the same min_n and target_n
   return (
     <section className={`tk-card ${styles.panel}`} aria-labelledby="probe-title" data-word-probe>
       <div className={styles.panelHead}>
@@ -474,8 +476,12 @@ function WordProbePanel({ rows, runs }: { rows: WordProbe[]; runs: CandidateRun[
         </h2>
         <p className={styles.caption}>
           For every native-verified word, we ask the AI model what it means in English, without showing the meaning, and score its answer against the verified
-          meaning with fixed rules (no AI judge). Saying &ldquo;I don&apos;t know&rdquo; is allowed and counted on its own. Shares and a 95% interval appear once 20
-          words of a language are probed.
+          meaning with fixed rules (no AI judge). Saying &ldquo;I don&apos;t know&rdquo; is allowed and counted on its own.
+          {bar
+            ? ` Shares and a 95% interval appear once ${bar.min_n} words of a language are probed${
+                bar.target_n > bar.min_n ? ` (for now: we will raise this to ${bar.target_n} as more words are verified)` : ""
+              }.`
+            : null}
         </p>
       </div>
       {rows.length === 0 ? (
@@ -532,8 +538,8 @@ function WordProbePanel({ rows, runs }: { rows: WordProbe[]; runs: CandidateRun[
           </table>
         </div>
       )}
-      {rows.some((r) => r.run_id !== null && !r.measured) ? (
-        <p className={styles.footnote}>Fewer than 20 words probed: counts only, no share yet.</p>
+      {bar && rows.some((r) => r.run_id !== null && !r.measured) ? (
+        <p className={styles.footnote}>{`Fewer than ${bar.min_n} words probed: counts only, no share yet.`}</p>
       ) : null}
       {models.length ? (
         <p className={styles.footnote}>
