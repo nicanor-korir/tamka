@@ -32,7 +32,7 @@ Today every verified Nandi word already has a native recording, so no Kakara dra
 - **Some words just sound wrong** (*Saisere* in every voice). That's why every clip gets a human listen check, not an automatic score.
 - **Kalenjin, not Nandi.** The training data is about 43% Nandi and 57% Kipsigis ([AfriVoices-KE row](../06-ML-AND-EVALS.md#2-licence-register-keep-up-to-date-claudemd-rule-6)), so pronunciation can lean Kipsigis.
 - **No automatic checker.** There is no licensed Kalenjin speech recogniser yet; Whisper's transcripts of these clips use the Swahili token and are never scored.
-- Rule-based G2P: spellings outside its rules (e.g. 1909 Hollis spellings) may be read oddly.
+- Its pronunciation comes from rule-based G2P (per its card); it hasn't been listened to on the 1909 Hollis spellings yet.
 
 ## Gating
 
