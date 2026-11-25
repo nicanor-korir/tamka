@@ -6,7 +6,8 @@ docs/05-API.md → Reviewer applications; privacy: docs/09 → Reviewer interest
   language), and the reviewers of those languages with how often their approvals were later
   rejected or corrected by someone else.
 - `POST /v1/reviewer/applications/{id}/invite` `{role}`: creates or finds the account, grants
-  `reviewer` for the language (`lead`: admins only), emails a one-time sign-in link that opens
+  `reviewer` for the language (`lead`: admins only) with the dialect or area they gave kept on
+  the grant (A4, C-01: `reviewer_languages.area`), emails a one-time sign-in link that opens
   /reviewer with a welcome for new reviewers, logs `invited` and deletes the sign-up. If the email
   fails, the grant stays and so does the sign-up (`emailed: false`), so it can be sent again.
 - `POST /v1/reviewer/applications/{id}/decline` `{send_email}`: optionally a polite email, then
@@ -300,7 +301,7 @@ def invite(
     row = _application(db, reviewer, application_id)
     email, lang, lead = row.email, row.lang, body.role == "lead"
     user = grants.find_or_create_user(db, email)
-    grants.grant_reviewer(db, user, lang, lead=lead)
+    grants.grant_reviewer(db, user, lang, lead=lead, area=row.dialect)
     token = create_magic_link(db, email, ttl=INVITE_LINK_TTL)
     db.commit()  # the role and the link exist before the email that points at them goes out
 

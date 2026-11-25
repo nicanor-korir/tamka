@@ -4,9 +4,11 @@ Admins only, on every route: 401 without a session, 403 `forbidden_role` for any
 reviewers included; they keep `/reviewer/applications`). Writes need the CSRF header. Admins see
 whole email addresses here (docs/09); none is ever logged (the access log has the path only).
 
-- `GET /status`: what's deployed (version, git sha, migration, newest eval and probe runs).
+- `GET /status`: what's deployed (version, git sha, migration, newest eval and probe runs) and
+  when the nightly backup and review export last reported (A8, `ops_heartbeats`).
 - `GET /overview`: content health per language.
-- `GET /people`, `POST /roles/grant`, `POST /roles/revoke`: people and roles (CLI rules).
+- `GET /people`, `POST /roles/grant`, `POST /roles/revoke`: people and roles (CLI rules); a
+  grant emails a sign-in link (A6), removing the last language removes the role (A7).
 - `GET /role-events`: the append-only role audit log.
 - `GET /reviewers`: reviewer quality (decisions, overturned approvals, last active).
 - `GET /audio`, `POST /audio/transcode`: clips by source; old browser recordings → Opus.
@@ -86,9 +88,13 @@ def admin_people(
 
 @router.post("/roles/grant", response_model=RoleChangeOut)
 def admin_grant(
-    body: GrantIn, admin: CurrentAdmin, _csrf: Annotated[None, Csrf], db: DbSession
+    body: GrantIn,
+    admin: CurrentAdmin,
+    _csrf: Annotated[None, Csrf],
+    db: DbSession,
+    settings: AppSettings,
 ) -> RoleChangeOut:
-    return people.grant(db, admin.user_id, body)
+    return people.grant(db, admin.user_id, body, settings)
 
 
 @router.post("/roles/revoke", response_model=RoleChangeOut)

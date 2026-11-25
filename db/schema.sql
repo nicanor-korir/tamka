@@ -81,6 +81,9 @@ CREATE TABLE reviewer_languages (
   lang      text NOT NULL REFERENCES languages(code),
   dialect   text NOT NULL DEFAULT 'standard',   -- e.g. 'standard', 'nandi', 'kipsigis'
   is_lead   boolean NOT NULL DEFAULT false,     -- a lead's approval counts as two for this language
+  -- A4 (C-01, migration 0023): the dialect or area they gave when they signed up to review, in
+  -- their own words (reviewer_interest.dialect), kept when invited. Not a review key.
+  area      text CONSTRAINT reviewer_languages_area_check CHECK (area IS NULL OR char_length(area) <= 80),
   PRIMARY KEY (user_id, lang, dialect)
 );
 CREATE TABLE units (
@@ -236,6 +239,16 @@ CREATE TABLE enrolments (
 -- (a plain UNIQUE treats NULLs as distinct). Same pattern as cards.
 CREATE UNIQUE INDEX enrolments_user_lang  ON enrolments (user_id, lang)  WHERE user_id IS NOT NULL;
 CREATE UNIQUE INDEX enrolments_guest_lang ON enrolments (guest_id, lang) WHERE guest_id IS NOT NULL;
+-- A14 (C-01, migration 0023): each course's daily goal from the learner's local date it took
+-- effect, so /progress judges a past day against that day's goal. One row per enrolment and day;
+-- enrolments.daily_min stays the current goal. Days before the first row use the first row.
+CREATE TABLE enrolment_goals (
+  enrolment_id uuid NOT NULL REFERENCES enrolments(id) ON DELETE CASCADE,
+  effective_on date NOT NULL,
+  daily_min    int  NOT NULL CONSTRAINT enrolment_goals_daily_min_check CHECK (daily_min BETWEEN 1 AND 240),
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (enrolment_id, effective_on)
+);
 CREATE TABLE lesson_completions (
   id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id      uuid REFERENCES users(id),
@@ -247,6 +260,9 @@ CREATE TABLE lesson_completions (
   completed_at timestamptz NOT NULL DEFAULT now(),
   CHECK ((user_id IS NULL) <> (guest_id IS NULL))
 );
+-- A13 (C-01, migration 0023): the progress reads (a learner's completions; a lesson's last one).
+CREATE INDEX lesson_completions_user  ON lesson_completions (user_id, lesson_id, completed_at)  WHERE user_id IS NOT NULL;
+CREATE INDEX lesson_completions_guest ON lesson_completions (guest_id, lesson_id, completed_at) WHERE guest_id IS NOT NULL;
 -- Finished review sessions (M4-02); their minutes count toward streaks like lessons.
 CREATE TABLE review_sessions (
   id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -259,6 +275,8 @@ CREATE TABLE review_sessions (
   completed_at timestamptz NOT NULL DEFAULT now(),
   CHECK ((user_id IS NULL) <> (guest_id IS NULL))
 );
+CREATE INDEX review_sessions_user  ON review_sessions (user_id, lang, completed_at)  WHERE user_id IS NOT NULL;
+CREATE INDEX review_sessions_guest ON review_sessions (guest_id, lang, completed_at) WHERE guest_id IS NOT NULL;
 -- Append-only event log
 CREATE TABLE attempts (
   id           bigserial PRIMARY KEY,
@@ -283,6 +301,9 @@ CREATE UNIQUE INDEX attempts_user_idempotency_key ON attempts (user_id, idempote
   WHERE user_id IS NOT NULL AND idempotency_key IS NOT NULL;
 CREATE UNIQUE INDEX attempts_guest_idempotency_key ON attempts (guest_id, idempotency_key)
   WHERE guest_id IS NOT NULL AND idempotency_key IS NOT NULL;
+-- A13 (C-01, migration 0023): a learner's answers in time order (progress, reviews, lesson runs).
+CREATE INDEX attempts_user_time  ON attempts (user_id, created_at)  WHERE user_id IS NOT NULL;
+CREATE INDEX attempts_guest_time ON attempts (guest_id, created_at) WHERE guest_id IS NOT NULL;
 -- Append-only, except one narrow case: the guest -> user merge (M3-06) runs
 -- SET LOCAL tamka.merging = 'on' and may move an attempt from a guest to a user, nothing else.
 -- (Account deletion moves nothing since 0021: rows stay on the account.)
@@ -329,6 +350,9 @@ CREATE TABLE review_logs (
   retrievability_before real,
   reviewed_at timestamptz NOT NULL DEFAULT now()
 );
+-- A13 (C-01, migration 0023): a card's history; an attempt's log (replays).
+CREATE INDEX review_logs_card    ON review_logs (card_id, reviewed_at);
+CREATE INDEX review_logs_attempt ON review_logs (attempt_id) WHERE attempt_id IS NOT NULL;
 
 -- ───────────── Trust loop ─────────────
 CREATE TABLE review_tasks (
@@ -661,3 +685,16 @@ CREATE TABLE error_events (
 );
 CREATE INDEX error_events_time ON error_events (created_at);
 CREATE INDEX error_events_fingerprint ON error_events (fingerprint, created_at);
+
+-- ───────────── Operations (C-01, migration 0023; docs/11 → Ops heartbeats) ─────────────
+-- One row per finished run of the nightly backup (backup.sh nightly) and the nightly review
+-- export (export-reviews.sh heartbeat), written by `python -m tamka.admin heartbeat`; /admin shows
+-- the newest per job and turns red after 36 hours without a successful run. No personal data.
+CREATE TABLE ops_heartbeats (
+  id          bigserial PRIMARY KEY,
+  job         text NOT NULL CONSTRAINT ops_heartbeats_job_check CHECK (job IN ('backup', 'export')),
+  ok          boolean NOT NULL,
+  detail      text CONSTRAINT ops_heartbeats_detail_check CHECK (detail IS NULL OR char_length(detail) <= 200),
+  finished_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX ops_heartbeats_job_time ON ops_heartbeats (job, finished_at);

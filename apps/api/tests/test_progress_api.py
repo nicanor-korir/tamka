@@ -1,20 +1,21 @@
 """M8-02: GET /v1/me/progress (docs/05-API.md → Progress), against Postgres and the fixture
 content. The numbers themselves are unit-tested in test_progress_summary.py."""
 
+import json
 import uuid
 from collections.abc import Callable, Iterator
-from datetime import datetime
+from datetime import date, datetime, time
 from typing import Any
 from zoneinfo import ZoneInfo
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import Engine, create_engine, event, select, text
+from sqlalchemy import Engine, create_engine, event, func, select, text
 from sqlalchemy.orm import Session
 
 from alembic import command
 from tamka.content.load import load_content
-from tamka.models import Card, Item, Lexeme
+from tamka.models import Card, Enrolment, EnrolmentGoal, Item, Lexeme
 from tamka.storage import InMemoryObjectStore
 from tests.dbutil import FIXTURE_CONTENT, alembic_config, scratch_database
 from tests.test_lessons_api import attempt, learn, make_client, play, right_answer, wrong_answer
@@ -297,3 +298,125 @@ def test_query_count_is_constant(engine: Engine, guest: TestClient, db: Session)
     big = statements(engine, lambda: progress(guest))
     assert big == small, (small, big)
     assert small <= 12, small
+
+
+# ───────────── goal history (A14, C-01) ─────────────
+
+
+def test_past_days_keep_the_goal_they_had(engine: Engine, db: Session) -> None:
+    """A14: raising a course's goal today doesn't un-meet a day it was met on. Each change is
+    stored with the learner's local date (one row per day: a second change replaces the first)."""
+    client = new_guest(engine, daily_min=5)
+    gid = uuid.UUID(me(client))
+    enrolment = db.scalars(select(Enrolment).where(Enrolment.guest_id == gid)).one()
+    body = progress(client)
+    today = date.fromisoformat(body["today"])
+    [first] = db.scalars(select(EnrolmentGoal).where(EnrolmentGoal.enrolment_id == enrolment.id))
+    assert (first.effective_on, first.daily_min) == (today, 5)
+
+    # The goal was 5 from the start of the month; six minutes of Kiswahili on day 1 met it.
+    month_start = today.replace(day=1)
+    db.execute(
+        text("UPDATE enrolment_goals SET effective_on = :d WHERE enrolment_id = :e"),
+        {"d": month_start, "e": enrolment.id},
+    )
+    nairobi = ZoneInfo("Africa/Nairobi")
+    practised = datetime.combine(month_start, time(9, 0), tzinfo=nairobi)
+    db.execute(
+        text(
+            "INSERT INTO lesson_completions (guest_id, lesson_id, xp, accuracy, duration_ms,"
+            " completed_at) VALUES (:g, 'sw.u01.l01', 10, 1, :ms, :at)"
+        ),
+        {"g": gid, "ms": 6 * 60_000, "at": practised},
+    )
+    db.commit()
+    assert client.patch("/v1/enrolments/sw", json={"daily_min": 15}).status_code == 200
+    assert client.patch("/v1/enrolments/sw", json={"daily_min": 20}).status_code == 200
+    db.expire_all()
+    rows = db.execute(
+        select(EnrolmentGoal.effective_on, EnrolmentGoal.daily_min)
+        .where(EnrolmentGoal.enrolment_id == enrolment.id)
+        .order_by(EnrolmentGoal.effective_on)
+    ).all()
+    expected = [(month_start, 5), (today, 20)] if month_start < today else [(today, 20)]
+    assert [tuple(r) for r in rows] == expected
+    body = progress(client)
+    assert body["highlights"]["daily_goal_min"] == 20
+    first_day = body["calendar"][0]
+    if month_start < today:  # on the 1st, day 1 is today: today's goal applies
+        assert first_day["goal_met"] is True and first_day["minutes"] == 6
+        assert body["highlights"]["goal_days_this_month"] == 1
+    # The same goal again writes nothing; the export lists the history.
+    assert client.patch("/v1/enrolments/sw", json={"daily_min": 20}).status_code == 200
+    db.expire_all()
+    n = db.scalar(
+        select(func.count())
+        .select_from(EnrolmentGoal)
+        .where(EnrolmentGoal.enrolment_id == enrolment.id)
+    )
+    assert n == len(expected)
+    exported = client.get("/v1/me/export").json()
+    [course] = exported["enrolments"]
+    assert course["daily_min_history"][-1] == {"effective_on": today.isoformat(), "daily_min": 20}
+
+
+# ───────────── indexes (A13, C-01) ─────────────
+
+# The progress reads and the index each table must be read through (not a sequential scan).
+PROGRESS_INDEXES = {
+    "attempts": {"attempts_guest_time", "attempts_user_time"},
+    "lesson_completions": {"lesson_completions_guest", "lesson_completions_user"},
+    "review_sessions": {"review_sessions_guest", "review_sessions_user"},
+    "review_logs": {"review_logs_card"},
+}
+
+
+def _scans(plan: dict[str, Any]) -> Iterator[dict[str, Any]]:
+    yield plan
+    for child in plan.get("Plans", []):
+        yield from _scans(child)
+
+
+def test_the_progress_reads_use_their_indexes(
+    engine: Engine, guest: TestClient, db: Session
+) -> None:
+    """A13: EXPLAIN every statement /v1/me/progress and /v1/courses/{lang}/path run against the
+    four history tables, with sequential scans off: each of those tables is read through its new
+    index (a plan that can only scan the table shows a Seq Scan even then)."""
+    learn(guest, db, "sw.u01.l01")
+    captured: list[tuple[str, Any]] = []
+
+    def on_execute(_conn: Any, _cursor: Any, statement: str, params: Any, *_: Any) -> None:
+        captured.append((statement, params))
+
+    event.listen(engine, "before_cursor_execute", on_execute)
+    try:
+        progress(guest)
+        assert guest.get("/v1/courses/sw/path").status_code == 200
+    finally:
+        event.remove(engine, "before_cursor_execute", on_execute)
+    seen: dict[str, set[str]] = {}
+    with engine.connect() as conn:  # rolled back on close: SET LOCAL ends with it
+        conn.exec_driver_sql("SET LOCAL enable_seqscan = off")
+        for statement, params in captured:
+            if not statement.lstrip().upper().startswith("SELECT"):
+                continue
+            if not any(t in statement for t in PROGRESS_INDEXES):
+                continue
+            row = conn.exec_driver_sql(f"EXPLAIN (FORMAT JSON) {statement}", params).scalar_one()
+            plan = (row if isinstance(row, list) else json.loads(row))[0]["Plan"]
+            for node in _scans(plan):
+                table = node.get("Relation Name")
+                if table not in PROGRESS_INDEXES:
+                    continue
+                index = node.get("Index Name")
+                if index is None:  # a bitmap heap scan: its index is the child's
+                    index = next(
+                        (c.get("Index Name") for c in _scans(node) if c.get("Index Name")), None
+                    )
+                assert node["Node Type"] != "Seq Scan", (table, statement)
+                seen.setdefault(table, set()).add(str(index))
+    # Every read of these tables went through an index, and the new ones are the ones used.
+    assert {t: bool(i & PROGRESS_INDEXES[t]) for t, i in seen.items()} == dict.fromkeys(
+        PROGRESS_INDEXES, True
+    ), seen

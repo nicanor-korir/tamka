@@ -4,6 +4,7 @@ from datetime import UTC, date, datetime
 from zoneinfo import ZoneInfo
 
 from tamka.models import ExerciseType, Verdict
+from tamka.progress.goal import CourseGoal, DailyGoals
 from tamka.progress.streaks import Practice
 from tamka.progress.summary import (
     MIN_ANSWERS,
@@ -218,3 +219,38 @@ def test_calendar_goal_met_by_any_course_with_its_own_goal() -> None:
     strict = {"sw": 10, "kln-nandi": 10}
     by = {d.day.day: d for d in month_days(sessions, NAIROBI, date(2026, 11, 24), strict, 10)}
     assert (by[3].goal_met, by[4].goal_met) == (False, False)
+
+
+# ───────────── goal history (A14, C-01) ─────────────
+
+
+def test_a_past_day_keeps_the_goal_it_had() -> None:
+    """A14: Kiswahili's goal was 5 until 10 Nov, then 20. Six minutes met the goal on 3 Nov
+    and no longer do on 12 Nov; today always uses the current goal (as /learn's ring)."""
+    today = date(2026, 11, 24)
+    sw = CourseGoal(current=20, history=((date(2026, 11, 1), 5), (date(2026, 11, 10), 20)))
+    goals = DailyGoals(today=today, courses={"sw": sw})
+    assert [goals("sw", date(2026, 11, d)) for d in (1, 9, 10, 23, 24)] == [5, 5, 20, 20, 20]
+    assert goals("sw", date(2026, 10, 20)) == 5  # before the first change: the first goal
+    assert goals("kln-nandi", today) is None and goals.current("kln-nandi") == 10
+    sessions = [
+        Practice(at(2026, 11, 3, 9), 6 * MIN, lang="sw"),
+        Practice(at(2026, 11, 12, 9), 6 * MIN, lang="sw"),
+        Practice(at(2026, 11, 13, 9), 6 * MIN, lang="kln-nandi"),  # not enrolled: default 10
+        Practice(at(2026, 11, 14, 9), 11 * MIN, lang="kln-nandi"),
+    ]
+    by = {d.day.day: d for d in month_days(sessions, NAIROBI, today, goals, 10)}
+    assert (by[3].goal_met, by[12].goal_met, by[13].goal_met, by[14].goal_met) == (
+        True,
+        False,
+        False,
+        True,
+    )
+
+
+def test_a_course_without_history_uses_its_current_goal() -> None:
+    goals = DailyGoals(today=date(2026, 11, 24), courses={"sw": CourseGoal(current=15)})
+    assert goals("sw", date(2026, 11, 2)) == 15 and goals.current("sw") == 15
+    # A change made "today" in a zone ahead of the stored rows still wins for today.
+    ahead = CourseGoal(current=5, history=((date(2026, 11, 25), 5),))
+    assert ahead.on(date(2026, 11, 24), today=date(2026, 11, 24)) == 5

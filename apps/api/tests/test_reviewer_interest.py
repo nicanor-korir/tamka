@@ -11,12 +11,12 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, create_engine, select
 from sqlalchemy.orm import Session
 
-from tamka.admin.__main__ import interest, interest_contacted, interest_delete
+from tamka.admin.__main__ import grant, interest, interest_contacted, interest_delete
 from tamka.auth.email import Email, EmailError
 from tamka.core.db import get_session
 from tamka.core.settings import Settings, get_settings
 from tamka.main import create_app
-from tamka.models import ReviewerInterest
+from tamka.models import ReviewerInterest, User
 from tamka.trust import emails
 from tamka.trust.interest import interest_limiter
 from tests.dbutil import FIXTURE_CONTENT, loaded_template, scratch_database
@@ -162,6 +162,59 @@ def test_a_new_sign_up_thanks_the_applicant_and_notifies_the_owner(
     # Sending the form again updates the row; nobody is emailed twice.
     assert guest.post("/v1/reviewer-interest", json={**body, "note": "x"}).status_code == 204
     assert len(sent(outbox)) == 3
+
+
+def test_a_sign_up_also_notifies_that_languages_leads(
+    engine: Engine, db: Session, outbox: Path
+) -> None:
+    """A3 (C-01): the language's leads get the notice too, once each (an address also in
+    REVIEWER_SIGNUP_NOTIFY isn't emailed twice), with the applicant's email masked unless they're
+    an admin. Leads of other languages, plain reviewers and closed accounts get nothing."""
+    grant(db, "nandi-lead@example.com", "reviewer", "kln-nandi", "standard", lead=True)
+    grant(db, "Owner@Example.com", "reviewer", "kln-nandi", "standard", lead=True)
+    grant(db, "admin-lead@example.com", "reviewer", "kln-nandi", "standard", lead=True)
+    grant(db, "admin-lead@example.com", "admin", None, "standard")
+    grant(db, "nandi-reviewer@example.com", "reviewer", "kln-nandi", "standard")
+    grant(db, "sw-lead@example.com", "reviewer", "sw", "standard", lead=True)
+    grant(db, "closing@example.com", "reviewer", "kln-nandi", "standard", lead=True)
+    closing = db.scalar(select(User).where(User.email == "closing@example.com"))
+    assert closing is not None
+    closing.deletion_requested_at = closing.created_at
+    closing.deletion_due_at = closing.created_at
+    db.commit()
+    guest = make_guest(
+        engine, email_outbox_dir=str(outbox), reviewer_signup_notify="owner@example.com"
+    )
+    body = {**BODY, "lang": "kln-nandi"}
+    assert guest.post("/v1/reviewer-interest", json=body).status_code == 204
+    mail = sent(outbox)
+    assert sorted(m["to"] for m in mail) == [
+        "admin-lead@example.com",
+        "nandi-lead@example.com",
+        "owner@example.com",
+        "wanjiru@example.com",
+    ]
+    notices = {m["to"]: m for m in mail if m["subject"] == "New reviewer sign-up for Nandi"}
+    assert "Email: wa•••@example.com" in notices["nandi-lead@example.com"]["text"]
+    assert "wanjiru@example.com" not in notices["nandi-lead@example.com"]["text"]
+    assert "Email: wanjiru@example.com" in notices["admin-lead@example.com"]["text"]
+    assert "Email: wanjiru@example.com" in notices["owner@example.com"]["text"]
+    assert all("wanjiru" not in m["subject"] for m in mail)
+
+    # The flag turns it off: only REVIEWER_SIGNUP_NOTIFY.
+    outbox_off = outbox.parent / "off"
+    off = make_guest(
+        engine,
+        email_outbox_dir=str(outbox_off),
+        reviewer_signup_notify="owner@example.com",
+        reviewer_signup_notify_leads=False,
+    )
+    interest_limiter.reset()
+    assert (
+        off.post("/v1/reviewer-interest", json={**body, "email": "kip@example.com"}).status_code
+        == 204
+    )
+    assert sorted(m["to"] for m in sent(outbox_off)) == ["kip@example.com", "owner@example.com"]
 
 
 def test_no_notice_without_reviewer_signup_notify(engine: Engine, outbox: Path) -> None:

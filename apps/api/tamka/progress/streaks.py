@@ -15,7 +15,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
-from collections.abc import Iterable, Mapping
+from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -67,18 +67,31 @@ def minutes_by_day(sessions: Iterable[Practice], tz: ZoneInfo) -> dict[date, flo
     return minutes
 
 
+# A course's goal on a day (A14: goals change over time; `tamka.progress.goal.DailyGoals`), or
+# None when the learner isn't enrolled in it (the default applies).
+GoalOn = Callable[[str, date], "int | None"]
+
+
 def goal_days(
-    sessions: Iterable[Practice], tz: ZoneInfo, goals: Mapping[str, int], default: int
+    sessions: Iterable[Practice],
+    tz: ZoneInfo,
+    goals: Mapping[str, int] | GoalOn,
+    default: int,
 ) -> set[date]:
-    """Local days on which some course's minutes reached that course's daily goal (`goals`:
-    {lang: minutes}; `default` for a course without one). Per course, not summed: ten minutes
-    of Kiswahili and ten of Nandi don't meet a 15-minute Kiswahili goal."""
+    """Local days on which some course's minutes reached that course's daily goal *of that day*
+    (`goals`: {lang: minutes}, the same every day, or a `GoalOn` for goals that changed; `default`
+    for a course without one). Per course, not summed: ten minutes of Kiswahili and ten of Nandi
+    don't meet a 15-minute Kiswahili goal."""
+    goal_on: GoalOn = goals if callable(goals) else (lambda lang, _day: goals.get(lang))
     per: dict[tuple[date, str | None], float] = defaultdict(float)
     for s in sessions:
         per[(local_day(s.at, tz), s.lang)] += s.duration_ms / 60_000
-    return {
-        d for (d, lang), m in per.items() if m >= (goals.get(lang, default) if lang else default)
-    }
+    met: set[date] = set()
+    for (d, lang), m in per.items():
+        goal = goal_on(lang, d) if lang else None
+        if m >= (goal if goal is not None else default):
+            met.add(d)
+    return met
 
 
 def streak_days(days: set[date], today: date) -> int:

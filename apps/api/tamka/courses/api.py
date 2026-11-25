@@ -50,7 +50,8 @@ from tamka.models import (
     User,
     UserRoleGrant,
 )
-from tamka.progress.streaks import Practice, is_valid_timezone, stats, zone
+from tamka.progress.goal import record_goal
+from tamka.progress.streaks import Practice, is_valid_timezone, local_day, stats, zone
 from tamka.storage import ObjectStore, get_object_store
 
 router = APIRouter(prefix="/v1", tags=["courses"])
@@ -200,6 +201,8 @@ class DeletionPolicy(BaseModel):
 class ReviewerLanguageOut(BaseModel):
     lang: str
     is_lead: bool
+    # A4 (C-01): the dialect or area they gave when they signed up (their own words), if kept.
+    area: str | None = None
 
 
 class Me(BaseModel):
@@ -332,6 +335,8 @@ def enrol(
     row.goal, row.daily_min, row.level = body.goal, body.daily_min, body.level
     if body.timezone:
         _set_timezone(db, learner, body.timezone)
+    # A14: the goal from today (the learner's local date) on, so past days keep theirs.
+    record_goal(db, row, local_day(datetime.now(UTC), zone(learner_timezone(db, learner))))
     db.commit()
     db.refresh(row)
     return EnrolmentResult(enrolment=_enrolment_out(row))
@@ -357,6 +362,8 @@ def update_enrolment(
             raise ApiError(400, "validation_error", f"{key} can't be null.")
     if "daily_min" in sent:
         row.daily_min = int(body.daily_min or row.daily_min)
+        # A14: from today on; the days before keep the goal they had.
+        record_goal(db, row, local_day(datetime.now(UTC), zone(learner_timezone(db, learner))))
     if "goal" in sent:
         row.goal = body.goal
     db.commit()
@@ -572,12 +579,18 @@ def me(learner: CurrentLearner, db: DbSession, app: AppSettings) -> Me:
         ]
         if "reviewer" in roles:
             leads: dict[str, bool] = {}
+            areas: dict[str, str] = {}
             for rl in db.scalars(
-                select(ReviewerLanguage).where(ReviewerLanguage.user_id == learner.id)
+                select(ReviewerLanguage)
+                .where(ReviewerLanguage.user_id == learner.id)
+                .order_by(ReviewerLanguage.lang, ReviewerLanguage.dialect)
             ):
                 leads[rl.lang] = leads.get(rl.lang, False) or rl.is_lead
+                if rl.area and rl.lang not in areas:
+                    areas[rl.lang] = rl.area
             reviewer_langs = [
-                ReviewerLanguageOut(lang=k, is_lead=v) for k, v in sorted(leads.items())
+                ReviewerLanguageOut(lang=k, is_lead=v, area=areas.get(k))
+                for k, v in sorted(leads.items())
             ]
     return Me(
         kind=learner.kind,

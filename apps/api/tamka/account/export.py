@@ -21,6 +21,7 @@ from tamka.models import (
     AudioRating,
     Card,
     Enrolment,
+    EnrolmentGoal,
     Guest,
     LessonCompletion,
     Lexeme,
@@ -63,6 +64,17 @@ def _progress(db: Session, learner: Learner) -> dict[str, Any]:
             .order_by(ReviewLog.reviewed_at, ReviewLog.id)
         ):
             logs.setdefault(row.card_id, []).append(row)
+    enrolments = _rows(db, select(Enrolment).where(mine(Enrolment)).order_by(Enrolment.lang))
+    goal_history: dict[Any, list[dict[str, Any]]] = {}
+    if enrolments:
+        for g in db.scalars(
+            select(EnrolmentGoal)
+            .where(EnrolmentGoal.enrolment_id.in_([e.id for e in enrolments]))
+            .order_by(EnrolmentGoal.effective_on)
+        ):
+            goal_history.setdefault(g.enrolment_id, []).append(
+                {"effective_on": g.effective_on.isoformat(), "daily_min": g.daily_min}
+            )
     return {
         "enrolments": [
             {
@@ -71,8 +83,10 @@ def _progress(db: Session, learner: Learner) -> dict[str, Any]:
                 "daily_min": e.daily_min,
                 "level": e.level,
                 "created_at": _iso(e.created_at),
+                # A14: each daily goal and the day it took effect (the learner's local date).
+                "daily_min_history": goal_history.get(e.id, []),
             }
-            for e in _rows(db, select(Enrolment).where(mine(Enrolment)).order_by(Enrolment.lang))
+            for e in enrolments
         ],
         "lesson_completions": [
             {
@@ -178,7 +192,7 @@ def _reviewer(db: Session, store: ObjectStore, user: User) -> dict[str, Any]:
             for r in db.scalars(select(UserRoleGrant.role).where(UserRoleGrant.user_id == uid))
         ),
         "reviewer_languages": [
-            {"lang": r.lang, "dialect": r.dialect, "is_lead": r.is_lead}
+            {"lang": r.lang, "dialect": r.dialect, "is_lead": r.is_lead, "area": r.area}
             for r in _rows(
                 db,
                 select(ReviewerLanguage)

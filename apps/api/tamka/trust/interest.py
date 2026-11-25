@@ -6,8 +6,11 @@ invite or decline them on /reviewer/applications (`tamka.trust.applications`). T
 data (docs/09 → Reviewer interest): used only to contact the person about reviewing, kept until
 they're invited or declined, never logged.
 
-A new sign-up emails the applicant ("we got your offer", no links) and REVIEWER_SIGNUP_NOTIFY
-(the owner, leads), after the response and failing soft: a provider error never loses a sign-up.
+A new sign-up emails the applicant ("we got your offer", no links), REVIEWER_SIGNUP_NOTIFY (the
+owner) and, since C-01 (A3; `REVIEWER_SIGNUP_NOTIFY_LEADS`, on by default), the language's lead
+reviewers, after the response and failing soft: a provider error never loses a sign-up. Each
+address gets one notice (deduplicated, case-insensitive); leads who aren't admins see the
+applicant's email masked, as on /reviewer/applications (A1).
 """
 
 from __future__ import annotations
@@ -17,16 +20,18 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, BackgroundTasks, Request, Response
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import func, literal_column
+from sqlalchemy import func, literal_column, select
 from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.orm import Session
 
 from tamka.auth.session import AppSettings, Csrf, CurrentLearner, DbSession
 from tamka.core.errors import ApiError
 from tamka.core.ratelimit import RateLimiter, client_ip
 from tamka.core.settings import Settings
-from tamka.models import Language, ReviewerInterest
+from tamka.models import Language, ReviewerInterest, ReviewerLanguage, User, UserRole, UserRoleGrant
 from tamka.text import nfc
 from tamka.trust import emails
+from tamka.trust.applications import mask_email
 
 router = APIRouter(prefix="/v1", tags=["trust"])
 
@@ -79,6 +84,43 @@ class InterestIn(BaseModel):
         return v
 
 
+def lead_recipients(db: Session, lang: str) -> list[tuple[str, bool]]:
+    """(email, is_admin) of `lang`'s lead reviewers whose accounts are open (A3), one query.
+    Never logged."""
+    is_admin = (
+        select(UserRoleGrant.user_id)
+        .where(UserRoleGrant.user_id == User.id, UserRoleGrant.role == UserRole.admin)
+        .exists()
+    )
+    rows = db.execute(
+        select(User.email, is_admin)
+        .join(ReviewerLanguage, ReviewerLanguage.user_id == User.id)
+        .where(
+            ReviewerLanguage.lang == lang,
+            ReviewerLanguage.is_lead.is_(True),
+            User.email.is_not(None),
+            User.deleted_at.is_(None),
+            User.deletion_due_at.is_(None),
+        )
+        .distinct()
+    ).all()
+    return sorted((str(email).lower(), bool(admin)) for email, admin in rows)
+
+
+def notice_recipients(
+    owners: list[str], leads: list[tuple[str, bool]], applicant: str
+) -> list[tuple[str, bool]]:
+    """(address, masked) for the sign-up notice: REVIEWER_SIGNUP_NOTIFY first (whole emails), then
+    each lead once (masked unless they're an admin). Case-insensitive; never the applicant."""
+    out: dict[str, bool] = {}
+    for to in owners:
+        out.setdefault(to.lower(), False)
+    for to, admin in leads:
+        out.setdefault(to.lower(), not admin)
+    out.pop(applicant.lower(), None)
+    return list(out.items())
+
+
 def notify_new_signup(
     settings: Settings,
     *,
@@ -89,15 +131,17 @@ def notify_new_signup(
     dialect: str | None,
     can_record: bool,
     note: str | None,
+    leads: list[tuple[str, bool]] | None = None,
 ) -> None:
-    """After the response: thank the applicant, tell REVIEWER_SIGNUP_NOTIFY. Fails soft."""
+    """After the response: thank the applicant, tell REVIEWER_SIGNUP_NOTIFY and the language's
+    leads (`leads`, from `lead_recipients`). Fails soft, one address at a time."""
     emails.send_soft(settings, emails.offer_received(email, lang_name), "offer_received")
     link = f"{settings.web_base_url.rstrip('/')}/reviewer/applications?lang={lang}"
-    for to in settings.reviewer_signup_notify_list:
+    for to, masked in notice_recipients(settings.reviewer_signup_notify_list, leads or [], email):
         notice = emails.signup_notice(
             to,
             lang_name=lang_name,
-            applicant=email,
+            applicant=mask_email(email) if masked else email,
             proficiency=proficiency,
             dialect=dialect,
             can_record=can_record,
@@ -149,6 +193,7 @@ def reviewer_interest(
     )
     db.commit()
     if inserted:
+        leads = lead_recipients(db, body.lang) if settings.reviewer_signup_notify_leads else []
         background.add_task(
             notify_new_signup,
             settings,
@@ -159,5 +204,6 @@ def reviewer_interest(
             dialect=body.dialect,
             can_record=body.can_record,
             note=body.note,
+            leads=leads,
         )
     return Response(status_code=204)

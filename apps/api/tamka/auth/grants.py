@@ -7,12 +7,14 @@ CLI), whether an email went out, when. Never an email address.
 
 Rules for taking roles away (A-01, the same for the CLI and the console): Tamka always keeps at
 least one admin (`last_admin`), and in the console an admin can't remove their own admin role
-(`own_admin`: another admin has to).
+(`own_admin`: another admin has to). Removing a reviewer's last language also removes the reviewer
+role (A7, C-01): no reviewer is left with an empty queue; the caller logs both changes.
 """
 
 from __future__ import annotations
 
 import uuid
+from dataclasses import dataclass
 from typing import Literal
 
 from sqlalchemy import delete, select, update
@@ -63,17 +65,34 @@ def grant_role(db: Session, user: User, role: UserRole) -> None:
         db.flush()
 
 
+AREA_MAX = 80  # reviewer_languages.area, as reviewer_interest.dialect
+
+
 def grant_reviewer(
-    db: Session, user: User, lang: str, dialect: str = "standard", *, lead: bool = False
+    db: Session,
+    user: User,
+    lang: str,
+    dialect: str = "standard",
+    *,
+    lead: bool = False,
+    area: str | None = None,
 ) -> None:
     """The reviewer role plus `lang`/`dialect`. `lead` makes them a lead for it; granting without
-    `lead` never takes a lead flag away."""
+    `lead` never takes a lead flag away. `area` (A4): the dialect or area they gave when they
+    signed up, in their own words; kept on the grant (a later sign-up's replaces it, None keeps
+    what is there)."""
     grant_role(db, user, UserRole.reviewer)
+    area = (nfc(area).strip()[:AREA_MAX] or None) if area is not None else None
     row = db.get(ReviewerLanguage, (user.id, lang, dialect))
     if row is None:
-        db.add(ReviewerLanguage(user_id=user.id, lang=lang, dialect=dialect, is_lead=lead))
-    elif lead:
-        row.is_lead = True
+        db.add(
+            ReviewerLanguage(user_id=user.id, lang=lang, dialect=dialect, is_lead=lead, area=area)
+        )
+    else:
+        if lead:
+            row.is_lead = True
+        if area is not None:
+            row.area = area
     db.flush()
 
 
@@ -116,15 +135,36 @@ def revoke_lead(db: Session, user: User, lang: str, dialect: str | None = None) 
     return bool(changed)
 
 
-def revoke_language(db: Session, user: User, lang: str, dialect: str | None = None) -> bool:
-    """`lang` (one dialect, or all) from a reviewer's languages; the reviewer role stays, as in the
-    CLI. True if a row went."""
+@dataclass(frozen=True)
+class LanguageRevoked:
+    language: bool  # a reviewer_languages row went
+    role: bool  # it was their last language, so the reviewer role went too (A7)
+
+
+def revoke_language(
+    db: Session, user: User, lang: str, dialect: str | None = None
+) -> LanguageRevoked:
+    """`lang` (one dialect, or all) from a reviewer's languages. If that was their last language,
+    the reviewer role goes too (A7, C-01; console and CLI): log a `revoked` event for each."""
     stmt = delete(ReviewerLanguage).where(
         ReviewerLanguage.user_id == user.id, ReviewerLanguage.lang == lang
     )
     if dialect is not None:
         stmt = stmt.where(ReviewerLanguage.dialect == dialect)
-    return bool(db.scalars(stmt.returning(ReviewerLanguage.lang)).all())
+    removed = bool(db.scalars(stmt.returning(ReviewerLanguage.lang)).all())
+    role = False
+    left = db.scalar(
+        select(ReviewerLanguage.lang).where(ReviewerLanguage.user_id == user.id).limit(1)
+    )
+    if removed and left is None:
+        role = bool(
+            db.scalars(
+                delete(UserRoleGrant)
+                .where(UserRoleGrant.user_id == user.id, UserRoleGrant.role == UserRole.reviewer)
+                .returning(UserRoleGrant.role)
+            ).all()
+        )
+    return LanguageRevoked(language=removed, role=role)
 
 
 def revoke_role(db: Session, user: User, role: UserRole, *, actor_id: uuid.UUID | None) -> bool:
