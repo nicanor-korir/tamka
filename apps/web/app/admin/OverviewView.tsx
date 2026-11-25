@@ -3,11 +3,14 @@ import {
   BACKUPS_DOC_URL,
   DEPLOY_WORKFLOW_URL,
   EXPORT_WORKFLOW_URL,
+  JOB_LABEL,
   REPO_URL,
   TRUST_LABEL,
   day,
+  jobSummary,
   moment,
   shortSha,
+  type JobHeartbeat,
   type LanguageHealth,
   type Overview,
   type Status,
@@ -52,13 +55,48 @@ function TrustTable({ id, caption, rows, pick }: { id: string; caption: string; 
   );
 }
 
+const JOB_STATE_LABEL = { ok: "OK", failed: "Failed", overdue: "Overdue" } as const;
+
+/**
+ * A8 (C-01): a nightly job as it last reported (`ops_heartbeats`): a state word ("OK", "Failed",
+ * "Overdue": red after 36 hours without a good run), the time and the job's own summary, then a
+ * link to where it lives (GitHub runs, docs/11).
+ */
+function JobFact({ job, staleAfter, href, linkText }: { job: JobHeartbeat | undefined; staleAfter: number; href: string; linkText: string }) {
+  if (!job) {
+    return (
+      <dd>
+        The API doesn&apos;t report it yet.{" "}
+        <a className="tk-link" href={href}>
+          {linkText}
+        </a>
+      </dd>
+    );
+  }
+  const summary = jobSummary(job, staleAfter);
+  const tone = summary.state === "overdue" ? styles.jobOverdue : summary.state === "failed" ? styles.jobFailed : "";
+  return (
+    <dd data-job={job.job} data-job-state={summary.state}>
+      <span className={`${styles.job} ${tone}`}>{JOB_STATE_LABEL[summary.state]}</span>
+      {summary.text}
+      {job.last_run_at ? ` Last report ${moment(job.last_run_at)}` : ""}
+      {job.detail ? `: ${job.detail}.` : job.last_run_at ? "." : ""}{" "}
+      <a className="tk-link" href={href}>
+        {linkText}
+      </a>
+    </dd>
+  );
+}
+
 /**
  * /admin overview (A-01): content health per language and what's deployed. Server-rendered from
- * GET /v1/admin/overview and /v1/admin/status; nothing here is guessed: what the server doesn't
- * know (the nightly export, backups) links to where it lives.
+ * GET /v1/admin/overview and /v1/admin/status; nothing here is guessed. The nightly backup and the
+ * review export report each run to the API (A8, C-01) and show here, with links to where they live.
  */
 export function OverviewView({ overview, status }: { overview: Overview; status: Status | null }) {
   const rows = overview.languages;
+  const job = (name: JobHeartbeat["job"]) => status?.jobs?.find((j) => j.job === name);
+  const staleAfter = status?.stale_after_hours ?? 36;
   const waiting = rows.reduce((n, l) => n + l.applications, 0);
   return (
     <>
@@ -252,22 +290,12 @@ export function OverviewView({ overview, status }: { overview: Overview; status:
               </dd>
             </div>
             <div>
-              <dt>Review export to git</dt>
-              <dd>
-                The server doesn&apos;t record it.{" "}
-                <a className="tk-link" href={EXPORT_WORKFLOW_URL}>
-                  See the Export reviews runs on GitHub
-                </a>
-              </dd>
+              <dt>{JOB_LABEL.backup}</dt>
+              <JobFact job={job("backup")} staleAfter={staleAfter} href={BACKUPS_DOC_URL} linkText="Backups in docs/11" />
             </div>
             <div>
-              <dt>Backups</dt>
-              <dd>
-                Not visible to the app (they run on the server).{" "}
-                <a className="tk-link" href={BACKUPS_DOC_URL}>
-                  Check them as docs/11 says
-                </a>
-              </dd>
+              <dt>{JOB_LABEL.export}</dt>
+              <JobFact job={job("export")} staleAfter={staleAfter} href={EXPORT_WORKFLOW_URL} linkText="See the Export reviews runs on GitHub" />
             </div>
             <div>
               <dt>Deploys</dt>

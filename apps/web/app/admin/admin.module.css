@@ -168,6 +168,28 @@
 .zero {
   color: var(--ink-muted);
 }
+/* A4 (C-01): the dialect or area someone gave at sign-up, under their language. */
+.area {
+  display: block;
+  overflow-wrap: anywhere;
+}
+/* A8 (C-01): a nightly job's state. Words carry the meaning; the colour only adds to it. */
+.job {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 8px;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  font: var(--text-label);
+  color: var(--ink);
+  background: var(--leaf-soft);
+}
+.jobFailed {
+  background: var(--amber-soft);
+}
+.jobOverdue {
+  background: var(--clay-soft);
+}
 .tags {
   display: inline-flex;
   flex-wrap: wrap;

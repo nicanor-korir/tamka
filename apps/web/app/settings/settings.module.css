@@ -490,3 +490,10 @@
   max-width: 100%;
   padding-right: var(--space-8);
 }
+
+/* C-01: Privacy and Terms under the settings. */
+.legal {
+  padding-top: var(--space-4);
+  border-top: 1px solid var(--line);
+  color: var(--ink-muted);
+}

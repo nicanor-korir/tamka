@@ -1,6 +1,7 @@
 import { Banner, Icon, Sidebar, TabBar } from "@tamka/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LegalLinks } from "@/components/legal/LegalLinks";
 import { Logo } from "@/components/Logo";
 import { apiGet, hasSessionCookie } from "@/lib/api-server";
 import { appNav } from "@/lib/learn/nav";
@@ -115,6 +116,9 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           </nav>
           <SettingsPanel account={account} initial={settings} courses={courses} />
         </div>
+        <footer className={styles.legal}>
+          <LegalLinks />
+        </footer>
       </main>
 
       <div className={styles.tabbar}>

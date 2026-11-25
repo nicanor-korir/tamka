@@ -54,6 +54,9 @@ const SHOTS: Shot[] = [
   { name: "lexicon", url: "/lexicon", ready: (p) => expect(p.getByRole("heading", { level: 1, name: "Lexicon" })).toBeVisible() },
   { name: "word", url: "/lexicon/sw.asante", ready: (p) => expect(p.getByRole("heading", { level: 1, name: "Asante" })).toBeVisible() },
   { name: "quality", url: "/quality", ready: (p) => expect(p.getByRole("heading", { level: 1 })).toBeVisible() },
+  // C-01: the privacy notice and terms (drafts).
+  { name: "privacy", url: "/privacy", ready: (p) => expect(p.getByRole("heading", { level: 1, name: "Privacy notice" })).toBeVisible() },
+  { name: "terms", url: "/terms", ready: (p) => expect(p.getByRole("heading", { level: 1, name: "Terms of use" })).toBeVisible() },
   // M8-03: a guest's Profile and settings (the signed-in page: settings-user-*, in settings.spec.ts).
   {
     name: "settings",
