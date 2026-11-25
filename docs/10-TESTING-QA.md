@@ -54,29 +54,35 @@
 
 ## Accessibility audit (M7-01)
 
-### Automated, every CI run (`apps/web/e2e/a11y.spec.ts`)
+### Automated, every CI run (`apps/web/e2e/a11y.spec.ts`, `apps/web/e2e/a11y-keyboard.spec.ts`)
 
-16 pages and states: landing, onboarding, /learn, a unit guidebook, a lesson (an item, and with the feedback sheet), lesson complete, the review hub, a review session, /lexicon, /quality, /save, /reviewers/join, the reviewer gate, the sign-in callback error, and 404. For each one:
+The full list of pages, checks and the 2026-11-25 sweep's findings: `docs/accessibility/2026-11-25-audit.md`.
 
-- **axe** with the WCAG 2.0/2.1/2.2 A and AA rule sets plus best practice, at desktop in light and dark and at phone width (390 px) in light. **Critical and serious findings fail CI.** Moderate and minor findings go to the `a11y-report` artifact and are triaged below.
-- **Keyboard:** the first Tab lands on "Skip to main content". Every Tab stop (up to 40) shows a visible focus indicator: a 3 px `--focus` outline, either from the component or from the global `:where(...)` fallback in `globals.css`.
+**Every page and state** (43): landing, onboarding, /learn, a unit guidebook, a lesson (an item, the feedback sheet, a listening item, match pairs), lesson complete, the review hub (new, and with words due), a review session (empty, and with words due), /progress (new and returning), /lexicon, a word page, /quality, /privacy, /terms, /save, /settings (guest, visitor, signed in, and the delete dialog), /reviewers/join, the reviewer gate, the sign-in callback error, 404, the reviewer desk, word review, applications, needs-audio and suggest-a-word pages, and every admin page (overview, people, audit, reviewers, audio with the studio import panel before consent, its consent dialog and ready, usage, errors). Staff pages are signed in as an admin who leads Kiswahili. For each one:
+
+- **axe** with the WCAG 2.0/2.1/2.2 A and AA rule sets plus best practice, at desktop (1440 px) and phone (390 px), light and dark. **Critical and serious findings fail CI.** Moderate and minor findings go to the `a11y-report` artifact.
+- **Keyboard** (light and dark): the first Tab lands on "Skip to main content"; every Tab stop shows a visible focus indicator (outline ≥ 2 px or box-shadow) with **at least 3:1 contrast against the background behind it** (WCAG 1.4.11); no positive `tabindex` and Tab order follows the DOM; Tab past the last control leaves the page (no trap).
+- **Structure:** one `main`, one h1, no skipped heading level; Enter on the skip link, then Tab, lands inside `main`.
 - **Touch targets** of at least 44 × 44 px at 390 px for buttons, inputs and button-like links (links in running text are exempt).
-- **Reduced motion:** with `prefers-reduced-motion: reduce`, nothing animates for longer than 50 ms. A global rule in `globals.css` enforces it.
+- **Reduced motion:** with `prefers-reduced-motion: reduce`, every element's computed `animation-duration` and `transition-duration` (and its `::before`/`::after`'s) is at most 0.01 s and no script animation runs. The global rule in `globals.css` enforces it.
+- **Language of parts** (learner pages): every verified Kiswahili, Gĩkũyũ or Nandi word and every Kiswahili lesson prompt from `content/` found on the page sits inside a matching `lang`.
 
-The reviewer desk with a task open, the report sheet and the badge explainer are checked by axe in `trust.spec.ts`; the styleguide in `styleguide.spec.ts`.
+**Keyboard journeys** (`a11y-keyboard.spec.ts`; Tab, Space, Enter, arrows and Escape, no mouse and no number shortcuts; a visible 3:1 ring at every stop): onboarding → all 9 items of Kiswahili lesson 1 (every item type, match pairs included) → done → /learn, with the quit dialog (focus stays inside, Escape returns focus to Quit) and, after every Check, focus on the sheet's button and the verdict in exactly one live region, no nested live regions, one sheet mount; a review session with words due; settings (theme by arrows, daily goal, strict tildes); the signed-in delete dialog (Escape returns focus to "Delete…"); reviewer word review (Escape returns focus to Reject and Correct; Skip moves focus to the next word's heading). Speak is keyboard-only in `speak.spec.ts` with the same ring check.
+
+The reviewer desk with a task open, the report sheet and the badge explainer are also checked by axe in `trust.spec.ts`; the reviewer recorder's consent dialog in `voice.spec.ts`; the styleguide in `styleguide.spec.ts`.
 
 ### Manual screen-reader pass (owner; can't be automated)
 
-Do it on a production build. VoiceOver: macOS Safari, then iOS Safari. TalkBack: Android Chrome.
+Do it on a production build. VoiceOver: macOS Safari, then iOS Safari. TalkBack: Android Chrome. The step-by-step script, with what each step should announce, is in `docs/accessibility/2026-11-25-audit.md` → Manual screen-reader script. In short:
 
 1. **Landing → onboarding:** each language card reads its name and status ("Coming soon" for Gĩkũyũ, Sheng and Kenyan English); the Gĩkũyũ "Help us build it" link says where it goes.
-2. **Lesson, one item of each type:** the prompt is read first; options read as buttons with their number; Gĩkũyũ and Nandi text is read with the right language (`lang` attributes); after Check, the feedback is announced without moving focus away from the sheet.
+2. **Lesson, one item of each type:** the prompt is read first; options read as buttons; Kiswahili, Gĩkũyũ and Nandi text is read with the right voice (`lang` attributes); after Check, the verdict is announced once and focus is on the sheet's button.
 3. **Listening item:** the play button, "0.7× speed" and the special-letter keys (ĩ, ũ) are named; typing works with the screen reader's input mode.
-4. **Match pairs:** a selected tile is announced as selected, and pairing is announced.
+4. **Match pairs:** a selected tile is announced as pressed, pairing is announced, and focus moves to the next open tile (then to Check).
 5. **Lesson complete → /learn:** the streak and daily-goal ring are read as text ("6 of 10 minutes today"); locked lessons say why they're locked.
 6. **Review hub:** the headline number matches the nav badge; the "Why now?" chart has a text alternative and a data table.
 7. **Trust:** the badge opens its explainer as a dialog; Escape closes it and focus returns to the badge; "Report a problem" sends and announces the result.
-8. **Reviewer desk:** the queue, the task card and the A, E, R and S shortcuts are reachable and announced.
+8. **Settings and reviewer desk:** radio groups and switches announce their state and "Saved"; the delete dialog returns focus to "Delete…"; the queue, the task card and the A, E, R and S shortcuts are reachable and announced.
 
 Record each pass in the log below (date, device and AT, what failed).
 
@@ -89,6 +95,13 @@ Record each pass in the log below (date, device and AT, what failed).
 | 2026-11-23 | 16 pages | reduced-motion check | none animating | — |
 | 2026-11-23 | 16 pages | keyboard and touch-target checks | failed on test logic only: Next.js dev tools (`nextjs-portal`, dev builds only) had no ring; pages that focus a control on load moved the Tab start; the trust badge's 44 px `::after` hit area and decorative `<span>` chips were measured as targets. No real issue found | check logic fixed in M7-01 |
 | 2026-11-23 | /learn (phone) | touch-target check (CI run 45131233449) | the language switcher's links (`a.tk-lang`) were 40 px tall | `.tk-lang` `min-height` 40 → 44 px in `design/tamka.css` and `packages/ui/tamka.css` |
+| 2026-11-25 | 43 pages and states × desktop/phone × light/dark | axe (sweep, `docs/accessibility/2026-11-25-audit.md`) | **0 critical or serious** on every page, including the staff pages, the signed-in settings, the delete dialog, the R-11 studio import panel and its consent dialog | — |
+| 2026-11-25 | lesson, match pairs | keyboard journey | a matched tile is disabled and dropped focus to `<body>`: keyboard and screen-reader users lost their place | M7-01: focus moves to the next open tile, then to Check (`LessonPlayer.tsx` → `MatchPairs`) |
+| 2026-11-25 | /reviewer/words | keyboard journey | Escape on the reason picker or the correction sent focus to the word's heading, not the button that opened it | M7-01: focus returns to Reject / Correct when they opened it (`WordReview.tsx`) |
+| 2026-11-25 | guidebook, /lexicon, review hub | language-of-parts check | Kiswahili words read as English: guidebook italics and its "Kiswahili" table column, the lexicon's hidden "Details for <word>", the "Why now?" table caption | M7-01: `lang` on each (`lib/guidebook/markdown.tsx`, `LexiconResults.tsx`, `MemoryChart.tsx`); docs/07: guidebook italics are for target-language words |
+| 2026-11-25 | /settings | focus-ring contrast | the playback-speed slider showed Chromium's grey ring, 2.9:1 on white | M7-01: `.range:focus-visible` uses the 3 px `--focus` ring |
+| 2026-11-25 | every page | focus-ring contrast | the skip link sometimes drew the browser's ring in its own text colour (1:1 against the page) | M7-01: `.skip-link:focus` sets the `--focus` ring |
+| 2026-11-25 | all | reduced motion (computed durations ≤ 0.01 s), touch targets, structure, Tab order, focus traps | none found | — |
 
 ### Offline (M7-02) coverage
 

@@ -49,6 +49,9 @@ body {
 }
 .skip-link:focus {
   top: 8px;
+  /* M7-01: its own ring on :focus too (Chromium sometimes gave it the UA ring, in its text colour). */
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
 }
 
 /* A focus ring for anything focusable that doesn't style its own. :where() keeps the specificity

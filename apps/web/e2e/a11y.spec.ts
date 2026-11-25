@@ -99,7 +99,7 @@ const PAGES: AuditPage[] = [
   { name: "lesson-done", url: "/lesson/sw.u01.l01/done", ready: h1, langCheck: true },
   { name: "review-hub", url: "/review?lang=sw", guest: true, ready: h1 },
   { name: "review-hub-due", url: "/review?lang=sw", guest: true, prepare: wordsDue, ready: (p) => expect(p.getByRole("figure")).toBeVisible(), langCheck: true },
-  { name: "review-session", url: "/review/session?lang=sw&mode=mixed", guest: true, ready: (p) => expect(p.locator("#main")).toBeVisible() },
+  { name: "review-session", url: "/review/session?lang=sw&mode=mixed", guest: true, ready: (p) => expect(p.getByRole("heading", { level: 1, name: "Nothing to review right now" })).toBeVisible() },
   { name: "review-session-due", url: "/review/session?lang=sw&mode=mixed", guest: true, prepare: wordsDue, ready: (p) => expect(p.locator("main[data-item-id]")).toBeVisible() },
   // M8-02: brand-new, and after two lessons with a few wrong answers (dark-mode contrast on data).
   { name: "progress", url: "/progress?lang=sw", guest: true, ready: h1 },
@@ -240,7 +240,9 @@ async function fromTop(page: Page): Promise<void> {
       start.tabIndex = -1;
       document.body.prepend(start);
       start.focus();
-      start.addEventListener("blur", () => start.remove(), { once: true });
+      // Removed after the focus move, not during it: removing the focused node inside its blur
+      // handler threw in Chromium and left the next stop without :focus-visible.
+      start.addEventListener("blur", () => setTimeout(() => start.remove()), { once: true });
     });
     await page.keyboard.press("Tab");
     await expect(page.locator(":focus")).toHaveText("Skip to main content", { timeout: 1_000 });
