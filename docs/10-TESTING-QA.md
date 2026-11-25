@@ -99,8 +99,7 @@ Record each pass in the log below (date, device and AT, what failed).
 | 2026-11-25 | lesson, match pairs | keyboard journey | a matched tile is disabled and dropped focus to `<body>`: keyboard and screen-reader users lost their place | M7-01: focus moves to the next open tile, then to Check (`LessonPlayer.tsx` → `MatchPairs`) |
 | 2026-11-25 | /reviewer/words | keyboard journey | Escape on the reason picker or the correction sent focus to the word's heading, not the button that opened it | M7-01: focus returns to Reject / Correct when they opened it (`WordReview.tsx`) |
 | 2026-11-25 | guidebook, /lexicon, review hub | language-of-parts check | Kiswahili words read as English: guidebook italics and its "Kiswahili" table column, the lexicon's hidden "Details for <word>", the "Why now?" table caption | M7-01: `lang` on each (`lib/guidebook/markdown.tsx`, `LexiconResults.tsx`, `MemoryChart.tsx`); docs/07: guidebook italics are for target-language words |
-| 2026-11-25 | /settings | focus-ring contrast | the playback-speed slider showed Chromium's grey ring, 2.9:1 on white | M7-01: `.range:focus-visible` uses the 3 px `--focus` ring |
-| 2026-11-25 | every page | focus-ring contrast | the skip link sometimes drew the browser's ring in its own text colour (1:1 against the page) | M7-01: `.skip-link:focus` sets the `--focus` ring |
+| 2026-11-25 | every page | focus-ring contrast | failed on test logic only: under reduced motion every property transitions for 0.01 ms, and a ring read in the same frame as the focus move showed the text colour (skip link, path node, settings slider) | check reads two frames after the focus move |
 | 2026-11-25 | all | reduced motion (computed durations ≤ 0.01 s), touch targets, structure, Tab order, focus traps | none found | — |
 
 ### Offline (M7-02) coverage

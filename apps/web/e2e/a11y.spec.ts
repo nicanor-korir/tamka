@@ -240,12 +240,10 @@ async function fromTop(page: Page): Promise<void> {
       start.tabIndex = -1;
       document.body.prepend(start);
       start.focus();
-      // Removed after the focus move, not during it: removing the focused node inside its blur
-      // handler threw in Chromium and left the next stop without :focus-visible.
-      start.addEventListener("blur", () => setTimeout(() => start.remove()), { once: true });
+      start.addEventListener("blur", () => start.remove(), { once: true });
     });
     await page.keyboard.press("Tab");
-    await expect.poll(() => page.evaluate(() => document.activeElement?.textContent?.trim()), { timeout: 1_000 }).toBe("Skip to main content");
+    await expect(page.locator(":focus")).toHaveText("Skip to main content", { timeout: 1_000 });
   }).toPass({ timeout: 15_000 });
 }
 

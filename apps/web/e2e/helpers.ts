@@ -386,7 +386,11 @@ export interface FocusStop {
  * image on the way makes it unmeasurable (null).
  */
 export async function focusStop(page: Page): Promise<FocusStop> {
-  return page.evaluate(() => {
+  return page.evaluate(async () => {
+    // Under prefers-reduced-motion every property transitions for 0.01 ms (globals.css sets
+    // transition-duration on `*`, so transition-property is `all`): read the ring two frames after
+    // the focus move, not mid-transition (it reads as the text colour then).
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     const el = document.activeElement as HTMLElement | null;
     if (!el || el === document.body || el === document.documentElement) return { none: true, label: "<body>", visible: false, contrast: null, inMain: false, tabIndex: 0 };
     const label = `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""} "${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 40)}"`;

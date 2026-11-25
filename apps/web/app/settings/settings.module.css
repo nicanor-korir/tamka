@@ -311,11 +311,6 @@
   accent-color: var(--jacaranda);
   cursor: pointer;
 }
-/* M7-01: Chromium drew the slider's own grey focus ring (2.9:1 on white); use the app's ring. */
-.range:focus-visible {
-  outline: 3px solid var(--focus);
-  outline-offset: 2px;
-}
 .rateValue {
   min-width: 48px;
   font: var(--text-data);
