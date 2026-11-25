@@ -687,6 +687,74 @@ def test_verify_skips_risky_words_and_refuses_a_bad_file(
     assert snapshot(content) == {**before, "verify/kln-nandi-words.yaml": path.read_bytes()}
 
 
+def set_rows(content: Path, changes: dict[str, dict[str, Any]]) -> None:
+    """Edit Nandi lexicon lines (`None` removes a key), as the nightly export would write them."""
+    path = content / "lexicon" / "kln-nandi.jsonl"
+    out = []
+    for line in path.read_text("utf-8").splitlines():
+        row = json.loads(line) if line.strip() else None
+        if row and row["id"] in changes:
+            for key, value in changes[row["id"]].items():
+                if value is None:
+                    row.pop(key, None)
+                else:
+                    row[key] = value
+            line = json.dumps(row, ensure_ascii=False)
+        out.append(line)
+    path.write_text("\n".join(out) + "\n", "utf-8")
+
+
+def test_verify_never_overturns_a_decision_made_in_the_app(
+    content: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """R-10 precedence (docs/07 → Owner verification file): the file decides pending words and
+    may change its own decisions, but never overturns one made in /reviewer (here as the nightly
+    export writes them into the lexicon: a reviewer's signature, or `rejected`)."""
+    family = ["kln-nandi.lakwet", "kln-nandi.kwanda", "kln-nandi.chereret"]
+    pending(content, family)
+    reviewer = "user:00000000-0000-0000-0000-000000000001"
+    set_rows(content, {
+        "kln-nandi.lakwet": {"trust": "verified", "reviewed_by": [reviewer]},
+        "kln-nandi.chereret": {"trust": "rejected"},
+    })  # fmt: skip
+    verify_file(content, [
+        {"id": "kln-nandi.lakwet", "verified": "reject"},  # verified in the app
+        {"id": "kln-nandi.chereret", "verified": "yes"},  # rejected in the app
+        {"id": "kln-nandi.kwanda", "verified": "yes"},  # still pending: the file decides
+    ])  # fmt: skip
+    before = lexicon(content, "kln-nandi")
+    assert verify(content, tmp_path) == 0
+    out = capsys.readouterr().out
+    assert "skipped kln-nandi.lakwet" in out and "doesn't overturn" in out
+    assert "skipped kln-nandi.chereret" in out
+    after = lexicon(content, "kln-nandi")
+    assert after["kln-nandi.lakwet"] == before["kln-nandi.lakwet"]
+    assert after["kln-nandi.chereret"] == before["kln-nandi.chereret"]
+    assert after["kln-nandi.kwanda"]["trust"] == "verified"
+    assert after["kln-nandi.kwanda"]["reviewed_by"] == ["owner"]
+
+    # `yes` on a word the app verified agrees with it: nothing to do, the signatures stay.
+    verify_file(content, [{"id": "kln-nandi.lakwet", "verified": "yes"}])
+    assert verify(content, tmp_path) == 0
+    assert lexicon(content, "kln-nandi")["kln-nandi.lakwet"]["reviewed_by"] == [reviewer]
+
+    # The file may change its own mind: kwanda, verified from the file, is now rejected.
+    verify_file(content, [{"id": "kln-nandi.kwanda", "verified": "reject"}])
+    assert verify(content, tmp_path) == 0
+    assert lexicon(content, "kln-nandi")["kln-nandi.kwanda"]["trust"] == "rejected"
+
+    # A word the file verified that a reviewer later rejected in the app (export: `rejected`, the
+    # file's stamp still says verified) isn't the file's decision any more.
+    stamp = {"decision": "verified", "by": "owner", "role": "kln-nandi lead",
+             "via": "content/verify/kln-nandi-words.yaml", "date": VERIFY_DATE}  # fmt: skip
+    set_rows(content, {"kln-nandi.kwanda": {"trust": "rejected", "reviewed_by": None,
+                                            "verification": stamp}})  # fmt: skip
+    verify_file(content, [{"id": "kln-nandi.kwanda", "verified": "yes"}])
+    assert verify(content, tmp_path) == 0
+    assert "skipped kln-nandi.kwanda" in capsys.readouterr().out
+    assert lexicon(content, "kln-nandi")["kln-nandi.kwanda"]["trust"] == "rejected"
+
+
 def test_verify_without_a_file_does_nothing(content: Path, tmp_path: Path) -> None:
     before = snapshot(content)
     assert run(content, tmp_path, "verify", "--lang", "sw") == 0

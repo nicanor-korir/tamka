@@ -183,8 +183,10 @@ export function ReviewerDesk({
   const switchLanguage = (next: string) => reload(next, kind);
 
   const left = queue.tasks.length;
-  const leftLabel = `${left}${left >= QUEUE_LIMIT ? "+" : ""} ${left === 1 ? "task" : "tasks"} left`;
-  const progress = sessionProgress(decided, left);
+  // R-10: the API says the real total; older replies only had the page (hence "50+").
+  const waiting = queue.total ?? left;
+  const leftLabel = `${waiting}${queue.total === undefined && left >= QUEUE_LIMIT ? "+" : ""} ${waiting === 1 ? "task" : "tasks"} left`;
+  const progress = sessionProgress(decided, waiting);
   const leads = queue.leads ?? [];
 
   return (
@@ -220,6 +222,10 @@ export function ReviewerDesk({
               <option value="lexeme">Words</option>
             </select>
           </div>
+          {/* R-10: the fast word review, with how many words wait for you. */}
+          <Link className="tk-btn" href={lang ? `/reviewer/words?lang=${encodeURIComponent(lang)}` : "/reviewer/words"} data-words-waiting={queue.counts?.words}>
+            {queue.counts ? `Review words (${queue.counts.words})` : "Review words"}
+          </Link>
           <Link className="tk-btn" href={lang ? `/reviewer/suggest?lang=${encodeURIComponent(lang)}` : "/reviewer/suggest"}>
             Suggest a word
           </Link>

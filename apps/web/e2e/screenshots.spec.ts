@@ -228,6 +228,70 @@ test.describe("screenshots: reviewer applications", () => {
   }
 });
 
+// R-10: word review. A Nandi lead on the Hollis 1909 words (short form and variants on the card),
+// a Kiswahili reviewer on the AI candidates with the reject reasons open, and a generated item's
+// card with its long prompt template sha256 cut inside the card. Nothing is decided.
+test.describe("screenshots: word review", () => {
+  test.describe.configure({ mode: "serial" });
+  let nandi: BrowserContext;
+  let sw: BrowserContext;
+
+  test.beforeAll(async ({ browser }, testInfo) => {
+    const run = `${Date.now()}-${testInfo.workerIndex}-${testInfo.retry}`;
+    grantReviewer(`e2e-shots-words-nandi-${run}@example.com`, "kln-nandi", { lead: true });
+    grantReviewer(`e2e-shots-words-sw-${run}@example.com`, "sw");
+    nandi = await signIn(browser, `e2e-shots-words-nandi-${run}@example.com`, testInfo);
+    sw = await signIn(browser, `e2e-shots-words-sw-${run}@example.com`, testInfo);
+  });
+  test.afterAll(async () => {
+    await nandi.close();
+    await sw.close();
+  });
+
+  for (const colorScheme of ["light", "dark"] as const) {
+    for (const viewport of VIEWPORTS) {
+      test(`word review (${viewport.name}, ${colorScheme})`, async () => {
+        const name = (part: string) => path.join(OUT, `reviewer-words${part}-${viewport.name}-${colorScheme}.png`);
+        const page = await nandi.newPage();
+        await page.setViewportSize(viewport.size);
+        await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+        await page.goto("/reviewer/words?lang=kln-nandi&source=hollis1909");
+        await expect(page.getByRole("heading", { level: 2, name: /^Nandi word, / })).toBeVisible();
+        await page.screenshot({ path: name(""), fullPage: true });
+        await page.close();
+
+        const reviewer = await sw.newPage();
+        await reviewer.setViewportSize(viewport.size);
+        await reviewer.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+        await reviewer.goto("/reviewer/words?lang=sw&source=ai-candidate");
+        const article = reviewer.locator("article[data-lexeme-id]");
+        await expect(article).toBeVisible();
+        const reasons = reviewer.getByRole("group", { name: "Why reject it? Press 1 to 4" });
+        // Clicked until hydrated (before that the button does nothing).
+        await expect(async () => {
+          await article.getByRole("button", { name: "Reject" }).click();
+          await expect(reasons).toBeVisible({ timeout: 1_000 });
+        }).toPass({ timeout: 20_000 });
+        await reviewer.screenshot({ path: name("-reject"), fullPage: true });
+
+        // The overflow fix (R-10): a generated item's card, if one is waiting in this run.
+        const items = ((await (await reviewer.request.get("/api/v1/reviewer/queue?lang=sw&kind=item&limit=100")).json()) as { tasks: Array<{ id: string }> }).tasks;
+        for (const t of items) {
+          const detail = (await (await reviewer.request.get(`/api/v1/reviewer/tasks/${t.id}`)).json()) as { provenance?: Record<string, unknown> };
+          if (typeof detail.provenance?.prompt_template_sha256 !== "string") continue;
+          await reviewer.goto(`/reviewer?lang=sw&task=${t.id}`);
+          const copy = reviewer.getByRole("button", { name: "Copy prompt template sha256" });
+          await expect(copy).toBeVisible();
+          await copy.scrollIntoViewIfNeeded();
+          await reviewer.screenshot({ path: path.join(OUT, `reviewer-generated-item-${viewport.name}-${colorScheme}.png`) });
+          break;
+        }
+        await reviewer.close();
+      });
+    }
+  }
+});
+
 // A-01: the owner's admin console (overview, people and roles, audit log, reviewer quality, audio)
 // for an admin, after a Kiswahili sign-up and a Nandi lead grant so the tables have real rows.
 test.describe("screenshots: admin console", () => {

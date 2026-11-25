@@ -15,6 +15,11 @@ Rules (see docs/07-CONTENT-GUIDE.md → Loading):
 - Nothing is deleted. Rows missing from JSON are reported as stale.
 - JSON equal to an *older* revision (a reviewer corrected the item or lexeme in the app since) is
   reported as `behind` and the database version is kept; export to update the JSON.
+- A word decision from the owner verification file (`verification.via` = `content/verify/…`,
+  written by `tamka_ml.units verify`) never overturns a decision made in /reviewer (R-10): if the
+  database has the word verified by reviewers in the app (`user:` signatures) or rejected by a
+  reviewer's reject, the database's trust and signatures are kept (reported as `kept_in_app` when
+  the file says otherwise). docs/07 → Owner verification file → Precedence.
 - Every pending item and lexeme has an open review task (lexemes: kind `lexeme`, M7-07);
   a signed `verified` or a `rejected` in JSON resolves it.
 - `--only-verified` (production, docs/13): items that don't resolve to `verified` are skipped, so
@@ -47,6 +52,7 @@ from sqlalchemy.orm import Session
 
 from tamka.core.db import get_engine
 from tamka.models import (
+    DecisionKind,
     ExerciseType,
     Item,
     ItemLexeme,
@@ -55,6 +61,8 @@ from tamka.models import (
     Lesson,
     Lexeme,
     LexemeRevision,
+    ReviewDecision,
+    ReviewTask,
     TrustStatus,
     Unit,
 )
@@ -99,6 +107,8 @@ class LoadReport:
     revisions_bumped: list[str] = field(default_factory=list)
     reset_to_pending: list[str] = field(default_factory=list)
     stale: list[str] = field(default_factory=list)
+    # The owner verification file says otherwise, but reviewers decided the word in the app (R-10).
+    kept_in_app: list[str] = field(default_factory=list)
     behind: list[str] = field(default_factory=list)  # JSON older than a reviewer correction
     tasks_opened: list[str] = field(default_factory=list)
     tasks_resolved: list[str] = field(default_factory=list)
@@ -122,6 +132,11 @@ class LoadReport:
             lines.append(f"reset to pending_review: {', '.join(self.reset_to_pending)}")
         if self.stale:
             lines.append(f"stale (in DB, not in content/): {', '.join(self.stale)}")
+        if self.kept_in_app:
+            lines.append(
+                "kept the decision made in /reviewer (the verification file says otherwise): "
+                + ", ".join(self.kept_in_app)
+            )
         if self.behind:
             lines.append(
                 "kept the database version (a reviewer corrected it; export to update JSON): "
@@ -298,6 +313,11 @@ def _load_lexemes(
                 content_changed=changed,
                 current=None if row is None else row.trust,
             )
+            reviewers = _reviewers(entry, revision, row.reviewed_by if row else None, changed)
+            if row is not None and not changed and _decided_in_app_over_file(session, entry, row):
+                if trust is not row.trust:
+                    report.kept_in_app.append(lid)
+                trust, reviewers = row.trust, list(row.reviewed_by)
             values: dict[str, Any] = {
                 "lang": entry["lang"],
                 "text": entry["text"],
@@ -315,9 +335,7 @@ def _load_lexemes(
                 "content_hash": digest,
                 "revision": revision,
                 "trust": trust,
-                "reviewed_by": _reviewers(
-                    entry, revision, row.reviewed_by if row else None, changed
-                ),
+                "reviewed_by": reviewers,
             }
             if row is None:
                 row = Lexeme(id=lid, **values)
@@ -336,6 +354,33 @@ def _load_lexemes(
             snapshot_lexeme(session, row)
             _sync_lexeme_task(session, row, report, open_new=review_tasks)
     return seen
+
+
+VERIFY_FILE_VIA = "content/verify/"  # `verification.via` of the owner verification file
+
+
+def _decided_in_app_over_file(session: Session, entry: dict[str, Any], row: Lexeme) -> bool:
+    """The JSON entry carries a decision from the owner verification file, and reviewers already
+    decided the word in /reviewer: verified it (a `user:` signature) or rejected it (a reject
+    decision on the current revision). The app's decision wins (docs/07 → Precedence)."""
+    stamp = entry.get("verification")
+    if not isinstance(stamp, dict) or not str(stamp.get("via", "")).startswith(VERIFY_FILE_VIA):
+        return False
+    if row.trust is TrustStatus.verified:
+        return any(tag.startswith("user:") for tag in row.reviewed_by)
+    if row.trust is TrustStatus.rejected:
+        rejected = session.scalar(
+            select(ReviewDecision.id)
+            .join(ReviewTask, ReviewTask.id == ReviewDecision.task_id)
+            .where(
+                ReviewTask.lexeme_id == row.id,
+                ReviewDecision.decision == DecisionKind.reject,
+                ReviewDecision.item_revision == row.revision,
+            )
+            .limit(1)
+        )
+        return rejected is not None
+    return False
 
 
 def _sync_lexeme_task(

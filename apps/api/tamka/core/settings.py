@@ -111,6 +111,11 @@ class Settings(BaseSettings):
     # URLs are made with this endpoint; SigV4 signs the host, so the proxy must keep the Host.
     s3_public_endpoint_url: str | None = None
 
+    # R-10 word review: the content/ tree to read the facts about words the database doesn't
+    # hold (topics, a source's short forms; tamka.content.meta). Empty = the repository's
+    # content/ (/srv/content in the API image, the tree the release step loaded).
+    content_dir: str | None = None
+
     @model_validator(mode="after")
     def _safe_outside_dev(self) -> "Settings":
         """Fail at startup instead of leaking tokens or accepting forged cookies in prod."""

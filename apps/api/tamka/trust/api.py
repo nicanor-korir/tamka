@@ -6,19 +6,22 @@ docs/05-API.md → Trust loop.
 from __future__ import annotations
 
 import uuid
+from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel, Field, field_validator
-from sqlalchemy import case, func, or_, select, update
+from sqlalchemy import ColumnElement, case, func, or_, select, update
 from sqlalchemy.orm import Session
 
 from tamka.analytics.events import AnalyticsDep, lesson_ref
-from tamka.auth.roles import CurrentReviewer
+from tamka.auth.roles import CurrentReviewer, Reviewer
 from tamka.auth.session import AppSettings, Csrf, CurrentLearner, DbSession
+from tamka.content.meta import content_root
 from tamka.core.errors import ApiError
 from tamka.core.ratelimit import RateLimiter, client_ip
+from tamka.core.settings import Settings
 from tamka.lessons import service as lessons
 from tamka.models import (
     ITEM_TASK_KINDS,
@@ -36,6 +39,7 @@ from tamka.models import (
 from tamka.storage import ObjectStore, get_object_store
 from tamka.trust import lexemes as lexeme_review
 from tamka.trust import service
+from tamka.trust import words as word_review
 from tamka.trust.provenance import (
     CheckedBy,
     Origin,
@@ -104,6 +108,34 @@ def queue_title(item: Item, glosses: list[str]) -> tuple[str, str]:
 TaskKindName = Literal["new_content", "learner_report", "revision", "lexeme", "new_lexeme"]
 
 
+class WordInfo(BaseModel):
+    """What the word review (R-10) shows about a word task's word, without opening the task."""
+
+    revision: int
+    pos: str | None
+    register_: str = Field(serialization_alias="register")
+    dialect: str | None
+    gloss_sw: str | None
+    notes: str | None
+    trust: str
+    sources: list[str]
+    source: word_review.WordSource
+    topic: str | None  # the topics file, else an AI candidate's batch topic
+    suggested: bool
+    needs_lead: bool  # an AI candidate only a lead can verify (P3)
+    used_by: int  # lesson items that practise it
+    # AI candidates (P3): the model's own confidence (0 to 1) and the batch.
+    confidence: float | None = None
+    run_id: str | None = None
+    model: str | None = None
+    # A published source's forms (Hollis 1909): content only, read from content/ (docs/07).
+    form_short: str | None = None
+    variants: list[str] = Field(default_factory=list)
+    # The clip learners would hear (servable and current), if any; signed for an hour.
+    audio_url: str | None = None
+    audio_source: Literal["native", "synthetic"] | None = None
+
+
 class TaskSummary(BaseModel):
     id: uuid.UUID
     kind: TaskKindName
@@ -121,12 +153,36 @@ class TaskSummary(BaseModel):
     title_lang: str  # for the `lang` attribute
     subtitle_en: str  # the English meaning
     origin: Origin
+    word: WordInfo | None = None  # word tasks (R-10)
+
+
+class QueueFacet(BaseModel):
+    value: str  # a topic ("none" = no topic) or a source
+    count: int
+
+
+class WordFacets(BaseModel):
+    """Open word tasks per topic (under the `source` filter) and per source (under `topic`)."""
+
+    topics: list[QueueFacet]
+    sources: list[QueueFacet]
+
+
+class QueueCounts(BaseModel):
+    """Your open tasks in the queue's languages, by kind (for the desk's links)."""
+
+    items: int
+    words: int
 
 
 class Queue(BaseModel):
     tasks: list[TaskSummary]
     languages: dict[str, list[str]]
     leads: list[str]  # languages where you're a lead reviewer (your approval counts as two)
+    total: int = 0  # tasks matching the filters, on every page (R-10)
+    offset: int = 0
+    counts: QueueCounts = Field(default_factory=lambda: QueueCounts(items=0, words=0))
+    facets: WordFacets | None = None  # the word queue (kind=lexeme) only
 
 
 class LexemeFull(BaseModel):
@@ -363,13 +419,122 @@ def _summary(db: Session, task: ReviewTask) -> TaskSummary:
     )
 
 
+def _candidate_facts(lx: Lexeme) -> tuple[float | None, str | None, str | None]:
+    """(confidence, run id, model) of an AI candidate word (P3 provenance); Nones otherwise."""
+    prov = lx.provenance or {}
+    if word_review.word_source(lx.sources, None) != "ai-candidate":
+        return None, None, None
+    raw = prov.get("confidence")
+    confidence = float(raw) if isinstance(raw, int | float) and not isinstance(raw, bool) else None
+    run_id = str(prov["run_id"]) if prov.get("run_id") else None
+    model = prov.get("model_revision") or prov.get("model")
+    return confidence, run_id, str(model) if model else None
+
+
+def _word_summary(store: ObjectStore, task: ReviewTask, f: word_review.WordFacts) -> TaskSummary:
+    """A word task's summary with its `word` facts (R-10), from `word_review.word_facts`."""
+    lx = f.lexeme
+    confidence, run_id, model = _candidate_facts(lx)
+    audio_source: Literal["native", "synthetic"] | None = None
+    if f.audio_source in ("native", "synthetic"):
+        audio_source = "native" if f.audio_source == "native" else "synthetic"
+    return TaskSummary(
+        id=task.id,
+        kind=task.kind.value,
+        item_id=None,
+        lexeme_id=lx.id,
+        lang=task.lang,
+        priority=task.priority,
+        created_at=task.created_at,
+        reports=0,
+        preview=lx.text,
+        item_type=None,
+        approvals=f.approvals,
+        approvals_needed=f.approvals_needed,
+        title=lx.text,
+        title_lang=LANG_TAGS.get(task.lang, task.lang),
+        subtitle_en=lx.gloss_en,
+        origin=lexeme_origin(lx.sources),
+        word=WordInfo(
+            revision=lx.revision,
+            pos=lx.pos,
+            register_=lx.register,
+            dialect=lx.dialect,
+            gloss_sw=lx.gloss_sw,
+            notes=lx.notes,
+            trust=lx.trust.value,
+            sources=list(lx.sources),
+            source=f.source,
+            topic=f.topic,
+            suggested=lx.suggested_by is not None,
+            needs_lead=f.needs_lead,
+            used_by=f.used_by,
+            confidence=confidence,
+            run_id=run_id,
+            model=model,
+            form_short=f.forms.form_short,
+            variants=list(f.forms.variants),
+            audio_url=store.presigned_get_url(f.audio_key) if f.audio_key else None,
+            audio_source=audio_source,
+        ),
+    )
+
+
+def _summaries(
+    db: Session, store: ObjectStore, settings: Settings, tasks: Sequence[ReviewTask]
+) -> list[TaskSummary]:
+    """Summaries in `tasks` order: word tasks in a fixed number of queries (R-10), items one by
+    one as before."""
+    facts = word_review.word_facts(db, content_root(settings), tasks)
+    return [
+        _word_summary(store, t, facts[t.id]) if t.id in facts else _summary(db, t) for t in tasks
+    ]
+
+
+def _open_task_filters(reviewer: Reviewer, lang: str | None) -> list[ColumnElement[bool]]:
+    """Open tasks in the reviewer's languages (one, with `lang`; every language for an admin
+    without `lang`) that they haven't decided (skips included), leaving out words they suggested
+    unless they lead the word's language (owner decision 2026-11-23: a lead may approve their own
+    suggestion)."""
+    if lang is not None:
+        reviewer.check(lang)
+        langs = [lang]
+    else:
+        langs = list(reviewer.languages)
+    decided = select(ReviewDecision.task_id).where(ReviewDecision.reviewer_id == reviewer.user_id)
+    suggested = select(Lexeme.id).where(Lexeme.suggested_by == reviewer.user_id)
+    where: list[ColumnElement[bool]] = [
+        ReviewTask.status == "open",
+        ReviewTask.id.not_in(decided),
+        or_(
+            ReviewTask.lexeme_id.is_(None),
+            ReviewTask.lexeme_id.not_in(suggested),
+            ReviewTask.lang.in_(sorted(reviewer.leads)),
+        ),
+    ]
+    if not (reviewer.is_admin and lang is None):
+        where.append(ReviewTask.lang.in_(langs))
+    return where
+
+
+def _count(db: Session, where: Sequence[ColumnElement[bool]], kinds: Sequence[Any]) -> int:
+    stmt = select(func.count()).select_from(ReviewTask).where(*where, ReviewTask.kind.in_(kinds))
+    return int(db.scalar(stmt) or 0)
+
+
 @router.get("/reviewer/queue", response_model=Queue)
 def reviewer_queue(
     reviewer: CurrentReviewer,
     db: DbSession,
+    settings: AppSettings,
+    store: Store,
     lang: Annotated[str | None, Query(max_length=16)] = None,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     kind: Literal["item", "lexeme"] | None = None,
+    topic: Annotated[str | None, Query(pattern=r"^[a-z][a-z_]{0,31}$")] = None,
+    source: word_review.WordSource | None = None,
+    sort: word_review.WordSort = "priority",
+    offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
 ) -> Queue:
     """Open tasks in the reviewer's languages: priority first (learner reports), then lesson
     items before words, then oldest. Tasks this reviewer already decided (incl. skipped) and
@@ -379,46 +544,63 @@ def reviewer_queue(
 
     Items before words (2026-11-24): a candidate batch adds up to 30 word tasks at a time, and
     hundreds of them would otherwise bury the few lesson items, including a correction's
-    revision task waiting for its second approval."""
-    if lang is not None:
-        reviewer.check(lang)
-        langs = [lang]
-    else:
-        langs = list(reviewer.languages)
-    decided = select(ReviewDecision.task_id).where(ReviewDecision.reviewer_id == reviewer.user_id)
-    # Words you suggested are checked by someone else (M7-07), unless you're a lead for the
-    # language (owner decision 2026-11-23: a lead may approve their own suggestion).
-    suggested = select(Lexeme.id).where(Lexeme.suggested_by == reviewer.user_id)
-    stmt = (
-        select(ReviewTask)
-        .where(
-            ReviewTask.status == "open",
-            ReviewTask.id.not_in(decided),
-            or_(
-                ReviewTask.lexeme_id.is_(None),
-                ReviewTask.lexeme_id.not_in(suggested),
-                ReviewTask.lang.in_(sorted(reviewer.leads)),
-            ),
+    revision task waiting for its second approval.
+
+    Word review (R-10): `topic`, `source` and `sort=topic` narrow to words (as `kind=lexeme`
+    does), which then come with their `word` facts and the `facets` (counts per topic and per
+    source) for the filters. `sort=oldest` is oldest first; `sort=topic` is the topics' unit
+    order, then A to Z. Every page says the `total`; `offset` pages through it (`limit` ≤ 100), so
+    no task is out of reach. `counts` (items and words waiting) is for the desk's links."""
+    words_only = kind == "lexeme" or topic is not None or source is not None or sort == "topic"
+    if kind == "item" and words_only:
+        raise ApiError(
+            400, "validation_error", "topic, source and sort=topic are for words: use kind=lexeme."
         )
-        .order_by(
-            ReviewTask.priority.desc(),
-            case((ReviewTask.kind.in_(ITEM_TASK_KINDS), 0), else_=1),
-            ReviewTask.created_at,
-            ReviewTask.id,
-        )
-        .limit(limit)
+    where = _open_task_filters(reviewer, lang)
+    counts = QueueCounts(
+        items=_count(db, where, ITEM_TASK_KINDS), words=_count(db, where, LEXEME_TASK_KINDS)
     )
-    if not (reviewer.is_admin and lang is None):
-        stmt = stmt.where(ReviewTask.lang.in_(langs))
-    if kind == "item":
-        stmt = stmt.where(ReviewTask.kind.in_(ITEM_TASK_KINDS))
-    elif kind == "lexeme":
-        stmt = stmt.where(ReviewTask.kind.in_(LEXEME_TASK_KINDS))
-    tasks = db.scalars(stmt).all()
+    facets: WordFacets | None = None
+    tasks: Sequence[ReviewTask]
+    if words_only:
+        rows = word_review.word_rows(db, where, content_root(settings))
+        page = word_review.word_page(
+            rows, topic=topic, source=source, sort=sort, offset=offset, limit=limit
+        )
+        found = {
+            t.id: t for t in db.scalars(select(ReviewTask).where(ReviewTask.id.in_(page.task_ids)))
+        }
+        tasks = [found[i] for i in page.task_ids if i in found]
+        total = page.total
+        facets = WordFacets(
+            topics=[QueueFacet(value=f.value, count=f.count) for f in page.topics],
+            sources=[QueueFacet(value=f.value, count=f.count) for f in page.sources],
+        )
+    else:
+        stmt = select(ReviewTask).where(*where)
+        total = counts.items + counts.words
+        if kind == "item":
+            stmt = stmt.where(ReviewTask.kind.in_(ITEM_TASK_KINDS))
+            total = counts.items
+        order = (
+            (ReviewTask.created_at, ReviewTask.id)
+            if sort == "oldest"
+            else (
+                ReviewTask.priority.desc(),
+                case((ReviewTask.kind.in_(ITEM_TASK_KINDS), 0), else_=1),
+                ReviewTask.created_at,
+                ReviewTask.id,
+            )
+        )
+        tasks = db.scalars(stmt.order_by(*order).offset(offset).limit(limit)).all()
     return Queue(
-        tasks=[_summary(db, t) for t in tasks],
+        tasks=_summaries(db, store, settings, tasks),
         languages={k: sorted(v) for k, v in reviewer.languages.items()},
         leads=sorted(reviewer.leads),
+        total=total,
+        offset=offset,
+        counts=counts,
+        facets=facets,
     )
 
 
@@ -432,11 +614,15 @@ def _task_for(db: Session, reviewer: Any, task_id: uuid.UUID) -> ReviewTask:
 
 @router.get("/reviewer/tasks/{task_id}", response_model=TaskDetail)
 def reviewer_task(
-    task_id: uuid.UUID, reviewer: CurrentReviewer, db: DbSession, store: Store
+    task_id: uuid.UUID,
+    reviewer: CurrentReviewer,
+    db: DbSession,
+    store: Store,
+    settings: AppSettings,
 ) -> TaskDetail:
     task = _task_for(db, reviewer, task_id)
     if task.item_id is None and task.lexeme_id is not None:
-        return _lexeme_task_detail(db, store, reviewer, task)
+        return _lexeme_task_detail(db, store, settings, reviewer, task)
     item = db.get(Item, task.item_id) if task.item_id else None
     if item is None:
         raise ApiError(404, "item_not_found", "The task's item no longer exists.")
@@ -511,7 +697,7 @@ def reviewer_task(
 
 
 def _lexeme_task_detail(
-    db: Session, store: ObjectStore, reviewer: Any, task: ReviewTask
+    db: Session, store: ObjectStore, settings: Settings, reviewer: Any, task: ReviewTask
 ) -> TaskDetail:
     lexeme = db.get(Lexeme, task.lexeme_id)
     if lexeme is None:
@@ -530,7 +716,7 @@ def _lexeme_task_detail(
         .order_by(ReviewDecision.created_at)
     ).all()
     return TaskDetail(
-        task=_summary(db, task),
+        task=_summaries(db, store, settings, [task])[0],  # with the `word` facts (R-10)
         item=None,
         lexeme=LexemeReview(
             id=lexeme.id,
