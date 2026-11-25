@@ -81,8 +81,11 @@ EMAIL_PROVIDER=resend
 RESEND_API_KEY=
 EMAIL_FROM="Tamka <no-reply@$SITE_HOST>"
 # Reviewer sign-ups (P7): who is emailed about each new one (comma-separated). Empty = nobody;
-# they still show on /reviewer/applications.
+# they still show on /reviewer/applications. The language's lead reviewers are emailed too
+# (C-01, A3; REVIEWER_SIGNUP_NOTIFY_LEADS=false turns that off).
 REVIEWER_SIGNUP_NOTIFY=$ACME_EMAIL
+# The contact on /privacy and /terms (C-01). Empty = the address in EMAIL_FROM.
+CONTACT_EMAIL=$ACME_EMAIL
 
 # Storage (SeaweedFS in this stack; the API signs browser URLs for MEDIA_HOST)
 S3_ENDPOINT_URL=http://storage:9000
