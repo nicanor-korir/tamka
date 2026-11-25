@@ -54,7 +54,9 @@ const nextConfig: NextConfig = {
   // @tamka/ui ships TypeScript source; Next compiles it.
   transpilePackages: ["@tamka/ui"],
   // M7-02 JS budget: import only the components a page uses from the @tamka/ui barrel.
-  experimental: { optimizePackageImports: ["@tamka/ui"] },
+  // R-11: the same-origin proxy waits up to 3 minutes (default 30 s) for the API, so an admin's
+  // "Import studio recordings" (100+ takes, each transcoded by ffmpeg) can finish.
+  experimental: { optimizePackageImports: ["@tamka/ui"], proxyTimeout: 180_000 },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders() }];
   },

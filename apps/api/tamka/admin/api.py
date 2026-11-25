@@ -12,6 +12,8 @@ whole email addresses here (docs/09); none is ever logged (the access log has th
 - `GET /role-events`: the append-only role audit log.
 - `GET /reviewers`: reviewer quality (decisions, overturned approvals, last active).
 - `GET /audio`, `POST /audio/transcode`: clips by source; old browser recordings → Opus.
+- `POST /audio/studio-import`: a zip of studio takes → native word clips (R-11,
+  `tamka.admin.studio`).
 - `GET /deletions`, `POST /deletions/{user_id}/restore`: accounts scheduled for deletion (M8-03)
   and restoring one before its date.
 """
@@ -22,7 +24,7 @@ import threading
 import uuid
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy import select
 
 from tamka.account.deletion import GRACE, AccountNotFound, restore_account
@@ -31,9 +33,10 @@ from tamka.auth.session import AppSettings, Csrf, DbSession
 from tamka.core.errors import ApiError
 from tamka.models import User, UserRole, UserRoleGrant
 from tamka.storage import ObjectStore, get_object_store
+from tamka.voice.service import VoiceError
 from tamka.voice.transcode import Transcoder, get_transcoder
 
-from . import audio, overview, people
+from . import audio, overview, people, studio
 from .schemas import (
     AudioPage,
     DeletionsPage,
@@ -47,6 +50,8 @@ from .schemas import (
     RoleEventsPage,
     ScheduledDeletion,
     Status,
+    StudioClipOut,
+    StudioImportOut,
     TranscodeIn,
     TranscodeOut,
     TranscodeResultOut,
@@ -59,6 +64,8 @@ Transcode = Annotated[Transcoder, Depends(get_transcoder)]
 # One console transcode at a time per API process (another process skips the clips this one has
 # claimed: `audio.transcode_clips` locks each row while it converts it).
 _transcoding = threading.Lock()
+# One studio import at a time per API process (each clip also locks its word's clips).
+_importing = threading.Lock()
 
 
 @router.get("/status", response_model=Status)
@@ -125,8 +132,8 @@ def admin_reviewers(
 
 
 @router.get("/audio", response_model=AudioPage)
-def admin_audio(_admin: CurrentAdmin, db: DbSession) -> AudioPage:
-    return audio.audio_page(db)
+def admin_audio(admin: CurrentAdmin, db: DbSession) -> AudioPage:
+    return audio.audio_page(db, admin.user_id)
 
 
 @router.post("/audio/transcode", response_model=TranscodeOut)
@@ -160,6 +167,71 @@ def admin_transcode(
             for r in results
         ],
         remaining=audio.count_not_opus(db),
+    )
+
+
+async def raw_zip(request: Request) -> bytes:
+    """The request body (a zip), read with the import's own cap (413 `zip_too_large`)."""
+    too_large = ApiError(
+        413, "zip_too_large", f"The zip is over {studio.MAX_ZIP_BYTES // (1024 * 1024)} MB."
+    )
+    length = request.headers.get("content-length", "")
+    if length.isdigit() and int(length) > studio.MAX_ZIP_BYTES:
+        raise too_large
+    data = bytearray()
+    async for chunk in request.stream():
+        data += chunk
+        if len(data) > studio.MAX_ZIP_BYTES:
+            raise too_large
+    return bytes(data)
+
+
+@router.post("/audio/studio-import", response_model=StudioImportOut)
+def admin_studio_import(
+    admin: CurrentAdmin,
+    _csrf: Annotated[None, Csrf],
+    db: DbSession,
+    store: Store,
+    transcode: Transcode,
+    data: Annotated[bytes, Depends(raw_zip)],
+    replace_existing: bool = False,
+) -> StudioImportOut:
+    """Import a studio-clips zip (`python -m tamka_voices.studio export-clips`) as native word
+    clips recorded by this admin. The body is the zip itself. `replace_existing=true` replaces
+    other native clips of a word (by default such words are skipped)."""
+    if not _importing.acquire(blocking=False):
+        raise ApiError(409, "import_running", "An import is running already. Try again soon.")
+    try:
+        report = studio.import_zip(
+            db,
+            store,
+            transcode,
+            admin_id=admin.user_id,
+            data=data,
+            replace_existing=replace_existing,
+        )
+    except VoiceError as exc:
+        db.rollback()
+        raise ApiError(exc.status, exc.code, exc.message) from exc
+    finally:
+        _importing.release()
+    return StudioImportOut(
+        speaker=report.speaker,
+        lang=report.lang,
+        imported=report.count("imported"),
+        replaced=report.count("replaced"),
+        skipped=report.count("skipped"),
+        results=[
+            StudioClipOut(
+                line_id=r.line_id,
+                lexeme_id=r.lexeme_id,
+                text=r.text,
+                outcome=r.outcome,
+                reason=r.reason,
+                detail=r.detail,
+            )
+            for r in report.results
+        ],
     )
 
 

@@ -1,7 +1,8 @@
 # Voice recording studio
 
 A small local page for recording your own voice, line by line, as training data for a future
-Tamka TTS voice: **Kiswahili first, then Nandi**. Everything stays on your Mac. The studio
+Tamka TTS voice: **Kiswahili first, then Nandi**. Everything stays on your Mac, except word takes
+you choose to export and upload as native clips (section 10, R-11). The studio
 uploads nothing, downloads no model and needs no GPU. Training comes later, as a separate task
 with its own approval ([docs/12 → Recording studio](../../../docs/12-OWN-VOICES.md#recording-studio)).
 
@@ -233,6 +234,33 @@ deletes `recordings/<speaker>/`: every recording, the metadata and the consent r
 made yourself (backups) and any voice already trained on the recordings aren't touched. Delete
 those separately.
 
+## 10. Publish your word takes in Tamka (R-11)
+
+Owner, 2026-11-25: your studio takes of **words** may be used in the app as native clips, credited
+to you. Training (R-09) is separate and unchanged. Takes you don't export stay on your Mac.
+
+💻 1. Export (on your Mac, no network; nothing is uploaded):
+
+```sh
+cd research/voices
+uv run python -m tamka_voices.studio export-clips --speaker <you> --lang kln-nandi
+```
+
+It picks each line's accepted take (or the newest take on disk), maps the line to its word in
+`content/lexicon/<lang>.jsonl` (by the script's own reference, else the exact text) and writes
+`recordings/<you>/<lang>/clips-export-<date>.zip` (inside the ignored recordings folder; `--out
+FILE.zip` to choose another place, never inside the repo). It prints how many word clips it wrote
+and every line it left out, with why: sentences, a text that matches several words, a word the
+lexicon now spells differently (record it again), a line you skipped, a take that clipped or has
+no speech, or one over 15 s. `--dry-run` only prints.
+
+💻 2. Upload: open `/admin/audio` on Tamka → **Import studio recordings** → choose the zip →
+**Import**. The first time it asks for your voice consent (tick "Credit me by name"). Words that
+already have a reviewer's recording are skipped unless you tick **Replace existing native clips**.
+Importing the same zip again changes nothing; a new take of a word replaces your earlier import.
+Learners hear a clip once its word is verified. Withdrawing your voice consent (in `/settings`)
+deletes the imported clips.
+
 ## How it works
 
 | Part | File |
@@ -243,6 +271,7 @@ those separately.
 | Script loading and the eval-set exclusion | `tamka_voices/studio/scripts.py` |
 | The verified-lessons script generator | `tamka_voices/studio/build_script.py` |
 | Totals | `tamka_voices/studio/report.py` |
+| The export of word takes for the app (R-11) | `tamka_voices/studio/export_clips.py` |
 | The page: HTML, CSS (design tokens from `design/tamka.css`), JS, AudioWorklet recorder with a ScriptProcessor fallback. No CDN, and the CSP blocks any external request | `studio/static/` |
 
 Tests: `cd research/voices && uv run pytest tests/test_studio_*.py` (CI job "Research").

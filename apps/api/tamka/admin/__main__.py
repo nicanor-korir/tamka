@@ -8,6 +8,7 @@
     uv run python -m tamka.admin interest-contacted <id>
     uv run python -m tamka.admin interest-delete <email>
     uv run python -m tamka.admin transcode-clips [--dry-run]
+    uv run python -m tamka.admin import-clips <zip> --speaker <admin email> [--replace-existing]
     uv run python -m tamka.admin delete-account <email> [--now]
     uv run python -m tamka.admin restore-account <email | subject_sha256>
     uv run python -m tamka.admin finalise-deletions [--dry-run]
@@ -31,6 +32,12 @@ or ask for it. Every grant and revoke is logged in `role_events` (no email addre
 (WebM, Ogg or MP4) are transcoded to Ogg Opus 24 kbps in place. For each clip: the Opus object is
 uploaded, the row is switched to it and committed, and only then is the old object deleted (unless
 another row still uses it). One line per clip is printed; nothing else changes.
+
+`import-clips` (R-11): the fallback for "Import studio recordings" on /admin/audio. The zip comes
+from `python -m tamka_voices.studio export-clips` on the owner's Mac; its takes become native word
+clips recorded by the admin `--speaker` names (an admin with a current voice consent that credits
+them). The same checks and rules as the page (tamka.admin.studio): the same take twice is a no-op,
+words with another native clip are skipped unless `--replace-existing`. One line per clip.
 
 The admin console (`/admin`, A-01) does all of this in the browser and is the usual way in; this
 CLI stays as the fallback (docs/11 → Admin console). `revoke … admin` refuses to remove the last
@@ -388,6 +395,38 @@ def withdraw_voice_cmd(db: Session, store: ObjectStore, email: str) -> str:
     return f"withdrew the voice consent of {email}: {deleted} recording(s) deleted"
 
 
+def import_clips_cmd(
+    db: Session,
+    store: ObjectStore,
+    path: str,
+    email: str,
+    *,
+    replace_existing: bool = False,
+    transcode: Transcoder = ffmpeg_transcode,
+) -> list[str]:
+    """Import a studio-clips zip as `email`'s native word clips. Commits per clip."""
+    from tamka.admin import studio
+    from tamka.voice.service import VoiceError
+
+    user = find_user(db, email)
+    if user is None:
+        return [f"no account for {email}"]
+    if UserRole.admin not in {
+        g.role for g in db.scalars(select(UserRoleGrant).where(UserRoleGrant.user_id == user.id))
+    }:
+        return [f"{email} isn't an admin"]
+    with open(path, "rb") as f:
+        data = f.read(studio.MAX_ZIP_BYTES + 1)
+    try:
+        report = studio.import_zip(
+            db, store, transcode, admin_id=user.id, data=data, replace_existing=replace_existing
+        )
+    except VoiceError as exc:
+        db.rollback()
+        return [f"not imported: {exc.message} ({exc.code})"]
+    return [r.line() for r in report.results] + [report.summary()]
+
+
 def parse_days(value: str) -> timedelta:
     """`400d` → 400 days (at least 1)."""
     match = re.fullmatch(r"(\d{1,5})d", value.strip())
@@ -439,6 +478,12 @@ def main(argv: list[str] | None = None) -> int:
     d.add_argument("email")
     t = sub.add_parser("transcode-clips", help="store old browser recordings as Opus (one-off)")
     t.add_argument("--dry-run", action="store_true", help="list what would change")
+    ic = sub.add_parser("import-clips", help="import a studio-clips zip as native word clips")
+    ic.add_argument("zip", help="the zip export-clips wrote")
+    ic.add_argument("--speaker", required=True, help="the importing admin's email")
+    ic.add_argument(
+        "--replace-existing", action="store_true", help="replace other native clips of a word"
+    )
     da = sub.add_parser("delete-account", help="schedule an account's deletion (as in /settings)")
     da.add_argument("email")
     da.add_argument("--now", action="store_true", help="finalise it now instead of in 30 days")
@@ -500,6 +545,19 @@ def main(argv: list[str] | None = None) -> int:
                     )
                 )
             db.commit()
+        return 0
+    if args.cmd == "import-clips":
+        from tamka.storage import get_object_store
+
+        with Session(get_engine()) as db:
+            lines = import_clips_cmd(
+                db,
+                get_object_store(),
+                args.zip,
+                args.speaker,
+                replace_existing=args.replace_existing,
+            )
+            print("\n".join(lines))
         return 0
     if args.cmd == "transcode-clips":
         from tamka.storage import get_object_store

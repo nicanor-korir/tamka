@@ -5,6 +5,8 @@ uv run python -m tamka_voices.studio serve --port 8765
 uv run python -m tamka_voices.studio report [--json]     # totals per language
 uv run python -m tamka_voices.studio build-script        # regenerate 00-verified-lessons.tsv
 uv run python -m tamka_voices.studio --delete-speaker NAME   # withdraw: delete their folder
+uv run python -m tamka_voices.studio export-clips --speaker NAME --lang LANG [--out FILE.zip]
+                                                         # word takes → a zip for /admin/audio
 """
 
 from __future__ import annotations
@@ -14,7 +16,7 @@ import json
 import sys
 from collections.abc import Callable, Sequence
 
-from tamka_voices.studio import RECORDINGS_DIR, StudioPaths, build_script
+from tamka_voices.studio import RECORDINGS_DIR, StudioPaths, build_script, export_clips
 from tamka_voices.studio.report import render, totals
 from tamka_voices.studio.server import DEFAULT_PORT, serve
 from tamka_voices.studio.store import Store, StoreError
@@ -57,6 +59,11 @@ def main(argv: Sequence[str] | None = None, paths: StudioPaths | None = None) ->
     p_report = sub.add_parser("report", help="per-language totals")
     p_report.add_argument("--json", action="store_true")
     sub.add_parser("build-script", help="regenerate scripts/<lang>/00-verified-lessons.tsv")
+    sub.add_parser(
+        "export-clips",
+        help="zip a speaker's word takes as native clips for /admin/audio",
+        add_help=False,
+    )
     args, rest = parser.parse_known_args(argv)
 
     if args.delete_speaker:
@@ -68,6 +75,8 @@ def main(argv: Sequence[str] | None = None, paths: StudioPaths | None = None) ->
         else:
             print(render(rows))
         return 0
+    if args.command == "export-clips":
+        return export_clips.main(rest, paths)
     if args.command == "build-script":
         return build_script.main(["--scripts", str(paths.scripts), *rest])
     if rest:
