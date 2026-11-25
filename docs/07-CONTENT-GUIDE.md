@@ -70,7 +70,7 @@ words:
 
 ## Owner verification file (`content/verify/kln-nandi-words.yaml`, owner 2026-11-24)
 
-The owner (Nandi lead) can verify words by editing a file instead of clicking through `/reviewer`. `content/verify/kln-nandi-words.yaml` lists the 275 pending Nandi words from Hollis (1909), grouped by unit topic and A–Z by meaning, each with its id, `text`, `gloss`, `pos` and `source` (Hollis, with the short form and variants the lexicon records), plus the owner's fields:
+The owner (Nandi lead) can verify words by editing a file instead of clicking through `/reviewer`. `content/verify/kln-nandi-words.yaml` lists the Nandi words from Hollis (1909) (276 on 2026-11-25: 249 pending, and 27 the owner verified directly in the lexicon, which say `verified: yes` and which the file leaves as they are), grouped by unit topic and A–Z by meaning, each with its id, `text`, `gloss`, `pos` and `source` (Hollis, with the short form and variants the lexicon records), plus the owner's fields:
 
 ```yaml
   - id: kln-nandi.eut
@@ -89,6 +89,23 @@ The owner (Nandi lead) can verify words by editing a file instead of clicking th
 - **Precedence: the file vs `/reviewer` (R-10).** One decision per word, and a decision made in the app is never overturned by the file. The file decides words that are still pending, and may change its own earlier decisions (a `yes` you later turn into `reject`, or the reverse). A word a reviewer already verified in `/reviewer` (a `user:` signature in the lexicon, written there by the nightly export) is skipped on `reject` with a message ("already verified in /reviewer… the file doesn't overturn that"); `yes` on it changes nothing and keeps the reviewers' signatures. A word a reviewer rejected in the app is skipped on `yes` ("rejected in /reviewer"). Before the nightly export has brought an app decision into the lexicon, the content load enforces the same rule on the database side: a line carrying the file's `verification` stamp never changes a word the app verified (`user:` signatures) or rejected (a reviewer's reject on the current revision); the load report lists it under "kept the decision made in /reviewer" (`kept_in_app`). To change an app decision, use `/reviewer` (correct the word) or withdraw an approval with `python -m tamka.trust.revoke`. A word corrected in the app is skipped by the file because its text or gloss no longer matches (see Safe by design), and the loader keeps the correction (Loading → `behind`). So the owner can use both: the file for long runs of Hollis words, `/reviewer/words?lang=kln-nandi&source=hollis1909` for the same words with their short forms on the card.
 - **Learn and Review.** Verified words get template lessons in their topic's unit on the next Units run; items are served once they and all their words are verified, and learning them makes the FSRS cards for Review. Unverified and rejected words never reach learners.
 - **Studio.** `verify` also writes `research/voices/studio/scripts/kln-nandi/20-verify-words.tsv`: every word of the file that isn't rejected, with its current text and `verified` or `pending` in the source column (research/voices/studio/README.md).
+- **Keep it in step with the lexicon.** An id the file lists must exist in the lexicon (`verify` stops otherwise), and its `text` / `gloss` must match the lexicon line, or the word is skipped. When words are renamed, removed or edited in the lexicon by hand, update the file the same day (and the topics file: every word has exactly one line there).
+
+## Verifying words in bulk (owner, 2026-11-25)
+
+Use one of the two paths that leave a review trail; next time, don't edit the lexicon by hand.
+
+1. **`/reviewer/words`** (R-10), e.g. `/reviewer/words?lang=kln-nandi&source=hollis1909`: one word at a time, keyboard only (**A** approve, **E** correct, **R** then 1–4 reject, **S** skip, **J** / **K** move). A lead's approval verifies the word at once. Every keypress is a reviewer decision, so the word's history, the reviewer figures and `/admin` show it, and the nightly export writes the signature back to content/.
+2. **The owner verification file** (above): set `verified: yes` (or `reject`, or `fix_text` / `fix_gloss`) in `content/verify/kln-nandi-words.yaml`, push, then run **GitHub → Actions → Units** (lang `kln-nandi`). The lexicon line gets the owner's signature **and** a `verification` record (who, role, via the file, date), so the decision is traceable in git.
+
+**Direct lexicon edits bypass the trail.** Writing `trust: verified` and `reviewed_by: ["owner"]` straight into `content/lexicon/<lang>.jsonl` works (the loader accepts the signature) but records no decision and no `verification`: the desk's history, the reviewer figures and `/admin` see nothing, and the verify file and the topics file fall out of step. The owner did this for 28 Nandi words on 2026-11-25 (commits `513d546`, `0d62d50`). Their trail is backfilled by
+
+```
+python -m tamka.admin backfill-content-approvals --email <owner email> --lang kln-nandi \
+  --at 2026-11-25T06:09:39Z --commit 513d546 [--dry-run]
+```
+
+which makes the account the language's lead (a `role_events` row) if it isn't one, and records one `approve` decision by it for every verified word signed `owner` with no approval at its revision, dated `--at` and marked in the decision's `correction` as `{"note": "backfilled from content signature (owner edit)", "content_commit": "513d546"}` (`tamka/trust/backfill.py`). It never changes a word (trust, signature, revision, text), and a second run changes nothing. The release step of both stacks runs it on every deploy when `OWNER_EMAIL` is set in the server's `.env`; the staging deploy writes `OWNER_EMAIL` from the repository variable of the same name (Settings → Secrets and variables → Actions → Variables), so no SSH is needed. Words signed `owner` later by hand would get the same date: use paths 1 or 2 instead.
 
 ## Writing rules
 

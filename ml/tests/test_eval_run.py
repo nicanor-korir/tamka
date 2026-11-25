@@ -31,6 +31,16 @@ def workspace(tmp_path: Path) -> Path:
     return tmp_path
 
 
+def verified_counts(lexicon_dir: Path) -> dict[str, int]:
+    """Verified rows per language, as the dict baseline reads them (verified only)."""
+    counts: dict[str, int] = {}
+    for path in sorted(lexicon_dir.glob("*.jsonl")):
+        for line in path.read_text("utf-8").splitlines():
+            if line.strip() and (row := json.loads(line))["trust"] == "verified":
+                counts[row["lang"]] = counts.get(row["lang"], 0) + 1
+    return counts
+
+
 def by(record: dict[str, Any], pair: str, metric: str) -> dict[str, Any]:
     rows = [r for r in record["results"] if r["lang_pair"] == pair and r["metric"] == metric]
     assert len(rows) == 1
@@ -47,10 +57,10 @@ def test_record_shape(workspace: Path) -> None:
         "en-sw/smoke",
         "sw-kln-nandi/smoke",
     }
-    assert record["config"]["systems"]["dict-baseline"]["lexicon_entries"] == {
-        "kln-nandi": 5,
-        "sw": 23,
-    }
+    # Derived from the copied lexicon, not pinned: reviewers verify words all the time.
+    entries = record["config"]["systems"]["dict-baseline"]["lexicon_entries"]
+    assert entries == verified_counts(workspace / "lexicon")
+    assert set(entries) == {"kln-nandi", "sw"} and all(n > 0 for n in entries.values())
     assert {"platform", "python", "cpus"} <= set(record["hardware"])
     sw = by(record, "en-sw", "chrf++")
     assert sw["status"] == "ok" and sw["split"] == "smoke" and sw["n"] == 5

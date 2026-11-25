@@ -86,6 +86,11 @@ EMAIL_FROM="Tamka <no-reply@$SITE_HOST>"
 REVIEWER_SIGNUP_NOTIFY=$ACME_EMAIL
 # The contact on /privacy and /terms (C-01). Empty = the address in EMAIL_FROM.
 CONTACT_EMAIL=$ACME_EMAIL
+# The owner's account for the release step's backfill-content-approvals: it becomes the Nandi
+# lead and the words the owner verified by editing content/ get their approval decisions
+# (docs/07 → Verifying words in bulk). Empty = skipped. The staging deploy also writes it from the
+# repository variable OWNER_EMAIL when that is set.
+OWNER_EMAIL=
 
 # Phone number + SMS code sign-in (M8-05). OFF while SMS_PROVIDER is empty. To turn it on
 # (docs/13 → Phone sign-in): africastalking (AFRICASTALKING_USERNAME, AFRICASTALKING_API_KEY,

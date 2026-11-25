@@ -111,7 +111,18 @@ jobs:
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ACTOR: ${{ github.actor }}
           CADDY_CHANGED: ${{ steps.copy.outputs.caddy_changed }}
+          # Repository variable (Settings → Variables): the owner's account, for the release
+          # step's backfill-content-approvals (docs/07 → Verifying words in bulk). Unset = skipped.
+          OWNER_EMAIL: ${{ vars.OWNER_EMAIL }}
         run: |
+          # OWNER_EMAIL (if set) goes into the server's .env like TAG; checked first, since it is
+          # spliced into the remote command.
+          owner=true
+          if [ -n "$OWNER_EMAIL" ]; then
+            printf '%s' "$OWNER_EMAIL" | grep -Eq '^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$' \
+              || { echo "OWNER_EMAIL is not an email address" >&2; exit 1; }
+            owner="sed -i '/^OWNER_EMAIL=/d' .env && printf 'OWNER_EMAIL=%s\n' '$OWNER_EMAIL' >> .env"
+          fi
           # TAG and IMAGE_PREFIX are also written to .env so `docker compose …` run by hand on the
           # server (admin grants, logs) uses the deployed images.
           # The job's token (valid only while this job runs) logs the server in to GHCR over
@@ -129,6 +140,7 @@ jobs:
             "cd /opt/tamka && test -f .env \
              && sed -i '/^TAG=/d; /^IMAGE_PREFIX=/d' .env \
              && printf 'TAG=%s\nIMAGE_PREFIX=%s\n' '$TAG' '$IMAGE_PREFIX' >> .env \
+             && $owner \
              && export TAG=$TAG IMAGE_PREFIX=$IMAGE_PREFIX \
              && { docker compose pull --quiet; rc=\$?; docker logout ghcr.io >/dev/null; [ \$rc -eq 0 ]; } \
              && docker compose run --rm release \
