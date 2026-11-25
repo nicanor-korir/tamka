@@ -60,7 +60,7 @@ cmd_check() {
   for key in SITE_HOST MEDIA_HOST ACME_EMAIL POSTGRES_USER POSTGRES_PASSWORD POSTGRES_DB \
     DATABASE_URL WEB_ORIGINS SESSION_SECRET WEB_BASE_URL TRUSTED_PROXY_HOPS EMAIL_PROVIDER \
     S3_ENDPOINT_URL S3_PUBLIC_ENDPOINT_URL S3_BUCKET S3_ACCESS_KEY_ID S3_SECRET_ACCESS_KEY \
-    RESTIC_PASSWORD BACKUP_HOST_TAG BACKUP_OFFSITE_ONLY; do
+    RESTIC_PASSWORD BACKUP_HOST_TAG BACKUP_OFFSITE_ONLY ANALYTICS_SECRET; do
     [ -n "$(get "$key")" ] || bad "$key is empty"
   done
 
@@ -74,6 +74,24 @@ cmd_check() {
   strong POSTGRES_PASSWORD "$(get POSTGRES_PASSWORD)" 24 || bad "POSTGRES_PASSWORD is weak (24+ random letters/digits)"
   strong S3_SECRET_ACCESS_KEY "$(get S3_SECRET_ACCESS_KEY)" 32 || bad "S3_SECRET_ACCESS_KEY is weak (32+ random letters/digits)"
   strong RESTIC_PASSWORD "$(get RESTIC_PASSWORD)" 32 || bad "RESTIC_PASSWORD is weak (32+ random letters/digits)"
+  # M7-03: its own key, not one derived from SESSION_SECRET (docs/09 → Product analytics).
+  strong ANALYTICS_SECRET "$(get ANALYTICS_SECRET)" 48 || bad "ANALYTICS_SECRET is weak (48+ random letters/digits)"
+  [ "$(get ANALYTICS_SECRET)" != "$(get SESSION_SECRET)" ] || bad "ANALYTICS_SECRET must differ from SESSION_SECRET"
+  case "$(get ANALYTICS_ENABLED)" in "" | true | false) ;; *) bad "ANALYTICS_ENABLED must be true or false" ;; esac
+  rotation=$(get ANALYTICS_KEY_ROTATION_DAYS)
+  case "$rotation" in
+    "") ;;
+    *[!0-9]*) bad "ANALYTICS_KEY_ROTATION_DAYS must be a number of days (0-400)" ;;
+    *) [ "$rotation" -le 400 ] || bad "ANALYTICS_KEY_ROTATION_DAYS must be 0-400" ;;
+  esac
+  case "$(get ACCOUNT_DELETION_FINAL_ACTION)" in
+    "" | retain | anonymise) ;;
+    *) bad "ACCOUNT_DELETION_FINAL_ACTION must be retain or anonymise (docs/09 → User rights)" ;;
+  esac
+  for key in GUEST_SESSIONS_PER_HOUR ATTEMPTS_PER_HOUR REPORTS_PER_DAY_PER_IP CLIENT_ERRORS_PER_HOUR; do
+    case "$(get "$key")" in *[!0-9]*) bad "$key must be a whole number" ;; esac
+  done
+  [ -z "$(get ERROR_TRACKING_DSN)" ] || say "  note: ERROR_TRACKING_DSN is set: error reports also go to that vendor (docs/11 → Observability)"
   case "$(get DATABASE_URL)" in
     *":$(get POSTGRES_PASSWORD)@db:5432/$(get POSTGRES_DB)") ;;
     *) bad "DATABASE_URL doesn't use POSTGRES_PASSWORD and POSTGRES_DB (postgresql+psycopg://USER:PASSWORD@db:5432/DB)" ;;
@@ -178,10 +196,29 @@ SESSION_SECRET=$(rand 64)
 # Browser -> Caddy -> Next -> API: two proxies append X-Forwarded-For (3 behind a CDN).
 TRUSTED_PROXY_HOPS=2
 # Rate limits (docs/05): sign-in links per hour per IP and email; reviewer sign-ups per day;
-# "Download my data" per hour.
+# "Download my data" per hour; S-01: new guest sessions per hour per IP, answers per hour per
+# learner, reports per day per IP; M7-03: browser error reports per hour per IP.
 MAGIC_LINK_PER_HOUR=5
 REVIEWER_INTEREST_PER_DAY=5
 DATA_EXPORT_PER_HOUR=5
+GUEST_SESSIONS_PER_HOUR=120
+ATTEMPTS_PER_HOUR=600
+REPORTS_PER_DAY_PER_IP=60
+CLIENT_ERRORS_PER_HOUR=20
+# M8-03 (owner, 2026-11-24): 30 days after "Delete account", retain (keep everything,
+# deactivated) or anonymise (remove the email, delete the recordings); docs/09 → User rights.
+ACCOUNT_DELETION_FINAL_ACTION=retain
+
+# ── Observability (M7-03; docs/09 → Product analytics, docs/11 → Observability) ────
+# First-party, pseudonymous product events; the key of their actor keys, which change every
+# ANALYTICS_KEY_ROTATION_DAYS days. Rotating ANALYTICS_SECRET only breaks continuity of the stats.
+ANALYTICS_ENABLED=true
+ANALYTICS_SECRET=$(rand 64)
+ANALYTICS_KEY_ROTATION_DAYS=30
+# An error-tracking vendor's DSN (Sentry/GlitchTip); empty = errors stay in the log and /admin/errors.
+ERROR_TRACKING_DSN=
+# Optional bearer token for GET /metrics (internal to the Docker network either way).
+METRICS_TOKEN=
 
 # ── Email (Resend; docs/13 step 5) ──────────────────────────
 EMAIL_PROVIDER=resend

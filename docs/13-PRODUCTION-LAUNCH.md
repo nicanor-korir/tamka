@@ -43,6 +43,9 @@ Files: `deploy/production/compose.yml`, `Caddyfile`, `init-env.sh`, `preflight.s
 | Limits | Only the batch jobs | Memory and CPU limits on every service, healthchecks on every long-running one, `no-new-privileges` |
 | Who sees secrets | Every service reads `.env` | Only the API and the release step; Caddy, web, Postgres and storage get just their own settings |
 | Search engines | `X-Robots-Tag: noindex` | Indexable |
+| Media host (S-01) | Only `GET`/`HEAD` of `/<bucket>/audio/*` reach storage; anything else `403` | The same, and writes `405` at the edge |
+| Release step | Migrations, every trust level, eval results, analytics purge (M7-03) | Migrations, `--only-verified`, eval results, analytics purge (M7-03: events past 400 days, errors past 30) |
+| Caddyfile change | Deploy staging recreates the edge proxy when a Caddyfile changed | `caddy reload` on every deploy |
 | Backups | restic, repository on its own disk until B4 | restic, **off-server only** (`BACKUP_OFFSITE_ONLY=yes`), a backup before every deploy, a monthly restore drill |
 | Plain nightly dumps on disk | Yes (7 days) | No (personal data stays encrypted) |
 
@@ -162,7 +165,7 @@ Still to fill in (then run: sh init-env.sh check):
 2. `nano .env`: fill in `RESEND_API_KEY`, `EMAIL_FROM`, `RESTIC_REPOSITORY` and, for R2/B2, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`. Optional: `BACKUP_PING_URL`. Every line is explained in the file.
 3. `sh init-env.sh check` until it prints `OK: .env is complete`.
 
-It generated the database password, the session secret, the storage key and the restic password on the server; they never leave it. It refuses to overwrite an existing `.env`, and refuses weak values you pass in (e.g. rebuilding a server with the old backups: `RESTIC_PASSWORD=<from the password manager> sh init-env.sh …`). `ENV=production` and `SERVE_PENDING_CONTENT=false` aren't in `.env`: `compose.yml` fixes them.
+It generated the database password, the session secret, the analytics key (`ANALYTICS_SECRET`, M7-03), the storage key and the restic password on the server; they never leave it. It also writes S-01's rate limits (`GUEST_SESSIONS_PER_HOUR=120`, `ATTEMPTS_PER_HOUR=600`, `REPORTS_PER_DAY_PER_IP=60`), M7-03's observability settings (`ANALYTICS_ENABLED=true`, `ANALYTICS_KEY_ROTATION_DAYS=30`, `CLIENT_ERRORS_PER_HOUR=20`, empty `ERROR_TRACKING_DSN` and `METRICS_TOKEN`) and M8-03's `ACCOUNT_DELETION_FINAL_ACTION=retain`; `check` refuses a weak or reused `ANALYTICS_SECRET` and values these settings can't take. It refuses to overwrite an existing `.env`, and refuses weak values you pass in (e.g. rebuilding a server with the old backups: `RESTIC_PASSWORD=<from the password manager> sh init-env.sh …`). `ENV=production` and `SERVE_PENDING_CONTENT=false` aren't in `.env`: `compose.yml` fixes them.
 
 ### 8. Preflight 🖥️
 

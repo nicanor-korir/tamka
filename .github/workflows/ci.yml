@@ -289,13 +289,15 @@ jobs:
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4.3.0
       - name: Node dependency audit (production dependencies; high and critical)
         run: pnpm audit --prod --audit-level high
-      - name: Staging Caddyfiles parse (media host is read-only; headers)
+      - name: Staging and production Caddyfiles parse (media host is read-only; headers)
         run: |
-          for f in Caddyfile Caddyfile.shared-proxy; do
-            docker run --rm -e SITE_HOST=staging.example.com -e MEDIA_HOST=media.staging.example.com \
-              -e ACME_EMAIL=ops@example.com -e S3_BUCKET=tamka-staging \
-              -v "$PWD/deploy/staging/$f:/etc/caddy/Caddyfile:ro" caddy:2.10-alpine \
+          for f in staging/Caddyfile staging/Caddyfile.shared-proxy production/Caddyfile; do
+            echo "::group::$f"
+            docker run --rm -e SITE_HOST=tamka.example.com -e MEDIA_HOST=media.tamka.example.com \
+              -e ACME_EMAIL=ops@example.com -e S3_BUCKET=tamka-bucket \
+              -v "$PWD/deploy/$f:/etc/caddy/Caddyfile:ro" caddy:2.10-alpine \
               caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+            echo "::endgroup::"
           done
 
   images:

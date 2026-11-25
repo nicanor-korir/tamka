@@ -59,11 +59,22 @@ WEB_ORIGINS=https://$SITE_HOST
 SESSION_SECRET=$(rand 64)
 # M7-03 product analytics: the key for pseudonymous actor keys (docs/09 → Product analytics).
 ANALYTICS_SECRET=$(rand 64)
+ANALYTICS_ENABLED=true
+ANALYTICS_KEY_ROTATION_DAYS=30
+# M7-03: an error-tracking vendor's DSN; empty = the log and /admin/errors only (docs/11).
+ERROR_TRACKING_DSN=
 SERVE_PENDING_CONTENT=false
 WEB_BASE_URL=https://$SITE_HOST
 # $HOPS_NOTE
 TRUSTED_PROXY_HOPS=$HOPS
 MAGIC_LINK_PER_HOUR=5
+# S-01 rate limits (docs/05): new guests per hour per IP, answers per hour per learner, reports
+# per day per IP.
+GUEST_SESSIONS_PER_HOUR=120
+ATTEMPTS_PER_HOUR=600
+REPORTS_PER_DAY_PER_IP=60
+# M8-03 (owner, 2026-11-24): 30 days after "Delete account": retain | anonymise (docs/09).
+ACCOUNT_DELETION_FINAL_ACTION=retain
 
 # Email (magic links). Fill these two in before the first deploy.
 EMAIL_PROVIDER=resend

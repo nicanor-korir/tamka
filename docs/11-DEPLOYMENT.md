@@ -280,7 +280,7 @@ Logs: `cd /opt/tamka && docker compose logs -f --tail=200 api web caddy`.
 - **New words for reviewers:** the **Candidates** workflow; see [Candidate words](#candidate-words-p3).
 - **Image version:** each deploy writes `TAG` (the git sha) and `IMAGE_PREFIX` into `.env`, so `docker compose …` commands you run by hand use the deployed images. Don't edit those two lines.
 - **Restart one service after editing `.env`:** `docker compose up -d api` (or `web`, `caddy`).
-- **After a deploy that changes `Caddyfile` / `Caddyfile.shared-proxy`:** the deploy copies the file but doesn't restart Caddy, so run `docker compose restart tamka-edge` (shared-proxy mode, as on staging) or `docker compose restart caddy` once. S-01 changed both files (the media host only passes `GET`/`HEAD` of `/<bucket>/audio/*`); check with `curl -sI https://MEDIA_HOST/` → `403`, and that a lesson still plays audio.
+- **After a deploy that changes `Caddyfile` / `Caddyfile.shared-proxy`:** nothing to do. Deploy staging compares the two files on the server before and after copying them and, when either changed, recreates the edge proxy (`tamka-edge` in shared-proxy mode, as on staging, else `caddy`) right after the restart, so it reads the new file (Caddy reads it only at start; integration 2026-11-25). Only Tamka blips, for a second; the server's own proxy isn't touched. By hand, if ever needed: `docker compose up -d --no-deps --force-recreate tamka-edge`. S-01 changed both files (the media host only passes `GET`/`HEAD` of `/<bucket>/audio/*`); check with `curl -sI https://MEDIA_HOST/` → `403`, and that a lesson still plays audio. Production reloads its Caddyfile on every deploy (`caddy reload`, docs/13).
 - **Audio:** Kiswahili is native-only (owner, 2026-11-24): `tts.yml` (MMS-TTS) is not wired to staging and won't be. Nandi gets reviewer-gated Kakara drafts: see [Kakara drafts on staging](#kakara-drafts-on-staging-p2). Reviewer recordings are transcoded to Opus by the API (ffmpeg is in the API image); recordings stored before P2 are converted once on `/admin/audio` (or with `transcode-clips`, same section).
 - **The owner's console:** `https://SITE_HOST/admin`; see [Admin console (A-01)](#admin-console-a-01).
 - **Logs, usage, errors, metrics:** `/admin/usage`, `/admin/errors` and `docker compose logs api`; see [Observability](#observability-m7-03).
@@ -348,11 +348,9 @@ Set `METRICS_TOKEN` in `.env` to also require `Authorization: Bearer <token>` (f
 
 The web image is built with `RELEASE` = the git sha (`apps/web/Dockerfile`, the deploy passes it), so browser error reports name the release.
 
-**Caddy after this change (once).** The deploy copies the new Caddyfile but doesn't restart Caddy. Restart it once so `/api/metrics` is refused at the edge too (the API already refuses it):
+**Caddy after this change.** The deploy recreates the edge proxy when a Caddyfile changed (see *Running it day to day* above), so `/api/metrics` is refused at the edge too (the API already refuses it), and the deploy's smoke test checks it:
 
 ```sh
-cd /opt/tamka && sudo -u deploy docker compose restart tamka-edge    # shared-proxy mode (staging)
-cd /opt/tamka && sudo -u deploy docker compose restart caddy         # own-proxy mode
 curl -s -o /dev/null -w "%{http_code}\n" https://SITE_HOST/api/metrics   # expect 404
 ```
 
@@ -776,7 +774,7 @@ Without dry run, on `main`, the job commits `evals/results/<run_id>.json`, `prob
 ## CI/CD (GitHub Actions)
 
 - `ci.yml` (every PR): install → lint → typecheck → unit tests (web, api, ml) → content validate → build → e2e smoke (Playwright, against a docker-compose stack) → axe → bundle budget; the Images job builds both images and runs the staging ops test; the **Production rehearsal** job runs the production stack (docs/13 → CI rehearsal).
-  - **Security** job (S-01, blocking; CI's Deploy staging hop needs it, as it needs Production rehearsal): `gitleaks git` over the whole history (`.gitleaks.toml` allowlists sha256 pins and example UUIDs), `pip-audit` on the API and ML lockfiles, `pnpm audit --prod --audit-level high` (`package.json` → `pnpm.auditConfig.ignoreGhsas` lists false positives with the reason in docs/security), and `caddy validate` on both staging Caddyfiles. When a new advisory turns it red: upgrade the package, or add an ignore for a false positive and say why. Every action in `.github/workflows` is pinned to a commit SHA (the version is in a comment); to update one, resolve the new tag's commit and replace both. Workflow inputs reach `run:` scripts through `env:`, never `${{ }}` inside the script.
+  - **Security** job (S-01, blocking; CI's Deploy staging hop needs it, as it needs Production rehearsal): `gitleaks git` over the whole history (`.gitleaks.toml` allowlists sha256 pins and example UUIDs), `pip-audit` on the API and ML lockfiles, `pnpm audit --prod --audit-level high` (`package.json` → `pnpm.auditConfig.ignoreGhsas` lists false positives with the reason in docs/security), and `caddy validate` on both staging Caddyfiles and the production one. When a new advisory turns it red: upgrade the package, or add an ignore for a false positive and say why. Every action in `.github/workflows` is pinned to a commit SHA (the version is in a comment); to update one, resolve the new tag's commit and replace both. Workflow inputs reach `run:` scripts through `env:`, never `${{ }}` inside the script.
 - `build-images.yml` (reusable): builds and pushes `tamka-api` and `tamka-web` for one sha; Deploy staging and Deploy production both call it.
 - `deploy-staging.yml`: after CI passes on main (or by hand); see [8. Deploy](#8-deploy-).
 - `deploy-production.yml` (**manual only**, approved in the `production` environment): the sha staging runs, with migrations and verified content in the release step, a smoke test and a rollback path; see [docs/13](13-PRODUCTION-LAUNCH.md).

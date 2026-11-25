@@ -47,6 +47,8 @@ services:
       SITE_HOST: ${SITE_HOST:?set SITE_HOST in .env}
       MEDIA_HOST: ${MEDIA_HOST:?set MEDIA_HOST in .env}
       ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+      # The media host passes only GET/HEAD of /<bucket>/audio/* (S-01).
+      S3_BUCKET: ${S3_BUCKET:?set S3_BUCKET in .env}
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy-data:/data
@@ -115,7 +117,8 @@ services:
       - >
         alembic upgrade head &&
         python -m tamka.content.load /srv/content --only-verified &&
-        python -m tamka.evals.load /srv/evals/results --calibration /srv/ml/reports/generation-calibration.json
+        python -m tamka.evals.load /srv/evals/results --calibration /srv/ml/reports/generation-calibration.json &&
+        python -m tamka.admin purge-analytics --older-than 400d
     mem_limit: 1g
 
   db:

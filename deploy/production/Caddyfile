@@ -39,12 +39,26 @@
 
 # Signed audio URLs. Caddy keeps the Host header, which the S3 signature covers. The bucket is
 # private: every request needs a valid signature. Browsers only ever read here (uploads go through
-# the API inside the Docker network), so anything but GET/HEAD/OPTIONS is refused at the edge.
+# the API inside the Docker network), so writes are refused at the edge (405), and, as on staging
+# (S-01), only GET/HEAD of the bucket's audio/ objects reach storage: no bucket listing and no
+# other S3 API from the internet, even with leaked S3 keys (403).
 {$MEDIA_HOST} {
 	import security_headers
 	import internal_only
 	header X-Robots-Tag "noindex, nofollow"
+	# `handle` blocks run before a bare `respond` (Caddy's directive order), so the 405 is one too.
 	@write not method GET HEAD OPTIONS
-	respond @write 405
-	reverse_proxy storage:9000
+	handle @write {
+		respond 405
+	}
+	@audio {
+		method GET HEAD
+		path /{$S3_BUCKET}/audio/*
+	}
+	handle @audio {
+		reverse_proxy storage:9000
+	}
+	handle {
+		respond 403
+	}
 }

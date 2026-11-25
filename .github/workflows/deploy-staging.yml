@@ -87,18 +87,30 @@ jobs:
           printf '%s\n' "$KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
       - name: Copy the stack files
+        id: copy
         env:
           TARGET: ${{ secrets.STAGING_SSH_USER }}@${{ secrets.STAGING_SSH_HOST }}
         run: |
+          # Caddy reads its Caddyfile only when it starts, and `up -d` keeps a container whose
+          # compose settings didn't change, so a changed Caddyfile (S-01's media-host rule, M7-03's
+          # /metrics block) would otherwise wait for a manual restart. Compare before and after.
+          sums="cd /opt/tamka && cat Caddyfile Caddyfile.shared-proxy 2>/dev/null | sha256sum"
+          before=$(ssh -i ~/.ssh/id_deploy "$TARGET" "$sums")
           scp -i ~/.ssh/id_deploy deploy/staging/compose.yml deploy/staging/Caddyfile \
             deploy/staging/compose.shared-proxy.yml deploy/staging/Caddyfile.shared-proxy \
             deploy/staging/init-env.sh deploy/staging/backup.sh deploy/staging/export-reviews.sh \
             infra/postgres/init.sql "$TARGET:/opt/tamka/"
+          after=$(ssh -i ~/.ssh/id_deploy "$TARGET" "$sums")
+          if [ "$before" != "$after" ]; then
+            echo "caddy_changed=true" >> "$GITHUB_OUTPUT"
+            echo "A Caddyfile changed: the edge proxy is recreated after the restart."
+          fi
       - name: Pull, release, restart
         env:
           TARGET: ${{ secrets.STAGING_SSH_USER }}@${{ secrets.STAGING_SSH_HOST }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ACTOR: ${{ github.actor }}
+          CADDY_CHANGED: ${{ steps.copy.outputs.caddy_changed }}
         run: |
           # TAG and IMAGE_PREFIX are also written to .env so `docker compose …` run by hand on the
           # server (admin grants, logs) uses the deployed images.
@@ -106,6 +118,13 @@ jobs:
           # stdin, never on a command line; it's logged out again right after the pull.
           printf '%s' "$GHCR_TOKEN" | ssh -i ~/.ssh/id_deploy "$TARGET" \
             "docker login ghcr.io -u '$ACTOR' --password-stdin >/dev/null"
+          # The edge proxy: `tamka-edge` in shared-proxy mode (staging; Tamka's own Caddy behind the
+          # server's proxy, so only Tamka blips), `caddy` in own-proxy mode. Recreated only when a
+          # Caddyfile changed, so it reads the new file without a manual restart.
+          edge=true
+          if [ "$CADDY_CHANGED" = true ]; then
+            edge='svc=$(docker compose config --services | grep -Ex "tamka-edge|caddy") && docker compose up -d --no-deps --force-recreate $svc && echo "recreated $svc (Caddyfile changed)"'
+          fi
           ssh -i ~/.ssh/id_deploy "$TARGET" \
             "cd /opt/tamka && test -f .env \
              && sed -i '/^TAG=/d; /^IMAGE_PREFIX=/d' .env \
@@ -114,6 +133,7 @@ jobs:
              && { docker compose pull --quiet; rc=\$?; docker logout ghcr.io >/dev/null; [ \$rc -eq 0 ]; } \
              && docker compose run --rm release \
              && docker compose up -d --remove-orphans \
+             && $edge \
              && docker image prune -f >/dev/null \
              && docker compose ps"
       - name: Smoke test
