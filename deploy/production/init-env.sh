@@ -257,6 +257,10 @@ REVIEWER_SIGNUP_NOTIFY=$OWNER_EMAIL
 # The contact on /privacy and /terms for questions and data requests (C-01). Empty = the
 # address in EMAIL_FROM.
 CONTACT_EMAIL=$OWNER_EMAIL
+# The owner's account for the release step's backfill-content-approvals: it becomes the Nandi
+# lead and the words the owner verified by editing content/ get their approval decisions
+# (docs/07 → Verifying words in bulk). Empty = skipped. Set it to the owner's sign-in email.
+OWNER_EMAIL=
 
 # ── Phone sign-in by SMS (M8-05; docs/13 → Phone sign-in) ───
 # OFF while SMS_PROVIDER is empty. To turn it on: africastalking (with AFRICASTALKING_USERNAME,

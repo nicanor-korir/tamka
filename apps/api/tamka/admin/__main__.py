@@ -17,6 +17,8 @@
     uv run python -m tamka.admin withdraw-voice <email>
     uv run python -m tamka.admin purge-analytics [--older-than 400d] [--dry-run]
     uv run python -m tamka.admin heartbeat backup|export ok|failed ["<detail>"]
+    uv run python -m tamka.admin backfill-content-approvals --email <email> --lang kln-nandi
+        [--at <ISO time>] [--commit <sha>] [--dry-run]
 
 The user is created if the email has no account yet; they sign in with a magic link.
 `--lead` makes the reviewer a lead for that language: one approval from a lead counts as two.
@@ -74,6 +76,12 @@ reviewer role (A7, C-01), as the console does, and logs both.
 `purge-analytics` (M7-03) enforces retention (docs/09 → Product analytics): it deletes product
 analytics events older than `--older-than` (default 400d, about 13 months) and caught errors
 older than 30 days. The deploy's release step runs it on every deploy; `--dry-run` only counts.
+
+`backfill-content-approvals` (owner, 2026-11-25; tamka.trust.backfill): makes the account a lead
+for the language and records one `approve` decision by it for every word verified in content/ with
+the `owner` signature that has no approval yet, dated `--at` (the content commit) and marked
+"backfilled from content signature (owner edit)". It never changes a word's trust or text, and a
+second run changes nothing. The release step runs it when OWNER_EMAIL is set (docs/07).
 """
 
 from __future__ import annotations
@@ -454,6 +462,12 @@ def heartbeat(db: Session, job: str, status: str, detail: str | None) -> str:
     return f"recorded {row.job} {'ok' if row.ok else 'failed'} at {row.finished_at:%Y-%m-%dT%H:%MZ}"
 
 
+def _when(value: str) -> datetime:
+    """An ISO 8601 time (`Z` allowed); a time without a zone is UTC."""
+    at = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    return at if at.tzinfo else at.replace(tzinfo=UTC)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m tamka.admin", description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -504,7 +518,36 @@ def main(argv: list[str] | None = None) -> int:
     hb.add_argument("job", choices=["backup", "export"])
     hb.add_argument("status", choices=["ok", "failed"])
     hb.add_argument("detail", nargs="?", default=None, help="a short summary, no personal data")
+    bf = sub.add_parser(
+        "backfill-content-approvals",
+        help="lead + approval decisions for words the owner verified in content/",
+    )
+    bf.add_argument("--email", required=True, help="the owner's account")
+    bf.add_argument("--lang", required=True)
+    bf.add_argument("--at", type=_when, help="decision time, ISO 8601 (default: now)")
+    bf.add_argument("--commit", help="the content commit that signed the words")
+    bf.add_argument("--dry-run", action="store_true", help="print what would be recorded")
     args = parser.parse_args(argv)
+    if args.cmd == "backfill-content-approvals":
+        from tamka.trust.backfill import BackfillError, backfill_content_approvals
+
+        with Session(get_engine()) as db:
+            try:
+                report = backfill_content_approvals(
+                    db,
+                    args.email,
+                    args.lang,
+                    at=args.at or datetime.now(UTC),
+                    commit=args.commit,
+                )
+            except BackfillError as exc:
+                raise SystemExit(str(exc)) from exc
+            print("\n".join(report.lines(email=args.email, lang=args.lang, dry_run=args.dry_run)))
+            if args.dry_run:
+                db.rollback()
+            else:
+                db.commit()
+        return 0
     if args.cmd == "heartbeat":
         with Session(get_engine()) as db:
             print(heartbeat(db, args.job, args.status, args.detail))

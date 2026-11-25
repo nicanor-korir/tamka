@@ -24,7 +24,6 @@ words:
   kln-nandi.toiyat: animals  # "white ant" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.eut: body  # "arm, hand" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.kotet: home  # "arrow" · pending_review · by its English gloss (owner, 2026-11-24)
-  kln-nandi.oriat: home  # "ash" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.patet: body  # "back (of the body)" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.lolet: market  # "small bag" · pending_review · gloss keyword "bag"
   kln-nandi.segemyat: animals  # "bee" · pending_review · by its English gloss (owner, 2026-11-24)
@@ -64,7 +63,6 @@ words:
   kln-nandi.maiyat: food  # "beer" · pending_review · gloss keyword "beer"
   kln-nandi.moiet: body  # "belly, stomach" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.ngetet: family  # "boy" · pending_review · gloss keyword "boy"
-  kln-nandi.lemindet: family  # "boy" · pending_review · gloss keyword "boy"
   kln-nandi.moita: animals  # "calf" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.teget: body  # "chest, breast" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.tamnet: body  # "chin" · pending_review · by its English gloss (owner, 2026-11-24)
@@ -296,3 +294,7 @@ words:
   kln-nandi.tukul: describing  # "all, together" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.sopai: greetings  # "greeting said to a man (1909 usage; reply: Epa)" · pending_review · gloss keyword "greeting"
   kln-nandi.takwenya: greetings  # "greeting said to a woman (1909 usage; reply: Igo)" · pending_review · gloss keyword "greeting"
+  kln-nandi.achamegei: greetings  # "I am doing good" · verified · the reply to Iamunee? (keyword "i" suggested introductions)
+  kln-nandi.kotiek: home  # "arrows" · verified · plural of kotet "arrow" (no keyword matched)
+  kln-nandi.orek: home  # "ash" · verified · gloss keyword "ash"
+  kln-nandi.kowek: body  # "bones" · verified · plural of kowet "bone" (no keyword matched)
