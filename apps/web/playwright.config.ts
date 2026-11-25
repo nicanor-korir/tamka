@@ -67,6 +67,9 @@ export default defineConfig({
         GUEST_SESSIONS_PER_HOUR: "10000",
         REPORTS_PER_DAY_PER_IP: "10000",
         REVIEWER_SIGNUP_NOTIFY: "e2e-owner@example.com",
+        // M7-03: browser error reports per IP per hour (20 in production); every e2e browser
+        // reports through the same proxy address.
+        CLIENT_ERRORS_PER_HOUR: "1000",
         WEB_BASE_URL: webOrigin,
       },
     },

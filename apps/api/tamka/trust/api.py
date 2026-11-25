@@ -14,6 +14,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import case, func, or_, select, update
 from sqlalchemy.orm import Session
 
+from tamka.analytics.events import AnalyticsDep, lesson_ref
 from tamka.auth.roles import CurrentReviewer
 from tamka.auth.session import AppSettings, Csrf, CurrentLearner, DbSession
 from tamka.core.errors import ApiError
@@ -678,6 +679,7 @@ def create_report(
     _csrf: Annotated[None, Csrf],
     db: DbSession,
     settings: AppSettings,
+    analytics: AnalyticsDep,
 ) -> ReportCreated:
     ip = client_ip(request, settings.trusted_proxy_hops)
     if not report_limiter.allow(f"{learner.kind}:{learner.id}") or not report_ip_limiter.allow(
@@ -691,6 +693,16 @@ def create_report(
         raise ApiError(404, "item_not_found", f"Item {body.item_id} does not exist")
     report, task, _pulled = service.file_report(
         db, item, learner.column, learner.id, body.reason, body.details
+    )
+    # M7-03: the reason code only; the details (free text) are never copied.
+    analytics.emit(
+        db,
+        learner,
+        "report_sent",
+        ref=lesson_ref(db, item.lesson_id),
+        item_id=item.id,
+        item_type=item.type.value,
+        reason=body.reason,
     )
     db.commit()
     return ReportCreated(report_id=report.id, task_id=task.id)

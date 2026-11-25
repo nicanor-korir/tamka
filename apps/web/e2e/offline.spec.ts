@@ -118,7 +118,9 @@ test.describe("offline lesson (M7-02)", () => {
     // Every queued attempt went to the server as a raw answer, and the server graded each one.
     expect(attemptPosts).toHaveLength(ITEMS);
     for (const body of attemptPosts) {
-      expect(Object.keys(body).sort()).toEqual(["answer", "client_ts", "context", "hints_used", "idempotency_key", "item_id", "item_revision", "latency_ms"]);
+      expect(Object.keys(body).sort()).toEqual(["answer", "client", "client_ts", "context", "hints_used", "idempotency_key", "item_id", "item_revision", "latency_ms"]);
+      // M7-03: labelled for the product analytics (answer_checked with client offline_sync).
+      expect(body.client).toBe("offline_sync");
     }
     expect(new Set(attemptPosts.map((b) => b.idempotency_key)).size).toBe(ITEMS);
     await expect.poll(() => attemptResponses.length).toBe(ITEMS);

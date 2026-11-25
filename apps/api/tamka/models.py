@@ -927,3 +927,124 @@ class WordProbeRun(Base):
     model: Mapped[str] = mapped_column(Text, nullable=False)
     record: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
     imported_at: Mapped[datetime] = _created()
+
+
+# ───────────── Observability (M7-03) ─────────────
+
+ANALYTICS_EVENT_NAMES = (
+    "lesson_started",
+    "lesson_completed",
+    "answer_checked",
+    "review_completed",
+    "report_sent",
+)
+# Answer latency, then lesson and review session lengths (tamka.analytics.events.duration_bucket).
+DURATION_BUCKETS = (
+    "0-2s", "2-5s", "5-10s", "10-30s", "30s+", "0-1m", "1-3m", "3-5m", "5-10m", "10-20m", "20m+"
+)  # fmt: skip
+
+
+def _in(column: str, values: tuple[str, ...]) -> str:
+    return f"{column} IN ({', '.join(repr(v) for v in values)})"
+
+
+class AnalyticsEvent(Base):
+    """A product analytics event (M7-03; docs/09 → Product analytics). Pseudonymous and
+    append-only: `actor_key` is an HMAC of the learner that rotates (`tamka.analytics.events`);
+    there is no email, account or guest id, IP address or user agent, and no free text (a
+    report's reason code only). The checks keep content ids and codes id-shaped. Rows are deleted
+    only by the retention purge (`SET LOCAL tamka.purging = 'on'`, python -m tamka.admin
+    purge-analytics)."""
+
+    __tablename__ = "analytics_events"
+    __table_args__ = (
+        CheckConstraint(_in("name", ANALYTICS_EVENT_NAMES), name="analytics_events_name_check"),
+        CheckConstraint("actor_key ~ '^[0-9a-f]{32}$'", name="analytics_events_actor_key_check"),
+        CheckConstraint(
+            "learner_kind IN ('guest', 'user')", name="analytics_events_learner_kind_check"
+        ),
+        CheckConstraint("client IN ('web', 'offline_sync')", name="analytics_events_client_check"),
+        CheckConstraint(
+            "device IS NULL OR device IN ('mobile', 'desktop')",
+            name="analytics_events_device_check",
+        ),
+        CheckConstraint(
+            "context IS NULL OR context IN ('lesson', 'review')",
+            name="analytics_events_context_check",
+        ),
+        CheckConstraint(
+            "verdict IS NULL OR verdict IN ('correct', 'almost', 'incorrect', 'skipped')",
+            name="analytics_events_verdict_check",
+        ),
+        CheckConstraint(
+            f"duration_bucket IS NULL OR {_in('duration_bucket', DURATION_BUCKETS)}",
+            name="analytics_events_duration_bucket_check",
+        ),
+        CheckConstraint(
+            "coalesce(lang, '') ~ '^[A-Za-z0-9-]{0,16}$'"
+            " AND coalesce(unit_id, '') ~ '^[A-Za-z0-9._-]{0,64}$'"
+            " AND coalesce(lesson_id, '') ~ '^[A-Za-z0-9._-]{0,64}$'"
+            " AND coalesce(item_id, '') ~ '^[A-Za-z0-9._-]{0,64}$'"
+            " AND coalesce(item_type, '') ~ '^[a-z_]{0,32}$'"
+            " AND coalesce(reason, '') ~ '^[a-z_]{0,40}$'",
+            name="analytics_events_codes_check",
+        ),
+        CheckConstraint(
+            "item_count IS NULL OR item_count BETWEEN 0 AND 1000",
+            name="analytics_events_item_count_check",
+        ),
+        Index("analytics_events_name_time", "name", "occurred_at"),
+        Index("analytics_events_time", "occurred_at"),
+    )
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    occurred_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=NOW
+    )
+    actor_key: Mapped[str] = mapped_column(Text, nullable=False)
+    learner_kind: Mapped[str] = mapped_column(Text, nullable=False)
+    client: Mapped[str] = mapped_column(Text, nullable=False, server_default=sql("'web'"))
+    device: Mapped[str | None] = mapped_column(Text)
+    lang: Mapped[str | None] = mapped_column(Text)
+    unit_id: Mapped[str | None] = mapped_column(Text)
+    lesson_id: Mapped[str | None] = mapped_column(Text)
+    item_id: Mapped[str | None] = mapped_column(Text)
+    item_type: Mapped[str | None] = mapped_column(Text)
+    context: Mapped[str | None] = mapped_column(Text)
+    verdict: Mapped[str | None] = mapped_column(Text)
+    correct: Mapped[bool | None] = mapped_column(Boolean)
+    duration_bucket: Mapped[str | None] = mapped_column(Text)
+    item_count: Mapped[int | None] = mapped_column(Integer)
+    reason: Mapped[str | None] = mapped_column(Text)
+
+
+class ErrorEvent(Base):
+    """An error Tamka caught (M7-03; /admin/errors): an unhandled API exception or a browser's
+    error report. The message is scrubbed (`tamka.core.scrub.scrub_message`: no email, token, IP
+    address, id or query string) and the route is a template. Grouped by `fingerprint`. Kept 30
+    days (python -m tamka.admin purge-analytics)."""
+
+    __tablename__ = "error_events"
+    __table_args__ = (
+        CheckConstraint("source IN ('api', 'web')", name="error_events_source_check"),
+        CheckConstraint("fingerprint ~ '^[0-9a-f]{16}$'", name="error_events_fingerprint_check"),
+        CheckConstraint(
+            "char_length(kind) <= 64 AND char_length(message) <= 300"
+            " AND char_length(coalesce(route, '')) <= 200"
+            " AND char_length(coalesce(release, '')) <= 64"
+            " AND char_length(coalesce(request_id, '')) <= 32",
+            name="error_events_size_check",
+        ),
+        Index("error_events_time", "created_at"),
+        Index("error_events_fingerprint", "fingerprint", "created_at"),
+    )
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    source: Mapped[str] = mapped_column(Text, nullable=False)
+    fingerprint: Mapped[str] = mapped_column(Text, nullable=False)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    route: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[int | None] = mapped_column(Integer)
+    release: Mapped[str | None] = mapped_column(Text)
+    request_id: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = _created()

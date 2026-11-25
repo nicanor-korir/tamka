@@ -89,9 +89,10 @@ async def _storage_error(_: Request, exc: Exception) -> JSONResponse:
     )
 
 
-def unhandled_error_response(exc: Exception) -> JSONResponse:
-    """500 envelope without leaking internals. Called by the request middleware."""
-    log.error("unhandled error", exc_info=exc)
+def unhandled_error_response(exc: Exception, extra: dict[str, Any] | None = None) -> JSONResponse:
+    """500 envelope without leaking internals. Called by the request middleware, which passes
+    the error's fingerprint and route (M7-03) for the log line."""
+    log.error("unhandled error", exc_info=exc, extra=extra or {})
     return error_response(500, "internal_error", "Something went wrong on our side.")
 
 

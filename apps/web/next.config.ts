@@ -15,8 +15,9 @@ const standalone = process.env.NEXT_OUTPUT === "standalone";
  *   <base> hijacking, forms post only to this site.
  * - Report-only CSP: the full policy, so the browser console shows what a strict policy would
  *   block before it is enforced. Next streams inline scripts (and the theme and service-worker
- *   boot scripts are inline), so scripts need 'unsafe-inline' until nonces are wired in. Audio is
- *   on the media host (signed URLs, `https:`), and Speak plays `blob:` takes.
+ *   boot scripts and M7-03's error beacon are inline), so scripts need 'unsafe-inline' until
+ *   nonces are wired in. The beacon posts to this site (/api/v1/client-errors, `connect-src
+ *   'self'`). Audio is on the media host (signed URLs, `https:`), and Speak plays `blob:` takes.
  */
 export function securityHeaders(dev = process.env.NODE_ENV !== "production"): Array<{ key: string; value: string }> {
   const enforced = ["frame-ancestors 'none'", "object-src 'none'", "base-uri 'self'", "form-action 'self'"];
