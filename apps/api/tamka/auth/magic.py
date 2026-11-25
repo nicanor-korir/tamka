@@ -27,6 +27,7 @@ from sqlalchemy.orm import Session
 
 from tamka.account.settings import merged as merged_settings
 from tamka.auth.email import EmailError, get_email_sender, magic_link_email
+from tamka.auth.phone_number import mask_phone
 from tamka.auth.session import (
     CSRF_COOKIE,
     RESTORE_COOKIE,
@@ -76,7 +77,17 @@ class VerifyIn(BaseModel):
 
 class UserOut(BaseModel):
     id: uuid.UUID
-    email: str
+    # M8-05: an account made by phone has no email, and an email account may have a phone too.
+    email: str | None = None
+    phone_masked: str | None = None  # `+254 7•• ••• 678` (tamka.auth.phone_number.mask_phone)
+
+
+def user_out(user: User) -> UserOut:
+    return UserOut(
+        id=user.id,
+        email=str(user.email) if user.email else None,
+        phone_masked=mask_phone(user.phone) if user.phone else None,
+    )
 
 
 class ScheduledDeletionOut(BaseModel):
@@ -214,7 +225,7 @@ def verify(
         db.commit()
         set_restore_cookie(response, RestoreGrant(user.id, tuple(dict.fromkeys(guests))), settings)
         return VerifyOut(
-            user=UserOut(id=user.id, email=str(user.email)),
+            user=user_out(user),
             scheduled_deletion=ScheduledDeletionOut(due_at=user.deletion_due_at),
         )
     if user is None:
@@ -229,7 +240,7 @@ def verify(
     db.commit()
 
     set_session_cookies(response, Learner(kind="user", id=user.id), settings)
-    return VerifyOut(user=UserOut(id=user.id, email=str(user.email)))
+    return VerifyOut(user=user_out(user))
 
 
 @router.post("/logout", status_code=204)

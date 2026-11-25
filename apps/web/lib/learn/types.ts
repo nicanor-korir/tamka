@@ -25,6 +25,8 @@ export interface Me {
   kind: "guest" | "user";
   id: string;
   email?: string;
+  /** M8-05: the account's sign-in phone number, masked (`+254 7•• ••• 678`). */
+  phone_masked?: string;
   roles: string[];
   timezone: string;
   /** What the learner changed in /settings (M8-03); GET /v1/me/settings fills in the defaults. */

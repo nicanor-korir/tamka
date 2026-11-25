@@ -80,6 +80,30 @@
   font-size: 18px;
 }
 
+/* M8-05: "or with your email" between the phone button and the email form. */
+.or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0;
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+.or::before,
+.or::after {
+  content: "";
+  flex: 1;
+  border-top: 1px solid var(--line);
+}
+
+/* The 6-digit code: large, spaced digits that line up. */
+.code {
+  height: 56px;
+  font: 700 24px/1 var(--font-mono);
+  letter-spacing: 0.3em;
+  text-align: center;
+}
+
 @media (max-width: 400px) {
   .page {
     padding: 32px 16px 24px;

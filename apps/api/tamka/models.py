@@ -142,9 +142,15 @@ class User(Base):
         # One live account per email. A deleted account may keep its email (the `retain` final
         # action), so the same address can sign up again as a new account (migration 0021).
         Index("users_email_live", "email", unique=True, postgresql_where=sql("deleted_at IS NULL")),
+        # M8-05 (migration 0024): one live account per phone number, as for email.
+        Index("users_phone_live", "phone", unique=True, postgresql_where=sql("deleted_at IS NULL")),
+        CheckConstraint(r"phone ~ '^\+[1-9][0-9]{7,14}$'", name="users_phone_e164_check"),
     )
     id: Mapped[uuid.UUID] = _uuid_pk()
     email: Mapped[str | None] = mapped_column(CITEXT)
+    # M8-05: a sign-in phone number in E.164 (tamka.auth.phone_number), or none. An account has an
+    # email, a phone number or both (an account made by phone has no email until one is added).
+    phone: Mapped[str | None] = mapped_column(Text)
     display_name: Mapped[str | None] = mapped_column(Text)
     timezone: Mapped[str] = mapped_column(
         Text, nullable=False, server_default=sql("'Africa/Nairobi'")
@@ -218,6 +224,29 @@ class MagicLink(Base):
     email: Mapped[str] = mapped_column(CITEXT, nullable=False)
     guest_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("guests.id"))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class PhoneCode(Base):
+    """A sign-in code sent by text (M8-05, migration 0024; tamka.auth.phone). Neither the number
+    nor the code is stored: both are HMACs with a key derived from SESSION_SECRET. A code belongs
+    to the session that asked for it (a guest, or an account adding a phone) and works only there,
+    once, for 10 minutes, with 5 tries. Rows older than two days are deleted."""
+
+    __tablename__ = "phone_codes"
+    __table_args__ = (
+        CheckConstraint(ONE_LEARNER, name="phone_codes_learner_check"),
+        CheckConstraint("attempts >= 0", name="phone_codes_attempts_check"),
+        Index("phone_codes_phone_created", "phone_hash", "created_at"),
+    )
+    id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True)
+    phone_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    code_hash: Mapped[str] = mapped_column(Text, nullable=False)
+    guest_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("guests.id", ondelete="CASCADE"))
+    user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"))
+    created_at: Mapped[datetime] = _created()
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    attempts: Mapped[int] = mapped_column(SmallInteger, nullable=False, server_default=sql("0"))
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 

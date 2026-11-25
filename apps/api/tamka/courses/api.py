@@ -16,6 +16,7 @@ from sqlalchemy.orm import Session
 
 from tamka.account.deletion import GRACE
 from tamka.account.settings import hears_native_only
+from tamka.auth.phone_number import mask_phone
 from tamka.auth.session import (
     AppSettings,
     Csrf,
@@ -209,6 +210,7 @@ class Me(BaseModel):
     kind: Literal["guest", "user"]
     id: uuid.UUID
     email: str | None = None
+    phone_masked: str | None = None  # M8-05: the account's sign-in number, masked
     roles: list[str]
     timezone: str
     # What the learner changed (M8-03; defaults filled in by GET /v1/me/settings).
@@ -564,12 +566,14 @@ def me(learner: CurrentLearner, db: DbSession, app: AppSettings) -> Me:
         select(Enrolment).where(_owner(Enrolment, learner)).order_by(Enrolment.created_at)
     ).all()
     email: str | None = None
+    phone_masked: str | None = None
     roles: list[str] = ["learner"]
     reviewer_langs: list[ReviewerLanguageOut] | None = None
     row = _identity(db, learner)
     settings: dict[str, Any] = dict(row.settings) if row is not None else {}
     if isinstance(row, User):
         email = row.email
+        phone_masked = mask_phone(row.phone) if row.phone else None
         roles += [
             str(r.value)
             for r in db.scalars(
@@ -596,6 +600,7 @@ def me(learner: CurrentLearner, db: DbSession, app: AppSettings) -> Me:
         kind=learner.kind,
         id=learner.id,
         email=email,
+        phone_masked=phone_masked,
         roles=roles,
         timezone=row.timezone if row is not None else "Africa/Nairobi",
         settings=settings,
