@@ -9,8 +9,8 @@
 - `error_events`: unhandled API exceptions and browser error reports, scrubbed, for
   /admin/errors; kept 30 days by the same purge.
 
-Revision ID: 0021_observability
-Revises: 0020_account_data
+Revision ID: 0022_observability
+Revises: 0021_soft_deletion
 Create Date: 2026-11-24 23:30:00
 """
 
@@ -20,8 +20,8 @@ import sqlalchemy as sa
 
 from alembic import op
 
-revision: str = "0021_observability"
-down_revision: str | None = "0020_account_data"
+revision: str = "0022_observability"
+down_revision: str | None = "0021_soft_deletion"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

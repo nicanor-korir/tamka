@@ -1,4 +1,5 @@
-"""GET/PATCH /v1/me/settings, GET /v1/me/export, POST /v1/me/delete (M8-03).
+"""GET/PATCH /v1/me/settings, GET /v1/me/export, POST /v1/me/delete, POST and DELETE
+/v1/me/restore (M8-03).
 
 docs/05-API.md → Session and auth → Settings, Your data.
 """
@@ -6,15 +7,21 @@ docs/05-API.md → Session and auth → Settings, Your data.
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Response
+from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
-from sqlalchemy import select, update
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from tamka.account.erase import AccountError, AccountNotFound, delete_account
+from tamka.account import emails
+from tamka.account.deletion import (
+    AccountError,
+    AccountNotFound,
+    restore_account,
+    schedule_deletion,
+)
 from tamka.account.export import build_export
 from tamka.account.settings import (
     LearnerSettings,
@@ -22,18 +29,23 @@ from tamka.account.settings import (
     owner_row,
     resolve,
 )
+from tamka.auth.magic import UserOut, VerifyOut, merge_guest
 from tamka.auth.session import (
     CSRF_COOKIE,
+    RESTORE_COOKIE,
     SESSION_COOKIE,
     AppSettings,
     Csrf,
     CurrentLearner,
     DbSession,
     Learner,
+    read_restore_cookie,
+    resolve_learner,
+    set_session_cookies,
 )
 from tamka.core.errors import ApiError
 from tamka.core.ratelimit import RateLimiter
-from tamka.models import Enrolment
+from tamka.models import Enrolment, User
 from tamka.storage import ObjectStore, get_object_store
 
 router = APIRouter(prefix="/v1/me", tags=["account"])
@@ -57,6 +69,17 @@ class SettingsEnvelope(BaseModel):
 
 class DeleteIn(BaseModel):
     confirm: str = Field(max_length=40)
+
+
+class DeletionOut(BaseModel):
+    due_at: datetime  # when the deletion becomes final (30 days on); restorable until then
+    final_action: Literal[
+        "retain", "anonymise"
+    ]  # what happens then (ACCOUNT_DELETION_FINAL_ACTION)
+
+
+class DeleteOut(BaseModel):
+    deletion: DeletionOut
 
 
 def _enrolments(db: Session, learner: Learner) -> list[Enrolment]:
@@ -95,26 +118,17 @@ def patch_settings(
     db: DbSession,
 ) -> SettingsEnvelope:
     """Change any subset of the settings (guests too: they're kept on the guest and merged into
-    the account on sign-in). Only the keys sent change."""
+    the account on sign-in). Only the keys sent change. A course's daily goal and learning reason
+    are per course (M8-03b): `PATCH /v1/enrolments/{lang}`."""
     row = owner_row(db, learner)
     if row is None:
         raise ApiError(401, "auth_required", "Start a session first (POST /v1/session/guest).")
     sent = body.model_fields_set
     enrolled = {e.lang for e in _enrolments(db, learner)}
-    if "daily_min" in sent:
-        if body.daily_min is None:
-            raise ApiError(400, "validation_error", "daily_min must be 5, 10, 15 or 20.")
-        if not enrolled:
-            raise ApiError(400, "no_enrolment", "Start a course first: the goal is per course.")
-        db.execute(
-            update(Enrolment)
-            .where(getattr(Enrolment, learner.column) == learner.id)
-            .values(daily_min=body.daily_min)
-        )
     if "main_lang" in sent and body.main_lang is not None and body.main_lang not in enrolled:
         raise ApiError(400, "language_not_enrolled", f"You aren't learning {body.main_lang}.")
     stored = dict(row.settings)
-    for key in sent - {"daily_min"}:
+    for key in sent:
         value = getattr(body, key)
         if value is None and key != "main_lang":
             raise ApiError(400, "validation_error", f"{key} can't be null.")
@@ -145,23 +159,24 @@ def export_data(
     )
 
 
-@router.post("/delete", status_code=204)
+@router.post("/delete", response_model=DeleteOut)
 def delete_me(
     body: DeleteIn,
     learner: CurrentLearner,
     _csrf: Annotated[None, Csrf],
     db: DbSession,
-    store: Store,
-) -> Response:
-    """Delete the account now (tamka.account.erase). The body must say `{"confirm": "delete"}`.
-    Signs this browser out; every other session of the account stops working too.
-    `409 last_admin` for the only admin account (make someone else an admin first)."""
+    settings: AppSettings,
+) -> JSONResponse:
+    """Schedule the account's deletion (tamka.account.deletion): it is deactivated now (signed out
+    everywhere) and final in 30 days; until then signing in offers to restore it. The body must
+    say `{"confirm": "delete"}`. Emails a confirmation with the date (fails soft). `409
+    last_admin` for the only admin account (make someone else an admin first)."""
     if learner.kind != "user":
         raise ApiError(400, "account_required", "Guests have no account to delete.")
     if body.confirm.strip().casefold() != CONFIRM_WORD:
         raise ApiError(400, "confirmation_required", f'Type "{CONFIRM_WORD}" to confirm.')
     try:
-        delete_account(db, store, learner.id)
+        scheduled = schedule_deletion(db, learner.id)
     except AccountNotFound as exc:
         db.rollback()
         raise ApiError(401, "auth_required", "This account no longer exists.") from exc
@@ -169,7 +184,61 @@ def delete_me(
         db.rollback()
         raise ApiError(exc.status, exc.code, exc.message) from exc
     db.commit()
+    user = db.get(User, learner.id)
+    action = settings.account_deletion_final_action
+    if user is not None and user.email and not scheduled.already:
+        emails.send_soft(
+            settings,
+            emails.deletion_scheduled(
+                user.email,
+                due_at=scheduled.due_at,
+                final_action=action,
+                web=settings.web_base_url,
+            ),
+        )
+    out = DeleteOut(deletion=DeletionOut(due_at=scheduled.due_at, final_action=action))
+    res = JSONResponse(content=out.model_dump(mode="json"))
+    res.delete_cookie(SESSION_COOKIE)
+    res.delete_cookie(CSRF_COOKIE)
+    return res
+
+
+@router.post("/restore", response_model=VerifyOut)
+def restore_me(
+    request: Request,
+    response: Response,
+    _csrf: Annotated[None, Csrf],
+    db: DbSession,
+    settings: AppSettings,
+) -> VerifyOut:
+    """Restore an account scheduled for deletion, after signing in to it with a magic link (which
+    set the restore cookie instead of a session). Reactivates it exactly as it was, merges the
+    guest sessions a sign-in would, and signs this browser in. `401 restore_expired` without a
+    valid restore cookie (it lasts an hour: sign in again); `410 account_deleted` once the deletion
+    is final."""
+    grant = read_restore_cookie(request, settings)
+    if grant is None:
+        raise ApiError(401, "restore_expired", "Sign in again to restore your account.")
+    try:
+        restore_account(db, grant.user_id)
+    except AccountNotFound as exc:
+        db.rollback()
+        raise ApiError(410, "account_deleted", "This account has been deleted.") from exc
+    current = resolve_learner(request, db, settings)
+    guests = [*grant.guests, current.id if current and current.kind == "guest" else None]
+    for guest_id in dict.fromkeys(g for g in guests if g):
+        merge_guest(db, guest_id, grant.user_id)
+    db.commit()
+    user = db.get(User, grant.user_id)
+    assert user is not None
+    set_session_cookies(response, Learner(kind="user", id=user.id), settings)
+    response.delete_cookie(RESTORE_COOKIE)
+    return VerifyOut(user=UserOut(id=user.id, email=str(user.email)))
+
+
+@router.delete("/restore", status_code=204)
+def forget_restore(_csrf: Annotated[None, Csrf]) -> Response:
+    """ "Keep it scheduled": forget the restore cookie. The deletion stays scheduled."""
     out = Response(status_code=204)
-    out.delete_cookie(SESSION_COOKIE)
-    out.delete_cookie(CSRF_COOKIE)
+    out.delete_cookie(RESTORE_COOKIE)
     return out

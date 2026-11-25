@@ -106,6 +106,8 @@ class Person(BaseModel):
     languages: list[PersonLanguage]
     last_decision_at: datetime | None
     you: bool
+    # M8-03: the account is scheduled for deletion, final on this date (restorable until then).
+    deletion_due_at: datetime | None = None
 
 
 class PeoplePage(BaseModel):
@@ -158,8 +160,8 @@ class RoleChangeOut(BaseModel):
 
 class EventPerson(BaseModel):
     id: uuid.UUID
-    email: str | None
-    deleted: bool = False  # a deleted account's tombstone (M8-03): no email, never signs in
+    email: str | None  # None for a deleted account ("Deleted account"), whatever was kept
+    deleted: bool = False  # the account's deletion is final (M8-03): it never signs in again
 
 
 class RoleEventOut(BaseModel):
@@ -195,6 +197,27 @@ class ReviewerQuality(BaseModel):
 
 class ReviewersPage(BaseModel):
     reviewers: list[ReviewerQuality]
+
+
+# ───────────── account deletions (M8-03) ─────────────
+
+
+class ScheduledDeletion(BaseModel):
+    user_id: uuid.UUID
+    email: str | None
+    requested_at: datetime
+    due_at: datetime  # when the daily job finalises it
+    roles: list[Literal["reviewer", "admin"]]
+
+
+class DeletionsPage(BaseModel):
+    scheduled: list[ScheduledDeletion]  # soonest first
+    final_action: Literal["retain", "anonymise"]  # what finalising does (the server's setting)
+    grace_days: int
+
+
+class RestoreOut(BaseModel):
+    restored: bool  # False: it wasn't scheduled (restored already)
 
 
 # ───────────── audio ─────────────

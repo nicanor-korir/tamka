@@ -12,6 +12,8 @@ export const requestMagicLink = (email: string): Promise<void> => postJson<void>
 
 export interface VerifyResult {
   user: { id: string; email: string };
+  /** M8-03: the account is scheduled for deletion. No session was started; restoring it is offered. */
+  scheduled_deletion?: { due_at: string };
 }
 
 /** One-time token from the email link. No CSRF header: the token is the credential. */

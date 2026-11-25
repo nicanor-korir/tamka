@@ -63,6 +63,12 @@ class Settings(BaseSettings):
     guest_sessions_per_hour: int = Field(default=120, ge=1, le=100_000)
     attempts_per_hour: int = Field(default=600, ge=1, le=100_000)
     reports_per_day_per_ip: int = Field(default=60, ge=1, le=100_000)
+    # M8-03, owner 2026-11-24 ("no user is ever permanently deleted"): what the daily job does to
+    # an account 30 days after "Delete account" (tamka.account.deletion; docs/09 → User rights).
+    # `retain` (default): the account stays deactivated and everything is kept, email included;
+    # its voice recordings are never served or used. `anonymise`: the email and other direct
+    # identifiers are removed and the recordings deleted (an erasure, e.g. Kenya DPA s. 40).
+    account_deletion_final_action: Literal["retain", "anonymise"] = "retain"
     # Who hears about a new reviewer sign-up: comma-separated addresses (the owner, leads). Empty =
     # nobody is emailed; the sign-up still shows on /reviewer/applications.
     reviewer_signup_notify: str = ""

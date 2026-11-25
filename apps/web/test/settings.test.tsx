@@ -6,7 +6,8 @@ import { DataRights } from "@/app/settings/DataRights";
 import { SettingsPanel, type AccountView } from "@/app/settings/SettingsPanel";
 import { MOTION_STORAGE_KEY, THEME_STORAGE_KEY } from "@/components/theme";
 import type { CoursePath } from "@/lib/learn/types";
-import { DEFAULT_SETTINGS, savedMessage, syncAppearanceOnSignIn, type Settings } from "@/lib/settings/api";
+import { DEFAULT_SETTINGS, courseSavedMessage, deletionDate, deletionDateFrom, savedMessage, syncAppearanceOnSignIn, type Settings } from "@/lib/settings/api";
+import { reasonLine } from "@/lib/learn/reason";
 import { courseSummary, learningSince } from "@/lib/settings/view";
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), replace: vi.fn() }) }));
@@ -43,8 +44,8 @@ afterEach(() => {
 const user: AccountView = { kind: "user", email: "wanjiru@example.com", reviewer: false, consent: null };
 const guest: AccountView = { kind: "guest", email: null, reviewer: false, consent: null };
 const courses = [
-  { lang: "sw", name: "Kiswahili", summary: "Unit 2 · Market" },
-  { lang: "kln-nandi", name: "Nandi", summary: "Unit 1 · Greetings" },
+  { lang: "sw", name: "Kiswahili", summary: "Unit 2 · Market", dailyMin: 10, goal: "travel" as const },
+  { lang: "kln-nandi", name: "Nandi", summary: "Unit 1 · Greetings", dailyMin: 5, goal: null },
 ];
 const status = () => screen.getAllByRole("status").find((el) => el.className.includes("toast"))!;
 const patches = () => calls.filter((c) => c.method === "PATCH");
@@ -71,18 +72,41 @@ describe("<SettingsPanel>", () => {
     expect(native.checked).toBe(false);
   });
 
-  it("daily goal, main course and playback speed", async () => {
+  it("each course has its own daily goal and reason (M8-03b)", async () => {
     render(<SettingsPanel account={user} initial={settings()} courses={courses} />);
-    const goal = screen.getByRole("radiogroup", { name: "Daily goal" });
-    expect((within(goal).getByRole("radio", { name: "10 min" }) as HTMLInputElement).checked).toBe(true);
-    fireEvent.click(within(goal).getByRole("radio", { name: "15 min" }));
-    await waitFor(() => expect(status().textContent).toBe("Daily goal: 15 minutes. Saved."));
-    expect(patches().at(-1)!.body).toEqual({ daily_min: 15 });
+    const sw = screen.getByRole("radiogroup", { name: "Kiswahili Daily goal" });
+    const nandi = screen.getByRole("radiogroup", { name: "Nandi Daily goal" });
+    expect((within(sw).getByRole("radio", { name: "10 min" }) as HTMLInputElement).checked).toBe(true);
+    expect((within(nandi).getByRole("radio", { name: "5 min" }) as HTMLInputElement).checked).toBe(true);
+    fireEvent.click(within(sw).getByRole("radio", { name: "15 min" }));
+    await waitFor(() => expect(status().textContent).toBe("Kiswahili daily goal: 15 minutes. Saved."));
+    expect(patches().at(-1)).toMatchObject({ url: "/api/v1/enrolments/sw", body: { daily_min: 15 } });
+    expect((within(nandi).getByRole("radio", { name: "5 min" }) as HTMLInputElement).checked).toBe(true);
+
+    const why = screen.getByRole("combobox", { name: "Nandi Why you're learning" }) as HTMLSelectElement;
+    expect(why.value).toBe("");
+    fireEvent.change(why, { target: { value: "school" } });
+    await waitFor(() => expect(status().textContent).toBe("Nandi: School or exams. Saved."));
+    expect(patches().at(-1)).toMatchObject({ url: "/api/v1/enrolments/kln-nandi", body: { goal: "school" } });
+    expect((screen.getByRole("combobox", { name: "Kiswahili Why you're learning" }) as HTMLSelectElement).value).toBe("travel");
+  });
+
+  it("a course goal that fails to save is undone", async () => {
+    respond = () => new Response(JSON.stringify({ error: { code: "internal_error", message: "x" } }), { status: 500 });
+    render(<SettingsPanel account={user} initial={settings()} courses={courses} />);
+    const sw = screen.getByRole("radiogroup", { name: "Kiswahili Daily goal" });
+    fireEvent.click(within(sw).getByRole("radio", { name: "20 min" }));
+    await waitFor(() => expect(status().textContent).toBe("That didn't save. Check your connection and try again."));
+    expect((within(sw).getByRole("radio", { name: "10 min" }) as HTMLInputElement).checked).toBe(true);
+  });
+
+  it("main course and playback speed", async () => {
+    render(<SettingsPanel account={user} initial={settings()} courses={courses} />);
 
     const list = screen.getByRole("list", { name: "Your courses" });
     expect(within(list).getByText(/Unit 2 · Market · main course/)).toBeTruthy();
     expect(within(list).getByRole("link", { name: "Continue Nandi" }).getAttribute("href")).toBe("/learn?lang=kln-nandi");
-    fireEvent.click(within(list).getByRole("button", { name: "Make Nandi your main course" }));
+    fireEvent.click(within(list).getByRole("button", { name: "Make main course: Nandi" }));
     await waitFor(() => expect(patches().at(-1)!.body).toEqual({ main_lang: "kln-nandi" }));
 
     const speed = screen.getByLabelText("Playback speed") as HTMLInputElement;
@@ -154,14 +178,19 @@ describe("<SettingsPanel>", () => {
 });
 
 describe("<DataRights> delete flow", () => {
-  it("asks first, needs the word typed, then deletes and leaves", async () => {
+  it("asks first, needs the word typed, then schedules the deletion and leaves", async () => {
     const left = vi.fn();
-    respond = () => new Response(null, { status: 204 });
+    respond = () => ok({ deletion: { due_at: "2026-12-24T10:00:00Z", final_action: "retain" } });
     render(<DataRights kind="user" onDeleted={left} />);
+    expect(screen.getByText(/deletes it 30 days later. Until then you can restore it by signing in./)).toBeTruthy();
     const open = screen.getByRole("button", { name: "Delete…" });
     fireEvent.click(open);
     const dialog = screen.getByRole("alertdialog", { name: "Delete your account?" });
     expect(document.activeElement?.textContent).toBe("Keep my account");
+    // The owner's grace period (decision 2) and what is kept (retain, the default).
+    expect(dialog.textContent).toContain(`Your account will be deleted on ${deletionDateFrom({ grace_days: 30, final_action: "retain" })}. Until then you can restore it by signing in.`);
+    expect(dialog.textContent).toContain("closed for good");
+    expect(dialog.textContent).toContain("including your email");
     const confirm = within(dialog).getByRole("button", { name: "Delete my account" }) as HTMLButtonElement;
     expect(confirm.disabled).toBe(true);
     // Escape keeps the account and gives focus back.
@@ -176,9 +205,17 @@ describe("<DataRights> delete flow", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Delete my account" }));
     });
-    await waitFor(() => expect(left).toHaveBeenCalled());
+    await waitFor(() => expect(left).toHaveBeenCalledWith("2026-12-24T10:00:00Z"));
     expect(calls[0]).toMatchObject({ url: "/api/v1/me/delete", method: "POST", body: { confirm: "Delete" } });
     expect(calls[0]!.headers["X-CSRF-Token"]).toBe("tok123");
+  });
+
+  it("with the anonymise final action the dialog says the email and recordings go", () => {
+    render(<DataRights kind="user" policy={{ grace_days: 30, final_action: "anonymise" }} onDeleted={vi.fn()} />);
+    fireEvent.click(screen.getByRole("button", { name: "Delete…" }));
+    const dialog = screen.getByRole("alertdialog", { name: "Delete your account?" });
+    expect(dialog.textContent).toContain("your email address is removed and your voice recordings are deleted");
+    expect(dialog.textContent).not.toContain("closed for good");
   });
 
   it("download: a rate limit is explained", async () => {
@@ -221,5 +258,15 @@ describe("settings helpers", () => {
     expect(courseSummary(path([]))).toBe("Lessons on their way");
     expect(learningSince("2026-11-03T10:00:00Z")).toBe("November 2026");
     expect(savedMessage({ playback_rate: 0.75 })).toBe("Playback speed 0.75×. Saved.");
+  });
+
+  it("deletion dates, course messages and the reason line", () => {
+    expect(deletionDate("2026-12-24T10:00:00Z")).toBe("24 December 2026");
+    expect(deletionDateFrom({ grace_days: 30, final_action: "retain" }, new Date("2026-11-24T10:00:00Z"))).toBe("24 December 2026");
+    expect(courseSavedMessage("Nandi", { daily_min: 20 })).toBe("Nandi daily goal: 20 minutes. Saved.");
+    expect(courseSavedMessage("Nandi", { goal: "family" })).toBe("Nandi: Family and heritage. Saved.");
+    expect(reasonLine("travel", "Kiswahili")).toBe("You're learning Kiswahili for travel.");
+    expect(reasonLine("other", "Kiswahili")).toBeNull();
+    expect(reasonLine(null, "Kiswahili")).toBeNull();
   });
 });

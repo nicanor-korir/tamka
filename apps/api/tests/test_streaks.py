@@ -99,13 +99,13 @@ def test_berlin_fall_back_counts_one_day() -> None:
     second = datetime(2026, 10, 25, 1, 30, tzinfo=UTC)  # 02:30 CET
     sessions = [Practice(first, 5 * MIN), Practice(second, 5 * MIN)]
     assert practice_days(sessions, BERLIN) == {date(2026, 10, 25)}
-    assert goal_days(sessions, BERLIN, daily_min=10) == {date(2026, 10, 25)}  # minutes add up
+    assert goal_days(sessions, BERLIN, {}, default=10) == {date(2026, 10, 25)}  # minutes add up
 
 
 def test_goal_minutes_add_up_within_a_day() -> None:
     sessions = [Practice(at(NAIROBI, 2026, 11, 21, h), 4 * MIN) for h in (8, 12, 18)]
-    assert goal_days(sessions, NAIROBI, daily_min=10) == {date(2026, 11, 21)}
-    assert goal_days(sessions, NAIROBI, daily_min=15) == set()
+    assert goal_days(sessions, NAIROBI, {}, default=10) == {date(2026, 11, 21)}
+    assert goal_days(sessions, NAIROBI, {}, default=15) == set()
 
 
 def test_streak_survives_until_today_ends() -> None:
@@ -135,3 +135,34 @@ def test_unknown_timezone_falls_back_to_nairobi() -> None:
     assert zone(None) == NAIROBI
     assert not is_valid_timezone("Mars/Olympus_Mons")
     assert is_valid_timezone("Europe/Berlin")
+
+
+# ───────────── per-course goals (M8-03b) ─────────────
+
+
+def test_a_day_meets_the_goal_when_some_course_meets_its_own() -> None:
+    """Goals are per course: minutes aren't summed across courses, and each course is held to
+    its own goal (the all-languages calendar on /progress)."""
+    day = date(2026, 11, 21)
+    sw = [Practice(at(NAIROBI, 2026, 11, 21, h), 4 * MIN, lang="sw") for h in (8, 9)]  # 8 min
+    nandi = [Practice(at(NAIROBI, 2026, 11, 21, 18), 6 * MIN, lang="kln-nandi")]
+    goals = {"sw": 10, "kln-nandi": 5}
+    assert goal_days(sw, NAIROBI, goals, default=10) == set()  # 8 of 10
+    assert goal_days(nandi, NAIROBI, goals, default=10) == {day}  # 6 of 5
+    assert goal_days(sw + nandi, NAIROBI, {"sw": 10, "kln-nandi": 15}, default=10) == set()
+    # A course without an enrolment (a lesson tried before enrolling) uses the default.
+    assert goal_days(sw, NAIROBI, {}, default=5) == {day}
+
+
+def test_the_ring_counts_only_the_courses_minutes() -> None:
+    """/learn's ring for a course: that course's minutes today against its goal; the streak and
+    XP still count every course."""
+    now = at(NAIROBI, 2026, 11, 21, 20)
+    sessions = [
+        Practice(at(NAIROBI, 2026, 11, 21, 8), 6 * MIN, xp=12, lang="sw"),
+        Practice(at(NAIROBI, 2026, 11, 21, 9), 7 * MIN, xp=15, lang="kln-nandi"),
+    ]
+    sw = stats(sessions, "Africa/Nairobi", 5, now, lang="sw")
+    assert (sw.minutes_today, sw.goal_met_today, sw.xp_week, sw.streak_days) == (6, True, 27, 1)
+    nandi = stats(sessions, "Africa/Nairobi", 10, now, lang="kln-nandi")
+    assert (nandi.minutes_today, nandi.goal_met_today) == (7, False)

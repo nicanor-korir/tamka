@@ -68,7 +68,7 @@ def _audio(db: Session) -> dict[str, AudioCoverage]:
         .where(Item.trust == TrustStatus.verified)
     ).all()
     audible = [(item, lang) for item, lang in rows if item_audio_text(item) is not None]
-    best = best_audio_by_item(db, [item.id for item, _ in audible])
+    best = best_audio_by_item(db, [item.id for item, _ in audible], native_only=False)
     out: dict[str, AudioCoverage] = {}
     for item, lang in audible:
         c = out.setdefault(lang, AudioCoverage())

@@ -19,6 +19,7 @@ import {
   type DailyGoal,
   type PathNodeView,
 } from "@/lib/learn/path";
+import { reasonLine } from "@/lib/learn/reason";
 import type { CoursePath, KeyPhrase, Me, PathUnit, PhraseOfTheDay } from "@/lib/learn/types";
 import { languageName } from "@/lib/lesson/language";
 import { REVIEW_SIGNUP_LANGS, helpReviewCopy, reviewerJoinHref } from "@/lib/reviewers";
@@ -57,6 +58,8 @@ export function LearnView({ me, lang, path, notifications = [], phrase = null }:
   const fresh = isNewLearner(path);
   const start = fresh ? startHere(path) : null;
   const { units, preview } = visibleUnits(path);
+  // Why they're learning this course (M8-03b): one line of copy, nothing else changes.
+  const why = reasonLine(me.enrolments.find((e) => e.lang === lang)?.goal, name);
   // A brand-new learner's first phrase and the phrase of the day can coincide: show it once.
   const daily = phrase && !(start?.phrase && start.phrase.id === phrase.phrase.id) ? phrase : null;
 
@@ -124,6 +127,14 @@ export function LearnView({ me, lang, path, notifications = [], phrase = null }:
       </main>
 
       <aside className={styles.cards} aria-label="Today">
+        {why ? (
+          <p className={styles.reason} data-reason="">
+            {why}{" "}
+            <Link className="tk-link" href="/settings#learning" aria-label="Change why you're learning">
+              Change
+            </Link>
+          </p>
+        ) : null}
         {start ? (
           <section className={`tk-card ${styles.card} ${styles.startCard}`} aria-labelledby="start-title">
             <p className={styles.cardKicker}>

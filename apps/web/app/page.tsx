@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { apiGet } from "@/lib/api-server";
+import { apiGet, hasSessionCookie } from "@/lib/api-server";
 import type { Demo } from "@/lib/landing/demo";
 import { BLURB, FALLBACK_LANGUAGES, GREETING, STATUS_LABEL, availability, isAvailable, langColorStyle, langTagFor, listOf, orderLanguages, type Language } from "@/lib/languages";
 import { REVIEWERS_WANTED, REVIEW_SIGNUP_LANGS, helpReviewCopy, helpWantedCopy, reviewerJoinHref } from "@/lib/reviewers";
@@ -41,8 +41,10 @@ const PIPELINE = [
  * GET /v1/languages, never hard-coded.
  */
 export default async function LandingPage() {
-  // The demo's clip URL is signed for 1 h, so it's cached for half that.
-  const [all, demoRes] = await Promise.all([languages(), apiGet<Demo>("/v1/demo/item", { revalidate: 1800 })]);
+  // The demo's clip URL is signed for 1 h, so it's cached for half that. With a session it isn't
+  // cached: the learner's "Native recordings only" applies to the sample too (M8-03).
+  const demoOptions = (await hasSessionCookie()) ? { session: true } : { revalidate: 1800 };
+  const [all, demoRes] = await Promise.all([languages(), apiGet<Demo>("/v1/demo/item", demoOptions)]);
   const { available, soon, lead, heading } = availability(all);
   const demo = demoRes.ok ? demoRes.data : null;
   const nandi = langTagFor("kln-nandi");

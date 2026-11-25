@@ -10,10 +10,12 @@ from datetime import UTC, date, datetime
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from tamka.account.deletion import GRACE
+from tamka.account.settings import hears_native_only
 from tamka.auth.session import (
     AppSettings,
     Csrf,
@@ -55,7 +57,8 @@ router = APIRouter(prefix="/v1", tags=["courses"])
 MaybeLearner = Annotated[Learner | None, Depends(optional_learner)]
 Store = Annotated[ObjectStore, Depends(get_object_store)]
 
-Goal = Literal["family", "travel", "work", "culture"]
+# Why the learner is learning (onboarding, /settings; M8-03b). It only personalises copy.
+Goal = Literal["family", "travel", "work", "school", "culture", "other"]
 Level = Literal["new", "some"]
 DAILY_MINUTES = (5, 10, 15, 20)
 ENROLLABLE = ("core", "beta")
@@ -91,6 +94,15 @@ class EnrolmentIn(BaseModel):
         if v is not None and not is_valid_timezone(v):
             raise ValueError("timezone must be an IANA zone such as Africa/Nairobi")
         return v
+
+
+class EnrolmentPatch(BaseModel):
+    """PATCH /v1/enrolments/{lang}: the course's own daily goal and learning reason (M8-03b)."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    daily_min: Literal[5, 10, 15, 20] | None = None
+    goal: Goal | None = None
 
 
 class EnrolmentOut(BaseModel):
@@ -177,6 +189,14 @@ class Guidebook(BaseModel):
     phrases: list[Phrase]
 
 
+class DeletionPolicy(BaseModel):
+    """What "Delete account" does (M8-03): deactivated now, final after `grace_days`, then
+    `final_action` (ACCOUNT_DELETION_FINAL_ACTION). /settings words its dialog from this."""
+
+    grace_days: int
+    final_action: Literal["retain", "anonymise"]
+
+
 class ReviewerLanguageOut(BaseModel):
     lang: str
     is_lead: bool
@@ -193,6 +213,7 @@ class Me(BaseModel):
     enrolments: list[EnrolmentOut]
     created_at: datetime | None = None  # "Learning since" (M8-03)
     reviewer_languages: list[ReviewerLanguageOut] | None = None  # reviewers only (M8-03)
+    deletion_policy: DeletionPolicy | None = None  # accounts only (M8-03)
 
 
 # ───────────── helpers ─────────────
@@ -229,25 +250,36 @@ def _set_timezone(db: Session, learner: Learner, tz: str) -> None:
         row.timezone = tz
 
 
-def learner_stats(
-    db: Session, learner: Learner, daily_min: int, now: datetime, lang: str
-) -> PathStats:
-    """Streak, daily minutes and XP across all practice (lessons and reviews, docs/04); reviews
-    due in `lang`."""
+def learner_practice(db: Session, learner: Learner) -> list[Practice]:
+    """Every completed lesson and review session, all languages, each with its language."""
     lessons = db.execute(
         select(
-            LessonCompletion.completed_at, LessonCompletion.duration_ms, LessonCompletion.xp
-        ).where(_owner(LessonCompletion, learner))
+            LessonCompletion.completed_at,
+            LessonCompletion.duration_ms,
+            LessonCompletion.xp,
+            Unit.lang,
+        )
+        .join(Lesson, Lesson.id == LessonCompletion.lesson_id)
+        .join(Unit, Unit.id == Lesson.unit_id)
+        .where(_owner(LessonCompletion, learner))
     ).all()
     reviews = db.execute(
-        select(ReviewSession.completed_at, ReviewSession.duration_ms).where(
+        select(ReviewSession.completed_at, ReviewSession.duration_ms, ReviewSession.lang).where(
             _owner(ReviewSession, learner)
         )
     ).all()
-    practice = [Practice(r[0], r[1], r[2]) for r in lessons] + [
-        Practice(r[0], r[1], 0) for r in reviews
+    return [Practice(r[0], r[1], r[2], r[3]) for r in lessons] + [
+        Practice(r[0], r[1], 0, r[2]) for r in reviews
     ]
-    s = stats(practice, learner_timezone(db, learner), daily_min, now)
+
+
+def learner_stats(
+    db: Session, learner: Learner, daily_min: int, now: datetime, lang: str
+) -> PathStats:
+    """Streak and XP across all practice (lessons and reviews, docs/04); the daily-goal ring is
+    this course's minutes today against this course's goal (M8-03b); reviews due in `lang`."""
+    practice = learner_practice(db, learner)
+    s = stats(practice, learner_timezone(db, learner), daily_min, now, lang=lang)
     due = db.scalar(
         select(func.count())
         .select_from(Card)
@@ -305,14 +337,49 @@ def enrol(
     return EnrolmentResult(enrolment=_enrolment_out(row))
 
 
+@router.patch("/enrolments/{lang}", response_model=EnrolmentResult)
+def update_enrolment(
+    lang: str,
+    body: EnrolmentPatch,
+    learner: CurrentLearner,
+    _csrf: Annotated[None, Csrf],
+    db: DbSession,
+) -> EnrolmentResult:
+    """Change a course's own daily goal (`daily_min`: 5, 10, 15 or 20) and learning reason
+    (`goal`), any subset (M8-03b; /settings). `404 not_enrolled` for a course the learner hasn't
+    started; `null` isn't a value (`400 validation_error`)."""
+    row = db.scalar(select(Enrolment).where(_owner(Enrolment, learner), Enrolment.lang == lang))
+    if row is None:
+        raise ApiError(404, "not_enrolled", f"You aren't learning {lang}.")
+    sent = body.model_fields_set
+    for key in sent:
+        if getattr(body, key) is None:
+            raise ApiError(400, "validation_error", f"{key} can't be null.")
+    if "daily_min" in sent:
+        row.daily_min = int(body.daily_min or row.daily_min)
+    if "goal" in sent:
+        row.goal = body.goal
+    db.commit()
+    db.refresh(row)
+    return EnrolmentResult(enrolment=_enrolment_out(row))
+
+
 def key_phrases(
-    db: Session, store: ObjectStore, ids: list[str], items: list[ServedItem]
+    db: Session,
+    store: ObjectStore,
+    ids: list[str],
+    items: list[ServedItem],
+    *,
+    native_only: bool,
 ) -> dict[str, KeyPhrase]:
-    """KeyPhrase per lexeme id (servable words only: `items` are servable, so are their words)."""
+    """KeyPhrase per lexeme id (servable words only: `items` are servable, so are their words).
+    `native_only`: the learner's "Native recordings only" (`hears_native_only`)."""
     if not ids:
         return {}
     rows = {lx.id: lx for lx in db.scalars(select(Lexeme).where(Lexeme.id.in_(ids)))}
-    clips = clips_for(db, {i: rows[i].text for i in ids if i in rows}, items)
+    clips = clips_for(
+        db, {i: rows[i].text for i in ids if i in rows}, items, native_only=native_only
+    )
     out: dict[str, KeyPhrase] = {}
     for i in ids:
         lx = rows.get(i)
@@ -346,7 +413,13 @@ def course_path(
         by_lesson.setdefault(si.lesson_id, []).append(si)
         by_unit.setdefault(si.unit_id, []).append(si)
     keys = {lid: key_lexeme(group) for lid, group in by_lesson.items()}
-    phrases = key_phrases(db, store, [k for k in dict.fromkeys(keys.values()) if k], items)
+    phrases = key_phrases(
+        db,
+        store,
+        [k for k in dict.fromkeys(keys.values()) if k],
+        items,
+        native_only=hears_native_only(db, learner),
+    )
     servable = set(by_lesson)
     done: set[str] = set()
     daily_min = 10
@@ -432,7 +505,7 @@ def phrase_of_the_day(
     today = now.astimezone(zone(learner_timezone(db, learner))).date() if learner else now.date()
     ordered = sorted(words)
     pick = ordered[daily_index(lang, today, len(ordered))]
-    phrase = key_phrases(db, store, [pick], items)[pick]
+    phrase = key_phrases(db, store, [pick], items, native_only=hears_native_only(db, learner))[pick]
     lesson_id = next(si.lesson_id for si in items if pick in si.lexeme_ids)
     return PhraseOfTheDay(date=today, lang=lang, phrase=phrase, lesson_id=lesson_id)
 
@@ -479,7 +552,7 @@ def unit_guidebook(unit_id: str, db: DbSession, settings: AppSettings) -> Guideb
 
 
 @router.get("/me", response_model=Me, response_model_exclude_none=True)
-def me(learner: CurrentLearner, db: DbSession) -> Me:
+def me(learner: CurrentLearner, db: DbSession, app: AppSettings) -> Me:
     enrolments = db.scalars(
         select(Enrolment).where(_owner(Enrolment, learner)).order_by(Enrolment.created_at)
     ).all()
@@ -516,4 +589,9 @@ def me(learner: CurrentLearner, db: DbSession) -> Me:
         enrolments=[_enrolment_out(e) for e in enrolments],
         created_at=row.created_at if row is not None else None,
         reviewer_languages=reviewer_langs,
+        deletion_policy=DeletionPolicy(
+            grace_days=GRACE.days, final_action=app.account_deletion_final_action
+        )
+        if learner.kind == "user"
+        else None,
     )

@@ -276,6 +276,7 @@ Logs: `cd /opt/tamka && docker compose logs -f --tail=200 api web caddy`.
 - **Status:** `docker compose ps`; the API's readiness check is `/health/ready` (the database).
 - **Backups:** see [Backups and restore](#backups-and-restore-p1) below: an encrypted nightly backup of the database and the audio with a restore drill. Separately, the `backup` service still writes a plain `/opt/tamka/backups/tamka-YYYY-MM-DD.dump` every night and keeps the newest 7 (same disk, unencrypted: handy for a quick look, not a backup on its own).
 - **Review decisions to git:** the nightly **Export reviews** workflow; see [Nightly export of review decisions](#nightly-export-of-review-decisions-p1).
+- **Account deletions (M8-03):** finalised by the nightly cron; see [Daily jobs](#daily-jobs-m8-03).
 - **New words for reviewers:** the **Candidates** workflow; see [Candidate words](#candidate-words-p3).
 - **Image version:** each deploy writes `TAG` (the git sha) and `IMAGE_PREFIX` into `.env`, so `docker compose …` commands you run by hand use the deployed images. Don't edit those two lines.
 - **Restart one service after editing `.env`:** `docker compose up -d api` (or `web`, `caddy`).
@@ -297,6 +298,7 @@ Logs: `cd /opt/tamka && docker compose logs -f --tail=200 api web caddy`.
 | **Audio** (`/admin/audio`) | Clips by source and listen status; recordings still not Opus with **Check first (dry run)** and **Transcode to Opus** (1–20 per click, oldest first, safe to repeat) |
 | **Usage** (`/admin/usage`, M7-03) | Product analytics for the last 7 or 30 days: lessons started and completed per day, language and lesson (completion rate), answer accuracy per exercise, review sessions, reports per 100 lessons, learners; and the API's requests per route (count, 4xx, 5xx, p50, p95) since the worker started. See [Observability](#observability-m7-03) |
 | **Errors** (`/admin/errors`, M7-03) | Unhandled API errors and browser error reports of the last 7 or 30 days, grouped, newest first, scrubbed, with the request id to find the log line |
+| **Scheduled deletions** (on `/admin/people`, M8-03) | Accounts closed by "Delete account", with the date the nightly job deletes them and their roles; **Restore** reopens one before then (as the person can by signing in). What the job does on the date (`retain` or `anonymise`) is shown above the table |
 | **Applications** (header) | `/reviewer/applications`, P7: invite or decline sign-ups for every language |
 
 **The CLI is the fallback** (e.g. the console is down, or to make the first admin), with the same rules: `docker compose exec api python -m tamka.admin grant|revoke|list|interest|interest-contacted|interest-delete|transcode-clips` (step 9 and the sections above). `revoke … admin` refuses the last admin there too.
@@ -385,6 +387,21 @@ Leave it out (or empty) and nobody is emailed; sign-ups still wait on the page. 
 4. Below the cards, **Reviewers** lists each reviewer of the language with "N of M approvals later rejected or corrected": approvals that someone else later rejected or corrected. It's a hint for leads, not a rule (two approvals still verify; a lead's counts as two).
 
 An invited reviewer whose link expired signs in at `https://SITE_HOST/save?intent=login` with the same email, then opens `/reviewer`. Every invite, decline, grant and revoke (app or CLI) is in `role_events`, without email addresses. Revoking a reviewer or making an existing reviewer a lead is on `/admin/people` (A-01); the CLI (`grant`, `revoke`, `interest`, `interest-delete`) still works as the fallback.
+
+## Daily jobs (M8-03)
+
+The server has one nightly cron line, the backup's (B3 below: `backup.sh nightly` at 03:30 server time as `deploy`). It first runs the **account-deletion job**, then the backup, so the night's snapshot already has the result:
+
+```sh
+docker compose exec -T api python -m tamka.admin finalise-deletions
+```
+
+It finalises every account whose 30-day grace period is over (owner, 2026-11-24: "grace period, within 30 days. only soft deletion. no user is ever permanently deleted"), one commit per account, and prints a line per account (a subject hash, never an email) and a summary such as `1 account deletion(s) finalised (retain)`. What it does is `ACCOUNT_DELETION_FINAL_ACTION` in `.env`: `retain` (default; the account stays closed and everything is kept, email included) or `anonymise` (the email is removed and the voice recordings deleted); docs/09 → User rights. Change it with `ACCOUNT_DELETION_FINAL_ACTION=anonymise` in `/opt/tamka/.env` and `docker compose up -d api`.
+
+- **No server step:** the deploy copies the new `backup.sh`, and the existing crontab line runs it. Nothing to install.
+- **If it fails** (the API container is down, say), the backup still runs, but the night ends `nightly backup FAILED` (and pings `BACKUP_PING_URL/fail`), so you notice; the next night retries (it is safe to run twice). Run it by hand any time: `sudo -u deploy sh backup.sh finalise-deletions`, or `… finalise-deletions --dry-run` through `docker compose exec api python -m tamka.admin` to see what is due.
+- **CI** (`deploy/staging/test-ops.sh`) runs it inside `nightly`: an account past its date is finalised, one still in its grace period isn't.
+- **By hand, for a request by email:** `docker compose exec api python -m tamka.admin delete-account <email>` schedules a deletion as /settings does (`--now` finalises it at once, if the person asks for that); `restore-account <email>` restores one; the console's **Scheduled deletions** shows them.
 
 ## Backups and restore (P1)
 
@@ -575,7 +592,12 @@ sudo -u deploy sh backup.sh restore 8d2e4b71 --yes
 
 It stops `api` and `web`, restores the whole snapshot, **replaces the database** with the snapshot's dump (drop, create, `pg_restore`, then the same sha256 and row-count checks as the drill), copies the snapshot's audio back into the bucket (objects added since stay; nothing is deleted), and starts `api` and `web` again. Expected ending: `…Z RESTORE DONE (snapshot 8d2e4b71). Re-apply deletions made since the snapshot (docs/11 → B5).`
 
-Then re-apply what was deleted after the snapshot was taken, so the restore doesn't bring it back: reviewer recordings deleted or voice consents withdrawn since then (the restored `voice_events` stops at the snapshot; compare with the reviewer's request or the API logs), reviewer-interest rows deleted on request, and **account deletions** (M8-03): for each `account deleted` line in the API logs since the snapshot (`docker compose logs api | grep 'account deleted'`; it carries a `subject` hash, never an email), run `sudo -u deploy docker compose exec api python -m tamka.admin reapply-deletion <subject>`. (If you can still read the database you are replacing, `SELECT subject_sha256, created_at FROM account_deletions WHERE created_at > '<snapshot time>'` lists the same hashes; save them before restoring.) The command deletes the restored account whose id hashes to it, exactly as /settings does, and says so if none matches. Container logs don't survive the container being recreated, so after a deploy since the snapshot, check the journal or wherever the logs are shipped. If the snapshot is older than the deployed code's migrations, run **Deploy staging** again.
+Then re-apply what was deleted after the snapshot was taken, so the restore doesn't bring it back: reviewer recordings deleted or voice consents withdrawn since then (the restored `voice_events` stops at the snapshot; compare with the reviewer's request or the API logs), reviewer-interest rows deleted on request, and **account deletions** (M8-03): for each `account deletion …` line since the snapshot, in order, from the API log (`docker compose logs api | grep 'account deletion'`) and the nightly job's (`grep 'account deletion' /opt/tamka/backup.log`); each carries a `subject` hash, never an email:
+  - `account deletion scheduled` (with `due`): `sudo -u deploy docker compose exec api python -m tamka.admin reapply-deletion <subject> --due <the due date, YYYY-MM-DD>` schedules it again with the same date (finalised at once if the date has passed);
+  - `account deletion restored`: `… python -m tamka.admin restore-account <subject>`;
+  - `account deletion finalised` (with `action`), or an `account deleted` line from before 2026-11-25 (immediate deletions; use `--action anonymise`): `… python -m tamka.admin reapply-deletion <subject> --action <action>`.
+
+  (If you can still read the database you are replacing, `SELECT subject_sha256, event, due_at, final_action, created_at FROM account_deletions WHERE created_at > '<snapshot time>' ORDER BY id` lists the same steps; save them before restoring.) The commands find the restored account whose id hashes to the subject, skip the last-admin rule (the deletion already happened), and say so if none matches. Container logs don't survive the container being recreated, so after a deploy since the snapshot, check the journal or wherever the logs are shipped. If the snapshot is older than the deployed code's migrations, run **Deploy staging** again.
 
 **The server is gone:** you need the off-server repository (B4) and the restic password from your password manager. On a new server, follow steps 1–8 (a new `.env` with new secrets is fine: the dump restores without owners), add the backup lines to `.env` (`RESTIC_PASSWORD` from the password manager and the B4 lines of your provider), then `sudo -u deploy sh backup.sh restore latest --yes`.
 

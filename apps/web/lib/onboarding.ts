@@ -1,6 +1,7 @@
 /** Onboarding (M3-02): step logic, the enrolment payload and the hand-off to the first lesson. */
 import { getJson, postJson } from "@/lib/api/client";
 import { currentLesson } from "@/lib/learn/path";
+import { REASONS } from "@/lib/learn/reason";
 import type { CoursePath, DailyMinutes, EnrolmentIn, Goal, Level } from "@/lib/learn/types";
 
 export type Step = 1 | 2 | 3;
@@ -13,12 +14,8 @@ export interface OnboardingState {
   level: Level | null;
 }
 
-export const GOALS: Array<{ id: Goal; title: string; note: string }> = [
-  { id: "family", title: "Family & heritage", note: "Talk with parents and grandparents" },
-  { id: "travel", title: "Travel", note: "Get around, bargain, make friends" },
-  { id: "work", title: "Work", note: "Colleagues, clients, meetings" },
-  { id: "culture", title: "Music & culture", note: "Understand songs, shows and jokes" },
-];
+/** "Why are you learning …?" (the Onboarding artboard's four, plus school and "something else", M8-03b). */
+export const GOALS: Array<{ id: Goal; title: string; note: string }> = REASONS;
 
 export const MINUTES: DailyMinutes[] = [5, 10, 15, 20];
 

@@ -4,8 +4,9 @@ Derived from tables the app already keeps; nothing new is stored. A fixed number
 whatever the learner's history (no N+1; `tests/test_progress_api.py` counts them):
 
 1. the learner's time zone (`users` / `guests` by primary key) and the language (`languages`);
-2. the daily goal (`enrolments`, unique index on learner + lang; `tamka.progress.goal`);
-3. completed lessons and 4. review sessions (all languages: the streak, calendar, minutes, XP);
+2. the daily goals of every course (`enrolments` by learner; `tamka.progress.goal`);
+3. completed lessons (with their language, through `lessons` and `units`) and 4. review sessions
+   (all languages: the streak, calendar, minutes, XP);
 5. the learner's cards in the language with their words (`cards_user_lexeme` /
    `cards_guest_lexeme`, then `lexemes` by primary key);
 6. how many of those cards had their first review this month (`review_logs` by card);
@@ -45,7 +46,7 @@ from tamka.models import (
     Unit,
 )
 from tamka.progress import summary
-from tamka.progress.goal import daily_goal_minutes
+from tamka.progress.goal import DEFAULT_DAILY_GOAL_MIN, daily_goal_minutes, daily_goals
 from tamka.progress.streaks import Practice, local_day, practice_days, streak_days, zone
 from tamka.reviews.api import LexemeOut, WordMemory, phase_of, strength_of
 from tamka.srs.cards import to_fsrs
@@ -68,8 +69,8 @@ class Highlights(BaseModel):
     words_new_this_month: int  # of those, first reviewed this local month
     words_strong: int  # retrievability ≥ 0.85 now
     minutes_this_month: int  # lesson + review minutes this local month, all languages
-    goal_days_this_month: int  # days this month whose minutes reached the daily goal
-    daily_goal_min: int
+    goal_days_this_month: int  # days this month on which some course's goal was met
+    daily_goal_min: int  # this course's own goal (M8-03b)
     xp_week: int  # lesson XP this local week (Monday start), all languages
     answers: int  # graded answers in this language (lessons and reviews)
     accepted: int  # of those, correct or almost
@@ -135,22 +136,27 @@ def _owner(model: Any, learner: Learner) -> ColumnElement[bool]:
 
 
 def _practice(db: Session, learner: Learner) -> tuple[list[Practice], set[str]]:
-    """Every completed lesson and review session (all languages), and the completed lesson ids."""
+    """Every completed lesson and review session (all languages, each with its language), and
+    the completed lesson ids."""
     lessons = db.execute(
         select(
             LessonCompletion.completed_at,
             LessonCompletion.duration_ms,
             LessonCompletion.xp,
             LessonCompletion.lesson_id,
-        ).where(_owner(LessonCompletion, learner))
+            Unit.lang,
+        )
+        .join(Lesson, Lesson.id == LessonCompletion.lesson_id)
+        .join(Unit, Unit.id == Lesson.unit_id)
+        .where(_owner(LessonCompletion, learner))
     ).all()
     reviews = db.execute(
-        select(ReviewSession.completed_at, ReviewSession.duration_ms).where(
+        select(ReviewSession.completed_at, ReviewSession.duration_ms, ReviewSession.lang).where(
             _owner(ReviewSession, learner)
         )
     ).all()
-    practice = [Practice(r[0], r[1], r[2]) for r in lessons] + [
-        Practice(r[0], r[1], 0) for r in reviews
+    practice = [Practice(r[0], r[1], r[2], r[4]) for r in lessons] + [
+        Practice(r[0], r[1], 0, r[2]) for r in reviews
     ]
     return practice, {r[3] for r in lessons}
 
@@ -257,11 +263,12 @@ def my_progress(
     tz_name = learner_timezone(db, learner)
     tz = zone(tz_name)
     today = local_day(now, tz)
-    goal = daily_goal_minutes(db, learner, lang)
+    goals = daily_goals(db, learner)
+    goal = daily_goal_minutes(goals, lang)
 
     practice, done = _practice(db, learner)
     days = practice_days(practice, tz)
-    calendar = summary.month_days(practice, tz, today, goal)
+    calendar = summary.month_days(practice, tz, today, goals, DEFAULT_DAILY_GOAL_MIN)
     week = summary.week_days(practice, tz, today)
     month_start = datetime.combine(calendar[0].day, time.min, tzinfo=tz)
     month_minutes = (

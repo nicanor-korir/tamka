@@ -69,7 +69,8 @@
   gap: 16px;
 }
 .gridGoals {
-  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
+  /* Six reasons (M8-03b): three a row on wide screens. */
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
 }
 .gridLevels {
   grid-template-columns: repeat(auto-fit, minmax(min(280px, 100%), 1fr));

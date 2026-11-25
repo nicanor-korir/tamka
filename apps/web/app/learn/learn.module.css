@@ -464,3 +464,9 @@
     max-width: none;
   }
 }
+
+/* Why they're learning this course (M8-03b): one line above the day's cards. */
+.reason {
+  font: var(--text-body);
+  color: var(--ink-muted);
+}

@@ -30,6 +30,11 @@ CSRF_COOKIE = "tamka_csrf"
 CSRF_HEADER = "X-CSRF-Token"
 SESSION_MAX_AGE_S = 180 * 24 * 3600  # guest retention: 180 days of inactivity (docs/09)
 _SALT = "tamka.session.v1"
+# M8-03: signing in to an account scheduled for deletion gives this instead of a session. It only
+# lets `POST /v1/me/restore` restore that account (or `DELETE /v1/me/restore` forget it).
+RESTORE_COOKIE = "tamka_restore"
+RESTORE_MAX_AGE_S = 3600
+_RESTORE_SALT = "tamka.restore.v1"
 
 # New guest sessions per IP (GUEST_SESSIONS_PER_HOUR overrides the cap).
 guest_limiter = RateLimiter(limit=120, window_s=3600)
@@ -75,14 +80,61 @@ def set_session_cookies(response: Response, learner: Learner, settings: Settings
     response.set_cookie(CSRF_COOKIE, secrets.token_urlsafe(24), httponly=False, **common)  # type: ignore[arg-type]
 
 
+@dataclass(frozen=True)
+class RestoreGrant:
+    """Who signed in with a magic link to an account scheduled for deletion (M8-03), and the guest
+    sessions to merge into it if they restore it (as a sign-in would)."""
+
+    user_id: uuid.UUID
+    guests: tuple[uuid.UUID, ...] = ()
+
+
+def set_restore_cookie(response: Response, grant: RestoreGrant, settings: Settings) -> None:
+    """The restore cookie (an hour) and a CSRF cookie for the restore request. The browser's own
+    session cookie (a guest's, say) is left as it is."""
+    token = URLSafeTimedSerializer(settings.session_secret, salt=_RESTORE_SALT).dumps(
+        {"id": str(grant.user_id), "g": [str(g) for g in grant.guests]}
+    )
+    common = {"samesite": "lax", "secure": _secure(settings)}
+    response.set_cookie(
+        RESTORE_COOKIE,
+        token,
+        max_age=RESTORE_MAX_AGE_S,
+        httponly=True,
+        **common,  # type: ignore[arg-type]
+    )
+    response.set_cookie(
+        CSRF_COOKIE,
+        secrets.token_urlsafe(24),
+        max_age=SESSION_MAX_AGE_S,
+        httponly=False,
+        **common,  # type: ignore[arg-type]
+    )
+
+
+def read_restore_cookie(request: Request, settings: Settings) -> RestoreGrant | None:
+    token = request.cookies.get(RESTORE_COOKIE)
+    if not token:
+        return None
+    try:
+        data = URLSafeTimedSerializer(settings.session_secret, salt=_RESTORE_SALT).loads(
+            token, max_age=RESTORE_MAX_AGE_S
+        )
+        return RestoreGrant(uuid.UUID(data["id"]), tuple(uuid.UUID(g) for g in data["g"]))
+    except (BadSignature, KeyError, TypeError, ValueError):
+        return None
+
+
 def _live_user(db: Session, user_id: uuid.UUID) -> bool:
-    """The account exists and isn't a deletion tombstone (M8-03)."""
+    """The account exists and is active: not scheduled for deletion, not deleted (M8-03). This is
+    how "Delete account" signs the person out on every device at once."""
     user = db.get(User, user_id)
-    return user is not None and user.deleted_at is None
+    return user is not None and user.deletion_requested_at is None and user.deleted_at is None
 
 
 def resolve_learner(request: Request, db: Session, settings: Settings) -> Learner | None:
-    """The learner behind the session cookie. A deleted account's cookies resolve to nobody.
+    """The learner behind the session cookie. The cookies of an account scheduled for deletion or
+    deleted resolve to nobody (M8-03).
 
     A guest merged into an account (sign-in) resolves to nobody too (S-01): its progress belongs
     to the account now, but its cookie is not a sign-in. Otherwise whoever asked for a magic link

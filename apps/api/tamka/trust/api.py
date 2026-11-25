@@ -440,7 +440,7 @@ def reviewer_task(
     item = db.get(Item, task.item_id) if task.item_id else None
     if item is None:
         raise ApiError(404, "item_not_found", "The task's item no longer exists.")
-    audio = lessons.best_audio_by_item(db, [item.id]).get(item.id)
+    audio = lessons.best_audio_by_item(db, [item.id], native_only=False).get(item.id)
     lexemes = db.scalars(
         select(Lexeme)
         .join(ItemLexeme, ItemLexeme.lexeme_id == Lexeme.id)

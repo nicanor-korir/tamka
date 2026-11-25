@@ -35,6 +35,8 @@ const DEMO: Demo = {
 
 const api = vi.hoisted(() => ({ up: true }));
 vi.mock("@/lib/api-server", () => ({
+  // A visitor: no session cookie, so the sample is the cached, default one (M8-03).
+  hasSessionCookie: vi.fn(async () => false),
   apiGet: vi.fn(async (path: string) => {
     if (!api.up) return { ok: false, status: 503 };
     if (path === "/v1/languages") return { ok: true, data: LANGUAGES };

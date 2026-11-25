@@ -6,7 +6,21 @@ import { useId, useRef, useState, useSyncExternalStore, type ComponentType, type
 import { SignOut } from "@/components/SignOut";
 import { applyReduceMotion, applyThemeChoice, deviceReduceMotion, deviceThemeChoice, type ThemeChoice } from "@/components/theme";
 import { langColorStyle } from "@/lib/languages";
-import { DAILY_MINUTES, PLAYBACK_RATES, patchSettings, rateLabel, savedMessage, settingsErrorMessage, type Settings, type SettingsPatch } from "@/lib/settings/api";
+import { REASONS, isGoal } from "@/lib/learn/reason";
+import type { DeletionPolicy, Goal } from "@/lib/learn/types";
+import {
+  DAILY_MINUTES,
+  PLAYBACK_RATES,
+  courseSavedMessage,
+  patchCourse,
+  patchSettings,
+  rateLabel,
+  savedMessage,
+  settingsErrorMessage,
+  type CoursePatch,
+  type Settings,
+  type SettingsPatch,
+} from "@/lib/settings/api";
 import type { CourseRow } from "@/lib/settings/view";
 import type { ConsentStatus } from "@/lib/trust/types";
 import { VoiceConsentStatus } from "@/app/reviewer/voice/VoiceConsentStatus";
@@ -19,6 +33,8 @@ export interface AccountView {
   reviewer: boolean;
   /** GET /reviewer/voice-consent for reviewers (M7-08), else null. */
   consent: ConsentStatus | null;
+  /** What "Delete account" does (GET /me → deletion_policy); null for guests. */
+  deletion?: DeletionPolicy | null;
 }
 
 export interface SettingsPanelProps {
@@ -62,6 +78,25 @@ export function SettingsPanel({ account, initial, courses }: SettingsPanelProps)
   );
   const [theme, motion] = appearance.split("|") as [ThemeChoice, string];
   const hasCourse = courses.length > 0;
+  const [goals, setGoals] = useState<Record<string, { dailyMin: number; goal: Goal | null }>>(() =>
+    Object.fromEntries(courses.map((c) => [c.lang, { dailyMin: c.dailyMin, goal: c.goal }])),
+  );
+
+  /** A course's own goal or reason (M8-03b): PATCH /v1/enrolments/{lang}, undone if it fails. */
+  const changeCourse = async (course: CourseRow, patch: CoursePatch) => {
+    const previous = goals[course.lang]!;
+    const next = { dailyMin: patch.daily_min ?? previous.dailyMin, goal: patch.goal ?? previous.goal };
+    setGoals((cur) => ({ ...cur, [course.lang]: next }));
+    const n = ++seq.current;
+    setMessage("Saving…");
+    try {
+      await patchCourse(course.lang, patch);
+      if (n === seq.current) setMessage(courseSavedMessage(course.name, patch));
+    } catch (e) {
+      setGoals((cur) => ({ ...cur, [course.lang]: previous }));
+      if (n === seq.current) setMessage(settingsErrorMessage(e));
+    }
+  };
 
   /** `device`: already applied on this device (theme, motion); only the account's copy can fail. */
   const save = async (patch: SettingsPatch, previous: Settings, device = false) => {
@@ -135,7 +170,7 @@ export function SettingsPanel({ account, initial, courses }: SettingsPanelProps)
                   </span>
                   <span className={styles.courseActions}>
                     {!main && account ? (
-                      <Button onClick={() => change({ main_lang: c.lang })} aria-label={`Make ${c.name} your main course`}>
+                      <Button onClick={() => change({ main_lang: c.lang })} aria-label={`Make main course: ${c.name}`}>
                         Make main
                       </Button>
                     ) : null}
@@ -161,15 +196,16 @@ export function SettingsPanel({ account, initial, courses }: SettingsPanelProps)
 
       {account ? (
         <Section id="learning" title="Learning">
-          {hasCourse && s.daily_min !== null ? (
-            <Segmented
-              legend="Daily goal"
-              description="Minutes of lessons and reviews a day, for every course. They fill the ring on Learn."
-              name="daily-goal"
-              value={String(s.daily_min)}
-              options={DAILY_MINUTES.map((m) => [String(m), `${m} min`])}
-              onChange={(v) => change({ daily_min: Number(v) as (typeof DAILY_MINUTES)[number] })}
-            />
+          {hasCourse ? (
+            courses.map((c) => (
+              <CourseGoals
+                key={c.lang}
+                course={c}
+                dailyMin={goals[c.lang]?.dailyMin ?? c.dailyMin}
+                goal={goals[c.lang]?.goal ?? null}
+                onChange={(patch) => void changeCourse(c, patch)}
+              />
+            ))
           ) : (
             <Row title="Daily goal" description="Start a course to set a daily goal.">
               {null}
@@ -228,7 +264,11 @@ export function SettingsPanel({ account, initial, courses }: SettingsPanelProps)
             {null}
           </Row>
         )}
-        {account ? <DataRights kind={account.kind} /> : <p className={styles.muted}>Tamka holds nothing about you until you start a course.</p>}
+        {account ? (
+          <DataRights kind={account.kind} policy={account.deletion ?? undefined} />
+        ) : (
+          <p className={styles.muted}>Tamka holds nothing about you until you start a course.</p>
+        )}
       </Section>
 
       <Section id="notifications" title="Notifications">
@@ -329,6 +369,65 @@ function AccountRows({ account }: { account: AccountView | null }) {
   );
 }
 
+/**
+ * One course's own daily goal and learning reason (M8-03b). The course name heads the group and
+ * prefixes each control's name ("Kiswahili Daily goal"), so several courses never read the same.
+ */
+function CourseGoals({ course, dailyMin, goal, onChange }: { course: CourseRow; dailyMin: number; goal: Goal | null; onChange: (patch: CoursePatch) => void }) {
+  const id = useId();
+  return (
+    <section className={styles.courseGoals} aria-labelledby={`${id}-course`} data-course-goals={course.lang}>
+      <h3 id={`${id}-course`} className={styles.courseGoalsTitle}>
+        <span className="tk-lang" style={langColorStyle(course.lang)}>
+          <i aria-hidden="true" />
+          {course.name}
+        </span>
+      </h3>
+      <Segmented
+        legend="Daily goal"
+        description={`Minutes of ${course.name} lessons and reviews a day. They fill the ring on Learn.`}
+        name={`daily-goal-${course.lang}`}
+        prefixId={`${id}-course`}
+        value={String(dailyMin)}
+        options={DAILY_MINUTES.map((m) => [String(m), `${m} min`])}
+        onChange={(v) => onChange({ daily_min: Number(v) as (typeof DAILY_MINUTES)[number] })}
+      />
+      <div className={styles.row}>
+        <div>
+          <label id={`${id}-why`} htmlFor={`${id}-reason`} className={styles.rowTitle}>
+            Why you&apos;re learning
+          </label>
+          <p id={`${id}-why-desc`} className={styles.muted}>
+            It changes a few words on Learn for you, not your lessons.
+          </p>
+        </div>
+        <select
+          id={`${id}-reason`}
+          className={`tk-input ${styles.select}`}
+          aria-labelledby={`${id}-course ${id}-why`}
+          aria-describedby={`${id}-why-desc`}
+          value={goal ?? ""}
+          onChange={(e) => {
+            const value = e.currentTarget.value;
+            if (isGoal(value)) onChange({ goal: value });
+          }}
+        >
+          {goal === null ? (
+            <option value="" disabled>
+              Choose a reason
+            </option>
+          ) : null}
+          {REASONS.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.title}
+            </option>
+          ))}
+        </select>
+      </div>
+    </section>
+  );
+}
+
 interface SegmentedProps {
   legend: string;
   description: string;
@@ -336,13 +435,15 @@ interface SegmentedProps {
   value: string;
   options: Array<readonly [string, string]>;
   onChange: (value: string) => void;
+  /** An element whose text goes before the legend in the group's name (the course, M8-03b). */
+  prefixId?: string;
 }
 
 /**
  * A row of radio buttons drawn as a segmented control: real inputs in a named radiogroup, so arrow
  * keys move between them and a screen reader hears "Daily goal, radio group, 10 min, 2 of 4".
  */
-function Segmented({ legend, description, name, value, options, onChange }: SegmentedProps) {
+function Segmented({ legend, description, name, value, options, onChange, prefixId }: SegmentedProps) {
   const id = useId();
   return (
     <div className={styles.row}>
@@ -354,7 +455,7 @@ function Segmented({ legend, description, name, value, options, onChange }: Segm
           {description}
         </p>
       </div>
-      <div className={styles.segmented} role="radiogroup" aria-labelledby={`${id}-label`} aria-describedby={`${id}-desc`}>
+      <div className={styles.segmented} role="radiogroup" aria-labelledby={prefixId ? `${prefixId} ${id}-label` : `${id}-label`} aria-describedby={`${id}-desc`}>
         {options.map(([v, label]) => (
           <label key={v}>
             <input type="radio" name={name} value={v} checked={value === v} onChange={() => onChange(v)} />

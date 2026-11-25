@@ -88,6 +88,7 @@ def people_rows(db: Session, users: list[User], me: uuid.UUID) -> list[Person]:
             languages=langs[u.id],
             last_decision_at=last.get(u.id),
             you=u.id == me,
+            deletion_due_at=u.deletion_due_at,
         )
         for u in users
     ]
@@ -98,7 +99,7 @@ def list_people(
 ) -> PeoplePage:
     """Everyone who holds a role (admins first, then by email), or, with `q`, every account whose
     email contains `q` (to find a learner to make a reviewer). `role` and `lang` narrow it.
-    Deleted accounts' tombstones (M8-03) are never listed."""
+    Accounts whose deletion is final (M8-03) are never listed; scheduled ones are, with the date."""
     stmt = select(User).where(User.deleted_at.is_(None))
     q = q.strip()
     if q:
@@ -227,7 +228,7 @@ def role_events(
     rows = rows[:limit]
     ids = {i for r in rows for i in (r.user_id, r.actor_id) if i is not None}
     accounts = {
-        uid: (email, deleted is not None)
+        uid: (None if deleted else email, deleted is not None)
         for uid, email, deleted in db.execute(
             select(User.id, User.email, User.deleted_at).where(User.id.in_(ids))
         )
@@ -289,7 +290,7 @@ def reviewer_quality(db: Session, lang: str) -> list[ReviewerQuality]:
     outcomes = approval_outcomes(db, langs) if langs else {}
     user_ids = {user_id for _, user_id in leads}
     accounts = {
-        uid: (email, deleted is not None)
+        uid: (None if deleted else email, deleted is not None)
         for uid, email, deleted in db.execute(
             select(User.id, User.email, User.deleted_at).where(User.id.in_(user_ids))
         )
