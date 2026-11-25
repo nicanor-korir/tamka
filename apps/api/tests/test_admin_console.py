@@ -68,6 +68,7 @@ ROUTES: list[tuple[str, str, dict[str, Any] | None]] = [
     ("GET", "/v1/admin/reviewers", None),
     ("GET", "/v1/admin/audio", None),
     ("POST", "/v1/admin/audio/transcode", {"limit": 1}),
+    ("POST", "/v1/admin/audio/studio-import", {}),  # R-11 (the body is a zip there)
 ]
 
 

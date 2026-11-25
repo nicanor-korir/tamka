@@ -6,8 +6,9 @@ is transcoded with ffmpeg to the same Opus settings as the offline pipeline
 `audio/ogg; codecs=opus`, so learners get one small format whatever the reviewer's browser.
 
 Bounds, because the staging server is small (2 CPUs) and the input is untrusted:
-- input ≤ 512 KB (checked before this runs), written to a private temp file (an MP4 needs a
-  seekable input), read with the demuxer its magic bytes named and the `file` protocol only;
+- input ≤ 512 KB (a studio WAV take, R-11: ≤ 10 MB; checked before this runs), written to a
+  private temp file (an MP4 needs a seekable input), read with the demuxer its magic bytes
+  named and the `file` protocol only;
 - ffmpeg runs single-threaded, at most `MAX_CONCURRENT` at a time per API process (a wait longer
   than `QUEUE_WAIT_S` answers 503 `transcoder_busy`), killed after `TIMEOUT_S`;
 - output is cut at 16 s and anything longer than `MAX_SECONDS` (15 s) is refused.
@@ -41,7 +42,8 @@ QUEUE_WAIT_S = 15
 _OGG_RATE = 48_000  # Opus granule positions always count 48 kHz samples
 
 # The sniffed container (voice.service.sniff) → the only ffmpeg demuxer allowed to read it.
-DEMUXERS = {"audio/webm": "matroska", "audio/ogg": "ogg", "audio/mp4": "mov"}
+# `audio/wav`: a studio take imported from a zip (R-11), checked by `tamka.voice.wav` first.
+DEMUXERS = {"audio/webm": "matroska", "audio/ogg": "ogg", "audio/mp4": "mov", "audio/wav": "wav"}
 
 _slots = threading.BoundedSemaphore(MAX_CONCURRENT)
 
@@ -138,7 +140,7 @@ def ffmpeg_transcode(data: bytes, container: str) -> OpusClip:
         raise TranscodeError("transcoder_unavailable", "Recording is unavailable right now.")
     demuxer = DEMUXERS.get(container)
     if demuxer is None:
-        raise TranscodeError("invalid_audio", "Send WebM, Ogg or MP4 audio.")
+        raise TranscodeError("invalid_audio", "Send WebM, Ogg, MP4 or WAV audio.")
     if not _slots.acquire(timeout=QUEUE_WAIT_S):
         raise TranscodeError("transcoder_busy", "Tamka is busy. Try uploading again in a minute.")
     try:

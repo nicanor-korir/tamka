@@ -414,6 +414,12 @@ class AudioAsset(Base):
             "listen_status IN ('pending', 'approved', 'rejected', 'retired'))",
             name="audio_assets_listen_status_check",
         ),
+        # A studio import (R-11) is a native word clip with the admin who imported it.
+        CheckConstraint(
+            "studio_sha256 IS NULL OR (source = 'native' AND recorded_by IS NOT NULL "
+            "AND lexeme_id IS NOT NULL AND studio_line IS NOT NULL)",
+            name="audio_assets_studio_check",
+        ),
         # One recording per reviewer and item: recording again replaces it (M7-08).
         Index(
             "audio_assets_one_per_recorder_item",
@@ -457,6 +463,11 @@ class AudioAsset(Base):
     # same draft isn't made again); `retired` = taken out of lessons by an owner decision (the
     # MMS-TTS clips: Kiswahili is native-only and MMS is non-commercial). NULL for native clips.
     listen_status: Mapped[str | None] = mapped_column(Text)
+    # A studio take imported on /admin/audio (R-11, migration 0025_studio_clips): the sha256 of
+    # the WAV in the zip (the same take imported again is a no-op) and the studio's script line
+    # id. NULL for every other clip; set only together with `recorded_by` (the importing admin).
+    studio_sha256: Mapped[str | None] = mapped_column(Text)
+    studio_line: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = _created()
 
 

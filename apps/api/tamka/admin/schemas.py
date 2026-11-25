@@ -266,6 +266,16 @@ class OldClip(BaseModel):
     created_at: datetime
 
 
+class StudioImportInfo(BaseModel):
+    """The "Import studio recordings" panel (R-11): may this admin import, and limits."""
+
+    consent: bool  # the admin has a current voice consent
+    credit_name: str | None  # ... and the name it credits (None: no credit, import refused)
+    imported: int  # studio clips in Tamka (anyone's)
+    max_mb: int
+    max_clips: int
+
+
 class AudioPage(BaseModel):
     by_source: list[ClipCount]
     total: int
@@ -274,6 +284,7 @@ class AudioPage(BaseModel):
     old_clips: list[OldClip]  # the oldest first, at most `listed`
     listed: int
     transcode_max: int  # the most one Transcode request converts
+    studio: StudioImportInfo
 
 
 class TranscodeIn(BaseModel):
@@ -296,3 +307,23 @@ class TranscodeResultOut(BaseModel):
 class TranscodeOut(BaseModel):
     results: list[TranscodeResultOut]
     remaining: int  # clips still not stored as Opus (skipped ones included)
+
+
+class StudioClipOut(BaseModel):
+    line_id: str
+    lexeme_id: str | None
+    text: str | None
+    outcome: Literal["imported", "replaced", "skipped"]
+    # skipped: bad_entry, duplicate, unknown_word, wrong_language, text_changed, missing_file,
+    # sha256_mismatch, invalid_wav, already_imported, has_native_clip, or the transcoder's code
+    reason: str | None
+    detail: str | None
+
+
+class StudioImportOut(BaseModel):
+    speaker: str  # the studio speaker id from the manifest
+    lang: str
+    imported: int
+    replaced: int
+    skipped: int
+    results: list[StudioClipOut]

@@ -94,6 +94,21 @@ def test_a_busy_transcoder_says_so(monkeypatch: pytest.MonkeyPatch) -> None:
         transcode._slots.release()
 
 
+@needs_ffmpeg
+def test_a_studio_wav_take_becomes_opus() -> None:
+    """R-11: studio takes (16-bit mono PCM WAV, 48 kHz) are imported through the same settings."""
+    from tests.test_studio_import import tone
+
+    wav = tone(1.2)
+    clip = ffmpeg_transcode(wav, "audio/wav")
+    assert clip.data.startswith(b"OggS") and b"OpusHead" in clip.data[:200]
+    assert 1100 <= clip.duration_ms <= 1300
+    assert ffmpeg_transcode(wav, "audio/wav").sha256 == clip.sha256  # the same take, the same key
+    with pytest.raises(TranscodeError) as err:
+        ffmpeg_transcode(b"RIFF" + b"\x00" * 60, "audio/wav")
+    assert err.value.code == "invalid_audio"
+
+
 def test_ffmpeg_reads_only_the_named_demuxer_from_a_file() -> None:
     cmd = transcode.command("ffmpeg", "/tmp/x/in", "mov")
     assert cmd[cmd.index("-protocol_whitelist") + 1] == "file"

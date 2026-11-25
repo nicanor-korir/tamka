@@ -35,7 +35,7 @@ from tamka.auth.session import (
     require_learner,
 )
 from tamka.core import db as core_db
-from tamka.core.bodylimit import JSON_BODY_MAX, UPLOAD_BODY_MAX
+from tamka.core.bodylimit import JSON_BODY_MAX, STUDIO_IMPORT_MAX, UPLOAD_BODY_MAX
 from tamka.core.db import get_session
 from tamka.core.logging import REDACTED_EMAIL, JsonFormatter
 from tamka.core.ratelimit import RateLimiter
@@ -257,6 +257,15 @@ def test_recording_uploads_have_a_larger_cap(anonymous: TestClient) -> None:
     ok = anonymous.post(path, content=b"\0" * (JSON_BODY_MAX * 4))
     assert ok.status_code == 401  # past the cap; then refused for having no session
     big = anonymous.post(path, content=b"\0" * (UPLOAD_BODY_MAX + 1))
+    assert (big.status_code, big.json()["error"]["code"]) == (413, "payload_too_large")
+
+
+def test_the_studio_import_has_the_largest_cap(anonymous: TestClient) -> None:
+    """R-11: an admin's zip of studio takes; refused for having no session before it is read."""
+    path = "/v1/admin/audio/studio-import"
+    ok = anonymous.post(path, content=b"\0" * (UPLOAD_BODY_MAX * 2))
+    assert (ok.status_code, ok.json()["error"]["code"]) == (401, "auth_required")
+    big = anonymous.post(path, content=bytes(STUDIO_IMPORT_MAX + 1))  # Content-Length: refused
     assert (big.status_code, big.json()["error"]["code"]) == (413, "payload_too_large")
 
 

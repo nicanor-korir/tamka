@@ -206,8 +206,15 @@ CREATE TABLE audio_assets (
   -- reviewer of the language said it sounds right (served when there's no native clip);
   -- rejected = never served; retired = taken out by an owner decision (MMS-TTS). NULL for native.
   listen_status text,
+  -- R-11 (migration 0025_studio_clips): a studio take imported on /admin/audio. The sha256 of the
+  -- WAV in the zip (importing it again is a no-op) and the studio script line id. NULL otherwise.
+  studio_sha256 text,
+  studio_line   text,
   created_at  timestamptz NOT NULL DEFAULT now(),
   CHECK (lexeme_id IS NOT NULL OR item_id IS NOT NULL),
+  CONSTRAINT audio_assets_studio_check CHECK (
+    studio_sha256 IS NULL OR (source = 'native' AND recorded_by IS NOT NULL
+      AND lexeme_id IS NOT NULL AND studio_line IS NOT NULL)),
   CONSTRAINT audio_assets_pin_check CHECK (item_revision IS NULL OR item_id IS NOT NULL),
   CONSTRAINT audio_assets_lexeme_pin_check CHECK (lexeme_revision IS NULL OR lexeme_id IS NOT NULL),
   CONSTRAINT audio_assets_listen_status_check CHECK (

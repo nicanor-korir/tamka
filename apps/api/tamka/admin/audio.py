@@ -29,7 +29,7 @@ from tamka.voice.transcode import (
     ffmpeg_transcode,
 )
 
-from .schemas import AudioPage, ClipCount, OldClip
+from .schemas import AudioPage, ClipCount, OldClip, StudioImportInfo
 
 Outcome = Literal["transcoded", "would_transcode", "skipped"]
 SKIP_WORDS = {"no_target": "no item or word", "object_missing": "object missing or unreadable"}
@@ -149,8 +149,24 @@ LISTED = 50  # old-format clips listed on the page
 TRANSCODE_MAX = 20  # the most one console request converts (schemas.TranscodeIn.limit)
 
 
-def audio_page(db: Session) -> AudioPage:
-    """Clips by source and listen status, and the oldest clips not stored as Opus yet."""
+def studio_info(db: Session, admin_id: uuid.UUID) -> StudioImportInfo:
+    """The "Import studio recordings" panel (R-11)."""
+    from tamka.admin import studio
+    from tamka.voice.service import current_consent
+
+    consent = current_consent(db, admin_id)
+    return StudioImportInfo(
+        consent=consent is not None,
+        credit_name=consent.credit_name if consent is not None and consent.credit else None,
+        imported=studio.imported_count(db),
+        max_mb=studio.MAX_ZIP_BYTES // (1024 * 1024),
+        max_clips=studio.MAX_CLIPS,
+    )
+
+
+def audio_page(db: Session, admin_id: uuid.UUID) -> AudioPage:
+    """Clips by source and listen status, the oldest clips not stored as Opus yet, and whether
+    this admin may import studio recordings."""
     counts = [
         ClipCount(source=source.value, listen_status=status, clips=n)
         for source, status, n in db.execute(
@@ -191,4 +207,5 @@ def audio_page(db: Session) -> AudioPage:
         ],
         listed=LISTED,
         transcode_max=TRANSCODE_MAX,
+        studio=studio_info(db, admin_id),
     )
