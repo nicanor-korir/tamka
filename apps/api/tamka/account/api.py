@@ -29,7 +29,7 @@ from tamka.account.settings import (
     owner_row,
     resolve,
 )
-from tamka.auth.magic import UserOut, VerifyOut, merge_guest
+from tamka.auth.magic import VerifyOut, merge_guest, user_out
 from tamka.auth.session import (
     CSRF_COOKIE,
     RESTORE_COOKIE,
@@ -203,7 +203,7 @@ def delete_me(
     return res
 
 
-@router.post("/restore", response_model=VerifyOut)
+@router.post("/restore", response_model=VerifyOut, response_model_exclude_none=True)
 def restore_me(
     request: Request,
     response: Response,
@@ -233,7 +233,7 @@ def restore_me(
     assert user is not None
     set_session_cookies(response, Learner(kind="user", id=user.id), settings)
     response.delete_cookie(RESTORE_COOKIE)
-    return VerifyOut(user=UserOut(id=user.id, email=str(user.email)))
+    return VerifyOut(user=user_out(user))
 
 
 @router.delete("/restore", status_code=204)

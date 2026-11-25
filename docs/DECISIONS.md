@@ -150,6 +150,7 @@ _Owner answers pending at the time of the blanket approval; resolved as **Auto**
 | A63 | C-01 | A console grant to an account scheduled for deletion sends no email; the CLI still sends none | A closed account shouldn't be invited back by a side door; the CLI is the quiet fallback (A9) | `tamka/admin/people.py` → `_grant_email` |
 | A64 | C-01 | `/privacy` and `/terms` are drafts written only from docs/09 and the built behaviour, with "Draft: last updated <date>"; the contact comes from the API (`GET /v1/legal`, public: `CONTACT_EMAIL`, else the `EMAIL_FROM` address); `init-env.sh` writes `CONTACT_EMAIL` = your email on new servers | One source for settings (the API already has `EMAIL_FROM`); production's web container has no `.env` | `apps/web/app/privacy`, `apps/web/app/terms`, `tamka/account/legal.py` |
 | A65 | C-01 (P1) | The nightly export needs no deploy key or token: it pushes with the job's `GITHUB_TOKEN`, and `main` has no protection or rulesets (checked 2026-11-25); the one scheduled run so far had no decisions to commit | Verified with the GitHub API; Candidates pushes the same way | docs/11 → Nightly export (what to do if main is ever protected) |
+| A66 | M8-05 phone sign-in | Built **off** (`SMS_PROVIDER` empty) with Africa's Talking, Twilio and a console provider behind one interface. A code is 6 digits, HMAC-stored, 10 minutes, single use, **bound to the browser that asked** (so only that browser is signed in, S-01), 5 tries; per number 1 a minute, 5 an hour, 10 a day and 10 wrong tries a day; codes go to **Kenyan numbers only** (`PHONE_COUNTRIES=254`). /save leads with "Continue with phone number" and keeps the email form under it (no Google button: not built); an account can add a number from /settings and remove it unless it's the only way in | No provider account yet; binding the code to its session needs no extra merge rule; the country list stops SMS pumping (paid texts to premium numbers abroad); keeping the email form inline keeps email sign-in one step | `SMS_PROVIDER` + keys (docs/13 → Phone sign-in); `PHONE_COUNTRIES`; the limits in `tamka/auth/phone.py` |
 
 _More rows are added as each piece of work lands._
 
@@ -158,7 +159,7 @@ _More rows are added as each piece of work lands._
 ## Waiting on accounts (built where possible, switched off)
 
 - **Error-tracking vendor** (Sentry free tier or self-hosted GlitchTip): interface ready; needs an account and a DSN.
-- **SMS sign-in** (M8-05, Africa's Talking or Twilio): needs a paid account and keys.
+- **SMS sign-in** (M8-05, Africa's Talking or Twilio): **built and switched off** (2026-11-25, A66). Needs a paid account and its keys, ideally a registered sender ID ("TAMKA"), then four lines of `.env` and an api restart: [docs/13 → Phone sign-in](13-PRODUCTION-LAUNCH.md#phone-sign-in-m8-05-optional) (Africa's Talking recommended for Kenya: price and local routes). Name the provider in the privacy notice first (docs/09 → Phone numbers).
 - **Production hosting** (M7-04 production): prepared and rehearsed in CI (docs/13, ADR 0007); needs a server, a domain, a Resend domain and an off-server backup target.
 - **A GPU for the own-voice fine-tunes** (R-09): not rented yet; about $5 of the $25 research budget once the recordings are in (`research/voices/RUNPOD.md`).
 

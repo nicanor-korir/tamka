@@ -59,6 +59,10 @@ PUBLIC: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/v1/session/guest"),  # how a client gets a session
         ("POST", "/v1/auth/verify"),  # the one-time token is the credential
         ("POST", "/v1/auth/logout"),  # CSRF only: signing out needs no live session
+        # M8-05: which sign-in methods are on (the web hides phone sign-in when it's off). The
+        # phone routes themselves need a session and CSRF: a code works only in the session that
+        # asked for it (brute force, expiry, reuse, enumeration, takeover: tests/test_phone.py).
+        ("GET", "/v1/auth/methods"),
         ("GET", "/v1/languages"),
         ("GET", "/v1/courses/{lang}/path"),
         ("GET", "/v1/courses/{lang}/phrase-of-the-day"),

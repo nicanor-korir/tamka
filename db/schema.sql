@@ -22,6 +22,9 @@ CREATE TYPE task_kind      AS ENUM ('new_content', 'learner_report', 'revision',
 CREATE TABLE users (
   id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   email         citext,
+  -- M8-05: a sign-in phone number in E.164 (+254712345678), or none. An account has an email, a
+  -- phone number or both.
+  phone         text CONSTRAINT users_phone_e164_check CHECK (phone ~ '^\+[1-9][0-9]{7,14}$'),
   display_name  text,
   timezone      text NOT NULL DEFAULT 'Africa/Nairobi',
   ui_locale     text NOT NULL DEFAULT 'en',
@@ -43,6 +46,7 @@ CREATE TABLE users (
 -- One account per email among those not finally deleted (a retained deleted account keeps its
 -- email; the address can still sign up again as a new account).
 CREATE UNIQUE INDEX users_email_live ON users (email) WHERE deleted_at IS NULL;
+CREATE UNIQUE INDEX users_phone_live ON users (phone) WHERE deleted_at IS NULL;  -- M8-05, the same
 CREATE TABLE guests (
   id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   merged_into   uuid REFERENCES users(id),
@@ -64,6 +68,22 @@ CREATE TABLE magic_links (
   expires_at  timestamptz NOT NULL,
   used_at     timestamptz
 );
+-- M8-05: sign-in codes sent by text. Only HMACs of the number and the code (key derived from
+-- SESSION_SECRET); bound to the session that asked (exactly one of guest_id/user_id); 10 minutes,
+-- single use, 5 wrong tries burn it. The API deletes rows older than two days.
+CREATE TABLE phone_codes (
+  id          uuid PRIMARY KEY,
+  phone_hash  text NOT NULL,
+  code_hash   text NOT NULL,
+  guest_id    uuid REFERENCES guests(id) ON DELETE CASCADE,
+  user_id     uuid REFERENCES users(id) ON DELETE CASCADE,
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  expires_at  timestamptz NOT NULL,
+  attempts    smallint NOT NULL DEFAULT 0 CONSTRAINT phone_codes_attempts_check CHECK (attempts >= 0),
+  used_at     timestamptz,
+  CONSTRAINT phone_codes_learner_check CHECK ((user_id IS NULL) <> (guest_id IS NULL))
+);
+CREATE INDEX phone_codes_phone_created ON phone_codes (phone_hash, created_at);
 
 -- A learner is either a user or a guest. Progress tables reference "learner_id" with a kind.
 -- Simplest approach: store both nullable columns + CHECK exactly one.

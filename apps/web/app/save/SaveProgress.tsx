@@ -5,22 +5,32 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import { looksLikeEmail, magicLinkErrorMessage, normaliseEmail, requestMagicLink } from "@/lib/auth";
+import type { PhoneOption } from "@/lib/phone";
+import { PhoneIcon, PhoneSignIn } from "./PhoneSignIn";
 import styles from "./save.module.css";
 
 export interface SaveProgressProps {
   /** Current streak in days (0 when there's none or no session). */
   streak: number;
-  /** The signed-in user's email, or null for guests and visitors. */
+  /** The signed-in user's email (or masked phone number, M8-05), or null for guests and visitors. */
   signedInAs: string | null;
   /** Arrived from "Log in" rather than from a finished lesson. */
   login?: boolean;
+  /** M8-05: phone sign-in is on (GET /v1/auth/methods), with the countries a code can go to; null or absent hides it. */
+  phone?: PhoneOption | null;
+  /** M8-05: a signed-in account without a phone number came to add one (`/save?intent=phone`, from /settings). */
+  addPhone?: boolean;
 }
 
 type Phase = { kind: "form"; error: string | null; sending: boolean } | { kind: "sent"; email: string };
 
-/** Save progress (design/SCREENS.md → Save progress), email magic link only. */
-export function SaveProgress({ streak, signedInAs, login = false }: SaveProgressProps) {
+/**
+ * Save progress (design/SCREENS.md → Save progress): an email magic link and, once a provider is set
+ * up (M8-05), "Continue with phone number" first, as in the design (Google isn't built).
+ */
+export function SaveProgress({ streak, signedInAs, login = false, phone = null, addPhone = false }: SaveProgressProps) {
   const router = useRouter();
+  const [withPhone, setWithPhone] = useState(false);
   const [email, setEmail] = useState("");
   const [phase, setPhase] = useState<Phase>({ kind: "form", error: null, sending: false });
   const sentHeading = useRef<HTMLHeadingElement>(null);
@@ -37,6 +47,8 @@ export function SaveProgress({ streak, signedInAs, login = false }: SaveProgress
     else router.push("/learn");
   };
 
+  if (signedInAs !== null && addPhone && phone) return <PhoneSignIn mode="add" countries={phone.countries} />;
+
   if (signedInAs !== null) {
     return (
       <main id="main" className={styles.page}>
@@ -45,7 +57,7 @@ export function SaveProgress({ streak, signedInAs, login = false }: SaveProgress
             <Icon name="success" />
           </span>
           <h1 className={styles.title}>Your progress is saved</h1>
-          <p className={styles.sub}>{signedInAs ? `You're signed in as ${signedInAs}.` : "You're signed in."} Pick up on any device with the same email.</p>
+          <p className={styles.sub}>{signedInAs ? `You're signed in as ${signedInAs}.` : "You're signed in."} Pick up on any device: sign in the same way.</p>
         </div>
         <div className={styles.actions}>
           <Link className="tk-btn tk-btn-primary tk-btn-block" href="/learn">
@@ -55,6 +67,8 @@ export function SaveProgress({ streak, signedInAs, login = false }: SaveProgress
       </main>
     );
   }
+
+  if (withPhone && phone) return <PhoneSignIn countries={phone.countries} onCancel={() => setWithPhone(false)} />;
 
   if (phase.kind === "sent") {
     return (
@@ -109,7 +123,9 @@ export function SaveProgress({ streak, signedInAs, login = false }: SaveProgress
 
   const title = login ? "Log in to Tamka" : streak > 0 ? "Keep your streak going" : "Save your progress";
   const sub = login
-    ? "We'll email you a sign-in link. No password needed."
+    ? phone
+      ? "We'll text you a code or email you a link. No password needed."
+      : "We'll email you a sign-in link. No password needed."
     : streak > 0
       ? `You're on a ${streak}-day streak. Save your progress so it's here tomorrow, on any device.`
       : "Save your progress so it's here tomorrow, on any device.";
@@ -125,6 +141,17 @@ export function SaveProgress({ streak, signedInAs, login = false }: SaveProgress
       </div>
 
       <form className={styles.form} onSubmit={submit} noValidate>
+        {phone ? (
+          <>
+            <Button variant="primary" block className={styles.submit} onClick={() => setWithPhone(true)}>
+              <PhoneIcon />
+              Continue with phone number
+            </Button>
+            <p className={styles.or}>
+              <span>or with your email</span>
+            </p>
+          </>
+        ) : null}
         <label className={styles.label} htmlFor="save-email">
           Email
         </label>
@@ -151,7 +178,14 @@ export function SaveProgress({ streak, signedInAs, login = false }: SaveProgress
             <Banner tone="error">{phase.error}</Banner>
           </div>
         ) : null}
-        <Button type="submit" variant="primary" block className={styles.submit} disabled={phase.sending} aria-busy={phase.sending || undefined}>
+        <Button
+          type="submit"
+          variant={phone ? "quiet" : "primary"}
+          block
+          className={styles.submit}
+          disabled={phase.sending}
+          aria-busy={phase.sending || undefined}
+        >
           <Icon name="mail" />
           {phase.sending ? "Sending…" : "Send me a link"}
         </Button>
