@@ -10,6 +10,18 @@ Standing rules that still hold: don't invent Kenyan-language content (new words 
 
 ---
 
+## Status at pause (2026-11-25)
+
+Work stopped when the weekly usage limit was reached (resets 29 Nov). Main is green and deployed (staging runs `86ba2a8`).
+
+**On main and live:** P1–P7 built, M8-02 Progress, M8-03 Settings + soft deletion + per-course goals, A-01 Admin console, S-01 security audit, M7-03 observability (self-hosted), M7-04 production prepared (not launched), M7-05 README/demo/model cards, R-09 own-voice pipeline, R-10 word review mode (`/reviewer/words`), 9 Kiswahili candidate batches (~260 words waiting for review).
+
+**Finished on branches, not merged yet (resume the agent or merge after a green CI run):**
+- `m8-05-sms` (phone + SMS sign-in, off by default): one e2e test fails with a strict-mode `getByRole('alert')` match (two alerts on /save). Fix the locator, re-run CI, then fast-forward main.
+- `c-01-cleanup` (A3, A4, A6, A7, A8, A13, A14, /privacy and /terms, nightly-export check): built; its CI result was not checked before the stop. Merge `origin/main`, re-run CI, then merge.
+
+**Still to do after those:** an accessibility sweep (automated parts; the screen-reader pass is yours, M7-01).
+
 ## Needs you
 
 | What | Why only you | How |
