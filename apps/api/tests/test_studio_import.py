@@ -12,7 +12,7 @@ import math
 import struct
 import wave
 import zipfile
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from typing import Any
 
 import pytest
@@ -72,7 +72,7 @@ def clip(lexeme_id: str, text: str, line_id: str, wav: bytes, **over: Any) -> di
 
 
 def make_zip(
-    clips: list[tuple[dict[str, Any], bytes | None]],
+    clips: Sequence[tuple[dict[str, Any], bytes | None]],
     lang: str = "kln-nandi",
     **manifest: Any,
 ) -> bytes:
@@ -346,7 +346,9 @@ def test_every_clip_is_checked_and_a_bad_one_doesnt_stop_the_rest(
     assert stereo_result["detail"] == "2 channels; expected mono"
     sha = upload(
         admin,
-        make_zip([(clip("kln-nandi.kongoi", "Kongoi", "bad-sha", wavs[6], sha256="0" * 64), wavs[6])]),
+        make_zip(
+            [(clip("kln-nandi.kongoi", "Kongoi", "bad-sha", wavs[6], sha256="0" * 64), wavs[6])]
+        ),
     ).json()
     assert sha["results"][0]["reason"] == "sha256_mismatch"
     assert [c.lexeme_id for c in studio_clips(db)] == [CHAMGEI]
@@ -393,7 +395,9 @@ def test_reviewer_clips_are_kept_unless_replace_is_ticked(
 
 
 @db_only
-def test_the_cli_fallback(engine: Engine, db: Session, store: InMemoryObjectStore, tmp_path: Any) -> None:
+def test_the_cli_fallback(
+    engine: Engine, db: Session, store: InMemoryObjectStore, tmp_path: Any
+) -> None:
     admin = owner(engine, db, store)
     path = tmp_path / "clips.zip"
     path.write_bytes(chamgei_zip())

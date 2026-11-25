@@ -170,8 +170,8 @@ def export_clips(
     script = load_script(paths.scripts, lang, eval_exclusions(paths.evals))
     lexicon = load_lexicon(paths.lexicon / f"{lang}.jsonl")
     by_text: dict[str, list[str]] = {}
-    for word in lexicon.values():
-        by_text.setdefault(word.text, []).append(word.id)
+    for entry in lexicon.values():
+        by_text.setdefault(entry.text, []).append(entry.id)
 
     records = store.records(speaker, lang)
     wav_dir = store.lang_dir(speaker, lang) / "wav"
@@ -187,8 +187,10 @@ def export_clips(
     files: list[tuple[str, Path]] = []
     for line_id in sorted(recorded):
         line = script.get(line_id)
-        text = line.text if line is not None else next(
-            (str(r.get("text", "")) for r in records if r.get("id") == line_id), ""
+        text = (
+            line.text
+            if line is not None
+            else next((str(r.get("text", "")) for r in records if r.get("id") == line_id), "")
         )
 
         def skip(reason: str, line_id: str = line_id, text: str = text) -> None:

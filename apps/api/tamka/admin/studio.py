@@ -18,8 +18,8 @@ it is trusted: the zip, the manifest and every WAV are checked again here.
   to Opus 24 kbps (`tamka.voice.transcode`, at most 15 s).
 - **Idempotent.** The same take (same WAV sha256) imported again changes nothing. A different take
   for a word replaces the admin's earlier import of it (the old clip is deleted and logged, as
-  when a reviewer records again). Other native clips of the word (a reviewer's recording, the offline
-  uploader's) are kept and the word is skipped, unless `replace_existing` is set: then they
+  when a reviewer records again). Other native clips of the word (a reviewer's recording, the
+  offline uploader's) are kept and the word is skipped, unless `replace_existing` is set: then they
   are deleted (logged) and the import takes their place.
 - Every upload and deletion is logged in `voice_events`; each clip commits on its own, so a run cut
   short keeps what it did and running it again finishes the rest.
