@@ -7,6 +7,7 @@ import json
 from collections.abc import Iterator
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 from typing import Any
 from uuid import UUID
 
@@ -62,14 +63,22 @@ def store() -> InMemoryObjectStore:
     return InMemoryObjectStore()
 
 
-def make_client(engine: Engine, store: InMemoryObjectStore, *, pending: bool) -> TestClient:
+def make_client(
+    engine: Engine, store: InMemoryObjectStore, *, pending: bool, content_dir: Path | None = None
+) -> TestClient:
+    """`content_dir`: the content/ tree word review reads topics and source forms from (R-10)."""
     app = create_app()
 
     def session() -> Iterator[Session]:
         with Session(engine, expire_on_commit=False) as db:
             yield db
 
-    settings = Settings(session_secret=SECRET, serve_pending_content=pending, fsrs_fuzzing=False)
+    settings = Settings(
+        session_secret=SECRET,
+        serve_pending_content=pending,
+        fsrs_fuzzing=False,
+        content_dir=str(content_dir) if content_dir else None,
+    )
     app.dependency_overrides[get_session] = session
     app.dependency_overrides[get_settings] = lambda: settings
     app.dependency_overrides[get_object_store] = lambda: store

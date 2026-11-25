@@ -20,7 +20,9 @@ def test_a_reviewer_can_reject_for_agreement() -> None:
     every = DecisionIn(decision="reject", reasons=list(REASONS))  # all codes at once
     assert len(every.reasons) == len(REASONS)
     with pytest.raises(ValidationError, match="unknown reasons"):
-        DecisionIn(decision="reject", reasons=["other"])
+        DecisionIn(decision="reject", reasons=["not_a_reason"])
+    # R-10: the fast word review's "Other" is the learners' `other` code, accepted from reviewers.
+    assert DecisionIn(decision="reject", reasons=["other"]).reasons == ["other"]
 
 
 def test_a_learner_cannot_report_agreement() -> None:
