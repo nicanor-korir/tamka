@@ -1,0 +1,88 @@
+name: Build images
+
+# Reusable (workflow_call only): builds the API and web images for one commit and pushes them to
+# GHCR as ghcr.io/<owner>/tamka-{api,web}:<sha>. Deploy staging and Deploy production both call it,
+# so the two environments can't drift in how their images are made (docs/11 → 8. Deploy,
+# docs/13 → How a deploy works).
+#
+# reuse_existing (Deploy production): an image that already exists for this sha, which Deploy
+# staging built and staging runs, is NOT rebuilt, so production runs the exact image that was
+# tested on staging. Deploy staging leaves it off and always builds, as before.
+on:
+  workflow_call:
+    inputs:
+      sha:
+        description: Full 40-character commit sha to build
+        required: true
+        type: string
+      reuse_existing:
+        description: Keep an image that already exists in GHCR for this sha
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  build:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        include:
+          - name: tamka-api
+            dockerfile: apps/api/Dockerfile
+          - name: tamka-web
+            dockerfile: apps/web/Dockerfile
+    env:
+      IMAGE: ghcr.io/${{ github.repository_owner }}/${{ matrix.name }}:${{ inputs.sha }}
+    steps:
+      - name: Check the commit
+        env:
+          SHA: ${{ inputs.sha }}
+        run: |
+          if ! printf '%s' "$SHA" | grep -Eqx '[0-9a-f]{40}'; then
+            echo "::error::sha must be a full 40-character commit sha"; exit 1
+          fi
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Already built for this commit?
+        id: existing
+        if: inputs.reuse_existing
+        run: |
+          if docker buildx imagetools inspect "$IMAGE" >/dev/null 2>&1; then
+            echo "found=true" >> "$GITHUB_OUTPUT"
+            echo "$IMAGE exists: reusing it (the image staging runs), not rebuilding."
+          else
+            echo "$IMAGE not found: building it."
+          fi
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        if: steps.existing.outputs.found != 'true'
+        with:
+          ref: ${{ inputs.sha }}
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+        if: steps.existing.outputs.found != 'true'
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        if: steps.existing.outputs.found != 'true'
+        with:
+          context: .
+          file: ${{ matrix.dockerfile }}
+          push: true
+          # RELEASE: the web build stamps browser error reports with the sha (M7-03).
+          build-args: |
+            API_ORIGIN=http://api:8000
+            RELEASE=${{ inputs.sha }}
+          tags: ${{ env.IMAGE }}
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+      - name: Image digest
+        run: |
+          digest=$(docker buildx imagetools inspect "$IMAGE" --format '{{json .Manifest.Digest}}' | tr -d '"')
+          echo "$IMAGE@$digest"
+          echo "- \`${IMAGE}\` = \`${digest}\`" >> "$GITHUB_STEP_SUMMARY"

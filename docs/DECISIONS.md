@@ -22,7 +22,8 @@ Standing rules that still hold: don't invent Kenyan-language content (new words 
 | Record native audio | Your voice | Studio: `cd research/voices && uv run python -m tamka_voices.studio` |
 | Write the 150-line clean Nandi eval set | Native-speaker judgement | Template `evals/templates/kln-nandi-clean.tsv` (steps inside) |
 | Screen-reader pass (M7-01) | Manual check with VoiceOver / TalkBack | Lesson flow, settings, reviewer desk |
-| Production hosting, domain, paid providers (Sentry, SMS) | Accounts and money | See "Waiting on accounts" below |
+| Launch production (M7-04) | A server, a domain, Resend, an off-server backup target, the GitHub environment | [docs/13 → Your launch checklist](13-PRODUCTION-LAUNCH.md#your-launch-checklist-short); decide D1 (reviewers and audio) first |
+| Paid providers (Sentry, SMS) | Accounts and money | See "Waiting on accounts" below |
 
 ---
 
@@ -78,6 +79,12 @@ _Owner answers pending at the time of the blanket approval; resolved as **Auto**
 | A15 | Content | Run Kiswahili candidate batches for the remaining topics (Haiku, $0.50 cap each, a fraction of a cent in practice) | Owner target 300 verified Kiswahili words; owner order "Kiswahili batches first"; every word lands as `pending_review` | Reject in `/reviewer` |
 | A16 | Content | No more Nandi candidate batches | The model abstains on Nandi (0 proposed); Nandi grows from Hollis + native speakers | — |
 | A17 | Observability | Self-hosted analytics, metrics and error log now; a vendor (Sentry/GlitchTip) can be plugged in later by env var | A vendor needs an account only the owner can open | Set `ERROR_TRACKING_DSN` later |
+| A18 | M7-04 production | Production = the staging recipe on its own server (second Hetzner VM, own Caddy), not Vercel/Fly/Neon (ADR 0007) | Staging's recipe is proven; one bill; data on the owner's servers | ADR 0007; env changes only, except the web image |
+| A19 | M7-04 production | Deploy production is manual only, approved in the GitHub environment `production`, and promotes the exact images staging runs (the sha must have passed CI on main and be what staging runs) | Nothing reaches learners untested or unapproved | `deploy-production.yml` → the check job |
+| A20 | M7-04 production | Production loads verified items only and opens no review tasks; reviewers keep working on staging (docs/13 → D1, option A) | Rule 1 by construction; keeps the automatic review loop on staging | docs/13 → D1 option B |
+| A21 | M7-04 production | Backups off-server only, a backup before every deploy (once the cron exists), a monthly restore drill; no plain dumps on the production disk | The backups must survive the server; personal data stays encrypted | `BACKUP_OFFSITE_ONLY` in `.env` |
+| A22 | M7-04 production | A rollback swaps images only (no migrations, no content load), to a sha in `releases.log` | Alembic can't run an older head; migrations stay backwards-compatible | `deploy-production.yml` → Pull, release, restart |
+| A23 | M7-04 production | With `--only-verified`, an item production serves that the JSON rejects stops being served; an unsigned edit keeps the last verified text until it is signed | A rejection must reach learners; an edit in review shouldn't blank a lesson | `tamka/content/load.py` → `_load_item` |
 
 _More rows are added as each piece of work lands._
 
@@ -87,7 +94,7 @@ _More rows are added as each piece of work lands._
 
 - **Error-tracking vendor** (Sentry free tier or self-hosted GlitchTip): interface ready; needs an account and a DSN.
 - **SMS sign-in** (M8-05, Africa's Talking or Twilio): needs a paid account and keys.
-- **Production hosting** (M7-04 production): needs a server and a domain decision; staging is the template.
+- **Production hosting** (M7-04 production): prepared and rehearsed in CI (docs/13, ADR 0007); needs a server, a domain, a Resend domain and an off-server backup target.
 
 ## Still paused by the owner
 - Sheng and Kenyan English courses (Sheng reviewers can sign up).

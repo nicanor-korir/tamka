@@ -54,42 +54,11 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
         github.event.workflow_run.event == 'push')
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      matrix:
-        include:
-          - name: tamka-api
-            dockerfile: apps/api/Dockerfile
-          - name: tamka-web
-            dockerfile: apps/web/Dockerfile
-    steps:
-      - name: Check the commit
-        run: |
-          if ! printf '%s' "$TAG" | grep -Eqx '[0-9a-f]{40}'; then
-            echo "::error::sha must be a full 40-character commit sha"; exit 1
-          fi
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
-        with:
-          ref: ${{ env.TAG }}
-      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
-      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
-        with:
-          context: .
-          file: ${{ matrix.dockerfile }}
-          push: true
-          # RELEASE: the web build stamps browser error reports with the sha (M7-03).
-          build-args: |
-            API_ORIGIN=http://api:8000
-            RELEASE=${{ env.TAG }}
-          tags: ${{ env.IMAGE_PREFIX }}/${{ matrix.name }}:${{ env.TAG }}
-          cache-from: type=gha,scope=${{ matrix.name }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+    # The same reusable build as Deploy production (build-images.yml), so the two can't drift.
+    # Staging always builds (reuse_existing off). `env` isn't available here, so TAG is spelt out.
+    uses: ./.github/workflows/build-images.yml
+    with:
+      sha: ${{ github.event.workflow_run.head_sha || inputs.sha || github.sha }}
 
   deploy:
     name: Deploy to the server
@@ -164,4 +133,6 @@ jobs:
             echo "### Staging deployed"
             echo ""
             echo "https://$SITE at \`${TAG::7}\`"
+            echo ""
+            echo "To production (docs/13 step 10): Actions → Deploy production → Run workflow → sha \`$TAG\`"
           } >> "$GITHUB_STEP_SUMMARY"

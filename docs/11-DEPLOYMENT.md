@@ -6,11 +6,9 @@
 | --- | --- | --- | --- | --- | --- |
 | local | `pnpm dev` (:3000) | uvicorn (:8000) | Docker Postgres + pgvector | SeaweedFS (S3 gateway, [ADR 0004](adr/0004-local-object-storage.md)) | all (`SERVE_PENDING_CONTENT=true`) |
 | staging | Next standalone container | API container | Postgres + pgvector container | SeaweedFS container | `verified` only to learners; pending in `/reviewer` |
-| production | Vercel | Fly.io / Render | Neon main (daily backups) | R2 `tamka-prod` + CDN | `verified` only |
+| production (prepared, not deployed) | Next standalone container | API container | Postgres + pgvector container | SeaweedFS container | `verified` items only, no review queue ([docs/13](13-PRODUCTION-LAUNCH.md)) |
 
-Default hosting is free or low-tier. Confirm the budget with the owner (PRD open question 2). Any equivalent works (Supabase for the DB, Railway for the API); record the change in an ADR.
-
-Staging runs on one server (the owner's Hetzner machine) with Docker Compose: see [ADR 0005](adr/0005-staging-on-one-server.md) and the step-by-step guide below. Production hosting is still open.
+Staging runs on one server (the owner's Hetzner machine) with Docker Compose: see [ADR 0005](adr/0005-staging-on-one-server.md) and the step-by-step guide below. **Production** uses the same recipe on its own server, deployed by hand from what staging runs: [docs/13-PRODUCTION-LAUNCH.md](13-PRODUCTION-LAUNCH.md) (the owner's launch checklist, step by step, go-live checklist and runbook) and [ADR 0007](adr/0007-production-on-its-own-server.md). Prepared 2026-11-24; it waits for a server and a domain.
 
 ## Staging on one server (M7-04): step by step
 
@@ -755,10 +753,11 @@ Without dry run, on `main`, the job commits `evals/results/<run_id>.json`, `prob
 
 ## CI/CD (GitHub Actions)
 
-- `ci.yml` (every PR): install → lint → typecheck → unit tests (web, api, ml) → content validate → build → e2e smoke (Playwright, against a docker-compose stack) → axe → bundle budget.
-  - **Security** job (S-01, blocking; Deploy staging needs it): `gitleaks git` over the whole history (`.gitleaks.toml` allowlists sha256 pins and example UUIDs), `pip-audit` on the API and ML lockfiles, `pnpm audit --prod --audit-level high` (`package.json` → `pnpm.auditConfig.ignoreGhsas` lists false positives with the reason in docs/security), and `caddy validate` on both staging Caddyfiles. When a new advisory turns it red: upgrade the package, or add an ignore for a false positive and say why. Every action in `.github/workflows` is pinned to a commit SHA (the version is in a comment); to update one, resolve the new tag's commit and replace both. Workflow inputs reach `run:` scripts through `env:`, never `${{ }}` inside the script.
-- `deploy.yml`:
-  - on merge to `main`: build the API image → push → run `alembic upgrade head` as a release step → deploy the API → Vercel deploys the web automatically → load content (`tamka.content.load --only-verified` in production) → smoke test the production URL.
+- `ci.yml` (every PR): install → lint → typecheck → unit tests (web, api, ml) → content validate → build → e2e smoke (Playwright, against a docker-compose stack) → axe → bundle budget; the Images job builds both images and runs the staging ops test; the **Production rehearsal** job runs the production stack (docs/13 → CI rehearsal).
+  - **Security** job (S-01, blocking; CI's Deploy staging hop needs it, as it needs Production rehearsal): `gitleaks git` over the whole history (`.gitleaks.toml` allowlists sha256 pins and example UUIDs), `pip-audit` on the API and ML lockfiles, `pnpm audit --prod --audit-level high` (`package.json` → `pnpm.auditConfig.ignoreGhsas` lists false positives with the reason in docs/security), and `caddy validate` on both staging Caddyfiles. When a new advisory turns it red: upgrade the package, or add an ignore for a false positive and say why. Every action in `.github/workflows` is pinned to a commit SHA (the version is in a comment); to update one, resolve the new tag's commit and replace both. Workflow inputs reach `run:` scripts through `env:`, never `${{ }}` inside the script.
+- `build-images.yml` (reusable): builds and pushes `tamka-api` and `tamka-web` for one sha; Deploy staging and Deploy production both call it.
+- `deploy-staging.yml`: after CI passes on main (or by hand); see [8. Deploy](#8-deploy-).
+- `deploy-production.yml` (**manual only**, approved in the `production` environment): the sha staging runs, with migrations and verified content in the release step, a smoke test and a rollback path; see [docs/13](13-PRODUCTION-LAUNCH.md).
 - `export-reviews.yml` (nightly + manual): review decisions from staging into `content/` on main; see [Nightly export of review decisions](#nightly-export-of-review-decisions-p1).
 - `candidates.yml` (manual): AI candidate words for reviewers, committed to main, then CI and Deploy staging; see [Candidate words](#candidate-words-p3).
 - `evals.yml` (nightly + manual): run evals on the small sets → upload the results artifact → import into the DB (staging) → comment the deltas on open PRs that touch `ml/`. The LLM runs on smoke sets only there (P6).
@@ -774,6 +773,7 @@ Store them in GitHub Actions secrets and in the host's secret stores. Never comm
 
 - **Email (M3-06):** production uses Resend (`EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM` on a verified sending domain, `WEB_BASE_URL` = the public web URL). Local and CI use `EMAIL_PROVIDER=console`; set `EMAIL_OUTBOX_DIR` to have emails written as JSON (the e2e reads links from there). P7: `REVIEWER_SIGNUP_NOTIFY` (comma-separated addresses told about each new reviewer sign-up; empty = nobody) and `REVIEWER_INTEREST_PER_DAY` (default 5; e2e raises it). Not secrets, but they live in the same `.env`.
 - **Observability (M7-03):** `ANALYTICS_SECRET` (the key of the pseudonymous analytics actor keys; random, like `SESSION_SECRET`), optional `METRICS_TOKEN`, and `ERROR_TRACKING_DSN` only once a vendor is chosen. See [Observability](#observability-m7-03).
+- **Production** (docs/13 step 9): the `production` environment holds `PRODUCTION_SSH_HOST`, `PRODUCTION_SSH_USER`, `PRODUCTION_SSH_KEY`, `PRODUCTION_SSH_KNOWN_HOSTS` and the variable `PRODUCTION_SITE_HOST`; app secrets live only in the production server's `/opt/tamka/.env`, made and checked by `deploy/production/init-env.sh`.
 - **Startup safety checks:** with `ENV=staging` or `ENV=production` the API refuses to start if `EMAIL_PROVIDER=console` (it would log live sign-in links), if `SESSION_SECRET` is the dev default, or (production only) if `SERVE_PENDING_CONTENT=true`.
 - **Client IPs for rate limits:** learners reach the API through the Next proxy (and possibly the host's load balancer), so set `TRUSTED_PROXY_HOPS` to the number of proxies that append `X-Forwarded-For` (Next = 1, + a load balancer = 2). With the default 0 every learner shares the proxy's IP, and the magic-link limit (5/h per IP) would apply to everyone at once. Verify the header chain on staging before launch.
 
@@ -786,12 +786,11 @@ Store them in GitHub Actions secrets and in the host's secret stores. Never comm
 
 ## Domains
 
-- `tamka.<your-domain>` for the web; `api.tamka.<your-domain>` for the API. The cookie domain is set to the parent domain, so the session works across both.
+- Two names per environment: the site (e.g. `tamka.<your-domain>`) and the media host for signed audio URLs (e.g. `media.tamka.<your-domain>`). The API has no public name: the web server proxies `/api/*` to it, so cookies are first-party.
 - CORS: the API allows only the web origin(s).
 
 ## Backups and recovery
 
-- Neon point-in-time restore (7 days on the free tier, at the time of writing; check the plan).
 - Content is reproducible from git (`content/`) plus the review decision export (the nightly **Export reviews** bot commit, above).
-- Audio: R2 with versioning on, or regenerate synthetic audio from content.
 - Staging (one server): the encrypted restic backups and the restore drill in [Backups and restore](#backups-and-restore-p1).
+- Production: the same `backup.sh`, off-server only, a backup before every deploy and a monthly restore drill (docs/13 step 12).

@@ -1,0 +1,50 @@
+# Tamka production (M7-04; docs/13-PRODUCTION-LAUNCH.md). Its own server: Caddy owns ports 80/443,
+# gets the certificates itself (Let's Encrypt, automatic once DNS points both hosts here) and
+# redirects HTTP to HTTPS. SITE_HOST, MEDIA_HOST and ACME_EMAIL come from compose.yml (from .env).
+# The deploy reloads this file after copying it (`caddy reload`: no dropped connections).
+{
+	email {$ACME_EMAIL}
+}
+
+# Response headers for both hosts. Production is public, so unlike staging there is no
+# X-Robots-Tag on the site. `?Content-Security-Policy` is a fallback: it is only added when the
+# app hasn't sent its own CSP, so a policy set in the web app always wins.
+(security_headers) {
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), geolocation=(), microphone=(self)"
+		X-Frame-Options "DENY"
+		Cross-Origin-Opener-Policy "same-origin"
+		?Content-Security-Policy "frame-ancestors 'none'; base-uri 'self'; object-src 'none'"
+		-Server
+		-X-Powered-By
+	}
+}
+
+# Internal endpoints never leave the server: Prometheus-style metrics (on the API, which the web
+# app proxies under /api) are for scrapers on the Docker network only.
+(internal_only) {
+	@internal path /metrics /metrics/* /api/metrics /api/metrics/*
+	respond @internal 404
+}
+
+{$SITE_HOST} {
+	import security_headers
+	import internal_only
+	encode zstd gzip
+	reverse_proxy web:3000
+}
+
+# Signed audio URLs. Caddy keeps the Host header, which the S3 signature covers. The bucket is
+# private: every request needs a valid signature. Browsers only ever read here (uploads go through
+# the API inside the Docker network), so anything but GET/HEAD/OPTIONS is refused at the edge.
+{$MEDIA_HOST} {
+	import security_headers
+	import internal_only
+	header X-Robots-Tag "noindex, nofollow"
+	@write not method GET HEAD OPTIONS
+	respond @write 405
+	reverse_proxy storage:9000
+}
