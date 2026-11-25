@@ -11,6 +11,7 @@ next-env.d.ts
 __pycache__/
 *.pyc
 .pytest_cache/
+.pnpm-store/
 .mypy_cache/
 .ruff_cache/
 # test output
