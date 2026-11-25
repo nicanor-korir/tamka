@@ -349,7 +349,9 @@ def test_people_lists_role_holders_and_finds_anyone_by_email(clients: Clients, d
     me, lead = page["people"][0], page["people"][1]
     assert me["you"] and me["roles"] == ["admin"] and not lead["you"]
     assert lead["roles"] == ["reviewer"]
-    assert lead["languages"] == [{"lang": "sw", "dialect": "standard", "is_lead": True}]
+    assert lead["languages"] == [
+        {"lang": "sw", "dialect": "standard", "is_lead": True, "area": None}
+    ]
 
     found = admin.get("/v1/admin/people", params={"q": "LEARNER_"}).json()
     assert [p["email"] for p in found["people"]] == ["learner_one@example.com"]
