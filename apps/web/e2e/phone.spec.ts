@@ -64,7 +64,7 @@ test.describe("M8-05: phone sign-in", () => {
     // A slip is caught before anything is sent, and announced.
     await number.fill("0712");
     await page.getByRole("button", { name: "Send me a code", exact: true }).click();
-    await expect(page.getByRole("alert")).toContainText("Enter your mobile number");
+    await expect(page.locator("main").getByRole("alert")).toContainText("Enter your mobile number");
     await expect(number).toHaveAttribute("aria-invalid", "true");
 
     const phone = freshNumber(testInfo);
@@ -83,7 +83,7 @@ test.describe("M8-05: phone sign-in", () => {
     const wrong = right === "000000" ? "111111" : "000000";
     await code.fill(wrong);
     await page.getByRole("button", { name: "Sign in", exact: true }).click();
-    await expect(page.getByRole("alert")).toContainText("That code isn't right");
+    await expect(page.locator("main").getByRole("alert")).toContainText("That code isn't right");
     await axeLightAndDark(page);
 
     await code.fill(right);
