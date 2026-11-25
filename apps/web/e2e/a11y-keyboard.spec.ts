@@ -6,15 +6,15 @@
  * reaches exactly one live region, once per answer.
  *
  * - onboarding → Kiswahili lesson 1 (choose_meaning, choose_target, listen_type, match_pairs) → done → /learn
- * - Speak on a lesson item (record, stop, play the take and the native clip)
  * - a review session with words due
  * - settings: theme, daily goal, strict tildes; and the delete dialog (signed in)
  * - reviewer word review: open and cancel the reason picker and the correction, then skip a word
+ * Speak (record, stop, play the take and the clip) is keyboard-only in speak.spec.ts, with the same
+ * focus check: it needs the native clip that spec records, which changes the landing's demo item,
+ * so it stays in the spec that runs after the landing specs.
  */
 import { expect, test, type Locator, type Page } from "@playwright/test";
 import {
-  SPEAK_ITEM,
-  SPEAK_LESSON,
   SW,
   ageCards,
   completeLessonViaApi,
@@ -24,7 +24,6 @@ import {
   grantReviewer,
   isFocused,
   itemsOf,
-  recordNativeClip,
   signIn,
   tabTo,
   type ContentItem,
@@ -199,43 +198,6 @@ test("onboarding → lesson (every item type) → done → /learn, keyboard only
   await page.keyboard.press("Enter");
   await page.waitForURL((url) => url.pathname === "/learn");
   await expect(page.getByRole("link", { name: "Saying hello, completed", exact: true })).toBeVisible();
-});
-
-test.describe("Speak by keyboard", () => {
-  test.beforeAll(async ({ browser }, testInfo) => {
-    await recordNativeClip(browser, testInfo);
-  });
-
-  test("record, stop, play the take and the native clip; focus visible throughout", async ({ page }) => {
-    test.setTimeout(180_000);
-    await page.context().grantPermissions(["microphone"]);
-    await enrolGuest(page, "sw");
-    await page.goto(`/lesson/${SPEAK_LESSON}`);
-    await expect(page.locator("main[data-item-id]")).toBeVisible();
-    for (let i = 0; i < 8 && (await current(page)).id !== SPEAK_ITEM; i++) await answerByTab(page, SW);
-    expect((await current(page)).id).toBe(SPEAK_ITEM);
-
-    await tabTo(page, page.getByRole("button", { name: "Speak", exact: true }));
-    await page.keyboard.press("Enter");
-    const panel = page.locator("[data-speak]");
-    const record = panel.getByRole("button", { name: "Record", exact: true });
-    await expect(record).toBeFocused();
-    await expectFocusVisible(page);
-    await page.keyboard.press("Enter");
-    await page.waitForTimeout(1_500);
-    await expect(panel.getByRole("button", { name: "Stop", exact: true })).toBeFocused();
-    await expectFocusVisible(page);
-    await page.keyboard.press("Enter");
-    await expect(panel).toHaveAttribute("data-phase", "recorded");
-    await expect(panel.getByRole("button", { name: "Play your take", exact: true })).toBeFocused();
-    await expectFocusVisible(page);
-    await tabTo(page, panel.getByRole("button", { name: "Play the native clip", exact: true }));
-    await page.keyboard.press("Enter");
-    await expect(panel.getByRole("alert")).toHaveCount(0);
-
-    // And the item can still be answered by keyboard.
-    await answerByTab(page, SW);
-  });
 });
 
 test("a review session with words due, keyboard only", async ({ page }) => {

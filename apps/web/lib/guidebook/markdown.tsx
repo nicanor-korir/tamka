@@ -65,15 +65,18 @@ export function parseBlocks(markdown: string): Block[] {
   return blocks;
 }
 
-/** `**bold**` and `*italic*` inside a line; everything else stays text. */
-export function renderInline(text: string): ReactNode[] {
+/**
+ * `**bold**` and `*italic*` inside a line; everything else stays text. Italic is for target-language
+ * words (docs/07 → Guidebook), so with `lang` it carries that tag (M7-01: screen readers switch voice).
+ */
+export function renderInline(text: string, lang?: string): ReactNode[] {
   const out: ReactNode[] = [];
   const pattern = /\*\*([^*]+)\*\*|\*([^*\s][^*]*)\*/g;
   let last = 0;
   let n = 0;
   for (let m = pattern.exec(text); m; m = pattern.exec(text)) {
     if (m.index > last) out.push(text.slice(last, m.index));
-    out.push(m[1] !== undefined ? <strong key={n++}>{m[1]}</strong> : <em key={n++}>{m[2]}</em>);
+    out.push(m[1] !== undefined ? <strong key={n++}>{m[1]}</strong> : <em key={n++} lang={lang}>{m[2]}</em>);
     last = m.index + m[0].length;
   }
   if (last < text.length) out.push(text.slice(last));
@@ -82,9 +85,23 @@ export function renderInline(text: string): ReactNode[] {
 
 /**
  * `omitTitle`: the page's h1 already says it, so a leading `##` heading with exactly this text
- * (most guidebooks open with the unit title) isn't repeated.
+ * (most guidebooks open with the unit title) isn't repeated. `lang` and `languageName`: italics and
+ * the table column headed with the language's name are target-language text and get `lang`.
  */
-export function GuidebookMarkdown({ markdown, omitTitle, tableClassName }: { markdown: string; omitTitle?: string; tableClassName?: string }) {
+export function GuidebookMarkdown({
+  markdown,
+  omitTitle,
+  tableClassName,
+  lang,
+  languageName,
+}: {
+  markdown: string;
+  omitTitle?: string;
+  tableClassName?: string;
+  lang?: string;
+  languageName?: string;
+}) {
+  const inline = (text: string) => renderInline(text, lang);
   const blocks = parseBlocks(markdown);
   const first = blocks[0];
   if (omitTitle && first?.kind === "heading" && first.text === omitTitle.normalize("NFC")) blocks.shift();
@@ -93,16 +110,17 @@ export function GuidebookMarkdown({ markdown, omitTitle, tableClassName }: { mar
       {blocks.map((block, b) => {
         switch (block.kind) {
           case "heading":
-            return block.level === 2 ? <h2 key={b}>{renderInline(block.text)}</h2> : <h3 key={b}>{renderInline(block.text)}</h3>;
+            return block.level === 2 ? <h2 key={b}>{inline(block.text)}</h2> : <h3 key={b}>{inline(block.text)}</h3>;
           case "list":
             return (
               <ul key={b}>
                 {block.items.map((item, i) => (
-                  <li key={i}>{renderInline(item)}</li>
+                  <li key={i}>{inline(item)}</li>
                 ))}
               </ul>
             );
-          case "table":
+          case "table": {
+            const target = languageName ? block.head.findIndex((h) => h === languageName) : -1;
             return (
               <div key={b} className={tableClassName}>
                 <table>
@@ -110,7 +128,7 @@ export function GuidebookMarkdown({ markdown, omitTitle, tableClassName }: { mar
                     <tr>
                       {block.head.map((h, i) => (
                         <th key={i} scope="col">
-                          {renderInline(h)}
+                          {inline(h)}
                         </th>
                       ))}
                     </tr>
@@ -119,7 +137,9 @@ export function GuidebookMarkdown({ markdown, omitTitle, tableClassName }: { mar
                     {block.rows.map((row, r) => (
                       <tr key={r}>
                         {row.map((c, i) => (
-                          <td key={i}>{renderInline(c)}</td>
+                          <td key={i} lang={i === target ? lang : undefined}>
+                            {inline(c)}
+                          </td>
                         ))}
                       </tr>
                     ))}
@@ -127,8 +147,9 @@ export function GuidebookMarkdown({ markdown, omitTitle, tableClassName }: { mar
                 </table>
               </div>
             );
+          }
           default:
-            return <p key={b}>{renderInline(block.text)}</p>;
+            return <p key={b}>{inline(block.text)}</p>;
         }
       })}
     </>

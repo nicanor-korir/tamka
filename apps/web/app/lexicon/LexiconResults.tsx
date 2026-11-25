@@ -143,7 +143,7 @@ function Card({ entry, index, languageName }: { entry: LexiconEntry; index: numb
           entry.pos ? (
             <details className={styles.pos}>
               <summary>
-                Details<span className="visually-hidden"> for {entry.text}</span>
+                Details<span className="visually-hidden"> for <span lang={tag}>{entry.text}</span></span>
               </summary>
               <dl>
                 <dt>Part of speech</dt>

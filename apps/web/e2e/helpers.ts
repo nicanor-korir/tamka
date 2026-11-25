@@ -375,6 +375,8 @@ export interface FocusStop {
   /** Inside a `<main>`. */
   inMain: boolean;
   tabIndex: number;
+  /** The ring's colour and the background it was measured against (for the failure message). */
+  colors?: string;
 }
 
 /**
@@ -391,8 +393,18 @@ export async function focusStop(page: Page): Promise<FocusStop> {
     const inMain = !!el.closest("main");
     // Next.js dev tools (e2e runs on `next dev`); not part of the app or the production build.
     if (el.tagName.toLowerCase() === "nextjs-portal") return { none: false, label: "nextjs-portal", visible: true, contrast: null, inMain, tabIndex: 0 };
-    const ctx = document.createElement("canvas").getContext("2d")!;
+    // Computed colours are `rgb()`/`rgba()` (or `color(srgb …)`); parse those directly. A canvas
+    // readback is only the fallback: on CI's GPU canvas it sometimes returned the previous pixel.
+    let ctx: CanvasRenderingContext2D | null = null;
     const rgba = (color: string): [number, number, number, number] => {
+      const rgb = /^rgba?\(([^)]+)\)$/.exec(color.trim());
+      const srgb = /^color\(srgb ([^)]+)\)$/.exec(color.trim());
+      const parts = (rgb ?? srgb)?.[1]!.split(/[\s,/]+/).filter(Boolean).map(Number);
+      if (parts && parts.length >= 3 && parts.every((n) => !Number.isNaN(n))) {
+        const k = rgb ? 1 : 255;
+        return [parts[0]! * k, parts[1]! * k, parts[2]! * k, parts[3] ?? 1];
+      }
+      ctx ??= document.createElement("canvas").getContext("2d", { willReadFrequently: true })!;
       ctx.clearRect(0, 0, 1, 1);
       ctx.fillStyle = "#000";
       ctx.fillStyle = color;
@@ -420,6 +432,7 @@ export async function focusStop(page: Page): Promise<FocusStop> {
       if (c[3] >= 1) break;
     }
     let contrast: number | null = null;
+    let behind = "";
     if (ring && measurable && layers.length > 0 && layers[layers.length - 1]![3] >= 1) {
       let [r, g, b] = layers.pop()!;
       for (const [lr, lg, lb, la] of layers.reverse()) {
@@ -427,6 +440,7 @@ export async function focusStop(page: Page): Promise<FocusStop> {
         g = lg * la + g * (1 - la);
         b = lb * la + b * (1 - la);
       }
+      behind = `rgb(${Math.round(r)}, ${Math.round(g)}, ${Math.round(b)})`;
       const [rr, rg, rb, ra] = rgba(ring);
       const fg = [rr * ra + r * (1 - ra), rg * ra + g * (1 - ra), rb * ra + b * (1 - ra)];
       const lum = (c: number[]) => {
@@ -439,7 +453,7 @@ export async function focusStop(page: Page): Promise<FocusStop> {
       const [hi, lo] = [lum(fg), lum([r, g, b])].sort((x, y) => y - x);
       contrast = Math.round(((hi! + 0.05) / (lo! + 0.05)) * 100) / 100;
     }
-    return { none: false, label, visible: outline || shadow, contrast, inMain, tabIndex: el.tabIndex };
+    return { none: false, label, visible: outline || shadow, contrast, inMain, tabIndex: el.tabIndex, colors: `${ring} on ${behind}` };
   });
 }
 
@@ -448,7 +462,7 @@ export function focusProblems(stop: FocusStop): string[] {
   if (stop.none) return [];
   const out: string[] = [];
   if (!stop.visible) out.push(`no visible focus indicator on ${stop.label}`);
-  if (stop.contrast !== null && stop.contrast < 3) out.push(`focus ring contrast ${stop.contrast}:1 on ${stop.label}`);
+  if (stop.contrast !== null && stop.contrast < 3) out.push(`focus ring contrast ${stop.contrast}:1 on ${stop.label} (${stop.colors})`);
   return out;
 }
 

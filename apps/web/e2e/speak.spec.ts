@@ -10,7 +10,7 @@
  */
 import path from "node:path";
 import { expect, test, type BrowserContext, type Page, type Request } from "@playwright/test";
-import { SPEAK_ITEM, SPEAK_LESSON, SW, answerByKeyboard, current, enrolGuest, expectNoAxeViolations, optionTexts, recordNativeClip } from "./helpers";
+import { SPEAK_ITEM, SPEAK_LESSON, SW, answerByKeyboard, current, enrolGuest, expectFocusVisible, expectNoAxeViolations, optionTexts, recordNativeClip } from "./helpers";
 
 const LESSON = SPEAK_LESSON;
 const ITEM = SPEAK_ITEM;
@@ -91,6 +91,7 @@ test.describe("M7-06 Speak", () => {
     await expect(panel).toContainText("Your recording stays on this device. Tamka never uploads or keeps it.");
     const record = panel.getByRole("button", { name: "Record", exact: true });
     await expect(record).toBeFocused();
+    await expectFocusVisible(page); // M7-01: a visible ring with 3:1 contrast
     await expectNoAxeViolations(page, "[data-speak]");
 
     await page.keyboard.press("Enter");
@@ -98,15 +99,18 @@ test.describe("M7-06 Speak", () => {
     await expect(panel.getByRole("status")).toContainText("Recording");
     await page.waitForTimeout(1_500);
     await expect(panel.getByRole("button", { name: "Stop", exact: true })).toBeFocused();
+    await expectFocusVisible(page); // M7-01: a visible ring with 3:1 contrast
     await page.keyboard.press("Enter");
     await expect(panel).toHaveAttribute("data-phase", "recorded");
     await expect(panel.getByRole("status")).toHaveText("Stopped. Play your take, then the clip, to compare.");
 
     const take = panel.getByRole("button", { name: "Play your take", exact: true });
     await expect(take).toBeFocused();
+    await expectFocusVisible(page); // M7-01: a visible ring with 3:1 contrast
     await page.keyboard.press("Enter");
     await page.keyboard.press("Tab");
     await expect(panel.getByRole("button", { name: "Play the native clip", exact: true })).toBeFocused();
+    await expectFocusVisible(page); // M7-01: a visible ring with 3:1 contrast
     await page.keyboard.press("Enter");
     await expect(panel.getByRole("alert")).toHaveCount(0);
     await expectNoAxeViolations(page, "[data-speak]");
