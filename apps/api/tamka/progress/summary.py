@@ -4,8 +4,9 @@ Everything is derived from data the app already keeps (no new tables):
 
 - **Activity** (all languages, like the streak on /learn): completed lessons
   (`lesson_completions`) and review sessions (`review_sessions`) as `Practice`. A calendar day is
-  *practised* with at least one of them (a streak day, docs/04) and *goal met* when that day's
-  minutes reach the daily goal (`tamka.progress.goal`). Days are the learner's local days.
+  *practised* with at least one of them (a streak day, docs/04) and *goal met* when, in some
+  course practised that day, its minutes reached that course's daily goal (M8-03b;
+  `tamka.progress.goal`). Days are the learner's local days.
 - **Skills** (one language): the attempt log, counted by exercise type and verdict
   (`AnswerCount`). See `skills` for the mapping.
 - **Units** (one language): servable lessons in course order and the learner's completed ones,
@@ -14,14 +15,14 @@ Everything is derived from data the app already keeps (no new tables):
 
 from __future__ import annotations
 
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Literal
 from zoneinfo import ZoneInfo
 
 from tamka.models import ExerciseType, Verdict
-from tamka.progress.streaks import Practice, local_day, minutes_by_day, week_start
+from tamka.progress.streaks import Practice, goal_days, local_day, minutes_by_day, week_start
 
 # ───────────── activity: the month calendar, the week's XP, streaks ─────────────
 
@@ -31,7 +32,7 @@ class Day:
     day: date
     minutes: int  # whole lesson + review minutes that day (floored, as on /learn)
     practised: bool  # a streak day: at least one completed lesson or review session
-    goal_met: bool  # the day's minutes reached the daily goal
+    goal_met: bool  # some course practised that day reached its daily goal
 
 
 def month_bounds(today: date) -> tuple[date, date]:
@@ -42,18 +43,24 @@ def month_bounds(today: date) -> tuple[date, date]:
 
 
 def month_days(
-    sessions: Sequence[Practice], tz: ZoneInfo, today: date, daily_min: int
+    sessions: Sequence[Practice],
+    tz: ZoneInfo,
+    today: date,
+    goals: Mapping[str, int],
+    default_goal: int,
 ) -> list[Day]:
     """Every day of `today`'s month, first to last (days after today have no practice yet).
-    Goal met compares the whole minutes, not the floored ones, as /learn's ring does."""
+    `goals`: {lang: daily goal}, `default_goal` for a course without one. Goal met compares the
+    whole minutes per course, not the floored ones, as /learn's ring does."""
     minutes = minutes_by_day(sessions, tz)
     practised = {local_day(s.at, tz) for s in sessions}
+    met = goal_days(sessions, tz, goals, default_goal)
     first, last = month_bounds(today)
     out: list[Day] = []
     d = first
     while d <= last:
         m = minutes.get(d, 0.0)
-        out.append(Day(d, int(m), d in practised, d in practised and m >= daily_min))
+        out.append(Day(d, int(m), d in practised, d in met))
         d += timedelta(days=1)
     return out
 

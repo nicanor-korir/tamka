@@ -327,6 +327,54 @@
   overflow-wrap: anywhere;
 }
 
+/* Usage and Errors (M7-03): period and source links, bars next to numbers. */
+.periods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.periods a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font: 700 15px/1 var(--font-sans);
+  text-decoration: none;
+}
+.periods a:hover {
+  background: var(--surface-sunken);
+}
+.periods a[aria-current="page"] {
+  border-color: var(--murram);
+  background: var(--murram-soft);
+}
+.periods a:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.barCell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.bar {
+  width: 88px;
+  flex: none;
+}
+.barFill {
+  background: var(--murram);
+}
+.message {
+  min-width: 260px;
+  max-width: 48ch;
+  overflow-wrap: anywhere;
+}
+
 /* The gate for anyone who isn't an admin. */
 .gate {
   max-width: 560px;

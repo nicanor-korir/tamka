@@ -1,14 +1,16 @@
 /**
  * M8-03 Profile and settings (/settings): the settings reach the server (strict tildes changes
- * server-side grading), "Download my data" holds only the learner's own data, "Delete my account"
- * ends every session and frees the email, the theme persists without a flash, the mic test
- * uploads nothing, and the page is axe-clean in light and dark (the delete dialog too).
- * Screenshots: settings-user-*, settings-delete-*.
+ * server-side grading), each course has its own daily goal and reason (M8-03b), "Download my data"
+ * holds only the learner's own data, "Delete account" closes the account at once and signing in
+ * within 30 days offers to restore it (owner, 2026-11-24), the theme persists without a flash, the
+ * mic test uploads nothing, and the pages are axe-clean in light and dark (the delete dialog and
+ * the restore offer too). Screenshots: settings-user-*, settings-delete-*, settings-restore-*,
+ * settings-goals-*.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { expect, test, type Page } from "@playwright/test";
-import { approveLesson, completeLessonViaApi, enrolGuest, expectNoAxeViolations, grantReviewer, signIn, SW } from "./helpers";
+import { approveLesson, completeLessonViaApi, enrolGuest, expectNoAxeViolations, grantReviewer, newestLink, signIn, SW } from "./helpers";
 
 const OUT = path.resolve(__dirname, "../screenshots");
 
@@ -91,7 +93,41 @@ test.describe("settings", () => {
     await ctxA.close();
   });
 
-  test("delete my account: the session is gone and the email can sign up fresh", async ({ browser }, testInfo) => {
+  test("each course has its own daily goal and learning reason (M8-03b)", async ({ page }) => {
+    await enrolGuest(page, "sw");
+    const res = await page.request.post("/api/v1/enrolments", {
+      headers: { "X-CSRF-Token": await csrf(page) },
+      data: { lang: "kln-nandi", goal: "travel", daily_min: 5, level: "new", timezone: "Africa/Nairobi" },
+    });
+    expect(res.ok(), await res.text()).toBe(true);
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.goto("/settings#learning");
+    const sw = page.getByRole("radiogroup", { name: "Kiswahili Daily goal", exact: true });
+    const nandi = page.getByRole("radiogroup", { name: "Nandi Daily goal", exact: true });
+    await expect(sw.getByRole("radio", { name: "10 min", exact: true })).toBeChecked();
+    await expect(nandi.getByRole("radio", { name: "5 min", exact: true })).toBeChecked();
+    await sw.getByRole("radio", { name: "15 min", exact: true }).check();
+    await saved(page, "Kiswahili daily goal: 15 minutes. Saved.");
+    await expect(nandi.getByRole("radio", { name: "5 min", exact: true })).toBeChecked();
+    await page.getByRole("combobox", { name: "Nandi Why you're learning" }).selectOption("school");
+    await saved(page, "Nandi: School or exams. Saved.");
+    for (const colorScheme of ["light", "dark"] as const) {
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await expectNoAxeViolations(page);
+      await page.locator("#learning").screenshot({ path: path.join(OUT, `settings-goals-desktop-${colorScheme}.png`) });
+    }
+
+    // Stored per course, and each course's ring on /learn uses its own goal.
+    const me = (await (await page.request.get("/api/v1/me")).json()) as { enrolments: Array<{ lang: string; daily_min: number; goal: string }> };
+    expect(Object.fromEntries(me.enrolments.map((e) => [e.lang, [e.daily_min, e.goal]]))).toEqual({ sw: [15, "family"], "kln-nandi": [5, "school"] });
+    const ring = async (lang: string) => ((await (await page.request.get(`/api/v1/courses/${lang}/path`)).json()) as { stats: { daily_min: number } }).stats.daily_min;
+    expect([await ring("sw"), await ring("kln-nandi")]).toEqual([15, 5]);
+    // The reason only words a line on /learn.
+    await page.goto("/learn?lang=kln-nandi");
+    await expect(page.locator("[data-reason]")).toHaveText("You're learning Nandi for school or exams. Change");
+  });
+
+  test("delete account: closed at once, and signing in within 30 days offers to restore it", async ({ browser }, testInfo) => {
     const email = unique("delete");
     grantReviewer(email, "sw"); // review roles go too; the decisions would stay without the name
     const ctx = await signIn(browser, email, testInfo);
@@ -124,25 +160,44 @@ test.describe("settings", () => {
     await expect(open).toBeFocused();
 
     await open.click();
+    await expect(dialog).toContainText(/Your account will be deleted on \d{1,2} \w+ \d{4}\. Until then you can restore it by signing in\./);
     const confirm = dialog.getByRole("button", { name: "Delete my account" });
     await expect(confirm).toBeDisabled();
     await dialog.getByLabel("Type “delete” to confirm").fill("delete");
     await confirm.click();
-    await page.waitForURL("**/settings?deleted=1");
-    await expect(page.getByText("Your account was deleted.")).toBeVisible();
+    await page.waitForURL(/\/settings\?deleted=/);
+    await expect(page.getByText(/Your account is closed and will be deleted on \d{1,2} \w+ \d{4}\./)).toBeVisible();
     await expect(page.getByText("You haven't started yet")).toBeVisible();
 
-    // Every session of the account is gone: this browser's (cookie cleared) and any copy of it.
+    // Closed at once: this browser's session (cookie cleared) and any copy of it stop working.
     expect((await page.request.get("/api/v1/me")).status()).toBe(401);
     await ctx.close();
 
-    // The same email signs up again: a new, empty account.
-    const again = await signIn(browser, email, testInfo);
-    const fresh = await again.newPage();
-    const me = (await (await fresh.request.get("/api/v1/me")).json()) as { id: string; enrolments: unknown[]; roles: string[] };
-    expect(me.id).not.toBe(before);
-    expect(me.enrolments).toEqual([]);
-    expect(me.roles).toEqual(["learner"]);
+    // Signing in again with a magic link doesn't sign in: it offers to restore the account.
+    const again = await browser.newContext({ baseURL: testInfo.project.use.baseURL });
+    const back = await again.newPage();
+    await back.setViewportSize({ width: 1440, height: 900 });
+    await back.goto("/save?intent=login");
+    await back.getByLabel("Email", { exact: true }).fill(email);
+    await back.getByRole("button", { name: "Send me a link", exact: true }).click();
+    await expect(back.getByRole("heading", { level: 1, name: "Check your email" })).toBeVisible();
+    await back.goto(newestLink(email)!);
+    await expect(back.getByRole("heading", { level: 1, name: "Restore your account?" })).toBeFocused();
+    await expect(back.getByText(/Your account is scheduled for deletion on \d{1,2} \w+ \d{4}\. Restore it\?/)).toBeVisible();
+    expect(((await (await back.request.get("/api/v1/me")).json()) as { kind: string }).kind).toBe("guest");
+    for (const colorScheme of ["light", "dark"] as const) {
+      await back.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await expectNoAxeViolations(back);
+      await back.screenshot({ path: path.join(OUT, `settings-restore-desktop-${colorScheme}.png`) });
+    }
+
+    // Restore: everything is back as it was, and this browser is signed in.
+    await back.getByRole("button", { name: "Restore my account" }).click();
+    await back.waitForURL((url) => url.pathname === "/learn");
+    const me = (await (await back.request.get("/api/v1/me")).json()) as { id: string; kind: string; enrolments: Array<{ lang: string }>; roles: string[] };
+    expect(me).toMatchObject({ id: before, kind: "user" });
+    expect(me.enrolments.map((e) => e.lang)).toEqual(["sw"]);
+    expect(me.roles).toContain("reviewer");
     await again.close();
   });
 

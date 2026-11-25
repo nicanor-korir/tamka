@@ -1,6 +1,7 @@
 /** Wire types for the learner journey (docs/05-API.md → Session and auth, Courses and lessons). */
 
-export type Goal = "family" | "travel" | "work" | "culture";
+/** Why the learner is learning a language (the enrolment's `goal`; M8-03b). It only personalises copy. */
+export type Goal = "family" | "travel" | "work" | "school" | "culture" | "other";
 export type Level = "new" | "some";
 export type DailyMinutes = 5 | 10 | 15 | 20;
 
@@ -33,6 +34,14 @@ export interface Me {
   created_at?: string;
   /** Reviewers only (M8-03): the languages they review, and where they're a lead. */
   reviewer_languages?: Array<{ lang: string; is_lead: boolean }>;
+  /** Accounts only (M8-03): what "Delete account" does. */
+  deletion_policy?: DeletionPolicy;
+}
+
+/** Deactivated now and final after `grace_days`; then `retain` keeps everything, `anonymise` removes the email and recordings. */
+export interface DeletionPolicy {
+  grace_days: number;
+  final_action: "retain" | "anonymise";
 }
 
 export type LessonState = "done" | "current" | "locked";

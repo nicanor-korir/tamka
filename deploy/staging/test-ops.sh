@@ -5,7 +5,9 @@
 # 2. Review export: make a reviewer decision in the database, run export-reviews.sh and merge its
 #    output into a copy of content/ with scripts/merge_review_export.py; only that word changes.
 # 3. Backup: put a known audio object in the bucket, `backup.sh init` + `nightly` + `check` to a
-#    local restic repository, then `restore-test` (scratch database + one audio object).
+#    local restic repository, then `restore-test` (scratch database + one audio object). `nightly`
+#    also runs the daily account-deletion job (M8-03): an account whose 30 days are over is
+#    finalised (kept, deactivated: the default `retain`), one still in its grace period isn't.
 # 4. Disaster: wipe the database and storage volumes, `restore --yes`, and check the row counts,
 #    the decision and the audio object's sha256 survived.
 #
@@ -60,7 +62,15 @@ COUNTS_BEFORE=$(sql "SELECT (SELECT count(*) FROM items), (SELECT count(*) FROM 
 sh backup.sh init
 sh backup.sh init # idempotent: password kept, repository kept
 [ "$(grep -c '^RESTIC_PASSWORD=' .env)" = 1 ] || fail "init added a second RESTIC_PASSWORD"
+sql "INSERT INTO users (email, deletion_requested_at, deletion_due_at) VALUES
+     ('due@example.com', now() - interval '31 days', now() - interval '1 day'),
+     ('grace@example.com', now() - interval '2 days', now() + interval '28 days')" >/dev/null
 sh backup.sh nightly
+[ "$(sql "SELECT count(*) FROM users WHERE email = 'due@example.com' AND deleted_at IS NOT NULL")" = 1 ] \
+  || fail "the nightly job didn't finalise the account whose 30 days were over"
+[ "$(sql "SELECT count(*) FROM users WHERE email = 'grace@example.com' AND deleted_at IS NULL")" = 1 ] \
+  || fail "the nightly job finalised an account still in its grace period"
+echo "ok: the daily account-deletion job ran with the backup"
 sh backup.sh check
 sh backup.sh snapshots
 

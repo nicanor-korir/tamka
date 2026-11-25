@@ -18,7 +18,12 @@ export interface AttemptIn {
    * Optional on the wire; the player always sends one.
    */
   idempotency_key?: string;
+  /** M7-03 analytics: "offline_sync" when the offline queue sends an answer given earlier. */
+  client?: SendClient;
 }
+
+/** Who sends an answer or a completion, for the product analytics only (M7-03). */
+export type SendClient = "web" | "offline_sync";
 
 /**
  * A random (v4) UUID. `crypto.randomUUID` exists only in secure contexts (HTTPS, localhost); on
@@ -32,5 +37,5 @@ export const postAttempt = (attempt: AttemptIn, context: AttemptContext = "lesso
   postJson<AttemptResult>("/attempts", { ...attempt, context });
 
 /** `lesson_session_id` comes from GET /lessons/{id}; the server's clock bounds the run. */
-export const completeLesson = (lessonId: string, body: { duration_ms: number; lesson_session_id: string }): Promise<CompleteResult> =>
+export const completeLesson = (lessonId: string, body: { duration_ms: number; lesson_session_id: string; client?: SendClient }): Promise<CompleteResult> =>
   postJson<CompleteResult>(`/lessons/${encodeURIComponent(lessonId)}/complete`, body);

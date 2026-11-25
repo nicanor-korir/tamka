@@ -72,23 +72,23 @@ jobs:
       IN_N: ${{ inputs.n }}
       IN_DRY_RUN: ${{ inputs.dry_run }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Secrets present
         run: |
           if [ -z "$ANTHROPIC_API_KEY" ] || [ -z "$LLM_MODEL" ]; then
             echo "::error::set the ANTHROPIC_API_KEY secret and the LLM_MODEL variable first"
             exit 1
           fi
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
         with:
           enable-cache: true
       # NLLB back-translation (check b), pinned like the evals, so the cache key is too.
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: .hf-cache
           key: hf-nllb-200-distilled-600M-f8d333a098d19b4fd9a8b18f94170487ad3f821d
       # LLM responses, keyed by (model, prompt template SHA-256, request): a re-run is free.
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ml/.cache/llm
           key: llm-responses-gen-${{ github.run_id }}
@@ -125,7 +125,7 @@ jobs:
             tail -n 40 "$RUNNER_TEMP/generate.log"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: generated
           path: ${{ runner.temp }}/generated

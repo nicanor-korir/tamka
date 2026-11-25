@@ -33,11 +33,21 @@ apps/web/e2e/.outbox/
 .claude/worktrees/
 # PR screenshots from e2e (uploaded by CI)
 apps/web/screenshots/
+# M7-05 demo recording and README stills (e2e/demo.spec.ts; uploaded by the Demo workflow)
+apps/web/demo/
 # Staging ops in CI (deploy/staging/test-ops.sh): local backups and the restic SSH dir.
 deploy/staging/backups/
 deploy/staging/restic-ssh/
 deploy/staging/init.sql
 deploy/staging/.backup.lock
+# Production rehearsal in CI (deploy/production/test-stack.sh): the same, plus the copied backup.sh
+# and the drill record.
+deploy/production/backups/
+deploy/production/restic-ssh/
+deploy/production/init.sql
+deploy/production/backup.sh
+deploy/production/.backup.lock
+deploy/production/.last-restore-drill
 # P6: the owner-written Nandi clean set and its built eval sets stay private until their first run
 # (docs/06 §8.2; template in evals/templates/).
 evals/private/

@@ -1,0 +1,265 @@
+name: Deploy production
+run-name: "Deploy production ${{ inputs.sha }}${{ inputs.rollback && ' (rollback)' || '' }}"
+
+# M7-04 production (docs/13-PRODUCTION-LAUNCH.md; ADR 0007). MANUAL ONLY: no push, schedule or
+# workflow_run trigger, and nothing else in this repository starts it.
+#
+#   Actions → Deploy production → Run workflow (branch main) → sha → Run → approve in "production".
+#
+# 1. Check (no secrets of production): the sha is on main, CI passed on main for exactly that
+#    commit, and it is the commit staging runs right now (read over SSH from staging's .env with
+#    the STAGING_SSH_* secrets, read-only). A rollback skips the staging check; the deploy job then
+#    requires the sha to be in the server's releases.log (it ran in production before).
+# 2. Images: the reusable build-images.yml with reuse_existing, so production gets the exact images
+#    staging built and runs (only missing ones are built, the same way).
+# 3. Deploy, in the GitHub environment `production` (required reviewers: the owner approves every
+#    run; secrets live only there): settings check, an encrypted backup first, pull, the release
+#    step (migrations, verified content only, eval results), up, Caddy reload, releases.log, the
+#    server-side preflight, and a smoke test of the public URL. A rollback swaps the images only
+#    (no release step: the database keeps its newer migrations, which stay backwards-compatible).
+#
+# Environment `production` secrets: PRODUCTION_SSH_HOST, PRODUCTION_SSH_USER, PRODUCTION_SSH_KEY,
+# PRODUCTION_SSH_KNOWN_HOSTS. Environment variable: PRODUCTION_SITE_HOST. Repository secrets used
+# read-only for the staging check: STAGING_SSH_HOST, STAGING_SSH_USER, STAGING_SSH_KEY,
+# STAGING_SSH_KNOWN_HOSTS.
+on:
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit to deploy (full 40-character sha). It must have passed CI on main and be what staging runs now.
+        required: true
+        type: string
+      rollback:
+        description: "Rollback: redeploy an earlier production release (skips the staging check; images only, no migrations)"
+        required: false
+        type: boolean
+        default: false
+      backup_first:
+        description: Take an encrypted backup before migrating (recommended)
+        required: false
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  check:
+    name: Check the commit (main, CI, staging)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read # CI runs of the commit
+    env:
+      SHA: ${{ inputs.sha }}
+      ROLLBACK: ${{ inputs.rollback }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Run from main, full sha
+        run: |
+          if [ "$GITHUB_REF" != refs/heads/main ]; then
+            echo "::error::Run Deploy production from the main branch (Run workflow → Branch: main)"; exit 1
+          fi
+          if ! printf '%s' "$SHA" | grep -Eqx '[0-9a-f]{40}'; then
+            echo "::error::sha must be a full 40-character commit sha"; exit 1
+          fi
+      - name: The commit is on main
+        run: |
+          status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$SHA...main" --jq .status 2>/dev/null || echo unknown)
+          case "$status" in
+            ahead | identical) echo "on main ($status)" ;;
+            *) echo "::error::$SHA is not on main (compare: $status)"; exit 1 ;;
+          esac
+      - name: CI passed on main for this commit
+        run: |
+          runs=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$SHA&status=success&per_page=50" \
+            --jq '[.workflow_runs[] | select(.head_branch == "main")] | length')
+          if [ "${runs:-0}" -lt 1 ]; then
+            echo "::error::no successful CI run on main for $SHA: wait for CI, or pick a commit whose CI passed"; exit 1
+          fi
+          echo "CI passed on main: $runs run(s)"
+      - name: Staging runs this commit
+        if: ${{ !inputs.rollback }}
+        env:
+          HOST: ${{ secrets.STAGING_SSH_HOST }}
+          USER_: ${{ secrets.STAGING_SSH_USER }}
+          KEY: ${{ secrets.STAGING_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$HOST" ] || [ -z "$KEY" ]; then
+            echo "::error::the STAGING_SSH_* secrets are needed to check what staging runs (docs/11 step 7)"; exit 1
+          fi
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_staging && chmod 600 ~/.ssh/id_staging
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # Read-only: one line of staging's .env.
+          staging=$(ssh -i ~/.ssh/id_staging "$USER_@$HOST" "sed -n 's/^TAG=//p' /opt/tamka/.env | tail -n 1")
+          rm -f ~/.ssh/id_staging
+          if [ "$staging" != "$SHA" ]; then
+            echo "::error::staging runs ${staging:-nothing}, not $SHA. Deploy staging with it first (it deploys after CI on main), then try again."
+            exit 1
+          fi
+          echo "staging runs $SHA"
+
+  images:
+    name: Images
+    needs: check
+    permissions:
+      contents: read
+      packages: write
+    uses: ./.github/workflows/build-images.yml
+    with:
+      sha: ${{ inputs.sha }}
+      reuse_existing: true
+
+  deploy:
+    name: Deploy to production
+    needs: images
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: read # the server pulls the images with this job's token
+    environment:
+      name: production
+      url: ${{ steps.smoke.outputs.url }}
+    env:
+      TAG: ${{ inputs.sha }}
+      IMAGE_PREFIX: ghcr.io/${{ github.repository_owner }}
+      ROLLBACK: ${{ inputs.rollback }}
+      BACKUP_FIRST: ${{ inputs.backup_first }}
+      SITE: ${{ vars.PRODUCTION_SITE_HOST }}
+      TARGET: ${{ secrets.PRODUCTION_SSH_USER }}@${{ secrets.PRODUCTION_SSH_HOST }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ inputs.sha }}
+      - name: Check secrets
+        env:
+          HOST: ${{ secrets.PRODUCTION_SSH_HOST }}
+          KEY: ${{ secrets.PRODUCTION_SSH_KEY }}
+        run: |
+          if [ -z "$HOST" ] || [ -z "$KEY" ] || [ -z "$SITE" ]; then
+            echo "::error::set the PRODUCTION_SSH_* secrets and the PRODUCTION_SITE_HOST variable in the production environment (docs/13 step 9)"; exit 1
+          fi
+      - name: SSH setup
+        env:
+          KEY: ${{ secrets.PRODUCTION_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.PRODUCTION_SSH_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          printf 'Host prod\n  HostName %s\n  User %s\n  IdentityFile ~/.ssh/id_deploy\n  BatchMode yes\n' \
+            "${TARGET#*@}" "${TARGET%@*}" > ~/.ssh/config
+      - name: Server is ready (settings, previous releases)
+        run: |
+          ssh prod "test -f /opt/tamka/.env" \
+            || { echo "::error::/opt/tamka/.env is missing on the server (docs/13 step 7)"; exit 1; }
+          # The settings must be complete before anything changes (this commit's checks).
+          scp deploy/production/init-env.sh prod:/opt/tamka/
+          ssh prod "cd /opt/tamka && sh init-env.sh check"
+          previous=$(ssh prod "cd /opt/tamka && sed -n 's/^TAG=//p' .env | tail -n 1")
+          echo "PREVIOUS=$previous" >> "$GITHUB_ENV"
+          echo "production runs ${previous:-nothing yet}"
+          if [ "$ROLLBACK" = true ]; then
+            if ! ssh prod "cd /opt/tamka && test -f releases.log && grep -q ' $TAG ' releases.log"; then
+              echo "::error::$TAG was never released to production (releases.log): a rollback goes to an earlier production release"; exit 1
+            fi
+          fi
+      - name: Copy the stack files
+        run: |
+          cp deploy/staging/backup.sh "$RUNNER_TEMP/backup.sh" # one backup script for both servers
+          scp deploy/production/compose.yml deploy/production/Caddyfile deploy/production/init-env.sh \
+            deploy/production/preflight.sh deploy/production/restore-drill.sh "$RUNNER_TEMP/backup.sh" \
+            infra/postgres/init.sql prod:/opt/tamka/
+      - name: Backup first
+        if: inputs.backup_first && !inputs.rollback
+        run: |
+          # Once backups are set up (the nightly cron exists, docs/13 step 12) a failed backup stops
+          # the deploy. Before that (the first deploy) there is nothing to keep yet.
+          if ssh prod "crontab -l 2>/dev/null | grep -q 'backup.sh nightly'"; then
+            ssh prod "cd /opt/tamka && sh backup.sh nightly"
+          else
+            echo "::warning::backups aren't set up yet (docs/13 step 12): deploying without a backup first"
+          fi
+      - name: Pull, release, restart
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          # The job's token logs the server in to GHCR over stdin and is logged out after the pull.
+          printf '%s' "$GHCR_TOKEN" | ssh prod "docker login ghcr.io -u '$ACTOR' --password-stdin >/dev/null"
+          if [ "$ROLLBACK" = true ]; then
+            release="echo 'rollback: no release step (migrations and content stay as they are)'"
+          else
+            release="docker compose run --rm release"
+          fi
+          # TAG and IMAGE_PREFIX go into .env, so `docker compose …` run by hand uses these images.
+          # storage-init runs on its own: `up --wait` is given the long-running services only.
+          ssh prod "cd /opt/tamka \
+             && sed -i '/^TAG=/d; /^IMAGE_PREFIX=/d' .env \
+             && printf 'TAG=%s\nIMAGE_PREFIX=%s\n' '$TAG' '$IMAGE_PREFIX' >> .env \
+             && { docker compose pull --quiet; rc=\$?; docker logout ghcr.io >/dev/null; [ \$rc -eq 0 ]; } \
+             && docker compose up -d --wait db storage \
+             && docker compose run --rm storage-init \
+             && $release \
+             && docker compose up -d --wait --wait-timeout 300 --remove-orphans caddy web api db storage \
+             && docker compose exec -T caddy caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile \
+             && docker compose ps"
+      - name: Record the release
+        run: |
+          note=""
+          if [ "$ROLLBACK" = true ]; then note=" rollback"; fi
+          # releases.log: what ran in production and when (a rollback may only go to a sha in it).
+          ssh prod "cd /opt/tamka \
+             && api=\$(docker image inspect --format '{{index .RepoDigests 0}}' '$IMAGE_PREFIX/tamka-api:$TAG' | cut -d@ -f2) \
+             && web=\$(docker image inspect --format '{{index .RepoDigests 0}}' '$IMAGE_PREFIX/tamka-web:$TAG' | cut -d@ -f2) \
+             && printf '%s %s api=%s web=%s run=%s%s\n' \"\$(date -u +%FT%TZ)\" '$TAG' \"\$api\" \"\$web\" \
+                  '$GITHUB_RUN_ID' '$note' >> releases.log \
+             && tail -n 3 releases.log \
+             && docker image prune -af --filter until=336h >/dev/null"
+      - name: Preflight on the server (after deploy)
+        run: ssh prod "cd /opt/tamka && sh preflight.sh after-deploy"
+      - name: Smoke test
+        id: smoke
+        run: |
+          for i in $(seq 1 30); do
+            if curl -fsS "https://$SITE/api/health" >/dev/null; then break; fi; sleep 5
+          done
+          curl -fsS "https://$SITE/api/health"; echo
+          curl -fsS -o /dev/null -w "landing page: %{http_code}\n" "https://$SITE/"
+          curl -fsS -o /dev/null -w "lesson page: %{http_code}\n" "https://$SITE/lesson/sw.u01.l01"
+          code=$(curl -s -o /dev/null -w '%{http_code}' "https://$SITE/api/metrics")
+          [ "$code" = 404 ] || { echo "::error::/api/metrics answered $code from the internet (must be 404)"; exit 1; }
+          echo "url=https://$SITE" >> "$GITHUB_OUTPUT"
+      - name: Summary
+        if: always()
+        env:
+          STATUS: ${{ job.status }}
+        run: |
+          kind="deployed"
+          if [ "$ROLLBACK" = true ]; then kind="rolled back"; fi
+          {
+            if [ "$STATUS" = success ]; then
+              echo "### Production $kind"
+              echo ""
+              echo "https://$SITE runs \`${TAG::7}\` (was \`${PREVIOUS:-nothing}\`)."
+            else
+              echo "### Production deploy failed"
+              echo ""
+              echo "Production was running \`${PREVIOUS:-nothing}\` before this run. See docs/13 → Runbook."
+            fi
+            if [ -n "${PREVIOUS:-}" ] && [ "$PREVIOUS" != "$TAG" ]; then
+              echo ""
+              echo "**Roll back:** Actions → Deploy production → Run workflow (branch main) → sha \`$PREVIOUS\` → tick **rollback** → Run."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Forget the key
+        if: always()
+        run: rm -f ~/.ssh/id_deploy ~/.ssh/config

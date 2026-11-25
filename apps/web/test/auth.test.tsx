@@ -158,6 +158,19 @@ describe("<AuthCallback>", () => {
     expect(safeNext("javascript:alert(1)")).toBe("/learn");
   });
 
+  it("S-01: a `next` that resolves to another host or hides control characters goes to /learn", () => {
+    expect(safeNext("/..//evil.example/")).toBe("/learn");
+    expect(safeNext("/./..//evil.example")).toBe("/learn");
+    expect(safeNext("/%2e%2e//evil.example")).toBe("/learn");
+    expect(safeNext("/\tevil")).toBe("/learn");
+    expect(safeNext("/x\u0000y")).toBe("/learn");
+    expect(safeNext(`/${"a".repeat(250)}`)).toBe("/learn");
+    // Ordinary paths keep their query and hash.
+    expect(safeNext("/lesson/sw.u01.l01?from=email#top")).toBe("/lesson/sw.u01.l01?from=email#top");
+    expect(safeNext("/reviewer/../learn")).toBe("/learn");
+    expect(safeNext("/%2F%2Fevil.example")).toBe("/%2F%2Fevil.example");
+  });
+
   it("an invalid or expired link offers a new one", async () => {
     handler = () => apiError(400, "invalid_token");
     const { container } = render(<AuthCallback token="used" />);
@@ -172,6 +185,50 @@ describe("<AuthCallback>", () => {
     render(<AuthCallback token={null} />);
     expect(screen.getByRole("heading", { level: 1, name: "This link has expired" })).toBeTruthy();
     expect(calls).toHaveLength(0);
+  });
+
+  it("M8-03: an account scheduled for deletion is offered a restore, then signed in", async () => {
+    handler = (url, init) => {
+      if (url === "/api/v1/auth/verify") return json(200, { user: { id: "u1", email: "ana@example.com" }, scheduled_deletion: { due_at: "2026-12-24T10:00:00Z" } });
+      if (url === "/api/v1/me/restore" && init.method === "POST") return json(200, { user: { id: "u1", email: "ana@example.com" } });
+      if (url === "/api/v1/me") return json(200, { settings: {} });
+      return json(404, {});
+    };
+    const { container } = render(<AuthCallback token="tok-restore" />);
+    await waitFor(() => expect(screen.getByRole("heading", { level: 1, name: "Restore your account?" })).toBeTruthy());
+    expect(document.activeElement?.textContent).toBe("Restore your account?");
+    expect(container.textContent).toContain("Your account is scheduled for deletion on 24 December 2026. Restore it?");
+    expect(router.replace).not.toHaveBeenCalled();
+    const results = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });
+    expect(results.violations.map((v) => v.id)).toEqual([]);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Restore my account" }));
+    });
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/learn"));
+    const restore = calls.find((c) => c.url === "/api/v1/me/restore")!;
+    expect(restore.init.method).toBe("POST");
+    expect((restore.init.headers as Record<string, string>)["X-CSRF-Token"]).toBe("tok123");
+  });
+
+  it("M8-03: 'Keep it scheduled' forgets the offer and leaves; an expired offer is explained", async () => {
+    handler = (url, init) => {
+      if (url === "/api/v1/auth/verify") return json(200, { user: { id: "u1", email: "ana@example.com" }, scheduled_deletion: { due_at: "2026-12-24T10:00:00Z" } });
+      if (url === "/api/v1/me/restore" && init.method === "DELETE") return json(204, null);
+      if (url === "/api/v1/me/restore") return apiError(401, "restore_expired");
+      return json(404, {});
+    };
+    render(<AuthCallback token="tok-keep" />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Restore my account" })).toBeTruthy());
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Restore my account" }));
+    });
+    await waitFor(() => expect(screen.getByRole("alert").textContent).toBe("That sign-in has expired. Sign in again to restore your account."));
+    expect(router.replace).not.toHaveBeenCalled();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Keep it scheduled" }));
+    });
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith("/"));
+    expect(calls.some((c) => c.url === "/api/v1/me/restore" && c.init.method === "DELETE")).toBe(true);
   });
 
   it("a network failure can be retried", async () => {

@@ -1,0 +1,92 @@
+# R-09 own-voice fine-tune, Nandi: the same pipeline as Kiswahili, on Sauti TTS (msingiai/dia) +
+# LoRA, the only base among the approved models that can be fine-tuned today:
+#   - Kakara (Nandi's stock voice) ships kakara.pth, and its recipe (semidark/kikiri-tts,
+#     Apache-2.0) is public, but that recipe trains with StyleTTS2's helper models, which are not
+#     approved. Using it needs the owner's OK and licence rows first (docs/12 → Nandi).
+#   - Sauti TTS is registered for sw only in models.lock, so this config is refused until the owner
+#     decides: set base_model.new_language_ok to true to train Nandi on Sauti TTS.
+# Pipeline and gates: docs/12-OWN-VOICES.md → Own-voice pipeline. Runbook: research/voices/RUNPOD.md.
+version: 1
+run_name: kln-nandi-own-v1
+lang: kln-nandi
+speaker: null                # pass --speaker <id>
+
+base_model:
+  name: sauti-tts
+  revision: c4b95b2417257cc2ac9bc6f956b96f01e390c2cc
+  weights_file: model.pth
+  weights_sha256: d0004eaa5804043bb8f4384b6c0ea45a70e51b4f0d3279c0474bc80e9f7284d3
+  codec: dac-44khz
+  new_language_ok: false     # OWNER DECISION: true = train Nandi on Sauti TTS (see above)
+
+dataset:
+  min_minutes: 20
+  recommended_minutes: 60
+  min_sample_rate: 44100
+  max_clipped_samples: 0
+  min_snr_db: 20
+  trim_pad_s: 0.2
+  target_speech_dbfs: -20.0
+  peak_ceiling_dbfs: -1.0
+  min_seconds: 0.4
+  max_seconds: 17.0
+  exclude_flags: [placeholder]
+  refuse_digits: true        # dia-infer would expand digits as Kiswahili numbers
+  split:
+    seed: 20261124
+    val_fraction: 0.05
+    test_fraction: 0.05
+    min_val_lines: 5
+    min_test_lines: 10
+
+method: lora
+lora:
+  rank: 16
+  alpha: 32
+  dropout: 0.05
+  targets:                   # a new language: the cross-attention (text → sound) adapts too
+    - decoder.layers.*.self_attention.*_proj
+    - decoder.layers.*.cross_attention.*_proj
+    - decoder.layers.*.mlp.wi_fused
+    - decoder.layers.*.mlp.wo
+
+train:
+  seed: 1337
+  max_steps: 4000
+  batch_size: 4
+  grad_accum: 2
+  lr: 1.0e-4
+  warmup_steps: 100
+  min_lr_ratio: 0.1
+  weight_decay: 0.0
+  grad_clip: 1.0
+  unconditional_frac: 0.15
+  first_channel_weight: 4.0
+  precision: bf16
+  gradient_checkpointing: false
+  log_every: 10
+
+eval:
+  every_steps: 250
+  early_stop_patience: 6
+
+checkpoints:
+  every_steps: 500
+  keep_last: 2
+  keep_best: true
+  save_optimizer: true
+  export: best
+
+listen:
+  systems: [finetuned]       # ref-prompt is Kiswahili only (dia-infer's reference voice)
+  seeds: 1
+  asr_hint: whisper-large-v3 # Nandi: transcript only, never a number (no Kalenjin recogniser)
+  sample_rate: 24000
+  reference_seconds: [5.0, 10.0]
+
+budget:
+  ledger: budget.json
+  gpu: "RTX 4090 24 GB (Runpod)"
+  price_usd_per_hour: 0.89
+  max_gpu_hours: 2.0
+  overhead_hours: 1.0

@@ -47,7 +47,7 @@ def test_month_days_none_practised_goal_met() -> None:
         Practice(at(2026, 11, 4, 19), 5 * MIN),  # 11 minutes in two sessions: goal met
         Practice(at(2026, 10, 31, 9), 30 * MIN),  # last month: not on this calendar
     ]
-    days = month_days(sessions, NAIROBI, date(2026, 11, 24), daily_min=10)
+    days = month_days(sessions, NAIROBI, date(2026, 11, 24), {}, 10)
     assert (
         len(days) == 30 and days[0].day == date(2026, 11, 1) and days[-1].day == date(2026, 11, 30)
     )
@@ -63,7 +63,7 @@ def test_goal_compares_whole_minutes_not_floored_ones() -> None:
         Practice(at(2026, 11, 2, 9), 9 * MIN + 36_000),
         Practice(at(2026, 11, 3, 9), 10 * MIN + 24_000),
     ]
-    by = {d.day.day: d for d in month_days(sessions, NAIROBI, date(2026, 11, 24), 10)}
+    by = {d.day.day: d for d in month_days(sessions, NAIROBI, date(2026, 11, 24), {}, 10)}
     assert (by[2].minutes, by[2].goal_met) == (9, False)
     assert (by[3].minutes, by[3].goal_met) == (10, True)
 
@@ -71,11 +71,11 @@ def test_goal_compares_whole_minutes_not_floored_ones() -> None:
 def test_calendar_days_are_the_learners_local_days() -> None:
     """21:30Z on 30 Nov is 00:30 on 1 Dec in Nairobi: December's calendar, not November's."""
     late = Practice(datetime(2026, 11, 30, 21, 30, tzinfo=UTC), 5 * MIN)
-    dec = month_days([late], NAIROBI, date(2026, 12, 1), 10)
+    dec = month_days([late], NAIROBI, date(2026, 12, 1), {}, 10)
     assert dec[0].practised
-    nov = month_days([late], NAIROBI, date(2026, 11, 30), 10)
+    nov = month_days([late], NAIROBI, date(2026, 11, 30), {}, 10)
     assert not any(d.practised for d in nov)
-    utc = month_days([late], ZoneInfo("UTC"), date(2026, 11, 30), 10)
+    utc = month_days([late], ZoneInfo("UTC"), date(2026, 11, 30), {}, 10)
     assert utc[-1].practised
 
 
@@ -204,3 +204,17 @@ def test_every_lesson_done_has_no_current_lesson() -> None:
     units, current = unit_progress(ROWS, {r.lesson_id for r in ROWS})
     assert current is None and all(u.state == "done" for u in units)
     assert unit_progress([], set()) == ([], None)
+
+
+def test_calendar_goal_met_by_any_course_with_its_own_goal() -> None:
+    """M8-03b: a calendar day is goal met when some course practised that day met its own goal."""
+    sessions = [
+        Practice(at(2026, 11, 3, 9), 6 * MIN, lang="sw"),  # sw goal 5: met
+        Practice(at(2026, 11, 4, 9), 6 * MIN, lang="sw"),
+        Practice(at(2026, 11, 4, 10), 6 * MIN, lang="kln-nandi"),  # 6 + 6, but neither meets 10
+    ]
+    by = {d.day.day: d for d in month_days(sessions, NAIROBI, date(2026, 11, 24), {"sw": 5}, 10)}
+    assert (by[3].goal_met, by[4].goal_met, by[4].minutes) == (True, True, 12)
+    strict = {"sw": 10, "kln-nandi": 10}
+    by = {d.day.day: d for d in month_days(sessions, NAIROBI, date(2026, 11, 24), strict, 10)}
+    assert (by[3].goal_met, by[4].goal_met) == (False, False)

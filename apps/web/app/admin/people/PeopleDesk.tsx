@@ -234,9 +234,10 @@ export function PeopleDesk({ page, languages, role: roleFilter, lang: langFilter
                     <tr key={p.id} data-person={p.email ?? p.id}>
                       <th scope="row" className={styles.wrap}>
                         {p.email ?? <span className={styles.muted}>No email</span>}
-                        {p.you ? (
+                        {p.you || p.deletion_due_at ? (
                           <span className={styles.tags}>
-                            <Tag>You</Tag>
+                            {p.you ? <Tag>You</Tag> : null}
+                            {p.deletion_due_at ? <Tag>Deletion on {day(p.deletion_due_at)}</Tag> : null}
                           </span>
                         ) : null}
                       </th>

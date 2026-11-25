@@ -287,6 +287,48 @@ def test_only_verified_skips_pending_items(db: Session, content: Path) -> None:
     assert db.scalar(select(func.count()).where(Item.trust != TrustStatus.verified)) == 0
 
 
+def test_only_verified_opens_no_review_tasks(db: Session, content: Path) -> None:
+    """Production has no review queue: unreviewed words load (items need them) without tasks."""
+    path = content / "lexicon" / "ki.jsonl"
+    rows = [json.loads(x) for x in path.read_text(encoding="utf-8").splitlines() if x.strip()]
+    rows[0]["trust"] = "pending_review"
+    rows[0].pop("reviewed_by", None)
+    path.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in rows), encoding="utf-8")
+    report = load(db, content, only_verified=True)
+    lx = db.get(Lexeme, rows[0]["id"])
+    assert lx is not None and lx.trust is TrustStatus.pending_review
+    assert report.tasks_opened == []
+    assert db.scalar(select(func.count()).select_from(ReviewTask)) == 0
+    # The same content loaded for staging opens the word's task.
+    assert rows[0]["id"] in load(db, content).tasks_opened
+
+
+def test_only_verified_withdraws_a_served_item_the_json_rejects(db: Session, content: Path) -> None:
+    """Production (M7-04): a rejection that reaches git stops the item being served there."""
+    load(db, content, only_verified=True)
+    assert item(db, "ki.u01.l01.i01").trust is TrustStatus.verified
+    edit_unit(content, KI_UNIT, lambda u: first_item(u).update(trust="rejected"))
+    report = load(db, content, only_verified=True)
+    assert report.withdrawn == ["ki.u01.l01.i01"]
+    db.expire_all()
+    assert item(db, "ki.u01.l01.i01").trust is TrustStatus.rejected
+    # Idempotent: the next load has nothing more to withdraw.
+    assert load(db, content, only_verified=True).withdrawn == []
+
+
+def test_only_verified_keeps_the_last_verified_text_until_an_edit_is_signed(
+    db: Session, content: Path
+) -> None:
+    load(db, content, only_verified=True)
+    edit_unit(content, KI_UNIT, lambda u: first_item(u).update(explanation="Edited, unsigned."))
+    report = load(db, content, only_verified=True)
+    assert report.withdrawn == []
+    db.expire_all()
+    row = item(db, "ki.u01.l01.i01")
+    assert (row.revision, row.trust) == (1, TrustStatus.verified)
+    assert row.explanation != "Edited, unsigned."
+
+
 def test_unknown_lexeme_is_an_error(db: Session, content: Path) -> None:
     edit_unit(content, KI_UNIT, lambda u: first_item(u).update(lexemes=["ki.not_a_lexeme"]))
     with pytest.raises(ContentError, match=r"ki\.u01\.l01\.i01.*ki\.not_a_lexeme"):

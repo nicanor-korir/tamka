@@ -262,3 +262,144 @@ GPU, no paid service. Before any fine-tune the owner decides:
 
 The owner's recordings also get a row in the docs/06 licence register before they're used in
 training (CLAUDE.md rule 6).
+
+(Superseded 2026-11-24 by the owner's brief for R-09, below: the Kiswahili base is the approved
+Sauti TTS, the budget is the $25 research cap, and the recordings have their licence-register row.
+Number expansion: the dataset refuses digits, so every line is written as it is said.)
+
+## Own-voice pipeline (R-09)
+
+Built 2026-11-24 (branch `r-09-own-voice-pipeline`). When the owner has recorded enough, one
+command on one rented GPU fine-tunes a voice on their own recordings and renders a blind listening
+test against their real takes: **Kiswahili first, then Nandi**. Nothing was trained yet: no GPU was
+rented and no paid service was called. Runbook with every command and the cost:
+[research/voices/RUNPOD.md](../research/voices/RUNPOD.md).
+
+```
+studio (Mac) ──► dataset build (Mac) ──rsync──► pipeline (GPU): checks → fetch → self-test + smoke
+                                                → finetune → listening test ──rsync──► owner listens
+```
+
+| Step | Command (in `research/voices`) | Where |
+| --- | --- | --- |
+| Dataset | `python -m tamka_voices.dataset build --speaker <id> --lang sw` | Mac (standard library) |
+| Plan and checks | `python -m tamka_voices.finetune --config configs/finetune.sw.yaml --speaker <id> --dry-run` | Mac |
+| Everything on the GPU | `python -m tamka_voices.pipeline --config configs/finetune.sw.yaml --speaker <id>` | Pod |
+| Listening test only | `python -m tamka_voices.eval_voice --config … --speaker <id>` (`--page-only`, `--score`) | Pod / anywhere |
+| Budget | `python -m tamka_voices.budget` (then `add` or `settle` with the bill) | Mac |
+
+### Licence check of the base model (2026-11-24)
+
+- **Sauti TTS (`msingiai/dia` @ `c4b95b24`) allows a commercial fine-tune.** Its card (README and
+  LICENSING.md at the pinned revision, sha256 equal to `models.lock`) says: "released under
+  CC-BY-4.0. You may use it commercially, modify it, and redistribute it, provided you give
+  attribution." The base, Dia-1.6B, is Apache-2.0. A fine-tuned voice is an adaptation: it carries
+  the attribution (the card's text plus its dataset credits) and says it was changed; the model card
+  template does both. The card's open item (Common Voice's current terms, one of its training
+  sources) is unchanged and already noted in docs/06.
+- **No training code is published for Sauti TTS.** `Msingi-AI/dia-infer` (the pinned runtime,
+  Apache-2.0) is inference only. The card's recipe matches `stlohrey/dia-finetuning` (Apache-2.0):
+  the `[sw]` → byte 8 language tag dia-infer keeps, AdamW, lr 1e-5, 500 warm-up steps, gradient
+  clip 1.0, effective batch 32. Fine-tuning is allowed, so we did not fall back to speaker
+  adaptation; we wrote a small trainer **on dia-infer's own model code** (no new dependency):
+  `tamka_voices/dia_train.py`. It reproduces that recipe's loss and target layout and adds LoRA.
+  A test (`tests/test_dia_train.py`) checks that its parallel training pass gives the same logits,
+  position by position, as dia-infer's step-by-step decoder; it ran green on CPU against the pinned
+  dia-infer source (torch 2.15 CPU, a tiny random model) and runs again on the pod before training.
+- **Speaker adaptation without training** is also measured, as a baseline: `ref-prompt` is stock
+  Sauti TTS prompted with 5-10 s of the owner's own training lines (dia-infer's documented
+  reference voice). It uses the owner's consented recordings only, never dia-infer's bundled voice
+  (the owner's 2026-11-23 decision stands).
+- No new model or dataset: Sauti TTS, the DAC codec and Whisper large-v3 are already approved;
+  Sauti ASR stays blocked. One new Python dependency, PyYAML (MIT), for the configs.
+
+### What each step does
+
+**Dataset** (`tamka_voices/dataset.py`). Reads the studio (consent, accepted takes, the script)
+and refuses without consent to TTS training. Per take: 16-bit mono PCM at 44.1 kHz or more (Dia's
+codec rate; never upsampled), no clipped sample, speech found, signal-to-noise ratio of 20 dB or
+more, the text still the script's text for that line id (NFC; a changed line must be re-recorded),
+not in the Nandi clean eval set, not a placeholder ("Jina langu ni …"), no digits. Then trimmed to
+0.2 s of silence around the speech, loudness-normalised (speech RMS to -20 dBFS, peak at most
+-1 dBFS), and 0.4-17 s long (Dia's context is 17.8 s). Lines are split train / val / test (5% /
+5%, at least 5 and 10 lines) by a seeded hash of the line id, so recording more never moves a line
+to another split. Outputs (git-ignored `out/datasets/<speaker>/<lang>/`): the cleaned WAVs, a
+manifest with each file's sha256, `rejected.jsonl` (every take left out and why), and a data card
+(`datacard.json`, `DATACARD.md`): minutes and lines per split, consent, rules, and coverage against
+the course lexicon (which verified words are recorded as their own line or inside a sentence; the
+whole lexicon's counts; letters and letter pairs of the course missing from the training lines, a
+spelling-based stand-in for sounds: no phoneme inventory is assumed). **Below 20 minutes it refuses**
+(exit 3), says how much more to record, and removes any older manifest so a stale dataset can't be
+trained on.
+
+**Fine-tune** (`tamka_voices/finetune.py` loop, `tamka_voices/dia_train.py` PyTorch). Config:
+`configs/finetune.<lang>.yaml` (every key required, unknown keys refused). Base model pinned by
+revision and the weights' sha256, both checked against `models.lock` and the downloaded file; the
+codec's sha256 too. LoRA (rank 16 on the decoder; the default, fits a 24 GB card) or full
+fine-tuning (48 GB). Steps, batch, gradient accumulation, lr with warm-up and cosine decay,
+validation loss every 250 steps, the best weights kept, resumable checkpoints every 500 steps
+(weights, optimiser, scheduler, RNG and the data position; the last 2 kept), early stopping,
+deterministic seeds (data order exact on resume; GPU kernels aren't bit-exact). **Budget guard**:
+the estimate (the training cap `max_gpu_hours` plus `overhead_hours`, at the configured hourly
+price) must fit in what's left in `research/voices/budget.json` ($25 minus $0.85 for Step 4 =
+**$24.15**), or nothing starts; at the cap the trainer saves and stops. The run's estimate is kept
+in the ledger (planned at the start, measured at the end) until the bill settles it. Logs are local
+files (`train.log`, `metrics.jsonl`, `run.json`); no external tracker. Export: `model.pth` with the
+base model's exact keys (bfloat16; loads in dia-infer like the base), `adapter.pt` (LoRA alone),
+and a filled-in model card from `research/voices/model-card-template.md`.
+
+**Listening test** (`tamka_voices/eval_voice.py`). Renders the held-out test lines and every
+verified course word (marked "in training" when the owner's take of it was trained on) with each
+system (`finetuned`, `ref-prompt`, optionally `stock`), next to the owner's real takes; every clip
+trimmed and levelled like the dataset and written at one rate, so in the A/B only the voice
+differs. Writes `listen-sheet.csv` (the owner's listen-notes.csv columns: clip_id, language, model,
+voice, text, seconds, cer, sounds_right, notes) and `listen.html` (self-contained, no external
+requests): seeded random A/B pairs, "Which one is your real recording?" and "Sounds right?" per
+clip, the answers and hints hidden until asked for; "Save notes" and "Save A/B" download CSVs;
+`--score` counts them (sounds-right rate per system, how often the A/B fooled the owner). Hints
+only: Whisper CER for Kiswahili (labelled "hint only"; Nandi gets a transcript and "not reliable",
+never a number), and the speech-duration ratio against the real take. Speaker similarity is not
+measured: no approved speaker-embedding model (adding one needs the owner's OK and a licence row).
+
+### Gates: a trained voice is research until all of these hold
+
+1. The owner listened to the whole page; the ratings are committed (`research/voices/ratings/`).
+2. It passed the owner's listen check (the bar is the owner's, recorded here).
+3. The speaker's consent allows a voice in the product (`product_voice` in the studio consent; the
+   data card and model card show it).
+4. A licence-register row in docs/06 for the voice itself (base model attribution, data, consent).
+5. Registered like a model: pinned weights and hashes (a lock file like
+   `ml/tamka_ml/tts/kakara.lock.json`) and the model card completed and committed.
+6. Moved into `ml/` as a normal task: every clip it makes passes a reviewer listen check, learners
+   see "Synthetic voice", native recordings always win. Kiswahili stays native-only in lessons
+   until the owner changes that decision.
+
+If the speaker withdraws consent (`studio --delete-speaker`), the trained voice and every copy of
+its weights are deleted too.
+
+### How much to record, and what it costs
+
+| | Kiswahili | Nandi |
+| --- | --- | --- |
+| Usable now (`dataset build --check`, 2026-11-24) | 0.6 min, 21 lines (1 placeholder left out) | 2.3 min, 99 lines (8 left out as noisy) |
+| Minimum to train | 20 min | 20 min |
+| Still to record | about 19.4 min: about 290 sentences of 6-10 words | about 17.7 min: about 265 sentences |
+| Aim | 60 min | 60 min |
+| Planned GPU cost (the guard's estimate) | $2.23 (1.5 h training cap + 1 h overhead at $0.89/h) | $2.67 (2 h + 1 h) |
+
+Both runs and their smoke runs: about **$5.30 planned, $3-5 likely**, of the $24.15 left.
+
+### Nandi: the owner's decision
+
+The approved Nandi voice, Kakara, can't be fine-tuned with approved parts alone: it ships
+`kakara.pth` and its recipe (`semidark/kikiri-tts`, Apache-2.0) is public, but that recipe trains
+with StyleTTS2's helper models, which are not approved. So `configs/finetune.kln-nandi.yaml` uses
+the same pipeline on **Sauti TTS**, which `models.lock` registers for Kiswahili only, and it is
+refused until the owner sets `base_model.new_language_ok: true`. The options:
+
+1. **Sauti TTS for Nandi** (ready now; no new model): a Swahili-trained model learning Nandi from
+   the owner's recordings. The cross-attention adapts too (the text side is new). The listening test
+   decides whether it sounds Nandi.
+2. **Kakara via kikiri-tts** (likely a better fit: Kalenjin-trained, small, runs on CPU): needs
+   `kakara.pth` added to the Kakara pin and the recipe's helper models licence-checked and approved
+   first; then a separate task.

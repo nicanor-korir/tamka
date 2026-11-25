@@ -86,7 +86,7 @@ jobs:
       IN_DRY_RUN: ${{ inputs.dry_run }}
       COMMIT: ${{ github.ref == 'refs/heads/main' && inputs.dry_run != true }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Secret present
         run: |
           if [ -z "$ANTHROPIC_API_KEY" ]; then
@@ -95,11 +95,11 @@ jobs:
           case "$IN_MAX" in
             ''|*[!0-9]*) echo "::error::max must be a whole number from 1 to 30"; exit 1 ;;
           esac
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
         with:
           enable-cache: true
       # LLM responses, keyed by (model, prompt template SHA-256, request): a re-run is free.
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ml/.cache/llm
           key: llm-responses-candidates-${{ github.run_id }}
@@ -174,7 +174,7 @@ jobs:
             tail -n 45 "$RUNNER_TEMP/candidates.log" 2>/dev/null || echo "(no log)"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: candidates

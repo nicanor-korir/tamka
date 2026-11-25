@@ -165,7 +165,8 @@ def refresh_audio_status(session: Session, items: list[AudioTarget]) -> dict[str
     """Set `items.audio_status` from the clips learners may hear (`tamka.voice.clips`: native or
     approved synthetic, current, the item's own or its word's). Only writes rows that change."""
     session.flush()
-    with_audio = set(best_audio_by_item(session, [t.id for t in items if t.needs_audio]))
+    needed = [t.id for t in items if t.needs_audio]
+    with_audio = set(best_audio_by_item(session, needed, native_only=False))
     current = {i: s for i, s in session.execute(select(Item.id, Item.audio_status))}
     changed = 0
     for t in items:

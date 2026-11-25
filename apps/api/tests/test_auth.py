@@ -24,9 +24,10 @@ from tamka.auth.email import (
     get_email_sender,
     magic_link_email,
 )
-from tamka.auth.magic import client_ip, magic_link_limiter
+from tamka.auth.magic import magic_link_limiter
 from tamka.content.load import load_content
 from tamka.core.db import get_session
+from tamka.core.ratelimit import client_ip
 from tamka.core.settings import Settings, get_settings
 from tamka.main import create_app
 from tamka.models import Attempt, Guest, Item, MagicLink, User
@@ -206,8 +207,42 @@ def test_guest_progress_follows_to_a_second_browser(
     )
     guest = db.get(Guest, guest_id)
     assert guest is not None and str(guest.merged_into) == user["id"]
-    # The first browser's guest cookie now resolves to the user too.
-    assert first.get("/v1/me").json()["kind"] == "user"
+    # S-01: the first browser's guest cookie is not a sign-in (its progress is the account's
+    # now); that browser signs in with a link of its own. See the takeover test below.
+    assert first.get("/v1/me").status_code == 401
+
+
+def test_requesting_a_link_for_someone_else_never_signs_the_requester_in(
+    new_client: Any, outbox: Path, db: Session
+) -> None:
+    """S-01 (High): a guest asks for a link to someone else's address; the owner of the address
+    opens it. The requester's cookie must not become that account's session (account takeover
+    with one click), and asking again for a new guest session gives a fresh, empty guest."""
+    owner = as_guest(new_client())
+    request_link(owner, "owner@example.com")
+    owner.post("/v1/auth/verify", json={"token": token_of(latest_link(outbox))})
+    owner_id = owner.get("/v1/me").json()["id"]
+
+    attacker = as_guest(new_client())
+    attacker_guest = attacker.get("/v1/me").json()["id"]
+    request_link(attacker, "owner@example.com")  # the link goes to the owner's inbox
+    victim_browser = new_client()
+    res = victim_browser.post("/v1/auth/verify", json={"token": token_of(latest_link(outbox))})
+    assert res.status_code == 200 and res.json()["user"]["id"] == owner_id
+    assert victim_browser.get("/v1/me").json()["id"] == owner_id  # the clicking browser: yes
+
+    me = attacker.get("/v1/me")
+    assert (me.status_code, me.json()["error"]["code"]) == (401, "auth_required")
+    for path in ("/v1/me/settings", "/v1/me/export", "/v1/me/progress?lang=sw"):
+        assert attacker.get(path).status_code == 401, path
+    db.expire_all()
+    merged = db.get(Guest, uuid.UUID(attacker_guest))
+    assert merged is not None and str(merged.merged_into) == owner_id
+    # A new guest session is a different, empty guest.
+    fresh = attacker.post("/v1/session/guest")
+    assert fresh.status_code == 200 and fresh.json()["guest_id"] != attacker_guest
+    attacker.headers["X-CSRF-Token"] = attacker.cookies["tamka_csrf"]
+    assert attacker.get("/v1/me").json()["kind"] == "guest"
 
 
 def test_link_works_once_and_expires(new_client: Any, outbox: Path, db: Session) -> None:

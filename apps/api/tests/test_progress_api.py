@@ -169,6 +169,61 @@ def test_goal_met_uses_the_enrolments_daily_goal(engine: Engine, db: Session) ->
     assert next(d for d in body["calendar"] if d["date"] == body["today"])["goal_met"]
 
 
+def test_each_course_has_its_own_goal(engine: Engine, db: Session) -> None:
+    """M8-03b: /progress shows the course's own goal; the all-languages calendar marks a day goal
+    met when some course practised that day met its own goal; /learn's ring counts the course's
+    minutes against its goal. PATCH /v1/enrolments/{lang} changes one course only."""
+    client = new_guest(engine, daily_min=5)
+    nandi_in = {"lang": "kln-nandi", "goal": "travel", "daily_min": 20, "level": "new"}
+    assert client.post("/v1/enrolments", json=nandi_in).status_code == 200
+    run = play(client, db, "sw.u01.l01")
+    res = client.post(
+        "/v1/lessons/sw.u01.l01/complete",
+        json={"duration_ms": 6 * 60_000, "lesson_session_id": run.token},
+    )
+    assert res.status_code == 200
+    sw, nandi = progress(client, "sw"), progress(client, "kln-nandi")
+    assert (sw["highlights"]["daily_goal_min"], nandi["highlights"]["daily_goal_min"]) == (5, 20)
+    for body in (sw, nandi):  # the calendar is every language's: Kiswahili met its 5 minutes
+        assert body["highlights"]["goal_days_this_month"] == 1
+        assert next(d for d in body["calendar"] if d["date"] == body["today"])["goal_met"]
+    ring_sw = client.get("/v1/courses/sw/path").json()["stats"]
+    ring_nandi = client.get("/v1/courses/kln-nandi/path").json()["stats"]
+    assert (ring_sw["daily_min"], ring_sw["minutes_today"], ring_sw["goal_met_today"]) == (
+        5,
+        6,
+        True,
+    )
+    assert (ring_nandi["daily_min"], ring_nandi["minutes_today"]) == (20, 0)
+    assert ring_nandi["goal_met_today"] is False
+
+    # Raising Kiswahili's goal un-meets today; Nandi is untouched.
+    res = client.patch("/v1/enrolments/sw", json={"daily_min": 15, "goal": "school"})
+    assert res.status_code == 200, res.text
+    assert res.json()["enrolment"] | {"created_at": None} == {
+        "lang": "sw",
+        "goal": "school",
+        "daily_min": 15,
+        "level": "new",
+        "created_at": None,
+    }
+    assert progress(client, "sw")["highlights"]["goal_days_this_month"] == 0
+    assert client.get("/v1/courses/kln-nandi/path").json()["stats"]["daily_min"] == 20
+    goals = {
+        e["lang"]: (e["daily_min"], e["goal"]) for e in client.get("/v1/me").json()["enrolments"]
+    }
+    assert goals == {"sw": (15, "school"), "kln-nandi": (20, "travel")}
+
+    # Validation: a course they haven't started, nulls, unknown values and keys.
+    res = client.patch("/v1/enrolments/ki", json={"daily_min": 10})
+    assert (res.status_code, res.json()["error"]["code"]) == (404, "not_enrolled")
+    for bad in ({"daily_min": None}, {"daily_min": 7}, {"goal": "fame"}, {"level": "some"}):
+        res = client.patch("/v1/enrolments/sw", json=bad)
+        assert (res.status_code, res.json()["error"]["code"]) == (400, "validation_error"), bad
+    del client.headers["X-CSRF-Token"]
+    assert client.patch("/v1/enrolments/sw", json={"daily_min": 5}).status_code == 403
+
+
 def test_activity_counts_every_language_words_and_skills_do_not(
     guest: TestClient, db: Session
 ) -> None:

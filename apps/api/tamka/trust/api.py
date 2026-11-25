@@ -10,16 +10,17 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, Query, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import ColumnElement, case, func, or_, select, update
 from sqlalchemy.orm import Session
 
+from tamka.analytics.events import AnalyticsDep, lesson_ref
 from tamka.auth.roles import CurrentReviewer, Reviewer
 from tamka.auth.session import AppSettings, Csrf, CurrentLearner, DbSession
 from tamka.content.meta import content_root
 from tamka.core.errors import ApiError
-from tamka.core.ratelimit import RateLimiter
+from tamka.core.ratelimit import RateLimiter, client_ip
 from tamka.core.settings import Settings
 from tamka.lessons import service as lessons
 from tamka.models import (
@@ -56,6 +57,8 @@ router = APIRouter(prefix="/v1", tags=["trust"])
 Store = Annotated[ObjectStore, Depends(get_object_store)]
 
 report_limiter = RateLimiter(limit=20, window_s=24 * 3600)
+# S-01: per IP too (REPORTS_PER_DAY_PER_IP), so fresh guests can't multiply the per-learner cap.
+report_ip_limiter = RateLimiter(limit=60, window_s=24 * 3600)
 suggest_limiter = RateLimiter(limit=30, window_s=24 * 3600)
 
 
@@ -623,7 +626,7 @@ def reviewer_task(
     item = db.get(Item, task.item_id) if task.item_id else None
     if item is None:
         raise ApiError(404, "item_not_found", "The task's item no longer exists.")
-    audio = lessons.best_audio_by_item(db, [item.id]).get(item.id)
+    audio = lessons.best_audio_by_item(db, [item.id], native_only=False).get(item.id)
     lexemes = db.scalars(
         select(Lexeme)
         .join(ItemLexeme, ItemLexeme.lexeme_id == Lexeme.id)
@@ -857,12 +860,17 @@ def suggest_word(
 @router.post("/reports", response_model=ReportCreated, status_code=201)
 def create_report(
     body: ReportIn,
+    request: Request,
     learner: CurrentLearner,
     _csrf: Annotated[None, Csrf],
     db: DbSession,
     settings: AppSettings,
+    analytics: AnalyticsDep,
 ) -> ReportCreated:
-    if not report_limiter.allow(f"{learner.kind}:{learner.id}"):
+    ip = client_ip(request, settings.trusted_proxy_hops)
+    if not report_limiter.allow(f"{learner.kind}:{learner.id}") or not report_ip_limiter.allow(
+        f"ip:{ip}", limit=settings.reports_per_day_per_ip
+    ):
         raise ApiError(
             429, "rate_limited", "That's a lot of reports today. Thank you! Try tomorrow."
         )
@@ -871,6 +879,16 @@ def create_report(
         raise ApiError(404, "item_not_found", f"Item {body.item_id} does not exist")
     report, task, _pulled = service.file_report(
         db, item, learner.column, learner.id, body.reason, body.details
+    )
+    # M7-03: the reason code only; the details (free text) are never copied.
+    analytics.emit(
+        db,
+        learner,
+        "report_sent",
+        ref=lesson_ref(db, item.lesson_id),
+        item_id=item.id,
+        item_type=item.type.value,
+        reason=body.reason,
     )
     db.commit()
     return ReportCreated(report_id=report.id, task_id=task.id)

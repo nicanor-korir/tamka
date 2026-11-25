@@ -128,13 +128,23 @@ def _created() -> Mapped[datetime]:
 
 
 class User(Base):
+    """An account. Never deleted (owner, 2026-11-24: "no user is ever permanently deleted"):
+    deleting an account schedules it (`deletion_requested_at`, `deletion_due_at`; the account is
+    deactivated at once) and the daily job finalises it 30 days later (`deleted_at`), keeping the
+    row (tamka.account.deletion; docs/04 → Account deletion)."""
+
     __tablename__ = "users"
-    # A tombstone (account deletion, M8-03) has no email: see `deleted_at`.
     __table_args__ = (
-        CheckConstraint("deleted_at IS NULL OR email IS NULL", name="users_tombstone_check"),
+        CheckConstraint(
+            "(deletion_requested_at IS NULL) = (deletion_due_at IS NULL)",
+            name="users_deletion_schedule_check",
+        ),
+        # One live account per email. A deleted account may keep its email (the `retain` final
+        # action), so the same address can sign up again as a new account (migration 0021).
+        Index("users_email_live", "email", unique=True, postgresql_where=sql("deleted_at IS NULL")),
     )
     id: Mapped[uuid.UUID] = _uuid_pk()
-    email: Mapped[str | None] = mapped_column(CITEXT, unique=True)
+    email: Mapped[str | None] = mapped_column(CITEXT)
     display_name: Mapped[str | None] = mapped_column(Text)
     timezone: Mapped[str] = mapped_column(
         Text, nullable=False, server_default=sql("'Africa/Nairobi'")
@@ -145,8 +155,13 @@ class User(Base):
         JSONB, nullable=False, server_default=EMPTY_JSON
     )
     created_at: Mapped[datetime] = _created()
-    # Set only on a tombstone: the anonymous row a deleted account's kept records (attempts,
-    # review decisions, audit logs) move to (M8-03, docs/09 → User rights). Never signs in.
+    # Account deletion (M8-03, migration 0021): when the person asked, and when the daily job
+    # finalises it (asked + 30 days). Both set = deactivated: no session resolves to the account
+    # and its recordings aren't served; signing in offers "Restore" until the due date.
+    deletion_requested_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    deletion_due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Set when the deletion was finalised (and, before migration 0021, on the anonymous tombstone
+    # an immediately deleted account's records moved to). A deleted account never signs in again.
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
@@ -563,12 +578,19 @@ class Enrolment(Base):
             unique=True,
             postgresql_where=sql("guest_id IS NOT NULL"),
         ),
+        CheckConstraint(
+            "goal IS NULL OR goal IN ('family', 'travel', 'work', 'school', 'culture', 'other')",
+            name="enrolments_goal_check",
+        ),
     )
     id: Mapped[uuid.UUID] = _uuid_pk()
     user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     guest_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("guests.id"))
     lang: Mapped[str] = mapped_column(ForeignKey("languages.code"), nullable=False)
+    # Why the learner is learning this language (onboarding, /settings; M8-03b, migration 0021).
+    # It only personalises copy, never what is taught.
     goal: Mapped[str | None] = mapped_column(Text)
+    # The course's daily goal in minutes (5, 10, 15 or 20): each course has its own (M8-03b).
     daily_min: Mapped[int] = mapped_column(Integer, nullable=False, server_default=sql("10"))
     level: Mapped[str] = mapped_column(Text, nullable=False, server_default=sql("'new'"))
     created_at: Mapped[datetime] = _created()
@@ -825,17 +847,31 @@ class RoleEvent(Base):
 
 
 class AccountDeletion(Base):
-    """One deleted account (M8-03). Not personal: `subject_sha256` is a SHA-256 of the deleted
-    account's id (tamka.account.erase.subject_hash), so a deletion can be re-applied to a database
-    restored from a backup without keeping who it was. Append-only."""
+    """One step of an account deletion (M8-03): `scheduled` (with `due_at`), `restored` or
+    `finalised` (with `final_action`; rows from before migration 0021 are immediate deletions,
+    `final_action` NULL). Not personal: `subject_sha256` is a SHA-256 of the account's id
+    (tamka.account.deletion.subject_hash), so a step can be re-applied to a database restored
+    from a backup without keeping who it was. Append-only."""
 
     __tablename__ = "account_deletions"
+    __table_args__ = (
+        CheckConstraint(
+            "event IN ('scheduled', 'restored', 'finalised')", name="account_deletions_event_check"
+        ),
+        CheckConstraint(
+            "final_action IS NULL OR final_action IN ('anonymise', 'retain')",
+            name="account_deletions_final_action_check",
+        ),
+    )
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     subject_sha256: Mapped[str] = mapped_column(Text, nullable=False)
     recordings_deleted: Mapped[int] = mapped_column(
         Integer, nullable=False, server_default=sql("0")
     )
     created_at: Mapped[datetime] = _created()
+    event: Mapped[str] = mapped_column(Text, nullable=False, server_default=sql("'finalised'"))
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    final_action: Mapped[str | None] = mapped_column(Text)
 
 
 # ───────────── Evals ─────────────
@@ -927,3 +963,124 @@ class WordProbeRun(Base):
     model: Mapped[str] = mapped_column(Text, nullable=False)
     record: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
     imported_at: Mapped[datetime] = _created()
+
+
+# ───────────── Observability (M7-03) ─────────────
+
+ANALYTICS_EVENT_NAMES = (
+    "lesson_started",
+    "lesson_completed",
+    "answer_checked",
+    "review_completed",
+    "report_sent",
+)
+# Answer latency, then lesson and review session lengths (tamka.analytics.events.duration_bucket).
+DURATION_BUCKETS = (
+    "0-2s", "2-5s", "5-10s", "10-30s", "30s+", "0-1m", "1-3m", "3-5m", "5-10m", "10-20m", "20m+"
+)  # fmt: skip
+
+
+def _in(column: str, values: tuple[str, ...]) -> str:
+    return f"{column} IN ({', '.join(repr(v) for v in values)})"
+
+
+class AnalyticsEvent(Base):
+    """A product analytics event (M7-03; docs/09 → Product analytics). Pseudonymous and
+    append-only: `actor_key` is an HMAC of the learner that rotates (`tamka.analytics.events`);
+    there is no email, account or guest id, IP address or user agent, and no free text (a
+    report's reason code only). The checks keep content ids and codes id-shaped. Rows are deleted
+    only by the retention purge (`SET LOCAL tamka.purging = 'on'`, python -m tamka.admin
+    purge-analytics)."""
+
+    __tablename__ = "analytics_events"
+    __table_args__ = (
+        CheckConstraint(_in("name", ANALYTICS_EVENT_NAMES), name="analytics_events_name_check"),
+        CheckConstraint("actor_key ~ '^[0-9a-f]{32}$'", name="analytics_events_actor_key_check"),
+        CheckConstraint(
+            "learner_kind IN ('guest', 'user')", name="analytics_events_learner_kind_check"
+        ),
+        CheckConstraint("client IN ('web', 'offline_sync')", name="analytics_events_client_check"),
+        CheckConstraint(
+            "device IS NULL OR device IN ('mobile', 'desktop')",
+            name="analytics_events_device_check",
+        ),
+        CheckConstraint(
+            "context IS NULL OR context IN ('lesson', 'review')",
+            name="analytics_events_context_check",
+        ),
+        CheckConstraint(
+            "verdict IS NULL OR verdict IN ('correct', 'almost', 'incorrect', 'skipped')",
+            name="analytics_events_verdict_check",
+        ),
+        CheckConstraint(
+            f"duration_bucket IS NULL OR {_in('duration_bucket', DURATION_BUCKETS)}",
+            name="analytics_events_duration_bucket_check",
+        ),
+        CheckConstraint(
+            "coalesce(lang, '') ~ '^[A-Za-z0-9-]{0,16}$'"
+            " AND coalesce(unit_id, '') ~ '^[A-Za-z0-9._-]{0,64}$'"
+            " AND coalesce(lesson_id, '') ~ '^[A-Za-z0-9._-]{0,64}$'"
+            " AND coalesce(item_id, '') ~ '^[A-Za-z0-9._-]{0,64}$'"
+            " AND coalesce(item_type, '') ~ '^[a-z_]{0,32}$'"
+            " AND coalesce(reason, '') ~ '^[a-z_]{0,40}$'",
+            name="analytics_events_codes_check",
+        ),
+        CheckConstraint(
+            "item_count IS NULL OR item_count BETWEEN 0 AND 1000",
+            name="analytics_events_item_count_check",
+        ),
+        Index("analytics_events_name_time", "name", "occurred_at"),
+        Index("analytics_events_time", "occurred_at"),
+    )
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    name: Mapped[str] = mapped_column(Text, nullable=False)
+    occurred_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=NOW
+    )
+    actor_key: Mapped[str] = mapped_column(Text, nullable=False)
+    learner_kind: Mapped[str] = mapped_column(Text, nullable=False)
+    client: Mapped[str] = mapped_column(Text, nullable=False, server_default=sql("'web'"))
+    device: Mapped[str | None] = mapped_column(Text)
+    lang: Mapped[str | None] = mapped_column(Text)
+    unit_id: Mapped[str | None] = mapped_column(Text)
+    lesson_id: Mapped[str | None] = mapped_column(Text)
+    item_id: Mapped[str | None] = mapped_column(Text)
+    item_type: Mapped[str | None] = mapped_column(Text)
+    context: Mapped[str | None] = mapped_column(Text)
+    verdict: Mapped[str | None] = mapped_column(Text)
+    correct: Mapped[bool | None] = mapped_column(Boolean)
+    duration_bucket: Mapped[str | None] = mapped_column(Text)
+    item_count: Mapped[int | None] = mapped_column(Integer)
+    reason: Mapped[str | None] = mapped_column(Text)
+
+
+class ErrorEvent(Base):
+    """An error Tamka caught (M7-03; /admin/errors): an unhandled API exception or a browser's
+    error report. The message is scrubbed (`tamka.core.scrub.scrub_message`: no email, token, IP
+    address, id or query string) and the route is a template. Grouped by `fingerprint`. Kept 30
+    days (python -m tamka.admin purge-analytics)."""
+
+    __tablename__ = "error_events"
+    __table_args__ = (
+        CheckConstraint("source IN ('api', 'web')", name="error_events_source_check"),
+        CheckConstraint("fingerprint ~ '^[0-9a-f]{16}$'", name="error_events_fingerprint_check"),
+        CheckConstraint(
+            "char_length(kind) <= 64 AND char_length(message) <= 300"
+            " AND char_length(coalesce(route, '')) <= 200"
+            " AND char_length(coalesce(release, '')) <= 64"
+            " AND char_length(coalesce(request_id, '')) <= 32",
+            name="error_events_size_check",
+        ),
+        Index("error_events_time", "created_at"),
+        Index("error_events_fingerprint", "fingerprint", "created_at"),
+    )
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    source: Mapped[str] = mapped_column(Text, nullable=False)
+    fingerprint: Mapped[str] = mapped_column(Text, nullable=False)
+    kind: Mapped[str] = mapped_column(Text, nullable=False)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    route: Mapped[str | None] = mapped_column(Text)
+    status: Mapped[int | None] = mapped_column(Integer)
+    release: Mapped[str | None] = mapped_column(Text)
+    request_id: Mapped[str | None] = mapped_column(Text)
+    created_at: Mapped[datetime] = _created()

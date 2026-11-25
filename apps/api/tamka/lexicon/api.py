@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field, SerializerFunctionWrapHandler, model_seri
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from tamka.account.settings import hears_native_only
 from tamka.auth.session import Learner, optional_learner
 from tamka.core.db import get_session
 from tamka.core.errors import ApiError
@@ -120,11 +121,21 @@ def _entry(
 
 
 def _clips_and_examples(
-    session: Session, settings: Settings, lexemes: list[Lexeme], limit: int
+    session: Session,
+    settings: Settings,
+    learner: Learner | None,
+    lexemes: list[Lexeme],
+    limit: int,
 ) -> tuple[dict[str, AudioAsset], dict[str, list[Example]], list[ServedItem]]:
-    """Each word's clip (its own, else a served item that says exactly it) and its examples."""
+    """Each word's clip (its own, else a served item that says exactly it; native only if the
+    learner chose that, M8-03) and its examples."""
     items = served_items(session, settings, {lx.lang for lx in lexemes})
-    clips = clips_for(session, {lx.id: lx.text for lx in lexemes}, items)
+    clips = clips_for(
+        session,
+        {lx.id: lx.text for lx in lexemes},
+        items,
+        native_only=hears_native_only(session, learner),
+    )
     examples = examples_for({lx.id: (lx.lang, lx.text) for lx in lexemes}, items, limit)
     return clips, examples, items
 
@@ -138,6 +149,7 @@ def get_lexicon(
     session: Annotated[Session, Depends(get_session)],
     settings: Annotated[Settings, Depends(get_settings)],
     store: Annotated[ObjectStore, Depends(get_object_store)],
+    learner: MaybeLearner,
     lang: Annotated[str | None, Query(min_length=1, max_length=32)] = None,
     q: Annotated[str | None, Query(max_length=200)] = None,
     verified: bool = True,
@@ -149,7 +161,7 @@ def get_lexicon(
     )
     result = search_lexicon(session, lang=lang, q=q, statuses=statuses, limit=limit, cursor=cursor)
     audio, examples, _ = _clips_and_examples(
-        session, settings, [h.lexeme for h in result.hits], limit=1
+        session, settings, learner, [h.lexeme for h in result.hits], limit=1
     )
     names = language_names(session)
     return LexiconPage(
@@ -212,7 +224,7 @@ def get_word(
     lx = session.get(Lexeme, lexeme_id)
     if lx is None or lx.trust not in statuses:
         raise ApiError(404, "lexeme_not_found", f"Word {lexeme_id} does not exist")
-    clips, examples, items = _clips_and_examples(session, settings, [lx], limit=5)
+    clips, examples, items = _clips_and_examples(session, settings, learner, [lx], limit=5)
     names = language_names(session)
     found = examples.get(lx.id, [])
     entry = _entry(

@@ -12,6 +12,8 @@ export const requestMagicLink = (email: string): Promise<void> => postJson<void>
 
 export interface VerifyResult {
   user: { id: string; email: string };
+  /** M8-03: the account is scheduled for deletion. No session was started; restoring it is offered. */
+  scheduled_deletion?: { due_at: string };
 }
 
 /** One-time token from the email link. No CSRF header: the token is the credential. */
@@ -30,8 +32,19 @@ export function magicLinkErrorMessage(error: unknown): string {
 /**
  * Where to go after signing in: `next` if it is a path on this site (one leading slash, no scheme
  * or host, no backslash), else /learn. Stops a crafted link from sending people elsewhere.
+ * S-01: also no control characters, and the path is resolved the way the browser will resolve it
+ * (`/..//evil.example` normalises to `//evil.example`, a host), then must still be a plain path
+ * on this origin.
  */
 export function safeNext(next: string | null | undefined): string {
-  if (!next || !next.startsWith("/") || next.startsWith("//") || /[\\\s]/.test(next) || next.length > 200) return "/learn";
-  return next;
+  if (!next || !next.startsWith("/") || next.startsWith("//") || /[\\\s\u0000-\u001f\u007f]/.test(next) || next.length > 200) return "/learn";
+  const base = "https://tamka.invalid";
+  let url: URL;
+  try {
+    url = new URL(next, base);
+  } catch {
+    return "/learn";
+  }
+  if (url.origin !== base || url.pathname.startsWith("//")) return "/learn";
+  return `${url.pathname}${url.search}${url.hash}`;
 }

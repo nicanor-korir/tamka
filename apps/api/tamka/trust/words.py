@@ -230,7 +230,7 @@ def word_facts(db: Session, root: Path, tasks: Sequence[ReviewTask]) -> dict[uui
             .group_by(ItemLexeme.lexeme_id)
         ).tuples()
     )
-    audio = best_audio_by_lexeme(db, ids)
+    audio = best_audio_by_lexeme(db, ids, native_only=False)  # reviewers hear every servable clip
     topics = {lang: word_topics(root, lang) for lang in langs}
     forms = {lang: source_forms(root, lang) for lang in langs}
     out: dict[uuid.UUID, WordFacts] = {}

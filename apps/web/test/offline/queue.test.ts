@@ -152,9 +152,10 @@ describe("syncNow", () => {
       hints_used: 0,
       client_ts: "2026-11-23T08:00:00.000Z",
       idempotency_key: "00000000-0000-4000-8000-0000000000i1",
+      client: "offline_sync",
       context: "lesson",
     });
-    expect(posts[1]!.body).toEqual({ duration_ms: 60_000, lesson_session_id: "token" });
+    expect(posts[1]!.body).toEqual({ duration_ms: 60_000, lesson_session_id: "token", client: "offline_sync" });
     expect(announced).toEqual([{ lessonId: "sw.u01.l01", result: done }]);
   });
 
@@ -207,6 +208,7 @@ describe("syncNow", () => {
     const entry = attempt("i1");
     if (entry.kind === "attempt") entry.body.context = "review";
     await sendEntry(entry);
-    expect(bodies[0]).toMatchObject({ item_id: "i1", context: "review" });
+    // M7-03: the server counts queued answers as offline_sync in the product analytics.
+    expect(bodies[0]).toMatchObject({ item_id: "i1", context: "review", client: "offline_sync" });
   });
 });
