@@ -35,7 +35,8 @@ export interface Me {
   /** When the account (or guest) was created: "Learning since" (M8-03). */
   created_at?: string;
   /** Reviewers only (M8-03): the languages they review, and where they're a lead. */
-  reviewer_languages?: Array<{ lang: string; is_lead: boolean }>;
+  /** `area` (A4, C-01): the dialect or area they gave when they signed up to review. */
+  reviewer_languages?: Array<{ lang: string; is_lead: boolean; area?: string | null }>;
   /** Accounts only (M8-03): what "Delete account" does. */
   deletion_policy?: DeletionPolicy;
 }

@@ -4,7 +4,8 @@ Derived from tables the app already keeps; nothing new is stored. A fixed number
 whatever the learner's history (no N+1; `tests/test_progress_api.py` counts them):
 
 1. the learner's time zone (`users` / `guests` by primary key) and the language (`languages`);
-2. the daily goals of every course (`enrolments` by learner; `tamka.progress.goal`);
+2. the daily goals of every course with their history (`enrolments` by learner and
+   `enrolment_goals`; `tamka.progress.goal`, A14: a past day is judged against that day's goal);
 3. completed lessons (with their language, through `lessons` and `units`) and 4. review sessions
    (all languages: the streak, calendar, minutes, XP);
 5. the learner's cards in the language with their words (`cards_user_lexeme` /
@@ -46,7 +47,7 @@ from tamka.models import (
     Unit,
 )
 from tamka.progress import summary
-from tamka.progress.goal import DEFAULT_DAILY_GOAL_MIN, daily_goal_minutes, daily_goals
+from tamka.progress.goal import DEFAULT_DAILY_GOAL_MIN, daily_goals
 from tamka.progress.streaks import Practice, local_day, practice_days, streak_days, zone
 from tamka.reviews.api import LexemeOut, WordMemory, phase_of, strength_of
 from tamka.srs.cards import to_fsrs
@@ -263,8 +264,8 @@ def my_progress(
     tz_name = learner_timezone(db, learner)
     tz = zone(tz_name)
     today = local_day(now, tz)
-    goals = daily_goals(db, learner)
-    goal = daily_goal_minutes(goals, lang)
+    goals = daily_goals(db, learner, today)
+    goal = goals.current(lang)
 
     practice, done = _practice(db, learner)
     days = practice_days(practice, tz)

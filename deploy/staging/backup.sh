@@ -7,7 +7,8 @@
 #   sh backup.sh init            once: add RESTIC_PASSWORD to .env if missing, create the repository
 #   sh backup.sh install-cron     once: run `nightly` at 03:30 (server time) from deploy's crontab
 #   sh backup.sh nightly          the daily account-deletion job (M8-03), then dump + audio mirror →
-#                                 restic snapshot → retention; `check` on Sundays
+#                                 restic snapshot → retention; `check` on Sundays; then reports the
+#                                 night to /admin (A8: python -m tamka.admin heartbeat backup …)
 #   sh backup.sh finalise-deletions
 #                                 only the daily job: finalise account deletions whose 30 days are
 #                                 over (python -m tamka.admin finalise-deletions in the api container)
@@ -111,12 +112,14 @@ cmd_install_cron() {
 }
 
 cmd_backup() {
+  STEP="backup settings"
   check_password
   bucket=$(setting S3_BUCKET '')
   [ -n "$bucket" ] || die "S3_BUCKET is not set in .env"
   mkdir -p restic-ssh
   restic unlock >/dev/null 2>&1 || true # removes stale locks only
 
+  STEP="database dump"
   log "database: pg_dump"
   pg "set -eu
     mkdir -p $SRC/db && cd $SRC/db
@@ -129,14 +132,17 @@ cmd_backup() {
       on { n++ }' | sort > row-counts.tsv
     echo \"  \$(wc -l < row-counts.tsv) tables, \$(du -h tamka.dump | cut -f1) dump\""
 
+  STEP="audio mirror"
   log "audio: mirror bucket $bucket"
   rclone sync "storage:$bucket" "$SRC/audio" --use-server-modtime --fast-list \
     --transfers 2 --checkers 4
   rclone size "$SRC/audio"
 
+  STEP="restic snapshot"
   log "restic: backup"
   restic backup --host "$HOST_TAG" --tag nightly "$SRC"
 
+  STEP="retention"
   log "restic: retention"
   restic forget --host "$HOST_TAG" --prune \
     --keep-daily "$(setting RESTIC_KEEP_DAILY 7)" \
@@ -146,8 +152,10 @@ cmd_backup() {
 
 cmd_check() {
   check_password
+  STEP="repository check"
   log "restic: check (structure + 10% of the data)"
   restic check --read-data-subset=10%
+  CHECKED=yes
 }
 
 ping_url() {
@@ -155,14 +163,24 @@ ping_url() {
   [ -n "$url" ] && command -v curl >/dev/null && curl -fsS -m 10 --retry 3 -o /dev/null "$url$1" || true
 }
 
+# A8 (C-01; docs/11 → Ops heartbeats): tell the API how the night went, so /admin shows "last
+# backup, N hours ago" (red after 36 hours without a good one). The summary has no personal data.
+# Never fails the run: if the api container is down, the missing report is what /admin shows.
+heartbeat() {
+  dc exec -T api python -m tamka.admin heartbeat backup "$1" "$2" </dev/null \
+    || log "couldn't report the night to the API (is the api container running?)"
+}
+
 nightly_done() {
   rc=$?
   if [ "$rc" -eq 0 ]; then
     ping_url ""
     log "nightly backup OK"
+    heartbeat ok "database + audio snapshot ($HOST_TAG); repository check: ${CHECKED:-not tonight}"
   else
     ping_url /fail
     log "nightly backup FAILED (exit $rc)"
+    heartbeat failed "failed at: ${STEP:-start} (exit $rc)"
   fi
 }
 
@@ -190,9 +208,11 @@ cmd_nightly() {
   trap nightly_done EXIT
   log "nightly backup start"
   deletions=0
+  STEP="account deletions"
   cmd_finalise_deletions || deletions=$?
   cmd_backup
   if [ "$(date -u +%u)" = 7 ] || [ "${BACKUP_CHECK:-}" = always ]; then cmd_check; fi
+  STEP="account deletions (the backup itself is OK)"
   [ "$deletions" -eq 0 ] || die "the account-deletion job failed (exit $deletions); the backup itself is OK"
 }
 

@@ -12,9 +12,11 @@ from sqlalchemy import Engine, create_engine, func, select
 from sqlalchemy.orm import Session
 
 from tamka.admin import api as admin_api
-from tamka.admin.__main__ import grant, revoke
+from tamka.admin import ops
+from tamka.admin.__main__ import grant, heartbeat, revoke
 from tamka.admin.audio import TranscodeResult
 from tamka.admin.schemas import GrantIn, RevokeIn
+from tamka.auth.email import Email, EmailError
 from tamka.auth.grants import RoleError, check_admin_removal
 from tamka.auth.session import Learner, encode_session
 from tamka.core.db import get_session
@@ -28,6 +30,8 @@ from tamka.models import (
     Item,
     Lesson,
     Lexeme,
+    MagicLink,
+    OpsHeartbeat,
     ReviewDecision,
     ReviewerInterest,
     ReviewerLanguage,
@@ -42,6 +46,7 @@ from tamka.models import (
     WordProbeRun,
 )
 from tamka.storage import InMemoryObjectStore, get_object_store
+from tamka.trust import emails
 from tamka.voice.clips import best_audio_by_item, item_audio_text
 from tamka.voice.transcode import get_transcoder
 from tests.dbutil import FIXTURE_CONTENT, loaded_template, scratch_database
@@ -223,7 +228,8 @@ def test_status_shows_whats_deployed_and_nothing_else(clients: Clients, db: Sess
     assert (probe["id"], probe["model"]) == ("probe-1", "claude-haiku-5-5")
     assert datetime.fromisoformat(probe["created_at"]) == t0
     assert set(got) == {
-        "version", "env", "git_sha", "migration", "latest_eval_run", "latest_probe_run"
+        "version", "env", "git_sha", "migration", "latest_eval_run", "latest_probe_run",
+        "jobs", "stale_after_hours", "checked_at",  # C-01 (A8): the nightly jobs
     }  # fmt: skip
     clients.settings = Settings(session_secret=SECRET, tag="main; rm -rf /")
     assert admin.get("/v1/admin/status").json()["git_sha"] is None  # only a hex sha is shown
@@ -343,7 +349,9 @@ def test_people_lists_role_holders_and_finds_anyone_by_email(clients: Clients, d
     me, lead = page["people"][0], page["people"][1]
     assert me["you"] and me["roles"] == ["admin"] and not lead["you"]
     assert lead["roles"] == ["reviewer"]
-    assert lead["languages"] == [{"lang": "sw", "dialect": "standard", "is_lead": True}]
+    assert lead["languages"] == [
+        {"lang": "sw", "dialect": "standard", "is_lead": True, "area": None}
+    ]
 
     found = admin.get("/v1/admin/people", params={"q": "LEARNER_"}).json()
     assert [p["email"] for p in found["people"]] == ["learner_one@example.com"]
@@ -373,7 +381,7 @@ def test_an_admin_grants_a_lead_and_the_audit_log_shows_it(clients: Clients, db:
     assert (out["changed"], out["created_account"]) == (True, False)
     assert out["person"]["roles"] == ["reviewer"]
     assert out["person"]["languages"] == [
-        {"lang": "kln-nandi", "dialect": "standard", "is_lead": True}
+        {"lang": "kln-nandi", "dialect": "standard", "is_lead": True, "area": None}
     ]
     me, who = user_id(db, "owner@example.com"), user_id(db, "wanjiru@example.com")
     granted = [(e.event, e.role, e.lang, e.user_id, e.actor_id) for e in events(db)][-1]
@@ -431,12 +439,13 @@ def test_revoke_follows_the_cli_rules(clients: Clients, db: Session) -> None:
 
     out = revoke_api(role="lead", lang="sw").json()
     assert out["changed"] and out["person"]["languages"] == [
-        {"lang": "kln-nandi", "dialect": "standard", "is_lead": True},
-        {"lang": "sw", "dialect": "standard", "is_lead": False},
+        {"lang": "kln-nandi", "dialect": "standard", "is_lead": True, "area": None},
+        {"lang": "sw", "dialect": "standard", "is_lead": False, "area": None},
     ]
     assert revoke_api(role="lead", lang="sw").json()["changed"] is False  # not a lead any more
     out = revoke_api(role="reviewer", lang="kln-nandi").json()
-    assert out["person"]["roles"] == ["reviewer"]  # the role stays, as in the CLI
+    assert out["person"]["roles"] == ["reviewer"]  # Kiswahili is left: the role stays
+    assert out["role_removed"] is False
     assert [x["lang"] for x in out["person"]["languages"]] == ["sw"]
     out = revoke_api(role="reviewer").json()
     assert out["person"]["roles"] == [] and out["person"]["languages"] == []
@@ -451,6 +460,45 @@ def test_revoke_follows_the_cli_rules(clients: Clients, db: Session) -> None:
         "/v1/admin/roles/revoke", json={"user_id": str(uuid.uuid4()), "role": "admin"}
     )
     assert (missing.status_code, missing.json()["error"]["code"]) == (404, "user_not_found")
+
+
+@pytestmark_db
+def test_removing_the_last_language_removes_the_reviewer_role(
+    clients: Clients, db: Session
+) -> None:
+    """A7 (C-01): no reviewer is left with an empty queue; console and CLI log both changes."""
+    admin = clients.user("owner@example.com", admin=True)
+    clients.user("one@example.com", "sw")
+    who = user_id(db, "one@example.com")
+    out = admin.post(
+        "/v1/admin/roles/revoke", json={"user_id": str(who), "role": "reviewer", "lang": "sw"}
+    ).json()
+    assert (out["changed"], out["role_removed"]) == (True, True)
+    assert out["person"]["roles"] == [] and out["person"]["languages"] == []
+    assert db.get(UserRoleGrant, (who, UserRole.reviewer)) is None
+    logged = [(e.event, e.role, e.lang) for e in events(db) if e.user_id == who]
+    assert logged[-2:] == [("revoked", "reviewer", "sw"), ("revoked", "reviewer", None)]
+
+    # The CLI does the same, and says so.
+    grant(db, "two@example.com", "reviewer", "kln-nandi", "standard")
+    db.commit()
+    line = revoke(db, "two@example.com", "reviewer", "kln-nandi", None)
+    db.commit()
+    assert "the reviewer role went too" in line
+    two = user_id(db, "two@example.com")
+    assert db.get(UserRoleGrant, (two, UserRole.reviewer)) is None
+    cli = [(e.event, e.role, e.lang, e.actor_id) for e in events(db) if e.user_id == two]
+    assert cli[-2:] == [
+        ("revoked", "reviewer", "kln-nandi", None),
+        ("revoked", "reviewer", None, None),
+    ]
+    # An admin who reviewed one language keeps their admin role.
+    clients.user("both@example.com", "sw", admin=True)
+    both = user_id(db, "both@example.com")
+    out = admin.post(
+        "/v1/admin/roles/revoke", json={"user_id": str(both), "role": "reviewer", "lang": "sw"}
+    ).json()
+    assert out["role_removed"] is True and out["person"]["roles"] == ["admin"]
 
 
 @pytestmark_db
@@ -481,6 +529,165 @@ def test_admins_keep_their_own_role_and_tamka_keeps_one_admin(
         revoke(db, "owner@example.com", "admin", None, None)
     db.rollback()
     assert db.get(UserRoleGrant, (uuid.UUID(me), UserRole.admin)) is not None
+
+
+# ───────────── a grant emails a sign-in link (A6, C-01) ─────────────
+
+
+def capture(monkeypatch: pytest.MonkeyPatch) -> list[Email]:
+    got: list[Email] = []
+
+    class Sender:
+        def send(self, email: Email) -> None:
+            got.append(email)
+
+    monkeypatch.setattr(emails, "get_email_sender", lambda settings: Sender())
+    return got
+
+
+@pytestmark_db
+def test_a_grant_emails_a_sign_in_link_unless_unticked(
+    clients: Clients, db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sent = capture(monkeypatch)
+    admin = clients.user("owner@example.com", admin=True)
+    res = admin.post(
+        "/v1/admin/roles/grant",
+        json={"email": "new-reviewer@example.com", "role": "reviewer", "lang": "kln-nandi"},
+    )
+    assert res.status_code == 200, res.text
+    assert (res.json()["changed"], res.json()["emailed"]) == (True, True)
+    [mail] = sent
+    assert mail.to == "new-reviewer@example.com"
+    assert mail.subject == "You can now review Nandi on Tamka"
+    assert "new-reviewer" not in mail.subject
+    assert "72 hours" in mail.text and mail.link and mail.link in mail.text
+    assert mail.link.startswith("http://localhost:3000/auth/callback?token=")
+    assert "next=%2Freviewer%3Fwelcome%3D1" in mail.link
+    # The link is a 72-hour sign-in link for that address.
+    link = db.scalars(select(MagicLink).where(MagicLink.email == "new-reviewer@example.com")).one()
+    left = link.expires_at - datetime.now(UTC)
+    assert timedelta(hours=71) < left <= timedelta(hours=72)
+    granted = [e for e in events(db) if e.event == "granted"][-1]
+    assert (granted.role, granted.lang, granted.emailed) == ("reviewer", "kln-nandi", True)
+
+    # A lead and an admin get their own words; the admin's link opens the console.
+    admin.post(
+        "/v1/admin/roles/grant",
+        json={"email": "new-reviewer@example.com", "role": "lead", "lang": "kln-nandi"},
+    )
+    assert "lead reviewer for Nandi" in sent[-1].text
+    admin.post("/v1/admin/roles/grant", json={"email": "second@example.com", "role": "admin"})
+    assert sent[-1].subject == "You're now an admin on Tamka"
+    assert sent[-1].link is not None and "next=%2Fadmin" in sent[-1].link
+
+    # Nothing changed: no email. Unticked: no email, and the event says so.
+    n = len(sent)
+    again = admin.post(
+        "/v1/admin/roles/grant",
+        json={"email": "new-reviewer@example.com", "role": "reviewer", "lang": "kln-nandi"},
+    ).json()
+    assert (again["changed"], again["emailed"]) == (False, None) and len(sent) == n
+    quiet = admin.post(
+        "/v1/admin/roles/grant",
+        json={"email": "quiet@example.com", "role": "reviewer", "lang": "sw", "send_email": False},
+    ).json()
+    assert (quiet["changed"], quiet["emailed"]) == (True, None) and len(sent) == n
+    assert [e for e in events(db) if e.event == "granted"][-1].emailed is False
+
+
+@pytestmark_db
+def test_a_failed_grant_email_keeps_the_grant(
+    clients: Clients, db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    class Broken:
+        def send(self, email: Email) -> None:
+            raise EmailError("Resend returned 500")
+
+    monkeypatch.setattr(emails, "get_email_sender", lambda settings: Broken())
+    admin = clients.user("owner@example.com", admin=True)
+    out = admin.post(
+        "/v1/admin/roles/grant", json={"email": "x@example.com", "role": "reviewer", "lang": "sw"}
+    ).json()
+    assert (out["changed"], out["emailed"]) == (True, False)
+    assert out["person"]["roles"] == ["reviewer"]
+    assert [e for e in events(db) if e.event == "granted"][-1].emailed is False
+
+
+@pytestmark_db
+def test_a_closed_account_gets_no_grant_email(
+    clients: Clients, db: Session, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    sent = capture(monkeypatch)
+    admin = clients.user("owner@example.com", admin=True)
+    now = datetime.now(UTC)
+    db.add(
+        User(
+            email="closing@example.com",
+            deletion_requested_at=now,
+            deletion_due_at=now + timedelta(days=30),
+        )
+    )
+    db.commit()
+    out = admin.post(
+        "/v1/admin/roles/grant",
+        json={"email": "closing@example.com", "role": "reviewer", "lang": "sw"},
+    ).json()
+    assert (out["changed"], out["emailed"]) == (True, None) and sent == []
+
+
+# ───────────── ops heartbeats (A8, C-01) ─────────────
+
+
+def job(status: dict[str, Any], name: str) -> dict[str, Any]:
+    return next(j for j in status["jobs"] if j["job"] == name)
+
+
+@pytestmark_db
+def test_status_shows_when_the_nightly_jobs_last_reported(clients: Clients, db: Session) -> None:
+    admin = clients.user("owner@example.com", admin=True)
+    got = admin.get("/v1/admin/status").json()
+    assert got["stale_after_hours"] == 36
+    for name in ("backup", "export"):
+        never = job(got, name)
+        assert never["last_run_at"] is None and never["stale"] is True
+        assert never["hours_since_ok"] is None
+
+    now = datetime.now(UTC)
+    ops.record(db, "backup", True, "database + audio snapshot", at=now - timedelta(hours=5))
+    ops.record(db, "export", True, "committed 0123abc", at=now - timedelta(hours=40))
+    ops.record(db, "export", False, "failed at: Export on staging", at=now - timedelta(hours=2))
+    db.commit()
+    got = admin.get("/v1/admin/status").json()
+    backup, export = job(got, "backup"), job(got, "export")
+    assert (backup["last_ok"], backup["stale"], backup["hours_since_ok"]) == (True, False, 5)
+    assert backup["detail"] == "database + audio snapshot"
+    # The newest export failed and the last good one is 40 hours old: red.
+    assert (export["last_ok"], export["stale"], export["hours_since_ok"]) == (False, True, 40)
+    assert export["detail"] == "failed at: Export on staging"
+    assert datetime.fromisoformat(export["last_ok_at"]) < datetime.fromisoformat(
+        export["last_run_at"]
+    )
+
+
+@pytestmark_db
+def test_the_heartbeat_cli_scrubs_and_prunes(db: Session) -> None:
+    line = heartbeat(db, "backup", "ok", "sent to ops@example.com from 203.0.113.9 " + "x" * 300)
+    db.commit()
+    assert line.startswith("recorded backup ok at ")
+    row = db.scalars(select(OpsHeartbeat).order_by(OpsHeartbeat.id.desc())).first()
+    assert row is not None and row.ok is True and row.detail is not None
+    assert "@" not in row.detail and "203.0.113.9" not in row.detail
+    assert len(row.detail) <= 200
+    old = datetime.now(UTC) - timedelta(days=91)
+    ops.record(db, "export", True, None, at=old)
+    db.commit()
+    ops.record(db, "export", False, "  ")  # a new report prunes the old one; blank → None
+    db.commit()
+    kept = list(db.scalars(select(OpsHeartbeat).where(OpsHeartbeat.job == "export")))
+    assert [(r.ok, r.detail) for r in kept] == [(False, None)]
+    with pytest.raises(ValueError):
+        ops.record(db, "deploy", True, None)
 
 
 @pytestmark_db

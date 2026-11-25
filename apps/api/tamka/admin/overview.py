@@ -35,6 +35,7 @@ from tamka.models import (
 )
 from tamka.voice.clips import best_audio_by_item, item_audio_text
 
+from . import ops
 from .schemas import (
     AudioCoverage,
     EvalRunRef,
@@ -175,7 +176,8 @@ def _migration(db: Session) -> str | None:
     return str(head) if head is not None else None
 
 
-def status(db: Session, settings: Settings) -> Status:
+def status(db: Session, settings: Settings, now: datetime | None = None) -> Status:
+    now = now or datetime.now(UTC)
     tag = settings.tag.strip().lower()
     run = db.scalars(select(EvalRun).order_by(EvalRun.created_at.desc()).limit(1)).first()
     probe = db.scalars(
@@ -194,4 +196,7 @@ def status(db: Session, settings: Settings) -> Status:
             if probe
             else None
         ),
+        jobs=ops.heartbeats(db, now),
+        stale_after_hours=int(ops.STALE_AFTER.total_seconds() // 3600),
+        checked_at=now,
     )

@@ -3,6 +3,10 @@
 Admins see whole email addresses here (docs/09 → Who sees what). Grants and revokes follow the
 CLI's rules (`tamka.auth.grants`), never take away the last admin or the caller's own admin role,
 and are written to the append-only `role_events` with the admin as `actor_id`.
+
+C-01: a grant that changed something emails the person a sign-in link (A6; the invitation's
+72-hour link, "You can now review <language>"), unless the admin unticks it; removing a reviewer's
+last language removes the reviewer role too (A7), logged as a second `revoked` event.
 """
 
 from __future__ import annotations
@@ -11,12 +15,15 @@ import uuid
 from collections import defaultdict
 from datetime import datetime
 from typing import cast
+from urllib.parse import urlencode
 
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from tamka.auth import grants
+from tamka.auth.magic import create_magic_link
 from tamka.core.errors import ApiError
+from tamka.core.settings import Settings
 from tamka.models import (
     DecisionKind,
     Language,
@@ -28,7 +35,8 @@ from tamka.models import (
     UserRole,
     UserRoleGrant,
 )
-from tamka.trust.applications import approval_outcomes
+from tamka.trust import emails
+from tamka.trust.applications import INVITE_LINK_TTL, WELCOME_PATH, approval_outcomes
 
 from .schemas import (
     ConsoleRole,
@@ -70,7 +78,7 @@ def people_rows(db: Session, users: list[User], me: uuid.UUID) -> list[Person]:
         .order_by(ReviewerLanguage.lang, ReviewerLanguage.dialect)
     ):
         langs[row.user_id].append(
-            PersonLanguage(lang=row.lang, dialect=row.dialect, is_lead=row.is_lead)
+            PersonLanguage(lang=row.lang, dialect=row.dialect, is_lead=row.is_lead, area=row.area)
         )
     last = dict(
         db.execute(
@@ -158,9 +166,39 @@ def _language(db: Session, lang: str | None) -> str:
     return lang
 
 
-def grant(db: Session, actor: uuid.UUID, body: GrantIn) -> RoleChangeOut:
+ADMIN_PATH = "/admin"
+
+
+def _grant_email(
+    db: Session, settings: Settings, user: User, role: str, lang: str | None
+) -> bool | None:
+    """A6: a sign-in link for the person just granted `role` (the invitation's 72 hours), with
+    "You can now review <language>". Commits the link first. None: not sent (a closed account, or
+    no email); False: the provider failed (the grant stands)."""
+    if not user.email or user.deletion_due_at is not None or user.deleted_at is not None:
+        return None
+    address = str(user.email)
+    token = create_magic_link(db, address, ttl=INVITE_LINK_TTL)
+    db.commit()  # the role and the link exist before the email that points at them goes out
+    web = settings.web_base_url.rstrip("/")
+    after = ADMIN_PATH if role == "admin" else WELCOME_PATH
+    link = f"{web}/auth/callback?{urlencode({'token': token, 'next': after})}"
+    language = db.get(Language, lang) if lang else None
+    message = emails.role_granted(
+        address,
+        role=role,
+        lang_name=language.name if language else lang,
+        link=link,
+        hours=int(INVITE_LINK_TTL.total_seconds() // 3600),
+        web=web,
+    )
+    return emails.send_soft(settings, message, "role_granted")
+
+
+def grant(db: Session, actor: uuid.UUID, body: GrantIn, settings: Settings) -> RoleChangeOut:
     """Grant a role (creating the account if the email has none, as the CLI does). Logged only
-    when something changed."""
+    when something changed; then, unless `send_email` is off, the person gets a sign-in link
+    (A6). The event records whether it went out."""
     lang = None if body.role == "admin" else _language(db, body.lang)  # before any account
     existing = grants.find_user(db, body.email)
     user = existing or grants.find_or_create_user(db, body.email)
@@ -173,11 +211,25 @@ def grant(db: Session, actor: uuid.UUID, body: GrantIn) -> RoleChangeOut:
         lead = body.role == "lead"
         changed = not had_role or row is None or (lead and not row.is_lead)
         grants.grant_reviewer(db, user, lang, body.dialect, lead=lead)
+    emailed: bool | None = None
+    if changed and body.send_email:
+        emailed = _grant_email(db, settings, user, body.role, lang)
     if changed:
-        grants.log_role_event(db, "granted", body.role, lang=lang, user_id=user.id, actor_id=actor)
+        grants.log_role_event(
+            db,
+            "granted",
+            body.role,
+            lang=lang,
+            user_id=user.id,
+            actor_id=actor,
+            emailed=bool(emailed),
+        )
     db.commit()
     return RoleChangeOut(
-        changed=changed, created_account=existing is None, person=person(db, user, actor)
+        changed=changed,
+        created_account=existing is None,
+        person=person(db, user, actor),
+        emailed=emailed,
     )
 
 
@@ -189,13 +241,15 @@ def revoke(db: Session, actor: uuid.UUID, body: RevokeIn) -> RoleChangeOut:
     if user is None or user.deleted_at is not None:
         raise ApiError(404, "user_not_found", "There's no such account.")
     lang: str | None = None
+    role_removed = False
     try:
         if body.role == "lead":
             lang = _language(db, body.lang)
             changed = grants.revoke_lead(db, user, lang, body.dialect)
         elif body.role == "reviewer" and body.lang:
             lang = _language(db, body.lang)
-            changed = grants.revoke_language(db, user, lang, body.dialect)
+            revoked = grants.revoke_language(db, user, lang, body.dialect)
+            changed, role_removed = revoked.language, revoked.role
         else:
             changed = grants.revoke_role(db, user, UserRole(body.role), actor_id=actor)
     except grants.RoleError as exc:
@@ -203,8 +257,15 @@ def revoke(db: Session, actor: uuid.UUID, body: RevokeIn) -> RoleChangeOut:
         raise ApiError(exc.status, exc.code, exc.message) from exc
     if changed:
         grants.log_role_event(db, "revoked", body.role, lang=lang, user_id=user.id, actor_id=actor)
+    if role_removed:  # A7: their last language, so the reviewer role went with it
+        grants.log_role_event(db, "revoked", "reviewer", lang=None, user_id=user.id, actor_id=actor)
     db.commit()
-    return RoleChangeOut(changed=changed, created_account=False, person=person(db, user, actor))
+    return RoleChangeOut(
+        changed=changed or role_removed,
+        created_account=False,
+        person=person(db, user, actor),
+        role_removed=role_removed,
+    )
 
 
 # ───────────── the audit log ─────────────

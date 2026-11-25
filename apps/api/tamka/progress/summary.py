@@ -22,7 +22,14 @@ from typing import Literal
 from zoneinfo import ZoneInfo
 
 from tamka.models import ExerciseType, Verdict
-from tamka.progress.streaks import Practice, goal_days, local_day, minutes_by_day, week_start
+from tamka.progress.streaks import (
+    GoalOn,
+    Practice,
+    goal_days,
+    local_day,
+    minutes_by_day,
+    week_start,
+)
 
 # ───────────── activity: the month calendar, the week's XP, streaks ─────────────
 
@@ -46,12 +53,13 @@ def month_days(
     sessions: Sequence[Practice],
     tz: ZoneInfo,
     today: date,
-    goals: Mapping[str, int],
+    goals: Mapping[str, int] | GoalOn,
     default_goal: int,
 ) -> list[Day]:
     """Every day of `today`'s month, first to last (days after today have no practice yet).
-    `goals`: {lang: daily goal}, `default_goal` for a course without one. Goal met compares the
-    whole minutes per course, not the floored ones, as /learn's ring does."""
+    `goals`: {lang: daily goal}, or each course's goal on a day (A14, `DailyGoals`);
+    `default_goal` for a course without one. Goal met compares the whole minutes per course, not
+    the floored ones, as /learn's ring does."""
     minutes = minutes_by_day(sessions, tz)
     practised = {local_day(s.at, tz) for s in sessions}
     met = goal_days(sessions, tz, goals, default_goal)

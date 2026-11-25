@@ -9,7 +9,10 @@ import { PeopleDesk } from "@/app/admin/people/PeopleDesk";
 import { ScheduledDeletions } from "@/app/admin/people/ScheduledDeletions";
 import { ReviewersView } from "@/app/admin/reviewers/ReviewersView";
 import {
+  areaLabel,
   grantMessage,
+  hoursAgo,
+  jobSummary,
   languageLabel,
   overturnedLine,
   param,
@@ -21,6 +24,7 @@ import {
   type LanguageHealth,
   type Overview,
   type PeoplePage,
+  type JobHeartbeat,
   type Person,
   type RoleEventsPage,
   type Status,
@@ -64,6 +68,17 @@ const status: Status = {
   latest_eval_run: { id: "2026-11-24T154352Z-3f3a452", created_at: "2026-11-24T15:43:52Z", git_sha: "a".repeat(40) },
   latest_probe_run: null,
 };
+
+const beat = (over: Partial<JobHeartbeat> = {}): JobHeartbeat => ({
+  job: "backup",
+  last_run_at: "2026-11-25T03:31:00Z",
+  last_ok: true,
+  detail: "database + audio snapshot (tamka-staging); repository check: not tonight",
+  last_ok_at: "2026-11-25T03:31:00Z",
+  hours_since_ok: 5,
+  stale: false,
+  ...over,
+});
 
 const person = (over: Partial<Person> = {}): Person => ({
   id: "u-1",
@@ -132,6 +147,28 @@ describe("admin helpers", () => {
     expect(transcodeSummary({ results: [done], remaining: 1 }, false)).toBe("Converted 1. 1 clip is still not Opus.");
     expect(transcodeSummary({ results: [], remaining: 0 }, true)).toBe("Nothing to convert. 0 clips are still not Opus.");
   });
+
+  it("C-01: words the grant email, the last language and the nightly jobs", () => {
+    const out = { changed: true, created_account: false, person: person() };
+    expect(grantMessage({ ...out, emailed: true }, "reviewer", "Nandi")).toBe(
+      "wanjiru@example.com is now a Nandi reviewer. We emailed them a sign-in link (it works for 72 hours).",
+    );
+    expect(grantMessage({ ...out, emailed: false }, "admin", null)).toContain("We couldn't send the email");
+    expect(grantMessage({ ...out, created_account: true }, "reviewer", "Nandi")).toBe(
+      "wanjiru@example.com is now a Nandi reviewer. Tamka created an account for this email. They sign in with it at /save.",
+    );
+    expect(revokeMessage({ ...out, role_removed: true }, "Kiswahili")).toBe(
+      "Removed Kiswahili from wanjiru@example.com. That was their last language, so the reviewer role went too.",
+    );
+    expect(areaLabel({ area: "Kapsabet" })).toBe("Area: Kapsabet");
+    expect(areaLabel({ area: null })).toBe("");
+    expect([hoursAgo(0), hoursAgo(1), hoursAgo(40)]).toEqual(["less than an hour ago", "1 hour ago", "40 hours ago"]);
+    expect(jobSummary(beat())).toEqual({ state: "ok", text: "OK, last good run 5 hours ago." });
+    expect(jobSummary(beat({ last_ok: false, hours_since_ok: 26 }))).toEqual({ state: "failed", text: "The last run failed; last good run 26 hours ago." });
+    expect(jobSummary(beat({ stale: true, hours_since_ok: 40 })).state).toBe("overdue");
+    expect(jobSummary(beat({ stale: true, last_ok: false, hours_since_ok: 50 })).text).toBe("Overdue: the last run failed; last good run 50 hours ago.");
+    expect(jobSummary(beat({ last_run_at: null, last_ok: null, last_ok_at: null, hours_since_ok: null, stale: true })).state).toBe("overdue");
+  });
 });
 
 describe("<OverviewView>", () => {
@@ -154,6 +191,28 @@ describe("<OverviewView>", () => {
     expect(screen.getByText("0019_reviewer_signup")).toBeTruthy();
     expect(screen.getByRole("link", { name: "See the Export reviews runs on GitHub" })).toBeTruthy();
     expect(screen.getAllByText("None imported yet")).toHaveLength(1); // the probe
+    // An API from before C-01 reports no jobs: the links stay.
+    expect(screen.getAllByText(/The API doesn't report it yet/)).toHaveLength(2);
+    await noAxe(container);
+  });
+
+  it("C-01 (A8): shows when the backup and the review export last reported, red when overdue", async () => {
+    const withJobs: Status = {
+      ...status,
+      stale_after_hours: 36,
+      jobs: [beat(), beat({ job: "export", last_ok: false, stale: true, hours_since_ok: 40, detail: "failed at: Export on staging" })],
+    };
+    const { container } = render(<OverviewView overview={overview} status={withJobs} />);
+    const backup = container.querySelector('[data-job="backup"]')!;
+    expect(backup.getAttribute("data-job-state")).toBe("ok");
+    expect(backup.textContent).toContain("OK, last good run 5 hours ago.");
+    expect(backup.textContent).toContain("database + audio snapshot");
+    const exported = container.querySelector('[data-job="export"]')!;
+    expect(exported.getAttribute("data-job-state")).toBe("overdue");
+    expect(exported.textContent).toContain("Overdue: the last run failed; last good run 40 hours ago.");
+    expect(exported.textContent).toContain("failed at: Export on staging");
+    expect(screen.getByText("Last backup")).toBeTruthy();
+    expect(screen.getByText("Last review export to git")).toBeTruthy();
     await noAxe(container);
   });
 
@@ -179,7 +238,7 @@ describe("<PeopleDesk>", () => {
       fireEvent.click(screen.getByRole("button", { name: "Grant role" }));
     });
     const sent = calls.find((c) => c.url === "/api/v1/admin/roles/grant")!;
-    expect(sent.body).toEqual({ email: "kip@example.com", role: "lead", lang: "kln-nandi", dialect: "standard" });
+    expect(sent.body).toEqual({ email: "kip@example.com", role: "lead", lang: "kln-nandi", dialect: "standard", send_email: true });
     expect(sent.headers["X-CSRF-Token"]).toBe("tok123");
     await waitFor(() => expect(screen.getByRole("status").textContent).toBe("kip@example.com is now a lead reviewer for Nandi."));
     expect(router.refresh).toHaveBeenCalled();
@@ -195,7 +254,41 @@ describe("<PeopleDesk>", () => {
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Grant role" }));
     });
-    expect(calls[0]!.body).toEqual({ email: "new@example.com", role: "admin" });
+    expect(calls[0]!.body).toEqual({ email: "new@example.com", role: "admin", send_email: true });
+  });
+
+  it("C-01 (A6): the sign-in email can be unticked, and the notice says what went out", async () => {
+    reply = () => new Response(JSON.stringify({ changed: true, created_account: false, emailed: true, person: person() }), { status: 200 });
+    render(<PeopleDesk page={people()} languages={LANGS} role="" lang="" />);
+    const box = screen.getByLabelText("Email them a sign-in link") as HTMLInputElement;
+    expect(box.checked).toBe(true);
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "wanjiru@example.com" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Grant role" }));
+    });
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("We emailed them a sign-in link"));
+    fireEvent.click(box);
+    expect(box.checked).toBe(false);
+    fireEvent.change(screen.getByLabelText("Email"), { target: { value: "quiet@example.com" } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Grant role" }));
+    });
+    expect(calls.at(-1)!.body).toMatchObject({ email: "quiet@example.com", send_email: false });
+  });
+
+  it("C-01 (A4, A7): shows the area someone gave, and warns that the last language takes the role", async () => {
+    const reviewer = person({ roles: ["reviewer"], languages: [{ lang: "kln-nandi", dialect: "standard", is_lead: false, area: "Kapsabet" }] });
+    reply = () => new Response(JSON.stringify({ changed: true, created_account: false, role_removed: true, person: person({ roles: [], languages: [] }) }), { status: 200 });
+    render(<PeopleDesk page={people({ people: [reviewer], total: 1 })} languages={LANGS} role="" lang="" />);
+    const row = screen.getByRole("row", { name: /wanjiru@example.com/ });
+    expect(within(row).getByText("Area: Kapsabet")).toBeTruthy();
+    fireEvent.click(within(row).getByText("Change roles"));
+    fireEvent.click(within(row).getByRole("button", { name: "Remove Nandi" }));
+    expect(within(row).getByText(/It's their last language, so the reviewer role goes too/)).toBeTruthy();
+    await act(async () => {
+      fireEvent.click(within(row).getByRole("button", { name: "Yes, remove" }));
+    });
+    await waitFor(() => expect(screen.getByRole("status").textContent).toContain("so the reviewer role went too"));
   });
 
   it("changes a row's roles after a confirm, and never offers removing your own admin", async () => {

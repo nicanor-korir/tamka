@@ -15,6 +15,7 @@
         [--action retain|anonymise]
     uv run python -m tamka.admin withdraw-voice <email>
     uv run python -m tamka.admin purge-analytics [--older-than 400d] [--dry-run]
+    uv run python -m tamka.admin heartbeat backup|export ok|failed ["<detail>"]
 
 The user is created if the email has no account yet; they sign in with a magic link.
 `--lead` makes the reviewer a lead for that language: one approval from a lead counts as two.
@@ -54,6 +55,14 @@ Account deletion (M8-03; tamka.account.deletion, docs/09 → User rights; owner 
 - `withdraw-voice` withdraws a person's voice consent and deletes their recordings, as "Withdraw
   voice consent" does, for someone who asks by email; it also works for an account whose deletion
   is final under `retain` (which keeps the recordings, unused, under the consent given).
+
+`heartbeat` (A8, C-01) records one run of a nightly job for `/admin` (`ops_heartbeats`):
+`backup.sh nightly` reports `backup` when it ends, and the review export reports `export` through
+`export-reviews.sh heartbeat` (docs/11 → Ops heartbeats). The detail is a short summary without
+personal data; it is scrubbed and cut to 200 characters anyway.
+
+Removing a reviewer's last language (`revoke <email> reviewer --lang <code>`) also removes the
+reviewer role (A7, C-01), as the console does, and logs both.
 
 `purge-analytics` (M7-03) enforces retention (docs/09 → Product analytics): it deletes product
 analytics events older than `--older-than` (default 400d, about 13 months) and caught errors
@@ -148,9 +157,13 @@ def revoke(
         log_role_event(db, "revoked", "lead", lang=lang, user_id=user.id, actor_id=None)
         return f"{user.email} is no longer a lead for {lang}"
     if role == "reviewer" and lang is not None:
-        revoke_language(db, user, lang, dialect)
+        revoked_lang = revoke_language(db, user, lang, dialect)
         log_role_event(db, "revoked", "reviewer", lang=lang, user_id=user.id, actor_id=None)
-        return f"removed {lang}{'/' + dialect if dialect else ''} from {user.email}"
+        line = f"removed {lang}{'/' + dialect if dialect else ''} from {user.email}"
+        if revoked_lang.role:  # A7: that was their last language
+            log_role_event(db, "revoked", "reviewer", lang=None, user_id=user.id, actor_id=None)
+            line += " (their last language, so the reviewer role went too)"
+        return line
     try:
         revoke_role(db, user, UserRole(role), actor_id=None)  # never the last admin (A-01)
     except RoleError as exc:
@@ -394,6 +407,14 @@ def purge_analytics(db: Session, older_than: timedelta, *, dry_run: bool = False
     )
 
 
+def heartbeat(db: Session, job: str, status: str, detail: str | None) -> str:
+    """Record one run of a nightly job (A8). Commits nothing itself."""
+    from tamka.admin import ops
+
+    row = ops.record(db, job, status == "ok", detail)
+    return f"recorded {row.job} {'ok' if row.ok else 'failed'} at {row.finished_at:%Y-%m-%dT%H:%MZ}"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m tamka.admin", description=__doc__)
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -434,7 +455,16 @@ def main(argv: list[str] | None = None) -> int:
     pa = sub.add_parser("purge-analytics", help="delete analytics events past retention")
     pa.add_argument("--older-than", type=parse_days, default=timedelta(days=400))
     pa.add_argument("--dry-run", action="store_true", help="only count")
+    hb = sub.add_parser("heartbeat", help="record a run of a nightly job for /admin (A8)")
+    hb.add_argument("job", choices=["backup", "export"])
+    hb.add_argument("status", choices=["ok", "failed"])
+    hb.add_argument("detail", nargs="?", default=None, help="a short summary, no personal data")
     args = parser.parse_args(argv)
+    if args.cmd == "heartbeat":
+        with Session(get_engine()) as db:
+            print(heartbeat(db, args.job, args.status, args.detail))
+            db.commit()
+        return 0
     if args.cmd == "purge-analytics":
         with Session(get_engine()) as db:
             print(purge_analytics(db, args.older_than, dry_run=args.dry_run))

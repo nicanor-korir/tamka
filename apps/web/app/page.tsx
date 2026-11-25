@@ -1,6 +1,7 @@
 import { Icon, PronunciationMeter, Tag, TrustBadge } from "@tamka/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LegalLinks } from "@/components/legal/LegalLinks";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { apiGet, hasSessionCookie } from "@/lib/api-server";
@@ -287,6 +288,7 @@ export default async function LandingPage() {
         <p>
           <b lang={nandi}>Saisere!</b> See you tomorrow. · © Tamka, a portfolio project in low-resource language AI
         </p>
+        <LegalLinks />
       </footer>
     </div>
   );

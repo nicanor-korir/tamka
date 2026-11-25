@@ -7,6 +7,7 @@ import { useRef, useState, type FormEvent } from "react";
 import { ApiError } from "@/lib/api/client";
 import {
   ROLE_LABEL,
+  areaLabel,
   day,
   grantMessage,
   grantRole,
@@ -49,6 +50,11 @@ const failure = (e: unknown): string =>
  * People and roles (A-01): grant a role by email, and change anyone's roles from their row. The
  * API applies the CLI's rules (never the last admin, never your own admin role) and logs every
  * change in the role audit log. After a change the server-rendered list reloads.
+ *
+ * C-01: a grant emails the person a 72-hour sign-in link unless "Email them a sign-in link" is
+ * unticked (A6; the same choice applies to the row's "Make lead" and "Make admin"); the
+ * dialect or area someone gave at sign-up shows under their language (A4); removing a
+ * reviewer's last language removes the reviewer role too, and the confirm says so (A7).
  */
 export function PeopleDesk({ page, languages, role: roleFilter, lang: langFilter }: PeopleDeskProps) {
   const router = useRouter();
@@ -58,6 +64,7 @@ export function PeopleDesk({ page, languages, role: roleFilter, lang: langFilter
   const [role, setRole] = useState<ConsoleRole>("reviewer");
   const [lang, setLang] = useState(languages[0]?.code ?? "");
   const [dialect, setDialect] = useState("standard");
+  const [sendEmail, setSendEmail] = useState(true);
   const [pending, setPending] = useState<{ id: string; change: Change } | null>(null);
   const listHeading = useRef<HTMLHeadingElement>(null);
   const names = Object.fromEntries(languages.map((l) => [l.code, l.name]));
@@ -84,7 +91,7 @@ export function PeopleDesk({ page, languages, role: roleFilter, lang: langFilter
     e.preventDefault();
     const target = role === "admin" ? null : lang;
     const ok = await run(
-      () => grantRole({ email, role, ...(target ? { lang: target, dialect } : {}) }),
+      () => grantRole({ email, role, ...(target ? { lang: target, dialect } : {}), send_email: sendEmail }),
       (out) => grantMessage(out, role, target ? nameOf(target) : null),
     );
     if (ok) setEmail("");
@@ -94,7 +101,7 @@ export function PeopleDesk({ page, languages, role: roleFilter, lang: langFilter
     const ok = await run(
       () =>
         c.kind === "grant"
-          ? grantRole({ email: c.person.email ?? "", role: c.role, ...(c.lang ? { lang: c.lang, dialect: c.dialect } : {}) })
+          ? grantRole({ email: c.person.email ?? "", role: c.role, ...(c.lang ? { lang: c.lang, dialect: c.dialect } : {}), send_email: sendEmail })
           : revokeRole({ user_id: c.person.id, role: c.role, ...(c.lang ? { lang: c.lang } : {}) }),
       (out) => (c.kind === "grant" ? grantMessage(out, c.role, c.lang ? nameOf(c.lang) : null) : revokeMessage(out, c.what)),
     );
@@ -127,8 +134,12 @@ export function PeopleDesk({ page, languages, role: roleFilter, lang: langFilter
 
   const confirmText = (c: Change): string => {
     const who = c.person.email ?? "this account";
-    if (c.kind === "grant") return c.role === "admin" ? `Make ${who} an admin? Admins can change everyone's roles.` : `Make ${who} a lead for ${nameOf(c.lang ?? "")}?`;
-    return `Remove ${c.what} from ${who}?`;
+    if (c.kind === "grant") {
+      const mail = sendEmail ? " We'll email them a sign-in link." : "";
+      return c.role === "admin" ? `Make ${who} an admin? Admins can change everyone's roles.${mail}` : `Make ${who} a lead for ${nameOf(c.lang ?? "")}?${mail}`;
+    }
+    const last = c.role === "reviewer" && c.lang && c.person.languages.every((l) => l.lang === c.lang) ? " It's their last language, so the reviewer role goes too." : "";
+    return `Remove ${c.what} from ${who}?${last}`;
   };
 
   const { people, total, limit, offset, q } = page;
@@ -144,8 +155,8 @@ export function PeopleDesk({ page, languages, role: roleFilter, lang: langFilter
           Grant a role
         </h2>
         <p className={styles.caption}>
-          By email. If nobody has an account with it yet, Tamka creates one: they sign in with that email at /save. To invite someone who signed up, use the
-          applications page (it emails them a sign-in link).
+          By email. If nobody has an account with it yet, Tamka creates one. With the box ticked they get an email with a sign-in link that works for 72
+          hours; otherwise they sign in with that email at /save. To invite someone who signed up, use the applications page.
         </p>
         <form className={styles.form} onSubmit={(e) => void onGrant(e)}>
           <div className={`${styles.field} ${styles.fieldWide}`}>
@@ -197,6 +208,10 @@ export function PeopleDesk({ page, languages, role: roleFilter, lang: langFilter
               Usually “standard”
             </span>
           </div>
+          <label className={styles.check} htmlFor="grant-send-email">
+            <input id="grant-send-email" type="checkbox" checked={sendEmail} disabled={busy} onChange={(e) => setSendEmail(e.target.checked)} />
+            Email them a sign-in link
+          </label>
           <Button type="submit" variant="primary" disabled={busy} aria-busy={busy || undefined}>
             {busy ? "Saving…" : "Grant role"}
           </Button>
@@ -246,7 +261,10 @@ export function PeopleDesk({ page, languages, role: roleFilter, lang: langFilter
                         {p.languages.length ? (
                           <ul className={styles.list}>
                             {p.languages.map((l) => (
-                              <li key={`${l.lang}/${l.dialect}`}>{languageLabel(l, nameOf)}</li>
+                              <li key={`${l.lang}/${l.dialect}`}>
+                                {languageLabel(l, nameOf)}
+                                {l.area ? <span className={`${styles.hint} ${styles.area}`}>{areaLabel(l)}</span> : null}
+                              </li>
                             ))}
                           </ul>
                         ) : (

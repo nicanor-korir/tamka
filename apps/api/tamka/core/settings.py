@@ -2,6 +2,7 @@
 
 import hashlib
 import hmac
+import re
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -72,6 +73,12 @@ class Settings(BaseSettings):
     # Who hears about a new reviewer sign-up: comma-separated addresses (the owner, leads). Empty =
     # nobody is emailed; the sign-up still shows on /reviewer/applications.
     reviewer_signup_notify: str = ""
+    # A3 (C-01): a new sign-up also emails that language's lead reviewers (masked applicant email
+    # for leads who aren't admins). false = only REVIEWER_SIGNUP_NOTIFY.
+    reviewer_signup_notify_leads: bool = True
+    # The address /privacy and /terms give for questions and requests (C-01). Empty: the address
+    # in EMAIL_FROM.
+    contact_email: str = ""
 
     # M7-03 product analytics (docs/09 → Product analytics): first-party events in Postgres,
     # keyed by a pseudonymous actor key = HMAC(ANALYTICS_SECRET, learner) that changes every
@@ -195,6 +202,20 @@ class Settings(BaseSettings):
         return hmac.new(
             self.session_secret.encode(), b"tamka.analytics-secret.v1", hashlib.sha256
         ).digest()
+
+    @property
+    def contact_address(self) -> str | None:
+        """Where /privacy and /terms send questions and requests (C-01): CONTACT_EMAIL, else the
+        address in EMAIL_FROM ("Tamka <hello@example.org>" → hello@example.org). None when that
+        is a placeholder (localhost)."""
+        raw = self.contact_email.strip() or self.email_from
+        match = re.search(r"<([^<>@\s]+@[^<>@\s]+)>", raw) or re.fullmatch(
+            r"\s*([^<>@\s]+@[^<>@\s]+)\s*", raw
+        )
+        if match is None:
+            return None
+        address = match.group(1).lower()
+        return None if address.endswith(("@localhost", ".localhost")) else address
 
     @property
     def reviewer_signup_notify_list(self) -> list[str]:

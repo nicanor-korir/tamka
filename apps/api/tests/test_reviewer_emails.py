@@ -7,6 +7,7 @@ from tamka.auth.email import Email, EmailError
 from tamka.core.settings import Settings
 from tamka.trust import emails
 from tamka.trust.applications import mask_email
+from tamka.trust.interest import notice_recipients
 
 
 def test_mask_email_keeps_the_domain_and_two_letters() -> None:
@@ -56,6 +57,64 @@ def test_the_invitation_links_the_sign_in_and_says_how_long_it_works() -> None:
     assert mail.link == link and link in mail.text
     assert 'href="https://tamka.example/auth/callback?token=abc&amp;next=' in mail.html
     assert "https://t.ex/save?intent=login" in mail.text
+
+
+def test_the_console_grant_email_says_what_they_can_do_now() -> None:
+    """A6 (C-01): the invitation's link and hours, "You can now review <language>"."""
+    link = "https://tamka.example/auth/callback?token=abc&next=%2Freviewer%3Fwelcome%3D1"
+    mail = emails.role_granted(
+        "me@example.com",
+        role="reviewer",
+        lang_name="Nandi",
+        link=link,
+        hours=72,
+        web="https://t.ex",
+    )
+    assert mail.subject == "You can now review Nandi on Tamka"
+    assert mail.text.startswith("You can now review Nandi on Tamka.")
+    assert "72 hours" in mail.text and mail.link == link and link in mail.text
+    assert "never approve something you're unsure of" in mail.text
+    assert "https://t.ex/save?intent=login" in mail.text and "https://t.ex/reviewer" in mail.text
+    lead = emails.role_granted(
+        "me@example.com", role="lead", lang_name="Nandi", link=link, hours=72, web="https://t.ex"
+    )
+    assert "lead reviewer for Nandi" in lead.text
+    admin = emails.role_granted(
+        "me@example.com", role="admin", lang_name=None, link=link, hours=72, web="https://t.ex"
+    )
+    assert admin.subject == "You're now an admin on Tamka"
+    assert "https://t.ex/admin" in admin.text and "approve" not in admin.text
+    for m in (mail, lead, admin):
+        assert "me@example.com" not in m.subject + m.text
+
+
+def test_notice_recipients_dedupe_and_mask_leads() -> None:
+    """A3: the owner list first (whole emails), each lead once (masked unless an admin), never
+    the applicant."""
+    got = notice_recipients(
+        ["owner@example.com"],
+        [("Owner@Example.com", False), ("lead@example.com", False), ("boss@example.com", True),
+         ("me@example.com", False)],
+        "Me@Example.com",
+    )  # fmt: skip
+    assert got == [
+        ("owner@example.com", False),
+        ("lead@example.com", True),
+        ("boss@example.com", False),
+    ]
+
+
+def test_the_contact_address_falls_back_to_the_sender() -> None:
+    """C-01 /privacy and /terms: CONTACT_EMAIL, else the address in EMAIL_FROM."""
+    assert Settings(contact_email=" Privacy@Tamka.example ").contact_address == (
+        "privacy@tamka.example"
+    )
+    assert Settings(email_from="Tamka <hello@tamka.example>").contact_address == (
+        "hello@tamka.example"
+    )
+    assert Settings(email_from="hello@tamka.example").contact_address == "hello@tamka.example"
+    assert Settings(email_from="Tamka <no-reply@localhost>").contact_address is None
+    assert Settings(email_from="Tamka").contact_address is None
 
 
 def test_the_decline_email_has_no_links() -> None:

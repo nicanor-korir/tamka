@@ -78,6 +78,19 @@ class ProbeRunRef(BaseModel):
     model: str
 
 
+class JobHeartbeat(BaseModel):
+    """The newest reports of a server job (A8, C-01: `ops_heartbeats`, written by
+    `python -m tamka.admin heartbeat` from `backup.sh nightly` and `export-reviews.sh`)."""
+
+    job: Literal["backup", "export"]
+    last_run_at: datetime | None  # the newest report, ok or not (None: never reported)
+    last_ok: bool | None  # whether that run worked
+    detail: str | None  # its summary (scrubbed, no personal data)
+    last_ok_at: datetime | None  # the newest successful run
+    hours_since_ok: int | None  # whole hours since then (None: never)
+    stale: bool  # no successful run in the last `stale_after_hours` (or never): shown red
+
+
 class Status(BaseModel):
     """What's deployed. Only what the server knows for sure: no secrets, no hosts, no paths."""
 
@@ -87,6 +100,10 @@ class Status(BaseModel):
     migration: str | None  # the database's Alembic revision
     latest_eval_run: EvalRunRef | None
     latest_probe_run: ProbeRunRef | None
+    # A8 (C-01): the nightly backup and review export, as they last reported.
+    jobs: list[JobHeartbeat] = []
+    stale_after_hours: int = 36
+    checked_at: datetime | None = None
 
 
 # ───────────── people and roles ─────────────
@@ -96,6 +113,8 @@ class PersonLanguage(BaseModel):
     lang: str
     dialect: str
     is_lead: bool
+    # A4 (C-01): the dialect or area they gave when they signed up, in their own words (or None).
+    area: str | None = None
 
 
 class Person(BaseModel):
@@ -141,6 +160,9 @@ class GrantIn(BaseModel):
     role: ConsoleRole
     lang: str | None = Field(default=None, max_length=16)  # reviewer and lead only
     dialect: Dialect = "standard"
+    # A6 (C-01): email them a sign-in link (72 hours, as an invitation) with "You can now review
+    # <language>" (admin: "You're now an admin"). Only when the grant changed something.
+    send_email: bool = True
 
 
 class RevokeIn(BaseModel):
@@ -156,6 +178,11 @@ class RoleChangeOut(BaseModel):
     changed: bool  # False: they already had it (grant) or didn't have it (revoke); nothing logged
     created_account: bool  # grant only: no account had the email, so one was made
     person: Person
+    # A6, grant only: True sent, False the email failed (the grant stands), None not sent (not
+    # asked, nothing changed, or the account is closed).
+    emailed: bool | None = None
+    # A7, revoke of a language: it was their last one, so the reviewer role went too.
+    role_removed: bool = False
 
 
 class EventPerson(BaseModel):

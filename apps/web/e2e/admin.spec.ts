@@ -5,7 +5,7 @@
  * axe in light and dark on each console page with the e2e database's real data.
  */
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
-import { expectNoAxeViolations, grantAdmin, grantReviewer, signIn } from "./helpers";
+import { emailsTo, expectNoAxeViolations, grantAdmin, grantReviewer, heartbeat, signIn } from "./helpers";
 
 const runId = (testInfo: TestInfo) => `${Date.now()}-${testInfo.workerIndex}-${testInfo.retry}`;
 
@@ -43,9 +43,12 @@ test.describe("A-01 admin console", () => {
       await page.getByLabel("Email", { exact: true }).fill(lead);
       await page.getByLabel("Role", { exact: true }).selectOption("lead");
       await page.getByLabel("Language", { exact: true }).selectOption("kln-nandi");
+      await expect(page.getByLabel("Email them a sign-in link", { exact: true })).toBeChecked();
       await page.getByRole("button", { name: "Grant role", exact: true }).click();
       await expect(page.locator(".tk-banner").filter({ hasText: `${lead} is now a lead reviewer for Nandi.` })).toBeVisible();
-      await expect(page.getByText("Tamka created an account for this email")).toBeVisible();
+      await expect(page.getByText(/Tamka created an account for this email/)).toBeVisible();
+      // C-01 (A6): the grant emailed them a 72-hour sign-in link.
+      await expect(page.locator(".tk-banner").filter({ hasText: "We emailed them a sign-in link" })).toBeVisible();
 
       // The person, found by email.
       await page.getByLabel("Email contains", { exact: true }).fill(lead);
@@ -79,6 +82,66 @@ test.describe("A-01 admin console", () => {
         await expect(page.getByRole("heading", { level: 1, name: h1 })).toBeVisible();
         await axeBothThemes(page);
       }
+    } finally {
+      await context.close();
+    }
+  });
+
+  test("C-01: a console grant emails a sign-in link that opens the reviewer desk", async ({ browser }, testInfo) => {
+    const run = runId(testInfo);
+    const admin = `e2e-admin-mail-${run}@example.com`;
+    const reviewer = `e2e-granted-${run}@example.com`;
+    grantAdmin(admin);
+    const context = await signIn(browser, admin, testInfo);
+    try {
+      const page = await context.newPage();
+      await page.goto("/admin/people");
+      await page.getByLabel("Email", { exact: true }).fill(reviewer);
+      await page.getByLabel("Role", { exact: true }).selectOption("reviewer");
+      await page.getByLabel("Language", { exact: true }).selectOption("sw");
+      await page.getByRole("button", { name: "Grant role", exact: true }).click();
+      await expect(page.locator(".tk-banner").filter({ hasText: "We emailed them a sign-in link" })).toBeVisible();
+      await expect.poll(() => emailsTo(reviewer).length, { timeout: 10_000 }).toBe(1);
+      const [mail] = emailsTo(reviewer);
+      expect(mail!.subject).toBe("You can now review Kiswahili on Tamka");
+      expect(mail!.subject).not.toContain(reviewer);
+      expect(mail!.text).toContain("72 hours");
+      // The audit log says the email went out.
+      await page.goto("/admin/audit?event=granted&lang=sw");
+      await expect(page.getByRole("row").filter({ hasText: reviewer })).toHaveCount(1);
+    } finally {
+      await context.close();
+    }
+    // The link signs them in and opens the reviewer desk with the welcome.
+    const fresh = await browser.newContext({ baseURL: testInfo.project.use.baseURL });
+    try {
+      const me = await fresh.newPage();
+      await me.goto(emailsTo(reviewer)[0]!.link!);
+      await me.waitForURL((url) => url.pathname === "/reviewer" && url.searchParams.get("welcome") === "1");
+      await expect(me.getByRole("region", { name: "Welcome to the reviewer desk" })).toBeVisible();
+    } finally {
+      await fresh.close();
+    }
+  });
+
+  test("C-01: the overview shows when the backup and the review export last reported", async ({ browser }, testInfo) => {
+    const run = runId(testInfo);
+    const admin = `e2e-admin-ops-${run}@example.com`;
+    grantAdmin(admin);
+    heartbeat("backup", "ok", `e2e backup ${run}`);
+    heartbeat("export", "failed", `e2e export ${run}`);
+    const context = await signIn(browser, admin, testInfo);
+    try {
+      const page = await context.newPage();
+      await page.goto("/admin");
+      const backup = page.locator('[data-job="backup"]');
+      await expect(backup).toContainText(`e2e backup ${run}`);
+      await expect(backup).toHaveAttribute("data-job-state", "ok");
+      await expect(backup).toContainText("OK, last good run less than an hour ago.");
+      const exported = page.locator('[data-job="export"]');
+      await expect(exported).toContainText(`e2e export ${run}`);
+      await expect(exported).not.toHaveAttribute("data-job-state", "ok");
+      await axeBothThemes(page);
     } finally {
       await context.close();
     }

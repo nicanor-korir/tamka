@@ -142,7 +142,7 @@ class User(Base):
         # One live account per email. A deleted account may keep its email (the `retain` final
         # action), so the same address can sign up again as a new account (migration 0021).
         Index("users_email_live", "email", unique=True, postgresql_where=sql("deleted_at IS NULL")),
-        # M8-05 (migration 0023): one live account per phone number, as for email.
+        # M8-05 (migration 0024): one live account per phone number, as for email.
         Index("users_phone_live", "phone", unique=True, postgresql_where=sql("deleted_at IS NULL")),
         CheckConstraint(r"phone ~ '^\+[1-9][0-9]{7,14}$'", name="users_phone_e164_check"),
     )
@@ -200,6 +200,11 @@ class UserRoleGrant(Base):
 
 class ReviewerLanguage(Base):
     __tablename__ = "reviewer_languages"
+    __table_args__ = (
+        CheckConstraint(
+            "area IS NULL OR char_length(area) <= 80", name="reviewer_languages_area_check"
+        ),
+    )
     user_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
     )
@@ -207,6 +212,10 @@ class ReviewerLanguage(Base):
     dialect: Mapped[str] = mapped_column(Text, primary_key=True, server_default=sql("'standard'"))
     # A lead's approval counts as two for this language (owner decision 2026-11-22).
     is_lead: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=sql("false"))
+    # A4 (C-01, migration 0023): the dialect or area the person gave when they signed up to review
+    # (`reviewer_interest.dialect`, their own words), kept when they're invited. Shown to admins and
+    # on their own desk; never a review key (that's `dialect`).
+    area: Mapped[str | None] = mapped_column(Text)
 
 
 class MagicLink(Base):
@@ -219,7 +228,7 @@ class MagicLink(Base):
 
 
 class PhoneCode(Base):
-    """A sign-in code sent by text (M8-05, migration 0023; tamka.auth.phone). Neither the number
+    """A sign-in code sent by text (M8-05, migration 0024; tamka.auth.phone). Neither the number
     nor the code is stored: both are HMACs with a key derived from SESSION_SECRET. A code belongs
     to the session that asked for it (a guest, or an account adding a phone) and works only there,
     once, for 10 minutes, with 5 tries. Rows older than two days are deleted."""
@@ -625,9 +634,38 @@ class Enrolment(Base):
     created_at: Mapped[datetime] = _created()
 
 
+class EnrolmentGoal(Base):
+    """A course's daily goal from the learner's local date it took effect (A14, migration 0023).
+    One row per enrolment and day (a second change the same day replaces the first); /progress
+    judges each past day against the goal of that day (tamka.progress.goal)."""
+
+    __tablename__ = "enrolment_goals"
+    __table_args__ = (
+        CheckConstraint("daily_min BETWEEN 1 AND 240", name="enrolment_goals_daily_min_check"),
+    )
+    enrolment_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("enrolments.id", ondelete="CASCADE"), primary_key=True
+    )
+    effective_on: Mapped[date] = mapped_column(Date, primary_key=True)
+    daily_min: Mapped[int] = mapped_column(Integer, nullable=False)
+    created_at: Mapped[datetime] = _created()
+
+
+def _by_learner(table: str, *columns: str) -> tuple[Index, Index]:
+    """The progress reads' indexes (A13, migration 0023): a table's rows of one learner, partial
+    per `user_id` / `guest_id` like `cards_user_lexeme`."""
+    return (
+        Index(f"{table}_user", "user_id", *columns, postgresql_where=sql("user_id IS NOT NULL")),
+        Index(f"{table}_guest", "guest_id", *columns, postgresql_where=sql("guest_id IS NOT NULL")),
+    )
+
+
 class LessonCompletion(Base):
     __tablename__ = "lesson_completions"
-    __table_args__ = (CheckConstraint(ONE_LEARNER, name="lesson_completions_learner_check"),)
+    __table_args__ = (
+        CheckConstraint(ONE_LEARNER, name="lesson_completions_learner_check"),
+        *_by_learner("lesson_completions", "lesson_id", "completed_at"),
+    )
     id: Mapped[uuid.UUID] = _uuid_pk()
     user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     guest_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("guests.id"))
@@ -644,7 +682,10 @@ class ReviewSession(Base):
     """A finished review session (M4-02). Its minutes count toward streaks like lessons."""
 
     __tablename__ = "review_sessions"
-    __table_args__ = (CheckConstraint(ONE_LEARNER, name="review_sessions_learner_check"),)
+    __table_args__ = (
+        CheckConstraint(ONE_LEARNER, name="review_sessions_learner_check"),
+        *_by_learner("review_sessions", "lang", "completed_at"),
+    )
     id: Mapped[uuid.UUID] = _uuid_pk()
     user_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("users.id"))
     guest_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("guests.id"))
@@ -677,6 +718,19 @@ class Attempt(Base):
             "idempotency_key",
             unique=True,
             postgresql_where=sql("guest_id IS NOT NULL AND idempotency_key IS NOT NULL"),
+        ),
+        # A13: a learner's answers, newest last (progress, reviews, lesson runs).
+        Index(
+            "attempts_user_time",
+            "user_id",
+            "created_at",
+            postgresql_where=sql("user_id IS NOT NULL"),
+        ),
+        Index(
+            "attempts_guest_time",
+            "guest_id",
+            "created_at",
+            postgresql_where=sql("guest_id IS NOT NULL"),
         ),
     )
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
@@ -731,6 +785,11 @@ class Card(Base):
 
 class ReviewLog(Base):
     __tablename__ = "review_logs"
+    __table_args__ = (
+        # A13: a card's history (progress, review sessions) and an attempt's log (replays).
+        Index("review_logs_card", "card_id", "reviewed_at"),
+        Index("review_logs_attempt", "attempt_id", postgresql_where=sql("attempt_id IS NOT NULL")),
+    )
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     card_id: Mapped[uuid.UUID] = mapped_column(
         ForeignKey("cards.id", ondelete="CASCADE"), nullable=False
@@ -1113,3 +1172,31 @@ class ErrorEvent(Base):
     release: Mapped[str | None] = mapped_column(Text)
     request_id: Mapped[str | None] = mapped_column(Text)
     created_at: Mapped[datetime] = _created()
+
+
+# ───────────── Operations (C-01) ─────────────
+
+OPS_JOBS = ("backup", "export")
+
+
+class OpsHeartbeat(Base):
+    """One finished run of a server job (A8, migration 0023): the nightly backup (`backup.sh
+    nightly`) and the nightly review export (`export-reviews.sh heartbeat`), written with
+    `python -m tamka.admin heartbeat`. `/admin` shows the newest per job. No personal data: the
+    detail is a short summary, scrubbed (tamka.core.scrub) and at most 200 characters."""
+
+    __tablename__ = "ops_heartbeats"
+    __table_args__ = (
+        CheckConstraint("job IN ('backup', 'export')", name="ops_heartbeats_job_check"),
+        CheckConstraint(
+            "detail IS NULL OR char_length(detail) <= 200", name="ops_heartbeats_detail_check"
+        ),
+        Index("ops_heartbeats_job_time", "job", "finished_at"),
+    )
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    job: Mapped[str] = mapped_column(Text, nullable=False)
+    ok: Mapped[bool] = mapped_column(Boolean, nullable=False)
+    detail: Mapped[str | None] = mapped_column(Text)
+    finished_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=NOW
+    )

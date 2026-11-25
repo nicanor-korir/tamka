@@ -10,6 +10,8 @@
 #    finalised (kept, deactivated: the default `retain`), one still in its grace period isn't.
 # 4. Disaster: wipe the database and storage volumes, `restore --yes`, and check the row counts,
 #    the decision and the audio object's sha256 survived.
+# Both jobs report to the API (A8, C-01: `ops_heartbeats`): the export through
+# `export-reviews.sh heartbeat`, the backup at the end of `nightly`, a failed night as failed.
 #
 # Needs the API image as $IMAGE_PREFIX/tamka-api:$TAG (CI: local/tamka-api:ci). Leaves the stack
 # down. Uses a fresh .env (init-env.sh) if there is none.
@@ -52,6 +54,11 @@ if grep -rqE '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}' "$TMP/export/expor
   fail "the export contains an email address"
 fi
 echo "ok: $WORD verified in content/lexicon/$LANG_OF.jsonl, nothing else changed"
+sh -s heartbeat ok "committed 0123abc: 1 entry updated" < export-reviews.sh # as the workflow does
+[ "$(sql "SELECT ok::text || ' ' || detail FROM ops_heartbeats WHERE job = 'export' ORDER BY id DESC LIMIT 1")" = "true committed 0123abc: 1 entry updated" ] \
+  || fail "the export heartbeat didn't reach ops_heartbeats"
+if sh export-reviews.sh heartbeat maybe "x" 2>/dev/null; then fail "export-reviews.sh accepted a bad status"; fi
+echo "ok: the export reported its run"
 
 step "backup: known audio object, init, nightly, check"
 head -c 65536 /dev/urandom > "$TMP/known.ogg"
@@ -71,6 +78,11 @@ sh backup.sh nightly
 [ "$(sql "SELECT count(*) FROM users WHERE email = 'grace@example.com' AND deleted_at IS NULL")" = 1 ] \
   || fail "the nightly job finalised an account still in its grace period"
 echo "ok: the daily account-deletion job ran with the backup"
+[ "$(sql "SELECT ok FROM ops_heartbeats WHERE job = 'backup' ORDER BY id DESC LIMIT 1")" = t ] \
+  || fail "the nightly backup didn't report ok to ops_heartbeats"
+sql "SELECT detail FROM ops_heartbeats WHERE job = 'backup' ORDER BY id DESC LIMIT 1" | grep -q '^database + audio snapshot' \
+  || fail "the backup heartbeat has no summary"
+echo "ok: the nightly backup reported its run"
 sh backup.sh check
 sh backup.sh snapshots
 

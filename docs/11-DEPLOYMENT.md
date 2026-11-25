@@ -277,6 +277,7 @@ Logs: `cd /opt/tamka && docker compose logs -f --tail=200 api web caddy`.
 - **Backups:** see [Backups and restore](#backups-and-restore-p1) below: an encrypted nightly backup of the database and the audio with a restore drill. Separately, the `backup` service still writes a plain `/opt/tamka/backups/tamka-YYYY-MM-DD.dump` every night and keeps the newest 7 (same disk, unencrypted: handy for a quick look, not a backup on its own).
 - **Review decisions to git:** the nightly **Export reviews** workflow; see [Nightly export of review decisions](#nightly-export-of-review-decisions-p1).
 - **Account deletions (M8-03):** finalised by the nightly cron; see [Daily jobs](#daily-jobs-m8-03).
+- **Is the night OK?** `/admin` → Operations shows the last backup and the last review export, N hours ago, red after 36 hours without a good run; see [Ops heartbeats](#ops-heartbeats-c-01).
 - **New words for reviewers:** the **Candidates** workflow; see [Candidate words](#candidate-words-p3).
 - **Image version:** each deploy writes `TAG` (the git sha) and `IMAGE_PREFIX` into `.env`, so `docker compose …` commands you run by hand use the deployed images. Don't edit those two lines.
 - **Restart one service after editing `.env`:** `docker compose up -d api` (or `web`, `caddy`).
@@ -291,8 +292,8 @@ Logs: `cd /opt/tamka && docker compose logs -f --tail=200 api web caddy`.
 
 | Page | What it's for |
 | --- | --- |
-| **Overview** (`/admin`) | Per language: words and lesson items by trust status, open review tasks (items and words), AI-proposed words waiting, lead and other reviewers, decisions in the last 7 days, sign-ups waiting (links to the applications), and audio coverage of verified items (native, approved synthetic, none). **Operations:** the deployed commit (`TAG`, linked to GitHub), API version, database migration, the newest eval run and word probe. The nightly review export and the backups aren't visible to the app: the page links to the **Export reviews** runs and to [Backups and restore](#backups-and-restore-p1) instead of guessing |
-| **People and roles** (`/admin/people`) | Everyone with a role (admins first); search any account by email. **Grant a role** by email: Reviewer, Lead reviewer or Admin, with the language and dialect (`standard` unless you know better). An email with no account gets one (they sign in at `/save`; nothing is emailed: to email a sign-in link, invite their sign-up instead). **Change roles** on a row: make or remove a lead, remove a language, remove the reviewer role, make or remove an admin; each asks first. You can't remove your own admin role, and Tamka never removes its last admin |
+| **Overview** (`/admin`) | Per language: words and lesson items by trust status, open review tasks (items and words), AI-proposed words waiting, lead and other reviewers, decisions in the last 7 days, sign-ups waiting (links to the applications), and audio coverage of verified items (native, approved synthetic, none). **Operations:** the deployed commit (`TAG`, linked to GitHub), API version, database migration, the newest eval run and word probe, and (C-01) **Last backup** and **Last review export to git** as the jobs reported them: OK, Failed or **Overdue** (red: no good run in 36 hours, or never), N hours ago, with the job's summary and links to [Backups and restore](#backups-and-restore-p1) and the **Export reviews** runs ([Ops heartbeats](#ops-heartbeats-c-01)) |
+| **People and roles** (`/admin/people`) | Everyone with a role (admins first); search any account by email. **Grant a role** by email: Reviewer, Lead reviewer or Admin, with the language and dialect (`standard` unless you know better). An email with no account gets one. With **Email them a sign-in link** ticked (the default, C-01) they get "You can now review <language> on Tamka" (or "You're now an admin") with a sign-in link valid 72 hours, as an invitation; untick it to grant quietly (they sign in at `/save`). The box applies to a row's "Make lead" and "Make admin" too. **Change roles** on a row: make or remove a lead, remove a language (their last one takes the reviewer role with it, C-01; the confirm says so), remove the reviewer role, make or remove an admin; each asks first. Under each language: the dialect or area they gave when they signed up ("Area: Kapsabet", C-01). You can't remove your own admin role, and Tamka never removes its last admin |
 | **Audit log** (`/admin/audit`) | Every invitation, decline, grant and revoke (applications page, console and CLI), newest first, filtered by language, action and role; "Admin CLI" when it came from the terminal |
 | **Reviewer quality** (`/admin/reviewers`) | Per reviewer and language: decisions, approvals, approvals someone else later rejected or corrected (a hint, not a rule), last active |
 | **Audio** (`/admin/audio`) | Clips by source and listen status; recordings still not Opus with **Check first (dry run)** and **Transcode to Opus** (1–20 per click, oldest first, safe to repeat) |
@@ -375,16 +376,32 @@ sudo -u deploy sh -c 'echo "REVIEWER_SIGNUP_NOTIFY=you@example.com" >> .env'
 sudo -u deploy docker compose up -d api
 ```
 
-Leave it out (or empty) and nobody is emailed; sign-ups still wait on the page. The email's subject is "New reviewer sign-up for <language>"; the applicant's email is only in the body. The migration (`0019_reviewer_signup`) runs with the next deploy.
+Leave it out (or empty) and only the language's leads are emailed; sign-ups still wait on the page. **Leads hear too (C-01, A3):** each lead reviewer of the sign-up's language (open accounts) gets the same notice, once per address even if it is also in `REVIEWER_SIGNUP_NOTIFY`, with the applicant's email masked unless the lead is an admin (as on the page). `REVIEWER_SIGNUP_NOTIFY_LEADS=false` in `.env` turns that off. The email's subject is "New reviewer sign-up for <language>"; the applicant's email is only in the body. The migration (`0019_reviewer_signup`) runs with the next deploy.
 
 **Every time** 🌐:
 
 1. The email arrives (or you look): open `https://SITE_HOST/reviewer/applications` (the reviewer desk has an **Applications** button for admins and leads). Each card shows the language, "Native speaker" or "Fluent, not native", the dialect or area, "Can record audio", the note and the date. As admin you see every language and the whole email; a lead sees their languages only, with the email masked.
-2. **Invite** (as admin, pick **Reviewer** or **Lead reviewer** in "Invite as" first): Tamka creates their account, makes them a reviewer for that language (dialect `standard`), and emails them "You're invited to review <language> on Tamka" with a sign-in link (valid 72 hours) that opens `/reviewer` with a short welcome. The card goes and the sign-up is deleted. If the page says the email didn't go out, the reviewer role is granted already and the card stays: press Invite again later (Resend → **Logs** shows why).
+2. **Invite** (as admin, pick **Reviewer** or **Lead reviewer** in "Invite as" first): Tamka creates their account, makes them a reviewer for that language (dialect `standard`, with the dialect or area they gave kept on the grant: C-01, shown on `/admin/people` and on their desk), and emails them "You're invited to review <language> on Tamka" with a sign-in link (valid 72 hours) that opens `/reviewer` with a short welcome. The card goes and the sign-up is deleted. If the page says the email didn't go out, the reviewer role is granted already and the card stays: press Invite again later (Resend → **Logs** shows why).
 3. **Decline…**: leave "Send them a polite email" ticked (or untick it), then **Decline and delete**.
 4. Below the cards, **Reviewers** lists each reviewer of the language with "N of M approvals later rejected or corrected": approvals that someone else later rejected or corrected. It's a hint for leads, not a rule (two approvals still verify; a lead's counts as two).
 
 An invited reviewer whose link expired signs in at `https://SITE_HOST/save?intent=login` with the same email, then opens `/reviewer`. Every invite, decline, grant and revoke (app or CLI) is in `role_events`, without email addresses. Revoking a reviewer or making an existing reviewer a lead is on `/admin/people` (A-01); the CLI (`grant`, `revoke`, `interest`, `interest-delete`) still works as the fallback.
+
+## Ops heartbeats (C-01)
+
+The two nightly jobs run outside the API, so each reports its run to it (A8): one row in `ops_heartbeats` (job, when it finished, ok or failed, a short summary without personal data), written with the admin CLI inside the API container:
+
+```sh
+docker compose exec -T api python -m tamka.admin heartbeat backup ok "database + audio snapshot (tamka-staging); repository check: not tonight"
+docker compose exec -T api python -m tamka.admin heartbeat export failed "failed at: Export on staging (run 123)"
+```
+
+- **The backup** (`backup.sh nightly`) reports when the night ends: `ok` with what it did, or `failed` with the step that failed (`failed at: audio mirror (exit 1)`, or `account deletions (the backup itself is OK)`). On production too (Deploy production copies the same `backup.sh`).
+- **The review export** ([Nightly export](#nightly-export-of-review-decisions-p1)) reports from the workflow's last step over the same SSH (`export-reviews.sh heartbeat ok|failed "<summary>"`): `committed <sha>: N updated, M added, K skipped`, `no new review decisions (staging runs <sha>)`, or `failed at: <step> (run <id>)`. Only runs that could commit report (the schedule, or a run by hand on main without dry run).
+- **`/admin` → Operations** shows each as **OK**, **Failed** (the last run failed, the one before was fine) or **Overdue** in red: no successful run in 36 hours (two missed nights with slack for a late GitHub schedule) or never. `GET /v1/admin/status` → `jobs` (docs/05 → Admin). The production preflight (`preflight.sh go-live`) checks the backup's last report too.
+- **Never fails a job:** if the API container is down the report is skipped (the log says so) and the overview turns red the next day, which is the point. The summary is scrubbed (no email, token or public IP address) and cut to 200 characters; each report prunes that job's rows older than 90 days.
+- **No server step:** the deploy copies the new `backup.sh` and `export-reviews.sh`, the existing cron line and workflow run them, and the migration (`0023_cleanup`) runs in the release step. The first reports appear after the next night.
+- **CI:** `deploy/staging/test-ops.sh` checks both land (and a bad status is refused); the production rehearsal checks the backup's.
 
 ## Daily jobs (M8-03)
 
@@ -419,7 +436,7 @@ curl -s https://<site>/api/v1/auth/methods     # {"methods":["email","phone"],"p
 - `SMS_PROVIDER=console` is refused outside local/test (the API won't start): it logs live codes. Locally and in e2e it's how codes are read (`SMS_OUTBOX_DIR`).
 - The API checks the credentials at startup; a missing key fails the start instead of the first sign-in. Staging's `init-env.sh` writes the lines empty (new servers); an existing `.env` needs them added.
 - To turn it off: empty `SMS_PROVIDER` and recreate the api container. Accounts that have only a phone number can't sign in while it's off.
-- Nothing to migrate or deploy: migration `0023_phone_sign_in` comes with the normal deploy.
+- Nothing to migrate or deploy: migration `0024_phone_sign_in` comes with the normal deploy.
 
 ## Backups and restore (P1)
 
@@ -694,7 +711,9 @@ Staging runs `6d6a512…`. Commit: true, changed: true.
   - `sw/unit-02-market.json`
 ```
 
-and a new commit on main by `github-actions[bot]`. With nothing new the log says `No new review decisions.` and nothing is committed. Secrets: the four `STAGING_SSH_*` of **Deploy staging**. Permissions: `contents: write` (the commit) and `actions: write` (starting CI), nothing else.
+and a new commit on main by `github-actions[bot]`. With nothing new the log says `No new review decisions.` and nothing is committed. Secrets: the four `STAGING_SSH_*` of **Deploy staging**. Permissions: `contents: write` (the commit) and `actions: write` (starting CI), nothing else. Since C-01 the last step reports the run to staging's API for `/admin` ([Ops heartbeats](#ops-heartbeats-c-01)).
+
+**Does it really commit? (checked 2026-11-25, C-01).** Yes, nothing to add. The push uses the job's own `GITHUB_TOKEN` with `contents: write`; `main` has no branch protection and no rulesets (`GET /repos/…/branches/main/protection` → 404 "Branch not protected", `GET /repos/…/rules/branches/main` → `[]`), and the **Candidates** workflow pushes to main the same way (its `github-actions[bot]` commits are on main). So no deploy key and no personal token are needed. The only scheduled run so far (2026-11-24, run 45379451728) reached staging over SSH, exported, merged and validated, and found `No new review decisions` (no reviewer had decided anything yet), so there was nothing to commit. If `main` ever gets branch protection, either allow `github-actions[bot]` to bypass it, or give the workflow a fine-grained token with `contents: write` (a repository secret, used in `actions/checkout`'s `token:`) from an account that may push, or change the step to open a pull request.
 
 ## Candidate words (P3)
 

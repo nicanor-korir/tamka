@@ -118,6 +118,9 @@ docker compose run --rm -T rclone rcat "storage:$bucket/ci/known.ogg" < "$TMP/kn
 sh backup.sh init
 sh backup.sh nightly
 sh backup.sh snapshots | grep -q tamka-production || fail "snapshots aren't tagged with host tamka-production"
+# A8 (C-01): the night reported itself to the API (/admin shows it).
+docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "SELECT ok FROM ops_heartbeats WHERE job = '"'backup'"' ORDER BY id DESC LIMIT 1"' \
+  | grep -qx t || fail "the nightly backup didn't report ok to ops_heartbeats"
 sh restore-drill.sh
 grep -q ' ok$' .last-restore-drill || fail "the drill didn't record a pass"
 

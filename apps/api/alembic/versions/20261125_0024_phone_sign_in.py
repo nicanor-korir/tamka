@@ -8,8 +8,8 @@
   phone: exactly one, `phone_codes_learner_check`); when it expires (10 minutes), how many wrong
   tries it has had (5 burn it) and when it was used. The API deletes rows older than two days.
 
-Revision ID: 0023_phone_sign_in
-Revises: 0022_observability
+Revision ID: 0024_phone_sign_in
+Revises: 0023_cleanup
 Create Date: 2026-11-25 12:00:00
 """
 
@@ -20,8 +20,8 @@ from sqlalchemy.dialects import postgresql
 
 from alembic import op
 
-revision: str = "0023_phone_sign_in"
-down_revision: str | None = "0022_observability"
+revision: str = "0024_phone_sign_in"
+down_revision: str | None = "0023_cleanup"
 branch_labels: str | Sequence[str] | None = None
 depends_on: str | Sequence[str] | None = None
 

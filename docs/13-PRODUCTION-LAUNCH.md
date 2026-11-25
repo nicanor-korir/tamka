@@ -239,7 +239,7 @@ sh restore-drill.sh install-cron      # the 1st of each month, 04:30 UTC
 
 ### 14. Go live 🖥️ + 🌐
 
-`sh preflight.sh go-live` must end with `0 failure(s)`. It runs everything above plus: the nightly cron, a snapshot under 26 hours old in the off-server repository, a passed restore drill in the last 35 days (and its monthly cron), at least one admin, `REVIEWER_SIGNUP_NOTIFY`, `BACKUP_PING_URL`, the error-tracking choice and `/privacy`. Then work through the checklist below.
+`sh preflight.sh go-live` must end with `0 failure(s)`. It runs everything above plus: the nightly cron, a snapshot under 26 hours old in the off-server repository, the last nightly backup's own report to the API (ok, at most 36 hours old; C-01 ops heartbeats), a passed restore drill in the last 35 days (and its monthly cron), at least one admin, `REVIEWER_SIGNUP_NOTIFY`, `BACKUP_PING_URL`, the error-tracking choice, `/privacy`, `/terms` and `CONTACT_EMAIL`. Then work through the checklist below.
 
 ## Go-live checklist
 
@@ -247,9 +247,9 @@ sh restore-drill.sh install-cron      # the 1st of each month, 04:30 UTC
 - [ ] `sh preflight.sh go-live`: 0 failures.
 - [ ] Backups: initialised off-server, nightly cron, a restore drill passed (`.last-restore-drill` says `ok`), the restic password in your password manager, `BACKUP_PING_URL` set (recommended).
 - [ ] Admin account granted (`/admin` opens); nobody else has a role you didn't give.
-- [ ] Reviewer sign-up notices: `REVIEWER_SIGNUP_NOTIFY` set to your address (and leads').
+- [ ] Reviewer sign-up notices: `REVIEWER_SIGNUP_NOTIFY` set to your address (each language's leads are emailed automatically since C-01; `REVIEWER_SIGNUP_NOTIFY_LEADS=false` stops that).
 - [ ] Error tracking: decided (self-hosted log only, or a vendor's DSN in `.env`).
-- [ ] Privacy notice and terms published at `/privacy` and `/terms` (not built yet: written from docs/09 once the account-deletion wording is final), read and approved by you, ideally reviewed by a qualified person (docs/09 → Legal context), with the off-server backup provider named in it.
+- [ ] Privacy notice and terms at `/privacy` and `/terms`: built as dated drafts in C-01 (written from docs/09 and the built behaviour; the contact is `CONTACT_EMAIL`, else the `EMAIL_FROM` address; preflight go-live checks both answer 200 and that `CONTACT_EMAIL` is set). Still to do: read and approve them, ideally have a qualified person review them (docs/09 → Legal context), name the off-server backup provider in the privacy notice's "Who else handles it", and update `LEGAL_UPDATED` in `apps/web/lib/legal.ts` when the text changes.
 - [ ] Content: verified only (preflight's "no unreviewed items" PASS); `/quality` shows the measured numbers.
 - [ ] Email: a sign-in link to a fresh address arrives (Resend → Logs shows it delivered).
 - [ ] As a guest in a private window: the landing page loads, **Start** → a Kiswahili lesson → finish it. This is M7-04's acceptance test: tick M7-04 in docs/02 with the date and the Deploy production run id.
@@ -296,7 +296,7 @@ New server, steps 1–9 (a new `.env`: pass the old `RESTIC_PASSWORD` from your 
 
 ## Phone sign-in (M8-05, optional)
 
-Built and **off**: with `SMS_PROVIDER` empty (what `init-env.sh` writes) the API lists email only (`GET /api/v1/auth/methods` → `{"methods":["email"]}`) and /save shows no phone option. Turning it on is an account with a provider and four lines in `.env`; no deploy and no migration (migration `0023_phone_sign_in` is already applied). How it works: docs/05 → Phone sign-in; privacy: docs/09 → Phone numbers.
+Built and **off**: with `SMS_PROVIDER` empty (what `init-env.sh` writes) the API lists email only (`GET /api/v1/auth/methods` → `{"methods":["email"]}`) and /save shows no phone option. Turning it on is an account with a provider and four lines in `.env`; no deploy and no migration (migration `0024_phone_sign_in` is already applied). How it works: docs/05 → Phone sign-in; privacy: docs/09 → Phone numbers.
 
 1. **Pick a provider** 🌐.
 

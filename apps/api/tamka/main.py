@@ -7,6 +7,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from tamka import __version__
 from tamka.account.api import router as account_router
+from tamka.account.legal import router as legal_router
 from tamka.admin.api import router as admin_router
 from tamka.admin.observability import router as admin_observability_router
 from tamka.auth.magic import router as auth_router
@@ -73,6 +74,7 @@ def create_app() -> FastAPI:
     app.include_router(phone_router)  # M8-05: off until SMS_PROVIDER is set
     app.include_router(courses_router)
     app.include_router(account_router)
+    app.include_router(legal_router)  # C-01: /v1/legal (the contact for /privacy and /terms)
     app.include_router(lessons_router)
     app.include_router(demo_router)
     app.include_router(lexicon_router)

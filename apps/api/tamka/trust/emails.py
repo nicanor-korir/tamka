@@ -1,9 +1,12 @@
 """Reviewer sign-up emails (P7; docs/09 → Reviewer interest).
 
 - `offer_received`: to the applicant, "we got your offer". No links at all.
-- `signup_notice`: to REVIEWER_SIGNUP_NOTIFY (the owner, leads): a new sign-up, with a link to
-  /reviewer/applications. The applicant's email is in the body, never in the subject.
+- `signup_notice`: to REVIEWER_SIGNUP_NOTIFY (the owner) and, since C-01 (A3), the language's
+  leads: a new sign-up, with a link to /reviewer/applications. The applicant's email is in the
+  body (masked for leads who aren't admins, as on the page), never in the subject.
 - `invitation`: to an invited reviewer, with a one-time sign-in link that opens /reviewer.
+- `role_granted`: to someone an admin granted a role in the console (A6, C-01): "You can now
+  review <language>" (or "You're now an admin"), with the invitation's one-time sign-in link.
 - `declined`: to a declined applicant (optional). No links.
 
 Every send fails soft (`send_soft`): a provider error is logged without the address and never
@@ -103,6 +106,41 @@ def invitation(to: str, *, lang_name: str, lead: bool, link: str, hours: int, we
         ],
         link=link,
     )
+
+
+def role_granted(
+    to: str, *, role: str, lang_name: str | None, link: str, hours: int, web: str
+) -> Email:
+    """A6: an admin granted `role` (reviewer, lead or admin) on /admin/people. The link is the
+    invitation's (one use, `hours` long) and opens the reviewer desk, or the console for admins."""
+    if role == "admin":
+        subject = "You're now an admin on Tamka"
+        first = "You're now an admin on Tamka: you can run it from the admin console."
+        opens = "the admin console"
+        after = f"{web}/admin"
+    else:
+        subject = f"You can now review {lang_name} on Tamka"
+        lead = (
+            f" You're a lead reviewer for {lang_name}: your approval counts as two."
+            if role == "lead"
+            else ""
+        )
+        first = f"You can now review {lang_name} on Tamka.{lead}"
+        opens = "the reviewer desk, with a short guide for new reviewers"
+        after = f"{web}/reviewer"
+    paragraphs = [
+        first,
+        f"This link signs you in and opens {opens}. It works once, for {hours} hours:",
+        link,
+        f"If it has expired, sign in at {web}/save?intent=login with this email address, "
+        f"then open {after}.",
+    ]
+    if role != "admin":
+        paragraphs.append(
+            "The rule that matters most: never approve something you're unsure of. Skip it, and "
+            "another reviewer will see it."
+        )
+    return _email(to, subject, paragraphs, link=link)
 
 
 def declined(to: str, lang_name: str) -> Email:

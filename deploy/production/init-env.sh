@@ -251,8 +251,12 @@ EMAIL_PROVIDER=resend
 RESEND_API_KEY=$resend
 # The sender, on that verified domain, e.g. "Tamka <no-reply@mail.example.org>".
 EMAIL_FROM="$from"
-# Who is emailed about each new reviewer sign-up (comma-separated). Empty = nobody.
+# Who is emailed about each new reviewer sign-up (comma-separated). Empty = nobody. The
+# language's lead reviewers are emailed too (C-01, A3; REVIEWER_SIGNUP_NOTIFY_LEADS=false: not).
 REVIEWER_SIGNUP_NOTIFY=$OWNER_EMAIL
+# The contact on /privacy and /terms for questions and data requests (C-01). Empty = the
+# address in EMAIL_FROM.
+CONTACT_EMAIL=$OWNER_EMAIL
 
 # ── Phone sign-in by SMS (M8-05; docs/13 → Phone sign-in) ───
 # OFF while SMS_PROVIDER is empty. To turn it on: africastalking (with AFRICASTALKING_USERNAME,

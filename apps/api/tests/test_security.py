@@ -84,6 +84,9 @@ PUBLIC: frozenset[tuple[str, str]] = frozenset(
         # for deletion is the credential (plus CSRF); DELETE only forgets that cookie.
         ("POST", "/v1/me/restore"),
         ("DELETE", "/v1/me/restore"),
+        # C-01: what /privacy and /terms show (the contact address and the deletion policy);
+        # public by nature, no database.
+        ("GET", "/v1/legal"),
     }
 )
 # State-changing routes without the CSRF header (docs/05 → Session and auth).

@@ -28,6 +28,18 @@ export interface Overview {
   generated_at: string;
 }
 
+/** A8 (C-01): how a nightly job (the backup, the review export) last reported (`ops_heartbeats`). */
+export interface JobHeartbeat {
+  job: "backup" | "export";
+  last_run_at: string | null;
+  last_ok: boolean | null;
+  detail: string | null;
+  last_ok_at: string | null;
+  hours_since_ok: number | null;
+  /** No successful run in the last `stale_after_hours` (or never): shown red. */
+  stale: boolean;
+}
+
 export interface Status {
   version: string;
   env: string;
@@ -35,12 +47,18 @@ export interface Status {
   migration: string | null;
   latest_eval_run: { id: string; created_at: string; git_sha: string } | null;
   latest_probe_run: { id: string; created_at: string; model: string } | null;
+  /** A8 (C-01): the nightly backup and review export. Missing from an older API. */
+  jobs?: JobHeartbeat[];
+  stale_after_hours?: number;
+  checked_at?: string | null;
 }
 
 export interface PersonLanguage {
   lang: string;
   dialect: string;
   is_lead: boolean;
+  /** A4 (C-01): the dialect or area they gave when they signed up, in their own words. */
+  area?: string | null;
 }
 
 export interface Person {
@@ -84,6 +102,10 @@ export interface RoleChange {
   changed: boolean;
   created_account: boolean;
   person: Person;
+  /** A6 (grant): true sent, false the email failed (the grant stands), null/absent not sent. */
+  emailed?: boolean | null;
+  /** A7 (revoke of a language): it was their last one, so the reviewer role went too. */
+  role_removed?: boolean;
 }
 
 export interface RoleEvent {
@@ -162,6 +184,8 @@ export interface GrantBody {
   role: ConsoleRole;
   lang?: string;
   dialect?: string;
+  /** A6 (C-01): email them a sign-in link (default on in the form). */
+  send_email?: boolean;
 }
 
 export interface RevokeBody {
@@ -237,6 +261,9 @@ export function languageLabel(l: PersonLanguage, name: (code: string) => string)
   return `${name(l.lang)}${dialect}${l.is_lead ? " (lead)" : ""}`;
 }
 
+/** A4 (C-01): "Area: Kapsabet" when they gave one at sign-up, else "". */
+export const areaLabel = (l: Pick<PersonLanguage, "area">): string => (l.area ? `Area: ${l.area}` : "");
+
 /** "3 of 40 later rejected or corrected (8%)": the share from 10 approvals, as on /reviewer/applications. */
 export function overturnedLine(r: Pick<ReviewerQuality, "approvals" | "overturned">): string {
   if (r.approvals === 0) return "No approvals yet";
@@ -244,19 +271,52 @@ export function overturnedLine(r: Pick<ReviewerQuality, "approvals" | "overturne
   return r.approvals >= 10 ? `${base} (${Math.round((100 * r.overturned) / r.approvals)}%)` : base;
 }
 
-/** What a grant did, in words (aria-live). */
+/** What a grant did, in words (aria-live). A6: whether the sign-in link went out. */
 export function grantMessage(out: RoleChange, role: ConsoleRole, langName: string | null): string {
   const who = out.person.email ?? "That account";
   const what = role === "admin" ? "an admin" : role === "lead" ? `a lead reviewer for ${langName}` : `a ${langName} reviewer`;
   if (!out.changed) return `${who} is already ${what}. Nothing changed.`;
-  const created = out.created_account ? " Tamka created an account for this email: they sign in with it at /save." : "";
-  return `${who} is now ${what}.${created}`;
+  const created = out.created_account ? " Tamka created an account for this email." : "";
+  const mail =
+    out.emailed === true
+      ? " We emailed them a sign-in link (it works for 72 hours)."
+      : out.emailed === false
+        ? " We couldn't send the email: they can sign in with this address at /save."
+        : out.created_account
+          ? " They sign in with it at /save."
+          : "";
+  return `${who} is now ${what}.${created}${mail}`;
 }
 
-/** What a revoke did, in words (aria-live). */
+/** What a revoke did, in words (aria-live). A7: the last language takes the reviewer role with it. */
 export function revokeMessage(out: RoleChange, what: string): string {
   const who = out.person.email ?? "That account";
-  return out.changed ? `Removed ${what} from ${who}.` : `${who} didn't have ${what}. Nothing changed.`;
+  if (!out.changed) return `${who} didn't have ${what}. Nothing changed.`;
+  const role = out.role_removed ? " That was their last language, so the reviewer role went too." : "";
+  return `Removed ${what} from ${who}.${role}`;
+}
+
+export const JOB_LABEL: Record<JobHeartbeat["job"], string> = { backup: "Last backup", export: "Last review export to git" };
+
+/** "5 hours ago" / "1 hour ago" / "less than an hour ago". */
+export function hoursAgo(hours: number): string {
+  if (hours < 1) return "less than an hour ago";
+  return hours === 1 ? "1 hour ago" : `${hours} hours ago`;
+}
+
+/**
+ * A8 (C-01): a nightly job's state in words, for /admin → Operations. `overdue` is the red state:
+ * no successful run within the threshold (or never).
+ */
+export function jobSummary(j: JobHeartbeat, staleAfter = 36): { state: "ok" | "failed" | "overdue"; text: string } {
+  const good = j.hours_since_ok === null ? null : `last good run ${hoursAgo(j.hours_since_ok)}`;
+  if (j.last_run_at === null) return { state: "overdue", text: "Never reported. The job reports each run once this version is deployed." };
+  if (j.stale) {
+    const why = j.last_ok === false ? "the last run failed" : `no successful run in ${staleAfter} hours`;
+    return { state: "overdue", text: `Overdue: ${why}${good ? `; ${good}` : ""}.` };
+  }
+  if (j.last_ok === false) return { state: "failed", text: `The last run failed${good ? `; ${good}` : ""}.` };
+  return { state: "ok", text: `OK, ${good ?? "just now"}.` };
 }
 
 /** The listen status of a clip count, in words. */

@@ -27,6 +27,8 @@ export interface ReviewerDeskProps {
   canManage?: boolean;
   /** A-01: an admin: link to the admin console (/admin). */
   isAdmin?: boolean;
+  /** A4 (C-01): {lang: the dialect or area they gave at sign-up}, shown in the header. */
+  areas?: Record<string, string>;
 }
 
 type Notice = { tone: BannerTone; text: string } | null;
@@ -77,6 +79,13 @@ export function queueCardText(t: TaskSummary): { title: string; titleLang: strin
   };
 }
 
+/** A4: "Your area: Kapsabet (Nandi)" for the language shown (all of them when none is picked). */
+export function myAreas(areas: Record<string, string>, lang: string): string {
+  const shown = Object.entries(areas).filter(([code]) => !lang || code === lang);
+  if (shown.length === 0) return "";
+  return `Your area: ${shown.map(([code, area]) => `${area} (${languageName(code)})`).join(", ")}`;
+}
+
 /** "3 of 10 reviewed this session": decided here / (decided + still in the queue). */
 export function sessionProgress(decided: number, left: number): { value: number; max: number; label: string } {
   const max = decided + left;
@@ -99,6 +108,7 @@ export function ReviewerDesk({
   welcome = false,
   canManage = false,
   isAdmin = false,
+  areas = {},
 }: ReviewerDeskProps) {
   const [queue, setQueue] = useState(initialQueue);
   const [lang, setLang] = useState(initialLang);
@@ -186,6 +196,7 @@ export function ReviewerDesk({
           <Logo size="sm" href="/learn" />
           <h1 className="visually-hidden">Review queue</h1>
           <span className={styles.role}>Reviewer</span>
+          {myAreas(areas, lang) ? <span className={styles.muted}>{myAreas(areas, lang)}</span> : null}
           {languages.length > 0 ? (
             <div className={styles.langPick}>
               <label htmlFor="reviewer-lang" className="visually-hidden">

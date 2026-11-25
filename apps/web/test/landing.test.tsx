@@ -181,4 +181,11 @@ describe("landing page", () => {
     expect(within(nav).getByRole("link", { name: "How the AI is checked" }).getAttribute("href")).toBe("#trust");
     within(screen.getByRole("contentinfo")).getByText(/See you tomorrow\./);
   });
+
+  it("C-01: the footer links the privacy notice and the terms", async () => {
+    await renderLanding();
+    const legal = within(screen.getByRole("contentinfo")).getByRole("navigation", { name: "Privacy and terms" });
+    expect(within(legal).getByRole("link", { name: "Privacy" }).getAttribute("href")).toBe("/privacy");
+    expect(within(legal).getByRole("link", { name: "Terms" }).getAttribute("href")).toBe("/terms");
+  });
 });

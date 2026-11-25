@@ -45,9 +45,11 @@ export default async function ReviewerPage({
   const [task, voice, me] = await Promise.all([
     wanted ? apiGet<TaskDetail>(`/v1/reviewer/tasks/${encodeURIComponent(wanted)}`, { session: true }) : null,
     apiGet<ConsentStatus>("/v1/reviewer/voice-consent", { session: true }),
-    apiGet<{ roles: string[] }>("/v1/me", { session: true }),
+    apiGet<{ roles: string[]; reviewer_languages?: Array<{ lang: string; area?: string | null }> }>("/v1/me", { session: true }),
   ]);
   const admin = me.ok && me.data.roles.includes("admin");
+  // A4 (C-01): the dialect or area they gave when they signed up, per language.
+  const areas = Object.fromEntries((me.ok ? (me.data.reviewer_languages ?? []) : []).filter((r) => r.area).map((r) => [r.lang, r.area as string]));
 
   return (
     <ReviewerDesk
@@ -58,6 +60,7 @@ export default async function ReviewerPage({
       welcome={params.welcome === "1"}
       canManage={admin || (queue.data.leads ?? []).length > 0}
       isAdmin={admin}
+      areas={areas}
     />
   );
 }

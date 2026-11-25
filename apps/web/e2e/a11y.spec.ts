@@ -78,6 +78,9 @@ const PAGES: AuditPage[] = [
   { name: "lexicon", url: "/lexicon", ready: h1 },
   { name: "word", url: "/lexicon/sw.asante", ready: h1 },
   { name: "quality", url: "/quality", ready: h1 },
+  // C-01: the privacy notice and terms (drafts), light and dark like every page here.
+  { name: "privacy", url: "/privacy", ready: h1 },
+  { name: "terms", url: "/terms", ready: h1 },
   { name: "save", url: "/save", ready: h1 },
   // M8-03: a guest's settings (every section but delete) and a visitor's (no session yet); the
   // signed-in page and the delete dialog are checked in light and dark in e2e/settings.spec.ts.

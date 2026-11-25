@@ -224,6 +224,14 @@ check_go_live() {
   fi
   crontab -l 2>/dev/null | grep -q 'restore-drill.sh' && pass "monthly restore drill in crontab" \
     || warn "no monthly restore drill: sh restore-drill.sh install-cron"
+  # A8 (C-01): the night's own report to the API, as /admin shows it.
+  beat=$(docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -AtF " " -c "SELECT ok, floor(extract(epoch FROM now() - finished_at) / 3600)::int FROM ops_heartbeats WHERE job = '"'backup'"' ORDER BY id DESC LIMIT 1"' 2>/dev/null || true)
+  case "$beat" in
+    "") warn "no backup heartbeat yet: the next nightly run reports one (/admin → Operations)" ;;
+    "t "*) [ "${beat#t }" -le 36 ] 2>/dev/null && pass "the last nightly backup reported ok ${beat#t } h ago" \
+      || fail "the last good backup report is ${beat#t } h old: check backup.log" ;;
+    *) fail "the last nightly backup reported a failure: check backup.log (/admin → Operations)" ;;
+  esac
 
   section "Launch settings"
   admins=$(docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -Atc "SELECT count(*) FROM user_roles WHERE role = '"'admin'"'"' 2>/dev/null || echo 0)
@@ -237,6 +245,10 @@ check_go_live() {
   else note "no ERROR_TRACKING_DSN: errors go to the self-hosted log only (a choice; docs/13 → Go-live checklist)"; fi
   code=$(status "https://$SITE/privacy")
   [ "$code" = 200 ] && pass "/privacy is published (have it reviewed before launch)" || warn "/privacy answered $code: publish the privacy notice before launch (docs/13 → Go-live checklist)"
+  code=$(status "https://$SITE/terms")
+  [ "$code" = 200 ] && pass "/terms is published (have it reviewed before launch)" || warn "/terms answered $code: publish the terms before launch (docs/13 → Go-live checklist)"
+  [ -n "$(get CONTACT_EMAIL)" ] && pass "CONTACT_EMAIL is set (the privacy notice's contact)" \
+    || warn "CONTACT_EMAIL is empty: /privacy and /terms show the EMAIL_FROM address as the contact"
 }
 
 printf 'Tamka production preflight: %s (%s)\n' "$MODE" "$(date -u +%FT%TZ)"

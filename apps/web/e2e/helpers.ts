@@ -177,6 +177,11 @@ export function grantAdmin(email: string): void {
   execFileSync("uv", ["--directory", API_DIR, "run", "python", "-m", "tamka.admin", "grant", email, "admin"], { stdio: "pipe" });
 }
 
+/** Records a nightly job's run with the admin CLI (A8, C-01: `python -m tamka.admin heartbeat …`), as backup.sh and the export do. */
+export function heartbeat(job: "backup" | "export", status: "ok" | "failed", detail: string): void {
+  execFileSync("uv", ["--directory", API_DIR, "run", "python", "-m", "tamka.admin", "heartbeat", job, status, detail], { stdio: "pipe" });
+}
+
 /** A browser context signed in as `email` via the magic-link outbox (same flow as journey.spec.ts). */
 export async function signIn(browser: Browser, email: string, testInfo: TestInfo): Promise<BrowserContext> {
   const context = await browser.newContext({ baseURL: testInfo.project.use.baseURL });

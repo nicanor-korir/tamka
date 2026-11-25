@@ -241,6 +241,53 @@ def test_invite_grants_emails_a_welcome_link_and_deletes_the_sign_up(
     assert browser.get("/v1/reviewer/queue?lang=sw").status_code == 200
 
 
+def test_invite_keeps_the_applicants_area_on_the_grant(clients: Clients, db: Session) -> None:
+    """A4 (C-01): the dialect or area they gave is stored on their reviewer grant, shown to
+    admins on /admin/people and to the reviewer on their own desk (GET /v1/me)."""
+    app_id = apply(db, "chebet@example.com", "kln-nandi", dialect="Kapsabet, Nandi Hills")
+    admin = clients.user("owner@example.com", admin=True)
+    assert admin.post(f"/v1/reviewer/applications/{app_id}/invite", json={}).status_code == 200
+    db.expire_all()
+    new = user_id(db, "chebet@example.com")
+    row = db.get(ReviewerLanguage, (new, "kln-nandi", "standard"))
+    assert row is not None and row.area == "Kapsabet, Nandi Hills"
+    assert row.dialect == "standard"  # the review key is unchanged
+    people = admin.get("/v1/admin/people", params={"q": "chebet@"}).json()["people"]
+    assert people[0]["languages"] == [
+        {
+            "lang": "kln-nandi",
+            "dialect": "standard",
+            "is_lead": False,
+            "area": "Kapsabet, Nandi Hills",
+        }
+    ]
+    desk = clients.app()
+    desk.cookies.set(
+        "tamka_session", encode_session(Learner("user", new), Settings(session_secret=SECRET))
+    )
+    me = desk.get("/v1/me").json()
+    assert me["reviewer_languages"] == [
+        {"lang": "kln-nandi", "is_lead": False, "area": "Kapsabet, Nandi Hills"}
+    ]
+    # A sign-up without an area keeps what the grant has; a new area replaces it.
+    again = apply(db, "chebet@example.com", "kln-nandi")
+    admin.post(f"/v1/reviewer/applications/{again}/invite", json={})
+    db.expire_all()
+    assert db.get(ReviewerLanguage, (new, "kln-nandi", "standard")).area == "Kapsabet, Nandi Hills"  # type: ignore[union-attr]
+    third = apply(db, "chebet@example.com", "kln-nandi", dialect="Mosop")
+    admin.post(f"/v1/reviewer/applications/{third}/invite", json={})
+    db.expire_all()
+    assert db.get(ReviewerLanguage, (new, "kln-nandi", "standard")).area == "Mosop"  # type: ignore[union-attr]
+    # The database refuses an area longer than the sign-up form allows.
+    with pytest.raises(DBAPIError, match="reviewer_languages_area_check"):
+        db.execute(
+            text("UPDATE reviewer_languages SET area = repeat('x', 81) WHERE user_id = :u"),
+            {"u": new},
+        )
+        db.commit()
+    db.rollback()
+
+
 def test_invite_finds_an_existing_account(clients: Clients, db: Session) -> None:
     clients.user("wanjiru@example.com")  # already a learner
     app_id = apply(db, "Wanjiru@Example.com", "sw")
@@ -339,7 +386,11 @@ def test_role_events_are_append_only_and_hold_no_email(clients: Clients, db: Ses
     revoke(db, "someone@example.com", "reviewer", "sw", None)
     db.commit()
     rows = [(e.event, e.role, e.lang, e.actor_id) for e in events(db)]
-    assert rows == [("granted", "reviewer", "sw", None), ("revoked", "reviewer", "sw", None)]
+    assert rows == [
+        ("granted", "reviewer", "sw", None),
+        ("revoked", "reviewer", "sw", None),
+        ("revoked", "reviewer", None, None),  # A7 (C-01): their last language took the role
+    ]
     columns = set(RoleEvent.__table__.columns.keys())
     assert [c for c in columns if "email" in c] == ["emailed"]  # a flag, never an address
     with pytest.raises(DBAPIError, match="append-only"), clients.engine.begin() as conn:
