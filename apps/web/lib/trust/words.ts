@@ -3,7 +3,7 @@
  * query, labels and the words that say what a decision does. Only /reviewer/words loads this
  * module (the lesson route never does).
  */
-import type { DecisionIn, DecisionOut, RejectReason, TaskSummary, WordInfo, WordSource } from "./types";
+import type { DecisionIn, DecisionOut, LexemeCorrection, Pos, RejectReason, TaskSummary, WordInfo, WordSource } from "./types";
 
 export type WordSort = "topic" | "oldest";
 
@@ -129,7 +129,7 @@ export function wordOutcome(text: string, decision: DecisionIn, out: DecisionOut
 export interface WordEdit {
   text: string;
   gloss_en: string;
-  pos: string;
+  pos: Pos | "";
 }
 
 const tidy = (s: string): string => s.normalize("NFC").replace(/\s+/g, " ").trim();
@@ -138,12 +138,12 @@ const tidy = (s: string): string => s.normalize("NFC").replace(/\s+/g, " ").trim
 export function wordEditCorrection(
   before: { text: string; gloss_en: string; pos: string | null },
   edit: WordEdit,
-): { ok: true; correction: { text?: string; gloss_en?: string; pos?: string | null } } | { ok: false; error: string } {
+): { ok: true; correction: LexemeCorrection } | { ok: false; error: string } {
   const text = tidy(edit.text);
   const gloss = tidy(edit.gloss_en);
   if (!text) return { ok: false, error: "The word can't be empty." };
   if (!gloss) return { ok: false, error: "The meaning can't be empty." };
-  const correction: { text?: string; gloss_en?: string; pos?: string | null } = {};
+  const correction: LexemeCorrection = {};
   if (text !== before.text) correction.text = text;
   if (gloss !== before.gloss_en) correction.gloss_en = gloss;
   if ((edit.pos || null) !== (before.pos ?? null)) correction.pos = edit.pos || null;

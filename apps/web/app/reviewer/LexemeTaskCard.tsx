@@ -22,6 +22,8 @@ import {
   type TaskDetail,
 } from "@/lib/trust/types";
 import { WORD_REJECT_REASONS, isCandidate, wordReasonLabel } from "@/lib/trust/wordReasons";
+import { topicLabel } from "@/lib/trust/words";
+import { LongValue, isLongToken } from "./LongValue";
 import { typeLabel } from "./ProposedItem";
 import { DECISION_LABEL, KIND_LABEL, ListenCheck, Section, VoiceRecorder, formatDate, humanize, isTyping } from "./TaskCard";
 import styles from "./reviewer.module.css";
@@ -90,6 +92,8 @@ export function LexemeTaskCard({ detail, busy, onDecide, focusOnMount = false, l
   const id = useId();
   const { task, lexeme: lx } = detail;
   const usedBy = detail.used_by ?? [];
+  // R-10: the word's topic and a source's short form and variants (the queue's `word` facts).
+  const word = task.word ?? null;
   // P3: a word an AI model proposed (the candidate-word queue), with its model, topic and batch.
   const candidate = isCandidate(detail.provenance) ? detail.provenance : null;
   const needsLead = lx.needs_lead === true || candidate?.needs_lead === true;
@@ -205,6 +209,25 @@ export function LexemeTaskCard({ detail, busy, onDecide, focusOnMount = false, l
           <dt>How polite</dt>
           <dd>{registerLabel(lx.register)}</dd>
         </div>
+        {word ? (
+          <div>
+            <dt>Topic</dt>
+            <dd>{topicLabel(word.topic)}</dd>
+          </div>
+        ) : null}
+        {/* R-10 (owner): a published source's forms, as the source gives them (Hollis 1909). */}
+        {word?.form_short ? (
+          <div>
+            <dt>Short form</dt>
+            <dd lang={tag}>{word.form_short}</dd>
+          </div>
+        ) : null}
+        {word?.variants && word.variants.length > 0 ? (
+          <div>
+            <dt>{word.variants.length === 1 ? "Variant" : "Variants"}</dt>
+            <dd lang={tag}>{word.variants.join(", ")}</dd>
+          </div>
+        ) : null}
       </dl>
 
       {lx.notes ? (
@@ -241,7 +264,7 @@ export function LexemeTaskCard({ detail, busy, onDecide, focusOnMount = false, l
             </div>
             <div>
               <dt>Batch</dt>
-              <dd className={styles.mono}>{candidate.run_id ?? "Not recorded"}</dd>
+              <dd className={styles.mono}>{candidate.run_id ? isLongToken(candidate.run_id) ? <LongValue value={candidate.run_id} label="Batch" /> : candidate.run_id : "Not recorded"}</dd>
             </div>
           </dl>
         ) : null}

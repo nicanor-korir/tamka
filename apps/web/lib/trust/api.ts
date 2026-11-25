@@ -26,6 +26,11 @@ export function getQueue(lang?: string, kind: QueueKind = ""): Promise<Queue> {
   return getJson<Queue>(`/reviewer/queue?${q.toString()}`);
 }
 
+/** A page of the word queue (R-10): `params` from lib/trust/words.ts → wordQueueParams. */
+export function getWordQueue(params: URLSearchParams): Promise<Queue> {
+  return getJson<Queue>(`/reviewer/queue?${params.toString()}`);
+}
+
 export function getTask(id: string): Promise<TaskDetail> {
   return getJson<TaskDetail>(`/reviewer/tasks/${encodeURIComponent(id)}`);
 }

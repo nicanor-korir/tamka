@@ -8,6 +8,7 @@ import { langTag, languageName } from "@/lib/lesson/language";
 import { correctionFrom, draftFrom, editsAnswer, type Draft } from "@/lib/trust/correction";
 import { provenanceText, type Origin } from "@/lib/trust/provenance";
 import { REJECT_REASONS, badgeStatus, reasonLabel, type DecisionIn, type ItemTaskDetail, type RejectReason, type TaskKind } from "@/lib/trust/types";
+import { LongValue, isLongToken } from "./LongValue";
 import { ProposedItem, typeLabel } from "./ProposedItem";
 import styles from "./reviewer.module.css";
 
@@ -444,7 +445,8 @@ function Provenance({ origin, trust, provenance }: { origin: Origin | undefined;
           {entries.map(([k, v]) => (
             <div key={k}>
               <dt>{humanize(k)}</dt>
-              <dd>{String(v)}</dd>
+              {/* A sha256 or a run id: truncated with Copy, so it never runs past the card (R-10). */}
+              <dd>{isLongToken(String(v)) ? <LongValue value={String(v)} label={humanize(k)} /> : String(v)}</dd>
             </div>
           ))}
         </dl>

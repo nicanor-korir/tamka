@@ -1,0 +1,323 @@
+/* Word review (R-10): one word at a time, keyboard first. Tokens only (design/tamka.css); the
+   header, selects, labels and keys come from ../reviewer.module.css. */
+
+.title {
+  font: var(--text-title);
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  padding-block: 24px 48px;
+}
+
+/* Filters and progress */
+.filters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  align-items: end;
+}
+.filter {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.progress {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+.progressText {
+  font: 700 18px/24px var(--font-sans);
+  color: var(--ink);
+}
+.muted {
+  color: var(--ink-muted);
+  font-weight: 400;
+}
+
+.main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.status {
+  min-height: 24px;
+  font: var(--text-body);
+  color: var(--ink);
+}
+
+/* The word */
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 20px;
+  border: 2px solid var(--jacaranda);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+  color: var(--ink);
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.word {
+  min-width: 0;
+  font: 700 40px/48px var(--font-display);
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+}
+.word:focus {
+  outline: none;
+}
+.word:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 4px;
+  border-radius: var(--radius-sm);
+}
+.audio {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.noClip {
+  font: var(--text-label);
+  font-weight: 400;
+  color: var(--ink-muted);
+}
+.gloss {
+  margin-top: -8px;
+  font: var(--text-body-l);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+.facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px 24px;
+}
+.facts div {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.facts dt {
+  flex: none;
+  font-weight: 700;
+}
+.facts dd {
+  margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.notes {
+  overflow-wrap: anywhere;
+}
+.rule {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  color: var(--ink);
+}
+.effect {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.effect :global(.tk-ico) {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  color: var(--leaf);
+}
+.outcome {
+  padding: 12px 16px;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+  color: var(--ink);
+  font-weight: 700;
+}
+.outcome[data-tone="approve"],
+.outcome[data-tone="edit"] {
+  background: var(--leaf-soft);
+}
+.outcome[data-tone="reject"] {
+  background: var(--clay-soft);
+}
+
+.actions,
+.moves,
+.pickerRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.moves {
+  justify-content: space-between;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  margin-inline: 2px;
+  padding: 0 4px;
+  border: 1px solid currentColor;
+  border-radius: var(--radius-sm);
+  font: 500 12px/1 var(--font-mono);
+}
+
+/* R: the reason picker; E: the inline correction */
+.picker,
+.editForm {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-md);
+}
+.editRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+
+/* The list */
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.listItems {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 480px;
+  overflow-y: auto;
+}
+.listItem {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 8px;
+  padding: 10px 14px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--ink);
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.listItem[aria-current="true"] {
+  border-color: var(--jacaranda);
+  background: var(--jacaranda-soft);
+}
+.listItem:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.listWord {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.listGloss {
+  min-width: 0;
+  color: var(--ink-muted);
+  overflow-wrap: anywhere;
+}
+.listItem[aria-current="true"] .listGloss {
+  color: var(--ink);
+}
+.outcomeTag {
+  margin-left: auto;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  color: var(--ink);
+  font: var(--text-label);
+}
+.outcomeTag[data-tone="approve"],
+.outcomeTag[data-tone="edit"] {
+  background: var(--leaf-soft);
+}
+.outcomeTag[data-tone="reject"] {
+  background: var(--clay-soft);
+}
+
+.done {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 24px 20px;
+  border: 1px dashed var(--line-strong);
+  border-radius: var(--radius-lg);
+}
+
+/* Keys */
+.keys {
+  align-self: start;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+
+@media (min-width: 768px) {
+  .layout {
+    padding-block: 32px;
+  }
+  .filters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .progress {
+    grid-column: 1 / -1;
+  }
+  .card {
+    padding: 32px;
+  }
+  .facts,
+  .editRow {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1200px) {
+  .layout {
+    grid-template-columns: minmax(0, 1fr) 300px;
+  }
+  .filters {
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(3, minmax(0, 220px)) minmax(0, 1fr);
+  }
+  .progress {
+    grid-column: auto;
+  }
+}
