@@ -335,13 +335,46 @@
 }
 .dl div {
   display: flex;
+  align-items: baseline;
   gap: 8px;
+  min-width: 0;
 }
 .dl dt {
+  flex: none;
   font-weight: 700;
 }
+/* R-10: a value never runs past the card (the demo's "Prompt template sha256" did). */
 .dl dd {
   margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* A long token (sha256, batch id): one line, cut with an ellipsis, full text in `title`, Copy. */
+.long {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+.longText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--text-data);
+  color: var(--ink);
+}
+.copy {
+  flex: none;
+  min-height: 44px;
+  padding-inline: var(--space-3);
+  font-size: 14px;
+}
+.copied {
+  flex: none;
+  font: var(--text-label);
+  color: var(--leaf);
 }
 .checks {
   list-style: none;
@@ -372,6 +405,11 @@
 }
 .checkDetail {
   font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.check {
+  max-width: 100%;
+  min-width: 0;
 }
 
 .approvals {

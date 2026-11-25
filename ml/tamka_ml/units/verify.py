@@ -15,6 +15,12 @@ word's unit topic stays in `content/topics/<lang>.yaml` (the file shows it as a 
 - **reject**: the word becomes `rejected` (never taught).
 - **no** or blank: nothing changes. `no` never undoes an earlier decision (the loader never lets
   an unsigned status downgrade one): use the reviewer desk for that.
+- **Precedence (R-10).** The file decides words that are still pending, and may change its own
+  earlier decisions. It never overturns a decision made elsewhere: `reject` on a word already
+  verified in /reviewer (or signed in content/), or `yes` on a word a reviewer rejected, is
+  skipped with a message (the nightly export brings app decisions into the lexicon). The content
+  loader applies the same rule on the database side, for app decisions the export hasn't brought
+  in yet (`tamka.content.load`, `kept_in_app`). docs/07 → Owner verification file → Precedence.
 
 The deploy's content load then applies the signed `verified` (or `rejected`) to the database, and
 the nightly export writes the same values back, so nothing is reverted. Idempotent: a second run
@@ -43,6 +49,12 @@ DECISIONS = {"yes": "yes", "no": "no", "reject": "reject", "rejected": "reject"}
 OWNER_TAG = "owner"  # reviewed_by tag of the owner's signature (as on the owner's seed words)
 STUDIO_FILE = "20-verify-words.tsv"
 STUDIO_HEADER = ("id", "text", "gloss_en", "source")
+# Precedence (R-10): the file never overturns a decision made in /reviewer.
+OVERTURN_VERIFIED = (
+    "already verified in /reviewer (or signed in content/), and the file doesn't overturn that; "
+    "to change it, correct it in /reviewer or withdraw it with python -m tamka.trust.revoke"
+)
+OVERTURN_REJECTED = "rejected in /reviewer, and the file doesn't overturn a reviewer's decision"
 
 
 @dataclass(frozen=True)
@@ -160,6 +172,19 @@ def used_by_items(units: list[dict[str, Any]]) -> set[str]:
     return out
 
 
+def decided_by_file(row: dict[str, Any], prior: dict[str, Any], via: str) -> bool:
+    """The word's current decision is this file's own (so the file may change its mind): the
+    `verification` stamp is the owner's from `via`, says the same as `trust`, and a verified word
+    still carries only the owner's signature (not a reviewer's from the app, via the export)."""
+    if prior.get("via") != via or prior.get("by") != OWNER_TAG:
+        return False
+    if row.get("trust") == "rejected":
+        return prior.get("decision") == "rejected"
+    if row.get("trust") == "verified":
+        return prior.get("decision") == "verified" and row.get("reviewed_by") == [OWNER_TAG]
+    return False
+
+
 def apply_entries(
     entries: list[VerifyEntry],
     rows: list[dict[str, Any]],
@@ -201,11 +226,15 @@ def apply_entries(
             report.skipped.append((e.id, f"{why}: write a change in fix_gloss, not gloss"))
             continue
         stamp = {"by": OWNER_TAG, "role": f"{lang} lead", "via": via, "date": date}
+        mine = decided_by_file(row, prior, via)
         if e.decision == "reject":
             if e.fix_text or e.fix_gloss:
                 report.notes.append(f"{e.id}: rejected, so its fix_text / fix_gloss are ignored")
             if row.get("trust") == "rejected":
                 report.unchanged += 1
+                continue
+            if row.get("trust") == "verified" and not mine:
+                report.skipped.append((e.id, OVERTURN_VERIFIED))
                 continue
             row["trust"] = "rejected"
             row.pop("reviewed_by", None)
@@ -214,6 +243,9 @@ def apply_entries(
             report.rejected.append(e.id)
             continue
         changed = new_text != row["text"] or new_gloss != row["gloss_en"]
+        if row.get("trust") == "rejected" and not mine:
+            report.skipped.append((e.id, OVERTURN_REJECTED))
+            continue
         if not changed and row.get("trust") == "verified" and row.get("reviewed_by"):
             report.unchanged += 1
             continue

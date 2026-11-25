@@ -19,11 +19,12 @@ export const REPORT_REASONS: Array<{ value: ReportReason; label: string }> = [
 export const REPORT_DETAILS_MAX = 500;
 
 /**
- * Reviewer reject reasons (no "other": a reject names what's wrong). `agreement_grammar` is
- * reviewer-only (M8-06): learners can't report it, and /quality counts it on generated drafts
- * that passed every automatic check.
+ * Reviewer reject reasons. `agreement_grammar` is reviewer-only (M8-06): learners can't report it,
+ * and /quality counts it on generated drafts that passed every automatic check. `other` is offered
+ * only by the fast word review (R-10: not a real word / wrong meaning / wrong spelling / other);
+ * the task cards name what's wrong.
  */
-export type RejectReason = Exclude<ReportReason, "other"> | "agreement_grammar" | WordRejectReason;
+export type RejectReason = ReportReason | "agreement_grammar" | WordRejectReason;
 /** Word-only reviewer reasons (P3; labels in ./wordReasons, which the lesson bundle doesn't load). */
 export type WordRejectReason = "made_up_word" | "wrong_meaning" | "other_language_leak";
 export const REJECT_REASONS: Array<{ value: RejectReason; label: string }> = [
@@ -94,6 +95,47 @@ export interface TaskSummary {
   title_lang?: string;
   /** The English meaning. */
   subtitle_en?: string;
+  /** Word tasks (R-10): what the word review shows without opening the task. */
+  word?: WordInfo | null;
+}
+
+/** Where a word came from, as word review groups it (apps/api tamka/trust/words.py). */
+export type WordSource = "ai-candidate" | "hollis1909" | "suggested" | "owner" | "seed-kit" | "other";
+
+/** A word task's word (GET /reviewer/queue → tasks[].word, R-10). */
+export interface WordInfo {
+  revision: number;
+  pos: string | null;
+  register: string;
+  dialect: string | null;
+  gloss_sw: string | null;
+  notes: string | null;
+  trust: string;
+  sources: string[];
+  source: WordSource;
+  /** Its unit topic (content/topics), else an AI candidate's batch topic; null = none. */
+  topic: string | null;
+  suggested: boolean;
+  /** An AI candidate only a lead for the language can verify (P3). */
+  needs_lead: boolean;
+  /** Lesson items that practise it. */
+  used_by: number;
+  /** AI candidates: the model's confidence (0 to 1) and the batch. */
+  confidence?: number | null;
+  run_id?: string | null;
+  model?: string | null;
+  /** A published source's forms (Hollis 1909). */
+  form_short?: string | null;
+  variants?: string[];
+  /** The clip learners would hear, if any (signed for an hour). */
+  audio_url?: string | null;
+  audio_source?: "native" | "synthetic" | null;
+}
+
+export interface QueueFacet {
+  /** A topic ("none" = no topic) or a word source. */
+  value: string;
+  count: number;
 }
 
 export interface Queue {
@@ -101,6 +143,13 @@ export interface Queue {
   languages: Record<string, string[]>;
   /** Languages where the signed-in reviewer is a lead (their approval counts as two). */
   leads?: string[];
+  /** Tasks matching the filters, on every page (R-10). */
+  total?: number;
+  offset?: number;
+  /** Your open tasks by kind, for the desk's links. */
+  counts?: { items: number; words: number };
+  /** The word queue only: counts per topic (under `source`) and per source (under `topic`). */
+  facets?: { topics: QueueFacet[]; sources: QueueFacet[] } | null;
 }
 
 export interface ReviewItem {
