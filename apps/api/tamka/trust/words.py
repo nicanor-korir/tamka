@@ -223,13 +223,15 @@ def word_facts(db: Session, root: Path, tasks: Sequence[ReviewTask]) -> dict[uui
         lexeme = lexemes.get(task.lexeme_id or "")
         if lexeme is not None and revision == lexeme.revision:
             approvals[task_id] += LEAD_WEIGHT if reviewer_id in leads[task.lang] else 1
-    used = dict(
-        db.execute(
+    # Not dict(result): a Result has .keys() (its columns), so dict() would treat it as a mapping.
+    used: dict[str, int] = {
+        lexeme_id: int(n)
+        for lexeme_id, n in db.execute(
             select(ItemLexeme.lexeme_id, func.count())
             .where(ItemLexeme.lexeme_id.in_(ids))
             .group_by(ItemLexeme.lexeme_id)
-        ).tuples()
-    )
+        )
+    }
     audio = best_audio_by_lexeme(db, ids, native_only=False)  # reviewers hear every servable clip
     topics = {lang: word_topics(root, lang) for lang in langs}
     forms = {lang: source_forms(root, lang) for lang in langs}
