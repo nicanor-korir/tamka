@@ -70,11 +70,25 @@ PUBLIC: frozenset[tuple[str, str]] = frozenset(
         ("GET", "/v1/evals/latest"),
         ("GET", "/v1/evals/runs/{run_id}"),
         ("GET", "/v1/quality"),
+        # M7-03: internal only instead (no proxy header, a private address, METRICS_TOKEN when
+        # set; anything else is a 404), and not in the OpenAPI document.
+        ("GET", "/metrics"),
+        # M7-03: browser error reports (sendBeacon: no session needed, no custom header): 4 KB,
+        # rate-limited per IP, stored scrubbed.
+        ("POST", "/v1/client-errors"),
+        # M8-03: the signed, hour-long restore cookie /auth/verify sets for an account scheduled
+        # for deletion is the credential (plus CSRF); DELETE only forgets that cookie.
+        ("POST", "/v1/me/restore"),
+        ("DELETE", "/v1/me/restore"),
     }
 )
 # State-changing routes without the CSRF header (docs/05 → Session and auth).
 CSRF_EXEMPT: frozenset[tuple[str, str]] = frozenset(
-    {("POST", "/v1/session/guest"), ("POST", "/v1/auth/verify")}
+    {
+        ("POST", "/v1/session/guest"),
+        ("POST", "/v1/auth/verify"),
+        ("POST", "/v1/client-errors"),  # M7-03: sendBeacon can't send the header
+    }
 )
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})
 
@@ -146,7 +160,8 @@ def test_the_walker_sees_every_route_in_the_openapi_document() -> None:
         for method in ops
         if method.upper() not in {"PARAMETERS"}
     }
-    walked = {(m, p) for m, p, _ in ENDPOINTS}
+    # GET /metrics (M7-03) is left out of the document on purpose (include_in_schema=False).
+    walked = {(m, p) for m, p, r in ENDPOINTS if r.include_in_schema}
     assert documented == walked
     assert len(walked) > 50
 
