@@ -1,5 +1,5 @@
 /** Wire types for reviews (docs/05-API.md → Reviews (FSRS)). */
-import type { ItemDTO, Lexeme } from "@/lib/lesson/types";
+import type { ItemDTO, Lexeme, PlayerPrefs } from "@/lib/lesson/types";
 
 export type ReviewMode = "mixed" | "listening";
 export type Strength = "strong" | "fading" | "weak";
@@ -15,6 +15,8 @@ export interface ReviewSessionPayload {
   items: ItemDTO[];
   /** Signed token with the server's start time; sent back to POST /reviews/complete. */
   review_session_id: string;
+  /** The learner's player settings (M8-03). */
+  prefs?: PlayerPrefs;
 }
 
 /** POST /v1/reviews/complete */

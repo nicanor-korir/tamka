@@ -10,8 +10,14 @@ name: Export reviews
 # 3. The content is validated, and if anything changed it is committed to main as
 #    github-actions[bot]: "Export review decisions from staging (YYYY-MM-DD)". CI is then started
 #    on main (a push made with the job's token doesn't start workflows by itself).
+# 4. (A8, C-01) A run that could commit reports how it went to staging's API over the same SSH
+#    (`export-reviews.sh heartbeat ok|failed "<summary>"`), so /admin shows "last export, N hours
+#    ago" and turns red after 36 hours without a good run (docs/11 → Ops heartbeats).
 # Never runs on pull requests. Run it by hand from any branch with "dry run" to see the changes
 # without committing; only a run on main commits.
+#
+# Pushing to main uses the job's own token (`contents: write`): no deploy key or extra token is
+# needed while main has no branch protection (checked 2026-11-25; Candidates commits the same way).
 #
 # Secrets: the staging ones from deploy-staging.yml (STAGING_SSH_HOST, STAGING_SSH_USER,
 # STAGING_SSH_KEY, STAGING_SSH_KNOWN_HOSTS).
@@ -41,11 +47,12 @@ jobs:
     env:
       COMMIT: ${{ github.ref == 'refs/heads/main' && inputs.dry_run != true }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           fetch-depth: 0
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
       - name: Check secrets
+        id: secrets
         env:
           HOST: ${{ secrets.STAGING_SSH_HOST }}
         run: |
@@ -53,6 +60,7 @@ jobs:
             echo "::error::set the STAGING_SSH_* secrets (docs/11 step 7)"; exit 1
           fi
       - name: SSH setup
+        id: ssh
         env:
           KEY: ${{ secrets.STAGING_SSH_KEY }}
           KNOWN_HOSTS: ${{ secrets.STAGING_SSH_KNOWN_HOSTS }}
@@ -61,6 +69,7 @@ jobs:
           printf '%s\n' "$KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
       - name: Export on staging
+        id: export
         env:
           TARGET: ${{ secrets.STAGING_SSH_USER }}@${{ secrets.STAGING_SSH_HOST }}
         run: |
@@ -84,6 +93,7 @@ jobs:
             echo "Commits to content/ on main since the deploy: $(git rev-list --count "$TAG..origin/main" -- content)"
           fi
       - name: Merge, validate, commit
+        id: merge
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
@@ -120,6 +130,37 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh workflow run ci.yml --ref main --repo "$GITHUB_REPOSITORY"
+      # A8 (C-01): report the night to staging's API for /admin. Only runs that could commit (the
+      # schedule, or by hand on main without dry run); failing to report never fails the export.
+      - name: Report the run to staging (/admin)
+        if: always() && env.COMMIT == 'true' && steps.ssh.outcome == 'success'
+        env:
+          TARGET: ${{ secrets.STAGING_SSH_USER }}@${{ secrets.STAGING_SSH_HOST }}
+          S_EXPORT: ${{ steps.export.outcome }}
+          S_MERGE: ${{ steps.merge.outcome }}
+          OUTCOME: ${{ job.status }}
+        run: |
+          count() { sed -n "s/^- $1: //p" "$RUNNER_TEMP/summary.md" 2>/dev/null | head -n 1; }
+          if [ "$OUTCOME" = success ]; then
+            status=ok
+            if [ "${CHANGED:-false}" = true ]; then
+              detail="committed $(git rev-parse --short HEAD): $(count 'entries updated') updated, $(count 'suggested words added') added, $(count skipped) skipped"
+            else
+              detail="no new review decisions (staging runs ${TAG:0:7})"
+            fi
+          else
+            status=failed
+            if [ "$S_EXPORT" != success ]; then where="Export on staging"
+            elif [ "$S_MERGE" != success ]; then where="Merge, validate, commit"
+            else where="a later step"; fi
+            detail="failed at: $where (run $GITHUB_RUN_ID)"
+          fi
+          # Only the workflow's own words go over SSH: no quotes or shell characters.
+          detail=$(printf '%s' "$detail" | tr -cd 'A-Za-z0-9 ._:,()-')
+          echo "Reporting: $status $detail"
+          ssh -i ~/.ssh/id_deploy "$TARGET" "cd /opt/tamka && sh -s heartbeat $status '$detail'" \
+            < deploy/staging/export-reviews.sh \
+            || echo "::warning::couldn't report the run to staging's API (/admin shows the previous report)"
       - name: Summary
         if: always()
         run: |

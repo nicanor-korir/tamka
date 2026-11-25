@@ -57,16 +57,49 @@ LOG_LEVEL=INFO
 DATABASE_URL=postgresql+psycopg://tamka:$DB_PASSWORD@db:5432/tamka
 WEB_ORIGINS=https://$SITE_HOST
 SESSION_SECRET=$(rand 64)
+# M7-03 product analytics: the key for pseudonymous actor keys (docs/09 → Product analytics).
+ANALYTICS_SECRET=$(rand 64)
+ANALYTICS_ENABLED=true
+ANALYTICS_KEY_ROTATION_DAYS=30
+# M7-03: an error-tracking vendor's DSN; empty = the log and /admin/errors only (docs/11).
+ERROR_TRACKING_DSN=
 SERVE_PENDING_CONTENT=false
 WEB_BASE_URL=https://$SITE_HOST
 # $HOPS_NOTE
 TRUSTED_PROXY_HOPS=$HOPS
 MAGIC_LINK_PER_HOUR=5
+# S-01 rate limits (docs/05): new guests per hour per IP, answers per hour per learner, reports
+# per day per IP.
+GUEST_SESSIONS_PER_HOUR=120
+ATTEMPTS_PER_HOUR=600
+REPORTS_PER_DAY_PER_IP=60
+# M8-03 (owner, 2026-11-24): 30 days after "Delete account": retain | anonymise (docs/09).
+ACCOUNT_DELETION_FINAL_ACTION=retain
 
 # Email (magic links). Fill these two in before the first deploy.
 EMAIL_PROVIDER=resend
 RESEND_API_KEY=
 EMAIL_FROM="Tamka <no-reply@$SITE_HOST>"
+# Reviewer sign-ups (P7): who is emailed about each new one (comma-separated). Empty = nobody;
+# they still show on /reviewer/applications. The language's lead reviewers are emailed too
+# (C-01, A3; REVIEWER_SIGNUP_NOTIFY_LEADS=false turns that off).
+REVIEWER_SIGNUP_NOTIFY=$ACME_EMAIL
+# The contact on /privacy and /terms (C-01). Empty = the address in EMAIL_FROM.
+CONTACT_EMAIL=$ACME_EMAIL
+
+# Phone number + SMS code sign-in (M8-05). OFF while SMS_PROVIDER is empty. To turn it on
+# (docs/13 → Phone sign-in): africastalking (AFRICASTALKING_USERNAME, AFRICASTALKING_API_KEY,
+# optional AFRICASTALKING_SENDER_ID) or twilio (TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN,
+# TWILIO_FROM), then recreate the api container. console is refused here (it logs live codes).
+SMS_PROVIDER=
+AFRICASTALKING_USERNAME=
+AFRICASTALKING_API_KEY=
+AFRICASTALKING_SENDER_ID=
+TWILIO_ACCOUNT_SID=
+TWILIO_AUTH_TOKEN=
+TWILIO_FROM=
+PHONE_COUNTRIES=254
+PHONE_CODES_PER_HOUR_PER_IP=10
 
 # Storage (SeaweedFS in this stack; the API signs browser URLs for MEDIA_HOST)
 S3_ENDPOINT_URL=http://storage:9000

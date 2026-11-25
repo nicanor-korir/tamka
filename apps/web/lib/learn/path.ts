@@ -109,9 +109,13 @@ export function dailyGoal(stats: PathStats): DailyGoal {
   };
 }
 
-/** The language /learn shows: the requested one if enrolled, else the most recent enrolment. */
-export function pickLanguage(enrolments: Enrolment[], requested?: string | null): string | null {
+/**
+ * The language /learn shows: the requested one if enrolled, else the learner's main course (set in
+ * /settings, M8-03: `me.settings.main_lang`) if still enrolled, else the most recent enrolment.
+ */
+export function pickLanguage(enrolments: Enrolment[], requested?: string | null, main?: unknown): string | null {
   if (requested && enrolments.some((e) => e.lang === requested)) return requested;
+  if (typeof main === "string" && enrolments.some((e) => e.lang === main)) return main;
   const latest = [...enrolments].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
   return latest?.lang ?? null;
 }

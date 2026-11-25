@@ -1,0 +1,30 @@
+name: Links
+
+# M7-05: fetches every external (http/https) link in the README and the docs and lists the ones
+# that don't answer, as warnings in the job summary. Never fails: sites go down, rate-limit or block
+# bots. Relative links are checked strictly in CI (Content job, scripts/check_links.py).
+on:
+  schedule:
+    - cron: "40 6 * * 1" # Mondays 06:40 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  external:
+    name: External links (warnings only)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Check links
+        run: |
+          python3 scripts/check_links.py --external | tee "$RUNNER_TEMP/links.txt" || true
+          {
+            echo "### Links"
+            echo
+            echo '```'
+            cat "$RUNNER_TEMP/links.txt"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

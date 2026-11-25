@@ -20,6 +20,7 @@ SCRIPTS_DIR = STUDIO_DIR / "scripts"
 RECORDINGS_DIR = STUDIO_DIR / "recordings"
 STATIC_DIR = STUDIO_DIR / "static"
 EVALS_DIR = REPO_ROOT / "evals" / "sets"
+LEXICON_DIR = REPO_ROOT / "content" / "lexicon"
 
 # Studio languages, in the order the page offers them (owner, 2026-11-24: Kiswahili first).
 LANGS: dict[str, dict[str, str]] = {
@@ -37,3 +38,4 @@ class StudioPaths:
     recordings: Path = RECORDINGS_DIR
     static: Path = STATIC_DIR
     evals: Path = EVALS_DIR
+    lexicon: Path = LEXICON_DIR  # content/lexicon/<lang>.jsonl (export-clips maps lines to words)

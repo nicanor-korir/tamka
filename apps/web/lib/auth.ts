@@ -11,7 +11,10 @@ export const looksLikeEmail = (email: string): boolean => /^[^\s@]+@[^\s@]+\.[^\
 export const requestMagicLink = (email: string): Promise<void> => postJson<void>("/auth/magic-link", { email });
 
 export interface VerifyResult {
-  user: { id: string; email: string };
+  /** M8-05: an account made by phone has no email; one with a phone has it masked (`+254 7•• ••• 678`). */
+  user: { id: string; email?: string | null; phone_masked?: string | null };
+  /** M8-03: the account is scheduled for deletion. No session was started; restoring it is offered. */
+  scheduled_deletion?: { due_at: string };
 }
 
 /** One-time token from the email link. No CSRF header: the token is the credential. */
@@ -25,4 +28,24 @@ export function magicLinkErrorMessage(error: unknown): string {
     if (error.code === "email_unavailable") return "We couldn't send the email just now. Try again in a minute.";
   }
   return "We couldn't send your link. Check your connection and try again.";
+}
+
+/**
+ * Where to go after signing in: `next` if it is a path on this site (one leading slash, no scheme
+ * or host, no backslash), else /learn. Stops a crafted link from sending people elsewhere.
+ * S-01: also no control characters, and the path is resolved the way the browser will resolve it
+ * (`/..//evil.example` normalises to `//evil.example`, a host), then must still be a plain path
+ * on this origin.
+ */
+export function safeNext(next: string | null | undefined): string {
+  if (!next || !next.startsWith("/") || next.startsWith("//") || /[\\\s\u0000-\u001f\u007f]/.test(next) || next.length > 200) return "/learn";
+  const base = "https://tamka.invalid";
+  let url: URL;
+  try {
+    url = new URL(next, base);
+  } catch {
+    return "/learn";
+  }
+  if (url.origin !== base || url.pathname.startsWith("//")) return "/learn";
+  return `${url.pathname}${url.search}${url.hash}`;
 }

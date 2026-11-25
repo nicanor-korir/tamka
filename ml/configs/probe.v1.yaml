@@ -1,0 +1,30 @@
+# Word-knowledge probe (P6; docs/06 → Word-knowledge probe). Paths are relative to this file.
+# Every run records this file's SHA-256 and the prompt template's SHA-256.
+#
+#   uv run python -m tamka_ml.evals.probe [--lang sw,kln-nandi] [--dry-run] [--max-cost 0.50]
+#
+# For each VERIFIED lexeme, the model is asked what the word means in English (the gloss is never
+# shown) and its answer is scored against the verified gloss by deterministic rules
+# (tamka_ml/evals/probe_score.py; no LLM judge). Its own module, run id ("probe-…") and record:
+# never part of a drafting run.
+version: 1
+content_dir: ../../content
+results_dir: ../../evals/results        # probe-<run_id>.json (+ .md): imported with the eval runs
+candidates_dir: ../generated/candidates # P3 run records: the abstention finding on /quality
+labels_dir: ../generated/labels/probe   # optional owner labels that overrule a verdict (*.jsonl)
+languages: [sw, kln-nandi]              # verified words only; Gĩkũyũ has none since the trust audit
+
+model_env: PROBE_MODEL                  # the workflow sets it from the repository variable
+default_model: claude-haiku-5-5         # the candidates model (licence register: Anthropic API)
+prompt: prompts/probe.v1.txt
+effort: low
+max_tokens: 1024                        # a few words of answer; the rest is room for thinking
+est_output_tokens: 200                  # for the dry-run estimate only
+max_cost_usd: 0.50                      # per run (owner, 2026-11-24); --max-cost or PROBE_MAX_COST_USD
+cache_dir: ../.cache/llm                # shared disk cache, keyed by (model, template SHA-256, request)
+# Anthropic list prices per million tokens (https://platform.claude.com/docs/en/about-claude/pricing,
+# checked 2026-11-24, as in candidates.v1.yaml). A model without a row is refused.
+prices_per_mtok:
+  claude-haiku-5-5: {input: 0.10, output: 0.50}
+  claude-sonnet-5-5: {input: 2.0, output: 10.0}
+  claude-opus-5-5: {input: 4.0, output: 20.0}

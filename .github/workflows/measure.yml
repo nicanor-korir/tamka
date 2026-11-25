@@ -1,0 +1,189 @@
+name: Measure
+
+# P6 Measurement (docs/06-ML-AND-EVALS.md §3 → Public held-out run and Word-knowledge probe;
+# docs/11 → Measure). On demand only; the LLM never runs on pull_request.
+#
+# - public-heldout: the eval harness on evals/sets/sw-kln/public-heldout.jsonl (200 Kiswahili →
+#   Kalenjin lines from a public corpus: contamination risk) with `--splits public-heldout`:
+#   dict-baseline, NLLB (no Kalenjin: "unsupported", never 0) and llm-fewshot-rag (the
+#   LLM_MODEL repository variable unless `eval_model` is set; cost cap $2 from
+#   configs/eval.v1.yaml unless `eval_max_cost_usd`). Writes evals/results/<run_id>.json + .md.
+# - probe: `python -m tamka_ml.evals.probe`: the English meaning of every verified sw and
+#   kln-nandi word, scored against its gloss (no LLM judge). The model is CANDIDATES_MODEL (the
+#   candidate-word model, default claude-haiku-5-5); cost cap $0.50 (owner, 2026-11-24) unless
+#   `probe_max_cost_usd`. Writes evals/results/probe-<run_id>.json + .md. Never part of a
+#   drafting run.
+# - "dry run" (the default): no API call at all. The eval prints each system's estimated cost
+#   from its real prompts, the probe lists the words and its estimate; nothing is written or
+#   committed, and no secret is needed.
+# - Otherwise, on main: the results are committed to main as github-actions[bot] and CI is
+#   started on main; when it passes, Deploy staging imports them and /quality shows them. From
+#   another branch nothing is committed (the results are in the artifact).
+on:
+  workflow_dispatch:
+    inputs:
+      measure:
+        description: "What to run"
+        required: true
+        type: choice
+        options: [both, public-heldout, probe]
+        default: both
+      systems:
+        description: "Eval systems for the public held-out run (comma-separated)"
+        required: true
+        default: "dict-baseline,nllb-600m-zs,llm-fewshot-rag"
+      eval_model:
+        description: "Model for llm-fewshot-rag (default: the LLM_MODEL variable; it must have a price row in configs/eval.v1.yaml)"
+        required: false
+        default: ""
+      eval_max_cost_usd:
+        description: "Cost cap for the eval's LLM calls in USD (default: configs/eval.v1.yaml, $2)"
+        required: false
+        default: ""
+      probe_lang:
+        description: "Languages to probe"
+        required: true
+        type: choice
+        options: [all, sw, kln-nandi]
+        default: all
+      probe_max_cost_usd:
+        description: "Cost cap for the probe in USD (default: configs/probe.v1.yaml, $0.50)"
+        required: false
+        default: ""
+      dry_run:
+        description: "Dry run: no API call, estimate only, commit nothing"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write # commit the results to main
+  actions: write # start CI on main after the bot commit
+
+concurrency:
+  group: measure
+  cancel-in-progress: false
+
+jobs:
+  measure:
+    name: Public held-out eval and word-knowledge probe
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: ml
+    env:
+      ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+      LLM_MODEL: ${{ inputs.eval_model || vars.LLM_MODEL }}
+      PROBE_MODEL: ${{ vars.CANDIDATES_MODEL }}
+      EVAL_MAX_COST_USD: ${{ inputs.eval_max_cost_usd }}
+      PROBE_MAX_COST_USD: ${{ inputs.probe_max_cost_usd }}
+      HF_HOME: ${{ github.workspace }}/.hf-cache
+      HF_HUB_DISABLE_TELEMETRY: "1"
+      IN_MEASURE: ${{ inputs.measure }}
+      IN_SYSTEMS: ${{ inputs.systems }}
+      IN_PROBE_LANG: ${{ inputs.probe_lang }}
+      IN_DRY_RUN: ${{ inputs.dry_run }}
+      COMMIT: ${{ github.ref == 'refs/heads/main' && inputs.dry_run != true }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Inputs and secret
+        run: |
+          if [ "$IN_DRY_RUN" != "true" ] && [ -z "$ANTHROPIC_API_KEY" ]; then
+            echo "::error::set the ANTHROPIC_API_KEY secret first (or run a dry run)"; exit 1
+          fi
+          case ",$IN_SYSTEMS," in
+            *,llm-fewshot-rag,*)
+              if [ "$IN_MEASURE" != "probe" ] && [ -z "$LLM_MODEL" ]; then
+                echo "::error::set the LLM_MODEL variable or the eval_model input"; exit 1
+              fi ;;
+          esac
+          echo "measure=$IN_MEASURE systems=$IN_SYSTEMS eval model=${LLM_MODEL:-none} probe=$IN_PROBE_LANG dry run=$IN_DRY_RUN commit=$COMMIT"
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
+        with:
+          enable-cache: true
+      # LLM responses, keyed by (model, prompt template SHA-256, request): a re-run is free.
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        with:
+          path: ml/.cache/llm
+          key: llm-responses-measure-${{ github.run_id }}
+          restore-keys: |
+            llm-responses-measure-
+            llm-responses-
+      - name: Install
+        run: uv sync --locked --extra nllb --extra llm
+      - name: Eval sets match their frozen manifest
+        run: uv run python -m tamka_ml.evals.sets ../evals/sets
+      - name: Public held-out eval (sw → kln)
+        if: inputs.measure != 'probe'
+        run: |
+          set -o pipefail
+          dry=""
+          if [ "$IN_DRY_RUN" = "true" ]; then dry="--dry-run"; fi
+          uv run python -m tamka_ml.evals.run --config configs/eval.v1.yaml \
+            --systems "$IN_SYSTEMS" --splits public-heldout --out ../evals/results $dry \
+            | tee "$RUNNER_TEMP/public-heldout.log"
+      - name: Word-knowledge probe
+        if: inputs.measure != 'public-heldout'
+        run: |
+          set -o pipefail
+          args=""
+          if [ "$IN_PROBE_LANG" != "all" ]; then args="--lang $IN_PROBE_LANG"; fi
+          if [ "$IN_DRY_RUN" = "true" ]; then args="$args --dry-run"; fi
+          uv run python -m tamka_ml.evals.probe $args | tee "$RUNNER_TEMP/probe.log"
+      - name: Commit to main
+        working-directory: .
+        run: |
+          git add -N evals/results 2>/dev/null || true
+          NEW=$(git status --porcelain --untracked-files=all -- evals/results | awk '{print $2}' | grep '\.json$' || true)
+          if [ -z "$NEW" ]; then
+            echo "No new results (dry run): nothing to commit."; exit 0
+          fi
+          IDS=$(for f in $NEW; do basename "$f" .json; done | paste -sd ' ' -)
+          echo "RESULTS=$IDS" >> "$GITHUB_ENV"
+          if [ "$COMMIT" != true ]; then
+            echo "Not on main or a dry run: nothing committed (the results are in the artifact): $IDS"; exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add evals/results
+          git commit -q -m "Measure: $IN_MEASURE ($IDS)" \
+            -m "Workflow run $GITHUB_RUN_ID (Measure, P6): public held-out eval and/or word-knowledge probe results for /quality (docs/06 §3)."
+          for attempt in 1 2 3; do
+            if git push -q origin HEAD:main; then
+              echo "PUSHED=true" >> "$GITHUB_ENV"; git log -1 --oneline; exit 0
+            fi
+            echo "main moved; rebasing onto the new main (attempt $attempt)"
+            git fetch -q origin main
+            git rebase -q origin/main || { echo "::error::evals/results changed on main meanwhile; run again"; exit 1; }
+          done
+          echo "::error::main kept moving; run again"; exit 1
+      - name: Start CI on main (then Deploy staging)
+        if: env.PUSHED == 'true'
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run ci.yml --ref main --repo "$GITHUB_REPOSITORY"
+      - name: Collect
+        if: always()
+        working-directory: .
+        run: |
+          mkdir -p "$RUNNER_TEMP/measure"
+          cp "$RUNNER_TEMP"/*.log "$RUNNER_TEMP/measure/" 2>/dev/null || true
+          for id in ${RESULTS:-}; do cp "evals/results/$id".* "$RUNNER_TEMP/measure/" 2>/dev/null || true; done
+          {
+            echo "## Measure: $IN_MEASURE (dry run: $IN_DRY_RUN)"
+            echo ""
+            echo "Results: \`${RESULTS:-none}\`; committed: ${PUSHED:-false}."
+            for id in ${RESULTS:-}; do echo ""; cat "evals/results/$id.md" 2>/dev/null | head -n 60; done
+            for log in public-heldout probe; do
+              if [ -f "$RUNNER_TEMP/$log.log" ] && [ -z "${RESULTS:-}" ]; then
+                echo ""; echo "### $log"; echo '```'; tail -n 40 "$RUNNER_TEMP/$log.log"; echo '```'
+              fi
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: measure
+          path: ${{ runner.temp }}/measure
+          retention-days: 30

@@ -8,6 +8,7 @@ import { ReportButton, TrustInfo } from "@/components/trust/TrustInfo";
 import { apiGet } from "@/lib/api-server";
 import { FALLBACK_LANGUAGES, langTagFor, type Language } from "@/lib/languages";
 import { appNav } from "@/lib/learn/nav";
+import { REVIEW_SIGNUP_LANGS, helpReviewCopy, reviewerJoinHref } from "@/lib/reviewers";
 import { cardTags, verifiedLine, type WordDetail } from "@/lib/lexicon/types";
 import { badgeStatus } from "@/lib/trust/types";
 import lexicon from "../lexicon.module.css";
@@ -162,6 +163,13 @@ function Word({ detail, languageName }: { detail: WordDetail; languageName: stri
       ) : (
         <p className={`${styles.report} ${styles.muted}`}>Something wrong with this word? Use “Report a problem” on a lesson that uses it.</p>
       )}
+      {REVIEW_SIGNUP_LANGS.includes(word.lang) ? (
+        <p className={styles.report}>
+          <Link className={`tk-link ${styles.helpReview}`} href={reviewerJoinHref(word.lang)}>
+            {helpReviewCopy(languageName)}
+          </Link>
+        </p>
+      ) : null}
       {detail.credits?.map((credit) => (
         <p key={credit} className={styles.muted}>
           {credit}

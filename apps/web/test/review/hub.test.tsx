@@ -136,6 +136,13 @@ describe("<ReviewHub>: some due", () => {
     expect(start.getAttribute("href")).toBe("/review/session?lang=ki&mode=listening");
   });
 
+  it("?mode=listening (from the weakest-skill tip on /progress) preselects Listening", () => {
+    render(<ReviewHub lang="ki" summary={summary()} memory={memory()} now={NOW.toISOString()} timeZone="Africa/Nairobi" mode="listening" />);
+    const group = screen.getByRole("group", { name: "Review type" });
+    expect(within(group).getByRole("button", { name: "Listening" }).getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByRole("link", { name: /^Start review/ }).getAttribute("href")).toBe("/review/session?lang=ki&mode=listening");
+  });
+
   it("has no axe violations (structure, names, roles)", async () => {
     const { container } = hub();
     const results = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });

@@ -152,20 +152,21 @@ def _better(current: AudioAsset | None, candidate: AudioAsset) -> bool:
 
 
 def clips_for(
-    db: Session, phrases: dict[str, str], items: Sequence[ServedItem]
+    db: Session, phrases: dict[str, str], items: Sequence[ServedItem], *, native_only: bool
 ) -> dict[str, AudioAsset]:
     """The best clip per lexeme id in `phrases` ({lexeme id: its text}). The lexeme's own clip,
-    else the clip of a servable item whose target text is exactly the phrase (see module doc)."""
+    else the clip of a servable item whose target text is exactly the phrase (see module doc).
+    `native_only`: the learner's "Native recordings only" (tamka.account.settings)."""
     best: dict[str, AudioAsset] = {}
     if not phrases:
         return best
     # Servable, current clips only (tamka.voice.clips): native, or synthetic a reviewer approved.
-    best.update(best_audio_by_lexeme(db, list(phrases)))
+    best.update(best_audio_by_lexeme(db, list(phrases), native_only=native_only))
     missing = {lid: nfc(text) for lid, text in phrases.items() if lid not in best}
     if not missing:
         return best
     candidates = [si for si in items if si.target is not None]
-    item_audio = best_audio_by_item(db, [si.item.id for si in candidates])
+    item_audio = best_audio_by_item(db, [si.item.id for si in candidates], native_only=native_only)
     for lid, text in missing.items():
         for si in candidates:
             asset = item_audio.get(si.item.id)

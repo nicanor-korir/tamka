@@ -35,6 +35,8 @@ const DEMO: Demo = {
 
 const api = vi.hoisted(() => ({ up: true }));
 vi.mock("@/lib/api-server", () => ({
+  // A visitor: no session cookie, so the sample is the cached, default one (M8-03).
+  hasSessionCookie: vi.fn(async () => false),
   apiGet: vi.fn(async (path: string) => {
     if (!api.up) return { ok: false, status: 503 };
     if (path === "/v1/languages") return { ok: true, data: LANGUAGES };
@@ -178,5 +180,12 @@ describe("landing page", () => {
     const nav = screen.getByRole("navigation", { name: "Main" });
     expect(within(nav).getByRole("link", { name: "How the AI is checked" }).getAttribute("href")).toBe("#trust");
     within(screen.getByRole("contentinfo")).getByText(/See you tomorrow\./);
+  });
+
+  it("C-01: the footer links the privacy notice and the terms", async () => {
+    await renderLanding();
+    const legal = within(screen.getByRole("contentinfo")).getByRole("navigation", { name: "Privacy and terms" });
+    expect(within(legal).getByRole("link", { name: "Privacy" }).getAttribute("href")).toBe("/privacy");
+    expect(within(legal).getByRole("link", { name: "Terms" }).getAttribute("href")).toBe("/terms");
   });
 });

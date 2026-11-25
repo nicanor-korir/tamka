@@ -34,7 +34,7 @@
 - **Routes:**
   - `/`, `/start` (onboarding), `/learn` (home), `/lesson/[id]`, `/review`, `/review/session`, `/lexicon`, `/quality`;
   - `/reviewer` (queue), `/auth/callback`;
-  - `/settings` (M8), `/progress` (M8).
+  - `/progress` (M8-02, `GET /v1/me/progress`), `/settings` (M8).
 - **Data:** server components fetch from the API with the session cookie forwarded. The lesson player and review session are client components using a small reducer state machine (below).
 - **Styling:** `packages/ui` provides `tamka.css` (tokens plus `tk-*` classes). No CSS-in-JS. Tailwind is optional, for layout only, and must map to the tokens.
 - **PWA:** a service worker caches the app shell plus the current and next lesson payloads and audio. Offline attempts are queued in IndexedDB and synced when back online.
@@ -50,7 +50,7 @@ loading → answering ──select──► answering(selected) ──check─�
 
 ### apps/api (FastAPI, Python 3.12)
 
-- **Modules** (`tamka/`): `auth`, `courses`, `lessons`, `grading`, `attempts`, `srs` (FSRS), `review` (queue, decisions), `reports`, `lexicon`, `evals`, `content` (loader), `storage` (S3), `core` (settings, db, errors, logging).
+- **Modules** (`tamka/`): `auth`, `courses`, `lessons`, `grading`, `attempts`, `srs` (FSRS), `review` (queue, decisions), `reports`, `lexicon`, `evals`, `content` (loader), `storage` (S3), `core` (settings, db, errors, logging, scrubbing), `analytics` (product events, the usage queries; M7-03), `observability` (request metrics, error capture; M7-03).
 - **Sessions:** a signed cookie (`itsdangerous`) holds the `guest_id` or `user_id`. A magic-link token is stored hashed with an expiry.
 - **FSRS:** the `fsrs` package (py-fsrs). Parameters are global in the MVP; per-user optimisation comes later, once there are enough review logs.
 - **Background jobs:** none are needed in the MVP. Email is sent inline through the provider API. Add a queue (RQ or Arq) only when needed.
@@ -118,7 +118,7 @@ The **router** is a table `model_routes(lang, task, system_id, run_id)` that adm
 | Security | httpOnly SameSite=Lax cookies; CSRF token on mutating requests; rate limits on auth and reports; signed audio URLs; OWASP top-10 checklist |
 | Privacy | No learner audio stored in the MVP; analytics without PII; export and delete endpoints (M8) |
 | i18n | UI strings in `apps/web/messages/{en,sw}.json`; content language is separate from UI language |
-| Observability | JSON logs with a request id; error tracking; product events (see M7-03) |
+| Observability | JSON logs with a request id, scrubbed of personal data; errors kept first-party (`/admin/errors`) behind a pluggable reporter (no vendor yet); request metrics per route template (`/metrics`, internal only); pseudonymous product events in Postgres (`/admin/usage`). M7-03; docs/11 → Observability |
 
 ## 5. Decisions
 

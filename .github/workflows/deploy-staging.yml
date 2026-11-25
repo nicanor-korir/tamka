@@ -1,8 +1,13 @@
 name: Deploy staging
 
 # M7-04 (docs/11-DEPLOYMENT.md → Staging on one server; ADR 0005). Runs automatically after CI
-# passes on main (a push, or a CI run a bot workflow dispatched on main; owner, 2026-11-24), or by
-# hand (Run workflow). Builds the
+# passes on main (owner, 2026-11-24), or by hand (Run workflow). Two automatic paths:
+#  - a push to main: CI runs on the push and this workflow follows via workflow_run;
+#  - a bot commit (Candidates, Units, Export reviews): the bot pushes with the job's token, which
+#    starts no workflow, so it dispatches CI on main. GitHub emits no workflow_run for runs started
+#    by the job's token either, so CI's last job ("Deploy staging (dispatched CI on main)") dispatches
+#    this workflow with the exact commit it tested as `sha`, only when every CI job passed.
+# Builds the
 # API and web images for that commit, pushes them to GHCR, then over SSH on the server: pulls
 # them, runs the release step (migrations + content + eval results) and restarts the stack.
 # Ends with a smoke test of the public URL. App secrets stay in /opt/tamka/.env on the server.
@@ -12,6 +17,11 @@ name: Deploy staging
 # Repository variable: STAGING_SITE_HOST (e.g. staging.tamka.example.com).
 on:
   workflow_dispatch:
+    inputs:
+      sha:
+        description: Commit to deploy (full sha). Empty deploys the head of the chosen branch.
+        required: false
+        default: ""
   # Every push to main deploys, but only once CI has passed on that exact commit.
   workflow_run:
     workflows: [CI]
@@ -28,49 +38,27 @@ concurrency:
 
 env:
   IMAGE_PREFIX: ghcr.io/${{ github.repository_owner }}
-  # The commit CI checked (workflow_run), or the commit chosen in Run workflow.
-  TAG: ${{ github.event.workflow_run.head_sha || github.sha }}
+  # The commit CI checked (workflow_run, or the `sha` CI's dispatch hop passes), else the head of
+  # the branch chosen in Run workflow.
+  TAG: ${{ github.event.workflow_run.head_sha || inputs.sha || github.sha }}
 
 jobs:
   build:
     name: Build images
-    # Manual runs always; automatic runs only for a green CI on main: a push, or a CI that a bot
-    # workflow dispatched on main after its own commit (Candidates, Export reviews: a push made with
-    # the job's token starts no workflow, P3). Never a dispatched CI on a branch.
+    # Dispatches always (by hand, or CI's hop after a green dispatched CI on main); workflow_run
+    # only for a green CI on a push to main. A dispatched CI on main deploys through CI's hop job
+    # instead: a bot's (job-token) CI emits no workflow_run at all, and a CI someone dispatches by
+    # hand would otherwise deploy twice (workflow_run here and the hop). A CI on a branch never
+    # deploys (the workflow_run filter is main only; the hop checks refs/heads/main).
     if: >-
       github.event_name == 'workflow_dispatch' ||
       (github.event.workflow_run.conclusion == 'success' &&
-        (github.event.workflow_run.event == 'push' ||
-          (github.event.workflow_run.event == 'workflow_dispatch' &&
-            github.event.workflow_run.head_branch == 'main')))
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    strategy:
-      matrix:
-        include:
-          - name: tamka-api
-            dockerfile: apps/api/Dockerfile
-          - name: tamka-web
-            dockerfile: apps/web/Dockerfile
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ env.TAG }}
-      - uses: docker/setup-buildx-action@v3
-      - uses: docker/login-action@v3
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
-      - uses: docker/build-push-action@v6
-        with:
-          context: .
-          file: ${{ matrix.dockerfile }}
-          push: true
-          build-args: API_ORIGIN=http://api:8000
-          tags: ${{ env.IMAGE_PREFIX }}/${{ matrix.name }}:${{ env.TAG }}
-          cache-from: type=gha,scope=${{ matrix.name }}
-          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
+        github.event.workflow_run.event == 'push')
+    # The same reusable build as Deploy production (build-images.yml), so the two can't drift.
+    # Staging always builds (reuse_existing off). `env` isn't available here, so TAG is spelt out.
+    uses: ./.github/workflows/build-images.yml
+    with:
+      sha: ${{ github.event.workflow_run.head_sha || inputs.sha || github.sha }}
 
   deploy:
     name: Deploy to the server
@@ -79,7 +67,7 @@ jobs:
     timeout-minutes: 20
     environment: staging
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ env.TAG }}
       - name: Check secrets
@@ -99,18 +87,30 @@ jobs:
           printf '%s\n' "$KEY" > ~/.ssh/id_deploy && chmod 600 ~/.ssh/id_deploy
           printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
       - name: Copy the stack files
+        id: copy
         env:
           TARGET: ${{ secrets.STAGING_SSH_USER }}@${{ secrets.STAGING_SSH_HOST }}
         run: |
+          # Caddy reads its Caddyfile only when it starts, and `up -d` keeps a container whose
+          # compose settings didn't change, so a changed Caddyfile (S-01's media-host rule, M7-03's
+          # /metrics block) would otherwise wait for a manual restart. Compare before and after.
+          sums="cd /opt/tamka && cat Caddyfile Caddyfile.shared-proxy 2>/dev/null | sha256sum"
+          before=$(ssh -i ~/.ssh/id_deploy "$TARGET" "$sums")
           scp -i ~/.ssh/id_deploy deploy/staging/compose.yml deploy/staging/Caddyfile \
             deploy/staging/compose.shared-proxy.yml deploy/staging/Caddyfile.shared-proxy \
             deploy/staging/init-env.sh deploy/staging/backup.sh deploy/staging/export-reviews.sh \
             infra/postgres/init.sql "$TARGET:/opt/tamka/"
+          after=$(ssh -i ~/.ssh/id_deploy "$TARGET" "$sums")
+          if [ "$before" != "$after" ]; then
+            echo "caddy_changed=true" >> "$GITHUB_OUTPUT"
+            echo "A Caddyfile changed: the edge proxy is recreated after the restart."
+          fi
       - name: Pull, release, restart
         env:
           TARGET: ${{ secrets.STAGING_SSH_USER }}@${{ secrets.STAGING_SSH_HOST }}
           GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ACTOR: ${{ github.actor }}
+          CADDY_CHANGED: ${{ steps.copy.outputs.caddy_changed }}
         run: |
           # TAG and IMAGE_PREFIX are also written to .env so `docker compose …` run by hand on the
           # server (admin grants, logs) uses the deployed images.
@@ -118,6 +118,13 @@ jobs:
           # stdin, never on a command line; it's logged out again right after the pull.
           printf '%s' "$GHCR_TOKEN" | ssh -i ~/.ssh/id_deploy "$TARGET" \
             "docker login ghcr.io -u '$ACTOR' --password-stdin >/dev/null"
+          # The edge proxy: `tamka-edge` in shared-proxy mode (staging; Tamka's own Caddy behind the
+          # server's proxy, so only Tamka blips), `caddy` in own-proxy mode. Recreated only when a
+          # Caddyfile changed, so it reads the new file without a manual restart.
+          edge=true
+          if [ "$CADDY_CHANGED" = true ]; then
+            edge='svc=$(docker compose config --services | grep -Ex "tamka-edge|caddy") && docker compose up -d --no-deps --force-recreate $svc && echo "recreated $svc (Caddyfile changed)"'
+          fi
           ssh -i ~/.ssh/id_deploy "$TARGET" \
             "cd /opt/tamka && test -f .env \
              && sed -i '/^TAG=/d; /^IMAGE_PREFIX=/d' .env \
@@ -126,6 +133,7 @@ jobs:
              && { docker compose pull --quiet; rc=\$?; docker logout ghcr.io >/dev/null; [ \$rc -eq 0 ]; } \
              && docker compose run --rm release \
              && docker compose up -d --remove-orphans \
+             && $edge \
              && docker image prune -f >/dev/null \
              && docker compose ps"
       - name: Smoke test
@@ -138,8 +146,13 @@ jobs:
           curl -fsS "https://$SITE/api/health"; echo
           curl -fsS -o /dev/null -w "landing page: %{http_code}\n" "https://$SITE/"
           curl -fsS -o /dev/null -w "lesson page: %{http_code}\n" "https://$SITE/lesson/sw.u01.l01"
+          # M7-03: the API's metrics are internal only; the public site must answer 404.
+          metrics=$(curl -s -o /dev/null -w "%{http_code}" "https://$SITE/api/metrics")
+          echo "metrics (must be 404): $metrics"; [ "$metrics" = 404 ]
           {
             echo "### Staging deployed"
             echo ""
             echo "https://$SITE at \`${TAG::7}\`"
+            echo ""
+            echo "To production (docs/13 step 10): Actions → Deploy production → Run workflow → sha \`$TAG\`"
           } >> "$GITHUB_STEP_SUMMARY"

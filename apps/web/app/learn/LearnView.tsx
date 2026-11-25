@@ -19,8 +19,11 @@ import {
   type DailyGoal,
   type PathNodeView,
 } from "@/lib/learn/path";
+import { reasonLine } from "@/lib/learn/reason";
 import type { CoursePath, KeyPhrase, Me, PathUnit, PhraseOfTheDay } from "@/lib/learn/types";
 import { languageName } from "@/lib/lesson/language";
+import { REVIEW_SIGNUP_LANGS, helpReviewCopy, reviewerJoinHref } from "@/lib/reviewers";
+import { progressHref } from "@/lib/progress/view";
 import { reviewHref } from "@/lib/review/api";
 import { Notes } from "@/components/trust/Notes";
 import { SignOut } from "@/components/SignOut";
@@ -55,6 +58,8 @@ export function LearnView({ me, lang, path, notifications = [], phrase = null }:
   const fresh = isNewLearner(path);
   const start = fresh ? startHere(path) : null;
   const { units, preview } = visibleUnits(path);
+  // Why they're learning this course (M8-03b): one line of copy, nothing else changes.
+  const why = reasonLine(me.enrolments.find((e) => e.lang === lang)?.goal, name);
   // A brand-new learner's first phrase and the phrase of the day can coincide: show it once.
   const daily = phrase && !(start?.phrase && start.phrase.id === phrase.phrase.id) ? phrase : null;
 
@@ -78,13 +83,15 @@ export function LearnView({ me, lang, path, notifications = [], phrase = null }:
 
       <aside className={styles.status} aria-label="Language and stats">
         <LanguageSwitcher current={lang} enrolled={me.enrolments.map((e) => e.lang)} />
-        <div className={styles.stats}>
+        {/* The way to /progress on phones, where the tab bar has no Progress tab (M8-02). */}
+        <Link className={styles.stats} href={progressHref(lang)}>
+          <span className="visually-hidden">Your progress: </span>
           <Stat kind="streak" value={stats.streak_days} />
           <span>
             <Stat kind="xp" value={stats.xp_week} />
             <span className="visually-hidden"> this week</span>
           </span>
-        </div>
+        </Link>
       </aside>
 
       <main id="main" className={styles.path}>
@@ -120,6 +127,14 @@ export function LearnView({ me, lang, path, notifications = [], phrase = null }:
       </main>
 
       <aside className={styles.cards} aria-label="Today">
+        {why ? (
+          <p className={styles.reason} data-reason="">
+            {why}{" "}
+            <Link className="tk-link" href="/settings#learning" aria-label="Change why you're learning">
+              Change
+            </Link>
+          </p>
+        ) : null}
         {start ? (
           <section className={`tk-card ${styles.card} ${styles.startCard}`} aria-labelledby="start-title">
             <p className={styles.cardKicker}>
@@ -217,6 +232,18 @@ export function LearnView({ me, lang, path, notifications = [], phrase = null }:
             <p className={styles.cardText}>Keep your streak on any device. All it takes is your email.</p>
             <Link className="tk-btn tk-btn-block" href="/save">
               Save progress
+            </Link>
+          </section>
+        ) : null}
+
+        {!fresh && REVIEW_SIGNUP_LANGS.includes(lang) ? (
+          <section className={`tk-card ${styles.card}`} aria-labelledby="help-review-title" data-help-review={lang}>
+            <h2 id="help-review-title" className={styles.cardTitle}>
+              Help check {name}
+            </h2>
+            <p className={styles.cardText}>Native speakers check every lesson before learners see it. Fluent speakers are welcome too.</p>
+            <Link className={`tk-link ${styles.cardLink}`} href={reviewerJoinHref(lang)}>
+              {helpReviewCopy(name)}
             </Link>
           </section>
         ) : null}

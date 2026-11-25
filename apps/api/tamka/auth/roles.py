@@ -1,6 +1,7 @@
 """Roles (M5-02): learner (implicit) | reviewer | admin. Reviewers review only their languages.
 
-docs/04-DATA-MODEL.md → Roles. Grant roles with the admin CLI: `python -m tamka.admin`.
+docs/04-DATA-MODEL.md → Roles. Grant roles in the admin console (`/admin/people`, A-01) or with the
+admin CLI: `python -m tamka.admin`.
 """
 
 from __future__ import annotations
@@ -69,3 +70,20 @@ def require_reviewer(learner: CurrentLearner, db: DbSession) -> Reviewer:
 
 
 CurrentReviewer = Annotated[Reviewer, Depends(require_reviewer)]
+
+
+@dataclass(frozen=True)
+class Admin:
+    """A signed-in admin (the owner console, A-01)."""
+
+    user_id: uuid.UUID
+
+
+def require_admin(learner: CurrentLearner, db: DbSession) -> Admin:
+    """401 without a session; 403 forbidden_role for anyone who isn't an admin (leads included)."""
+    if learner.kind != "user" or UserRole.admin not in roles_of(db, learner.id):
+        raise ApiError(403, "forbidden_role", "The admin console is for admins.")
+    return Admin(learner.id)
+
+
+CurrentAdmin = Annotated[Admin, Depends(require_admin)]

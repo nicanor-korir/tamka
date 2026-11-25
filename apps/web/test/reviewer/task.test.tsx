@@ -127,6 +127,21 @@ describe("TaskCard: the item per type", () => {
     expect(screen.queryByText("Needs lead")).toBeNull(); // not repeated as a provenance row
   });
 
+  it("R-10: a long provenance value (prompt template sha256) is cut inside the card, with its title and a Copy button", async () => {
+    const sha = "9f2c".repeat(16);
+    const writeText = vi.fn(async () => undefined);
+    vi.stubGlobal("navigator", { ...navigator, clipboard: { writeText } });
+    const base = detail("choose_meaning");
+    render(<TaskCard detail={{ ...base, provenance: { source: "gen", prompt_template_sha256: sha, run_id: "r1" } }} busy={false} onDecide={onDecide} />);
+    const value = document.querySelector("[data-long-value]")!;
+    expect(value.textContent).toBe(sha);
+    expect(value.getAttribute("title")).toBe(sha);
+    expect(screen.getByText("r1", { selector: "dd" })).toBeTruthy(); // short values stay plain
+    await act(async () => void fireEvent.click(screen.getByRole("button", { name: "Copy prompt template sha256" })));
+    expect(writeText).toHaveBeenCalledWith(sha);
+    expect(screen.getByText("Copied")).toBeTruthy();
+  });
+
   it("has no axe violations, with the correction open and as a lead", async () => {
     const { container } = render(<TaskCard detail={detail("choose_meaning")} busy={false} onDecide={onDecide} lead />);
     let results = await axe.run(container, { rules: { "color-contrast": { enabled: false } } });

@@ -1,0 +1,249 @@
+# Tamka production on its own server (M7-04 production; docs/13-PRODUCTION-LAUNCH.md; ADR 0007).
+# Lives in /opt/tamka on the production server next to `.env` (made by init-env.sh, never committed).
+# The Deploy production workflow (manual, approved) copies this file, the Caddyfile, init.sql and the
+# ops scripts, then runs, with TAG = the git sha that staging already runs:
+#   docker compose pull && docker compose run --rm release && docker compose up -d --remove-orphans
+#
+# Differences from deploy/staging/compose.yml, on purpose:
+# - Third-party images are pinned by digest; the app images by TAG (the git sha CI and staging tested).
+# - ENV=production and SERVE_PENDING_CONTENT=false are set here, not in .env, so an edited .env can't
+#   serve unreviewed content (CLAUDE.md rule 1). The API also refuses to start otherwise.
+# - The release step loads verified content only (`--only-verified`).
+# - Memory/CPU limits for a 2 vCPU / 4 GB server, healthchecks on every long-running service, and
+#   no-new-privileges everywhere.
+# - Services get only the settings they need: Caddy, web, Postgres and SeaweedFS never see the
+#   session secret, the email key or the SMS keys; the API and the release step read the whole .env.
+# - Phone sign-in (M8-05) is off until SMS_PROVIDER and its keys are set in .env (docs/13 → Phone
+#   sign-in; `sh init-env.sh check` validates them). The API calls the provider over HTTPS; the
+#   web only asks the API whether it is on (GET /v1/auth/methods).
+# - No plain nightly dump on this disk and no dev or batch services (no tts): backups are encrypted
+#   restic snapshots in an off-server repository only (backup.sh with BACKUP_OFFSITE_ONLY=yes).
+# Only Caddy publishes ports (80/443).
+name: tamka-production
+
+x-service: &service
+  restart: unless-stopped
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "5" }
+
+# One-shot containers (release, storage-init, backup tools): no restart, same logging.
+x-oneshot: &oneshot
+  restart: "no"
+  security_opt: ["no-new-privileges:true"]
+  logging:
+    driver: json-file
+    options: { max-size: "10m", max-file: "3" }
+
+# Fixed for the API and the release step; `environment` wins over `env_file`.
+x-production: &production
+  ENV: production
+  SERVE_PENDING_CONTENT: "false"
+
+services:
+  caddy:
+    <<: *service
+    image: caddy:2.10-alpine@sha256:4c6e91c6ed0e2fa03efd5b44747b625fec79bc9cd06ac5235a779726618e530d
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      SITE_HOST: ${SITE_HOST:?set SITE_HOST in .env}
+      MEDIA_HOST: ${MEDIA_HOST:?set MEDIA_HOST in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+      # The media host passes only GET/HEAD of /<bucket>/audio/* (S-01).
+      S3_BUCKET: ${S3_BUCKET:?set S3_BUCKET in .env}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      web: { condition: service_healthy }
+      storage: { condition: service_healthy }
+    healthcheck:
+      # Caddy's admin endpoint answers only inside the container.
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    mem_limit: 256m
+    cpus: 0.5
+
+  web:
+    <<: *service
+    image: ${IMAGE_PREFIX:-ghcr.io/nicanor-korir}/tamka-web:${TAG:?set TAG to the git sha}
+    environment:
+      # Server-side fetches (the /api/* rewrite is baked into the image with the same value).
+      API_ORIGIN: http://api:8000
+    depends_on:
+      api: { condition: service_healthy }
+    healthcheck:
+      # A static file from the Next server itself (no API call), so this checks the web process only.
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/sw.js').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+    mem_limit: 512m
+    cpus: 1.0
+
+  api:
+    <<: *service
+    image: ${IMAGE_PREFIX:-ghcr.io/nicanor-korir}/tamka-api:${TAG:?set TAG to the git sha}
+    env_file: .env
+    environment: *production
+    depends_on:
+      db: { condition: service_healthy }
+      storage: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    mem_limit: 1g
+    cpus: 1.0
+
+  # One-shot, before `up`: migrations, then the VERIFIED content only (production has no review
+  # queue; reviewers work on staging and their decisions reach git through the nightly export),
+  # then the eval results and the generation calibration report for /quality.
+  release:
+    <<: *oneshot
+    image: ${IMAGE_PREFIX:-ghcr.io/nicanor-korir}/tamka-api:${TAG:?set TAG to the git sha}
+    env_file: .env
+    environment: *production
+    profiles: [release]
+    depends_on:
+      db: { condition: service_healthy }
+    command:
+      - sh
+      - -ec
+      - >
+        alembic upgrade head &&
+        python -m tamka.content.load /srv/content --only-verified &&
+        python -m tamka.evals.load /srv/evals/results --calibration /srv/ml/reports/generation-calibration.json &&
+        python -m tamka.admin purge-analytics --older-than 400d
+    mem_limit: 1g
+
+  db:
+    <<: *service
+    # PostgreSQL 16 + pgvector (the `pg16` tag on 2026-11-24, pinned). Same major version as staging,
+    # local and CI, so staging dumps restore here.
+    image: pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-tamka}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-tamka}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/00-extensions.sql:ro
+    shm_size: 128m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      retries: 20
+    mem_limit: 1g
+    cpus: 1.0
+
+  # Postgres client tools for backup.sh (pg_dump, pg_restore, psql), run on demand with
+  # `docker compose run --rm backup '<script>'`. Not long-running: production keeps no plain
+  # dumps on this disk (staging's nightly pg_dump loop is left out on purpose).
+  backup:
+    <<: *oneshot
+    image: pgvector/pgvector:pg16@sha256:484e838076e04939d27d3e176e91c86eea96236126023be8d3059761122e579f
+    profiles: [backup]
+    environment:
+      PGHOST: db
+      POSTGRES_USER: ${POSTGRES_USER:-tamka}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: ${POSTGRES_DB:-tamka}
+    volumes:
+      - ./backups:/backups
+    depends_on:
+      db: { condition: service_healthy }
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["echo 'run by backup.sh'"]
+    mem_limit: 512m
+
+  # S3-compatible storage (ADR 0004). Browsers fetch audio through Caddy at MEDIA_HOST with URLs
+  # the API signs (S3_PUBLIC_ENDPOINT_URL). The bucket is private.
+  storage:
+    <<: *service
+    image: chrislusf/seaweedfs:4.54@sha256:4b42c212543a0acd4c0e675215ecdcaf62a186ef98def76c7e12701871222d15
+    environment:
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?set S3_ACCESS_KEY_ID in .env}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?set S3_SECRET_ACCESS_KEY in .env}
+    volumes:
+      - storage-data:/data
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        printf '{"identities":[{"name":"tamka","credentials":[{"accessKey":"%s","secretKey":"%s"}],"actions":["Admin","Read","List","Tagging","Write"]}]}'
+        "$$S3_ACCESS_KEY_ID" "$$S3_SECRET_ACCESS_KEY" > /tmp/s3.json &&
+        exec weed server -dir=/data -ip=storage -ip.bind=0.0.0.0
+        -master.volumeSizeLimitMB=256 -volume.max=0
+        -s3 -s3.port=9000 -s3.config=/tmp/s3.json
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:9000/healthz || exit 1"]
+      interval: 5s
+      retries: 30
+    mem_limit: 512m
+    cpus: 0.5
+
+  storage-init:
+    <<: *oneshot
+    image: chrislusf/seaweedfs:4.54@sha256:4b42c212543a0acd4c0e675215ecdcaf62a186ef98def76c7e12701871222d15
+    environment:
+      S3_BUCKET: ${S3_BUCKET:?set S3_BUCKET in .env}
+    depends_on:
+      storage: { condition: service_healthy }
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        (echo 's3.bucket.list' | weed shell -master=storage:9333 | grep -q "$$S3_BUCKET"
+        || echo "s3.bucket.create -name $$S3_BUCKET" | weed shell -master=storage:9333)
+        && echo bucket ready
+    mem_limit: 128m
+
+  # ── Encrypted backups (docs/13 → Backups; run by backup.sh from the deploy user's cron) ──
+  # Not long-running (profile `backup`). The repository must be OFF this server
+  # (RESTIC_REPOSITORY = R2, B2 or a Hetzner Storage Box); backup.sh refuses a local path here
+  # because .env has BACKUP_OFFSITE_ONLY=yes. ./restic-ssh holds the key for a Storage Box.
+  restic:
+    <<: *oneshot
+    image: restic/restic:0.18.1@sha256:39d9072fb5651c80d75c7a811612eb60b4c06b32ffe87c2e9f3c7222e1797e76
+    profiles: [backup]
+    environment:
+      RESTIC_REPOSITORY: ${RESTIC_REPOSITORY:-}
+      RESTIC_PASSWORD: ${RESTIC_PASSWORD:-}
+      RESTIC_CACHE_DIR: /backups/.restic-cache
+      AWS_ACCESS_KEY_ID: ${AWS_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${AWS_SECRET_ACCESS_KEY:-}
+      AWS_DEFAULT_REGION: ${AWS_DEFAULT_REGION:-}
+    volumes:
+      - ./backups:/backups
+      - ./restic-ssh:/root/.ssh:ro
+    mem_limit: 512m
+
+  # rclone mirrors the audio bucket into the snapshot through the S3 API (docs/11 → Backups explains
+  # why not the SeaweedFS volume files). Only the storage settings are passed in.
+  rclone:
+    <<: *oneshot
+    image: rclone/rclone:1.71.2@sha256:3103526c506266a9ecdf064efe99bf3677d92ef6407af124d8c56b4f49cbaa51
+    profiles: [backup]
+    environment:
+      RCLONE_CONFIG_STORAGE_TYPE: s3
+      RCLONE_CONFIG_STORAGE_PROVIDER: SeaweedFS
+      RCLONE_CONFIG_STORAGE_ENDPOINT: ${S3_ENDPOINT_URL:-http://storage:9000}
+      RCLONE_CONFIG_STORAGE_REGION: ${S3_REGION:-auto}
+      RCLONE_CONFIG_STORAGE_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      RCLONE_CONFIG_STORAGE_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+      RCLONE_LOG_LEVEL: ERROR
+    volumes:
+      - ./backups:/backups
+    mem_limit: 256m
+
+volumes:
+  db-data:
+  storage-data:
+  caddy-data:
+  caddy-config:

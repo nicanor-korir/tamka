@@ -1,12 +1,13 @@
 import { Icon, PronunciationMeter, Tag, TrustBadge } from "@tamka/ui";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { LegalLinks } from "@/components/legal/LegalLinks";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
-import { apiGet } from "@/lib/api-server";
+import { apiGet, hasSessionCookie } from "@/lib/api-server";
 import type { Demo } from "@/lib/landing/demo";
 import { BLURB, FALLBACK_LANGUAGES, GREETING, STATUS_LABEL, availability, isAvailable, langColorStyle, langTagFor, listOf, orderLanguages, type Language } from "@/lib/languages";
-import { REVIEWERS_WANTED, helpWantedCopy, reviewerJoinHref } from "@/lib/reviewers";
+import { REVIEWERS_WANTED, REVIEW_SIGNUP_LANGS, helpReviewCopy, helpWantedCopy, reviewerJoinHref } from "@/lib/reviewers";
 import { HeroLesson } from "./HeroLesson";
 import styles from "./landing.module.css";
 
@@ -41,8 +42,10 @@ const PIPELINE = [
  * GET /v1/languages, never hard-coded.
  */
 export default async function LandingPage() {
-  // The demo's clip URL is signed for 1 h, so it's cached for half that.
-  const [all, demoRes] = await Promise.all([languages(), apiGet<Demo>("/v1/demo/item", { revalidate: 1800 })]);
+  // The demo's clip URL is signed for 1 h, so it's cached for half that. With a session it isn't
+  // cached: the learner's "Native recordings only" applies to the sample too (M8-03).
+  const demoOptions = (await hasSessionCookie()) ? { session: true } : { revalidate: 1800 };
+  const [all, demoRes] = await Promise.all([languages(), apiGet<Demo>("/v1/demo/item", demoOptions)]);
   const { available, soon, lead, heading } = availability(all);
   const demo = demoRes.ok ? demoRes.data : null;
   const nandi = langTagFor("kln-nandi");
@@ -247,6 +250,15 @@ export default async function LandingPage() {
                 Speak Gĩkũyũ, Nandi or Sheng? Help check the course.
               </h2>
               <p className={styles.sub}>Review a few sentences a day from your phone. Your name goes on every item you approve.</p>
+              <ul className={styles.joinLinks} aria-label="Offer to review a language">
+                {REVIEW_SIGNUP_LANGS.map((code) => (
+                  <li key={code}>
+                    <Link className={`tk-link ${styles.help}`} href={reviewerJoinHref(code)}>
+                      {helpReviewCopy(all.find((l) => l.code === code)?.name ?? code)}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
             </div>
             <Link className="tk-btn" href={reviewerJoinHref()}>
               Become a reviewer
@@ -276,6 +288,7 @@ export default async function LandingPage() {
         <p>
           <b lang={nandi}>Saisere!</b> See you tomorrow. · © Tamka, a portfolio project in low-resource language AI
         </p>
+        <LegalLinks />
       </footer>
     </div>
   );

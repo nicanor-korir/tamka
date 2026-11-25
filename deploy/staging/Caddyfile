@@ -14,12 +14,31 @@
 		X-Robots-Tag "noindex, nofollow"
 		-Server
 	}
+	# M7-03: the API's Prometheus metrics are internal only (docs/11 → Observability). The API
+	# refuses proxied requests for them too; this keeps them off the public site twice over.
+	@metrics path /api/metrics /api/metrics/* /metrics /metrics/*
+	respond @metrics 404
 	reverse_proxy web:3000
 }
 
 # Signed audio URLs. Caddy keeps the Host header, which the S3 signature covers. Every request
 # still needs a valid signature or S3 credentials: the bucket is private.
+# S-01: browsers only ever GET signed audio, so that is all this host passes on. No writes, no
+# bucket listing and no other S3 API from the internet, even with leaked S3 keys; the API reaches
+# storage on the internal network (S3_ENDPOINT_URL) for everything else.
 {$MEDIA_HOST} {
-	header -Server
-	reverse_proxy storage:9000
+	header {
+		X-Content-Type-Options "nosniff"
+		-Server
+	}
+	@audio {
+		method GET HEAD
+		path /{$S3_BUCKET}/audio/*
+	}
+	handle @audio {
+		reverse_proxy storage:9000
+	}
+	handle {
+		respond 403
+	}
 }

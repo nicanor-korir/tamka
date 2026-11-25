@@ -11,6 +11,10 @@ never for `dict-baseline` (a floor, not something to route to).
 
 `--calibration` also imports a generation calibration report (M8-01, `tamka.evals.calibration`):
 once per report id, like a run.
+
+Word-knowledge probe records (P6, `probe-<id>.json` with `kind: "word-probe"`, written to the same
+directory by `python -m tamka_ml.evals.probe`) are imported into `word_probe_runs`
+(`tamka.evals.probe`), also once per id; they pick no route.
 """
 
 from __future__ import annotations
@@ -28,6 +32,7 @@ from sqlalchemy.orm import Session
 
 from tamka.core.db import get_engine
 from tamka.evals.calibration import CalibrationLoadError, import_calibration
+from tamka.evals.probe import ProbeLoadError, import_probe, is_probe
 from tamka.models import EvalResult, EvalRun, ModelRoute
 
 ROUTE_SPLITS = ("clean", "public-heldout")  # in order of preference
@@ -44,6 +49,7 @@ class LoadReport:
     imported: list[str] = field(default_factory=list)
     skipped: list[str] = field(default_factory=list)
     routes: list[tuple[str, str, str]] = field(default_factory=list)  # (lang, task, system)
+    probes: list[str] = field(default_factory=list)  # word-probe runs imported (P6)
 
 
 def _result_row(run_id: str, r: dict[str, Any]) -> EvalResult:
@@ -130,6 +136,12 @@ def load_results(db: Session, path: Path) -> LoadReport:
     report = LoadReport()
     for file in files:
         record = json.loads(file.read_text(encoding="utf-8"))
+        if is_probe(record):
+            if import_probe(db, record):
+                report.probes.append(record["run_id"])
+            else:
+                report.skipped.append(record["run_id"])
+            continue
         if import_run(db, record):
             report.imported.append(record["run_id"])
             report.routes += pick_routes(db, record["run_id"])
@@ -153,11 +165,14 @@ def main(argv: list[str] | None = None) -> int:
                 if args.calibration
                 else None
             )
-        except (EvalLoadError, CalibrationLoadError, OSError) as exc:
+        except (EvalLoadError, CalibrationLoadError, ProbeLoadError, OSError) as exc:
             print(f"error: {exc}", file=sys.stderr)
             return 1
         db.commit()
-    print(f"imported {len(report.imported)} run(s), skipped {len(report.skipped)} already loaded")
+    print(
+        f"imported {len(report.imported)} run(s) and {len(report.probes)} probe run(s), "
+        f"skipped {len(report.skipped)} already loaded"
+    )
     for lang, task, system in report.routes:
         print(f"  route {lang}/{task} -> {system}")
     if calibration is not None:

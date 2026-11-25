@@ -3,17 +3,22 @@
 #
 #   uv run python -m tamka_ml.units plan  --lang sw [--units 1-10] [--audio-from URL | --audio-ids FILE]
 #   uv run python -m tamka_ml.units topics --lang sw          # pre-fill content/topics/sw.yaml
-#   uv run python -m tamka_ml.units build --lang sw [--units 1-10] [--sentences | --no-sentences] \
+#   uv run python -m tamka_ml.units build --lang sw [--units 1-16] [--sentences | --no-sentences] \
 #       [--dry-run] [--max-cost 0.50] [--audio-from URL | --audio-ids FILE]
+#   uv run python -m tamka_ml.units verify --lang kln-nandi [--dry-run]   # owner verification file
 #
-# The outline (owner, P3/P4) has 10 topics in a fixed order. Each language maps a topic to a unit
-# number; unit files that already exist keep their ids, lessons and items (new lessons are only
-# appended). Titles and subtitles are English only: no Kenyan-language text lives in this file.
+# The outline (owner, P3/P4; six topics added 2026-11-24) has 16 topics in a fixed order. Each
+# language maps a topic to a unit number; unit files that already exist keep their ids, lessons
+# and items (new lessons are only appended). Titles and subtitles are English only: no
+# Kenyan-language text lives in this file.
 version: 1
 content_dir: ../../content
 records_dir: ../generated/units   # <run_id>.json: one record per build
 topics_dir: topics                # in the content dir: <lang>.yaml, word id → topic (owner-editable;
                                   # docs/07 → Topics)
+verify_dir: verify                # in the content dir: <lang>-words.yaml, the owner verification
+                                  # file (docs/07 → Owner verification file)
+studio_scripts_dir: ../../research/voices/studio/scripts   # `verify` writes <lang>/20-verify-words.tsv
 
 outline:
   greetings:
@@ -46,10 +51,31 @@ outline:
   feelings:
     title: Feelings
     subtitle: How you feel
+  # Added by the owner 2026-11-24, so every word has a topic (the Hollis Nandi words: body parts,
+  # animals, nature, everyday things, adjectives and verbs fit none of the first ten).
+  body:
+    title: Body and health
+    subtitle: Parts of the body, health and being ill
+  animals:
+    title: Animals
+    subtitle: Animals, birds and insects
+  nature:
+    title: Nature
+    subtitle: Land, sky, weather, plants
+  home:
+    title: Home and everyday things
+    subtitle: The house, fire and the things you use
+  describing:
+    title: Describing words
+    subtitle: Big, small, good, bad, colours
+  actions:
+    title: Action words
+    subtitle: Things you do
 
 # Topic → unit number per language. Kiswahili already has unit 1 (greetings) and unit 2 (market),
 # so the outline is slotted around them; numbers come next because unit 2's guidebook promises
-# noun-class agreement with numbers "in Unit 3". Nandi already has unit 1 (greetings).
+# noun-class agreement with numbers "in Unit 3". Nandi already has unit 1 (greetings). The six
+# topics added on 2026-11-24 follow as units 11–16 in both languages.
 languages:
   sw:
     units:
@@ -63,6 +89,12 @@ languages:
       time: 8
       work: 9
       feelings: 10
+      body: 11
+      animals: 12
+      nature: 13
+      home: 14
+      describing: 15
+      actions: 16
   kln-nandi:
     units:
       greetings: 1      # content/kln-nandi/unit-01-greetings.json (existing)
@@ -75,6 +107,12 @@ languages:
       time: 8
       work: 9
       feelings: 10
+      body: 11
+      animals: 12
+      nature: 13
+      home: 14
+      describing: 15
+      actions: 16
 
 # Template items (no AI text): built only from verified words, `pending_review` until reviewers
 # verify them (`--auto-verify-templates` exists but is off: an owner decision, docs/07).
@@ -100,31 +138,51 @@ sentences:
 max_cost_usd: 0.50             # per build, across all its LLM calls; --max-cost overrides
 
 # Topic suggestions for `topics` (a deterministic English-gloss heuristic, no LLM). A suggestion
-# is only a pre-fill: the owner reviews and edits content/topics/<lang>.yaml. Parts of speech
-# first, then the topic whose keywords occur most often in the gloss (ties: outline order).
+# is only a pre-fill: the owner reviews and edits content/topics/<lang>.yaml. `pos_topics`
+# first, then the topic whose keywords occur most often in the gloss (ties: outline order), then
+# `pos_fallback` (an adjective or verb no keyword placed).
 pos_topics:
   number: numbers
+pos_fallback:
+  adjective: describing
+  verb: actions
 topic_keywords:
   greetings: [hello, hi, goodbye, bye, greeting, "how are you", thank, thanks, welcome,
               "good morning", "good night", "good evening", sorry, please, "excuse me"]
-  introductions: [name, "my name", friend, stranger, "who?", "where from", "nice to meet",
-                  "i", "you", "he", "she", "we", "they", yes, "no"]
+  introductions: [name, "my name", friend, stranger, "who?", "what?", "where from",
+                  "nice to meet", "i", "you", "he", "she", "we", "they", yes, "no", person,
+                  people, man, woman, enemy, thief, word, story, answer, news]
   numbers: [one, two, three, four, five, six, seven, eight, nine, ten, twenty, thirty, forty,
             fifty, hundred, thousand, "how many", number, count]
   market: [market, "market-place", buy, sell, price, "how much", money, shilling, shillings,
-           pay, cheap, expensive, shop, bag, basket, trade, cost]
+           pay, cheap, expensive, shop, bag, basket, trade, cost, rich]
   food: [food, eat, drink, cook, water, milk, tea, bread, meat, tomato, tomatoes, onion, onions,
          banana, maize, beans, rice, porridge, salt, sugar, honey, fruit, vegetable, egg, soup,
-         beer, hunger, hungry, thirst, thirsty, pot, spoon, knife, cup, fish]
+         beer, pot, spoon, knife, cup, fish]
   family: [family, mother, father, child, children, son, daughter, brother, sister, wife,
-           husband, grandmother, grandfather, uncle, aunt, baby, boy, girl, twin, elder, man,
-           woman, person, people, parent, marry]
+           husband, grandmother, grandfather, uncle, aunt, baby, boy, girl, twin, elder,
+           parent, marry]
   directions: [left, right, near, far, here, there, road, way, path, town, place, where, come,
-               go, house, home, door, river, hill, mountain, valley, journey, straight, behind,
-               inside, outside]
+               go, journey, straight, behind, inside, outside]
   time: [day, days, night, morning, evening, afternoon, dawn, today, tomorrow, yesterday, week,
-         month, year, hour, time, now, later, soon, early, late, slowly]
+         month, year, hour, time, now, later, soon, early, late]
   work: [work, job, worker, farm, field, dig, hoe, herd, shepherd, teacher, doctor, build,
-         write, teach, rest, tool, chief, warrior, "cook (person)", sweep, sew]
-  feelings: [happy, sad, angry, afraid, fear, love, like, hate, tired, sick, ill, pain, glad,
-             cry, weep, laugh, worried, well, healthy, feel, feeling]
+         write, teach, rest, tool, chief, warrior, "cook (person)", sweep, sew, game, song]
+  feelings: [happy, sad, angry, afraid, fear, love, like, hate, tired, glad, cry, weep, laugh,
+             worried, feel, feeling, fight]
+  body: [body, head, hair, eye, ear, nose, mouth, tooth, teeth, tongue, neck, throat, shoulder,
+         arm, hand, finger, fist, chest, breast, belly, stomach, back, leg, foot, knee, thigh,
+         skin, blood, bone, heart, liver, face, chin, fat, health, healthy, sick, ill, pain,
+         medicine, sleep, hunger, hungry, thirst, thirsty]
+  animals: [animal, dog, cat, cow, ox, bull, calf, goat, sheep, hen, chicken, bird, lion,
+            leopard, hyena, elephant, buffalo, zebra, donkey, pig, rat, snake, frog, insect,
+            ant, bee, flea, butterfly, moth, feather, horn, tail, wing]
+  nature: [earth, land, ground, country, world, sky, heaven, sun, star, cloud, rain, wind, fog,
+           dew, weather, tree, leaf, root, seed, flower, grass, forest, wood, thorn, lake, river,
+           hill, mountain, valley, shadow]
+  home: [home, house, door, roof, bed, stool, chair, rope, string, thread, cloth, clothes,
+         fire, firewood, smoke, ash, stick, thing, arrow, tobacco, noise]
+  describing: [big, great, small, little, good, bad, beautiful, long, tall, short, old, new,
+               thick, heavy, strong, soft, hard, wide, sharp, ripe, many, cold, hot, black,
+               white, red, colour, color, all, slowly]
+  actions: []

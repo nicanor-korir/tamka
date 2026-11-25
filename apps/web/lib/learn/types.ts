@@ -1,6 +1,7 @@
 /** Wire types for the learner journey (docs/05-API.md → Session and auth, Courses and lessons). */
 
-export type Goal = "family" | "travel" | "work" | "culture";
+/** Why the learner is learning a language (the enrolment's `goal`; M8-03b). It only personalises copy. */
+export type Goal = "family" | "travel" | "work" | "school" | "culture" | "other";
 export type Level = "new" | "some";
 export type DailyMinutes = 5 | 10 | 15 | 20;
 
@@ -24,10 +25,26 @@ export interface Me {
   kind: "guest" | "user";
   id: string;
   email?: string;
+  /** M8-05: the account's sign-in phone number, masked (`+254 7•• ••• 678`). */
+  phone_masked?: string;
   roles: string[];
   timezone: string;
+  /** What the learner changed in /settings (M8-03); GET /v1/me/settings fills in the defaults. */
   settings: Record<string, unknown>;
   enrolments: Enrolment[];
+  /** When the account (or guest) was created: "Learning since" (M8-03). */
+  created_at?: string;
+  /** Reviewers only (M8-03): the languages they review, and where they're a lead. */
+  /** `area` (A4, C-01): the dialect or area they gave when they signed up to review. */
+  reviewer_languages?: Array<{ lang: string; is_lead: boolean; area?: string | null }>;
+  /** Accounts only (M8-03): what "Delete account" does. */
+  deletion_policy?: DeletionPolicy;
+}
+
+/** Deactivated now and final after `grace_days`; then `retain` keeps everything, `anonymise` removes the email and recordings. */
+export interface DeletionPolicy {
+  grace_days: number;
+  final_action: "retain" | "anonymise";
 }
 
 export type LessonState = "done" | "current" | "locked";

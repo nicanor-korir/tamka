@@ -16,6 +16,8 @@ from pydantic import BaseModel, Field
 from sqlalchemy import ColumnElement, func, select
 from sqlalchemy.orm import Session
 
+from tamka.account.settings import PlayerPrefs, learner_settings, player_prefs
+from tamka.analytics.events import AnalyticsDep, ContentRef, session_bucket
 from tamka.auth.session import AppSettings, Csrf, CurrentLearner, DbSession, Learner
 from tamka.core.errors import ApiError
 from tamka.courses.api import learner_timezone
@@ -78,6 +80,7 @@ class LexemeOut(BaseModel):
 class ReviewSessionOut(BaseModel):
     items: list[ItemDTO]
     review_session_id: str
+    prefs: PlayerPrefs  # the learner's player settings (M8-03)
 
 
 class ReviewCompleteIn(BaseModel):
@@ -246,18 +249,26 @@ def review_session(
             break
     ids = [i.id for i in items]
     lexemes = service.lexeme_ids_by_item(db, ids)
-    audio = service.best_audio_by_item(db, ids)
+    prefs = learner_settings(db, learner)
+    audio = service.best_audio_by_item(db, ids, native_only=prefs.native_audio_only)
     origins = item_origins(db, ids)
     return {
         "items": [
             service.item_dto(
-                i, lexemes[i.id], audio.get(i.id), store, settings.session_secret, origins[i.id]
+                i,
+                lexemes[i.id],
+                audio.get(i.id),
+                store,
+                settings.session_secret,
+                origins[i.id],
+                native_only=prefs.native_audio_only,
             )
             for i in items
         ],
         "review_session_id": service.issue_lesson_session(
             settings.session_secret, _review_token_key(lang)
         ),
+        "prefs": player_prefs(prefs).model_dump(),
     }
 
 
@@ -268,6 +279,7 @@ def complete_review(
     _csrf: Annotated[None, Csrf],
     db: DbSession,
     settings: AppSettings,
+    analytics: AnalyticsDep,
 ) -> ReviewCompleteOut:
     """Record a finished review session (its minutes count toward the streak)."""
     lang = _token_lang(settings.session_secret, body.review_session_id)
@@ -323,6 +335,14 @@ def complete_review(
                 accuracy=accuracy,
                 duration_ms=body.duration_ms,
             )
+        )
+        analytics.emit(
+            db,
+            learner,
+            "review_completed",
+            ref=ContentRef(lang=lang),
+            duration_bucket=session_bucket(body.duration_ms),
+            item_count=len(first),
         )
         db.commit()
     now = datetime.now(UTC)

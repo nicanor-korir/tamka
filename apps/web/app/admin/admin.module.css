@@ -1,0 +1,420 @@
+/* The owner's admin console (A-01): the reviewer desk's header, /quality's tables. Tokens only. */
+
+.page {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+.container {
+  width: 100%;
+  max-width: 1160px;
+  margin: 0 auto;
+  padding-inline: 16px;
+  box-sizing: border-box;
+}
+.top {
+  border-bottom: 1px solid var(--line);
+  background: var(--surface-raised);
+}
+.topInner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+  padding-block: 16px 12px;
+}
+.role {
+  padding: 4px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-sunken);
+  color: var(--ink);
+  font: var(--text-label);
+}
+.topLinks {
+  margin-left: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.nav {
+  padding-bottom: 8px;
+}
+.nav ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.nav a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: var(--radius-md);
+  color: var(--ink-muted);
+  font: 700 15px/1 var(--font-sans);
+  text-decoration: none;
+}
+.nav a:hover {
+  background: var(--surface-sunken);
+  color: var(--ink);
+}
+.nav a[aria-current="page"] {
+  background: var(--murram-soft);
+  color: var(--ink);
+}
+
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-block: 24px 48px;
+}
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.title {
+  font: var(--text-heading);
+  letter-spacing: -0.02em;
+}
+.lead {
+  font: var(--text-body-l);
+  color: var(--ink-muted);
+  max-width: 72ch;
+}
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 24px 20px;
+  min-width: 0;
+}
+.panelHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 24px;
+}
+.h2 {
+  font: var(--text-title);
+  color: var(--ink);
+}
+.h2:focus {
+  outline: none;
+}
+.h2:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.caption {
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+.muted {
+  color: var(--ink-muted);
+}
+
+/* Wide tables scroll sideways on a phone; the region is focusable so keyboards can scroll it. */
+.scroll {
+  overflow-x: auto;
+}
+.scroll:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font: var(--text-body);
+  color: var(--ink);
+}
+.table caption {
+  caption-side: top;
+  text-align: left;
+  padding-bottom: 8px;
+  font: var(--text-label);
+  color: var(--ink);
+}
+.table th,
+.table td {
+  padding: 10px 12px;
+  text-align: left;
+  vertical-align: middle;
+  border-bottom: 1px solid var(--line);
+}
+.table thead th {
+  font: var(--text-caption);
+  font-weight: 600;
+  color: var(--ink-muted);
+  border-bottom-color: var(--line-strong);
+  white-space: nowrap;
+}
+.table tbody th {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.num {
+  text-align: right !important;
+  white-space: nowrap;
+}
+.wrap {
+  overflow-wrap: anywhere;
+}
+.zero {
+  color: var(--ink-muted);
+}
+/* A4 (C-01): the dialect or area someone gave at sign-up, under their language. */
+.area {
+  display: block;
+  overflow-wrap: anywhere;
+}
+/* A8 (C-01): a nightly job's state. Words carry the meaning; the colour only adds to it. */
+.job {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 8px;
+  padding: 2px 8px;
+  border-radius: var(--radius-sm);
+  font: var(--text-label);
+  color: var(--ink);
+  background: var(--leaf-soft);
+}
+.jobFailed {
+  background: var(--amber-soft);
+}
+.jobOverdue {
+  background: var(--clay-soft);
+}
+.tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-left: 8px;
+  vertical-align: middle;
+}
+.list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+/* Facts (operations): label above value on a phone, two columns from 768 px. */
+.facts {
+  margin: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px 24px;
+}
+.facts div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.facts dt {
+  font: var(--text-label);
+  color: var(--ink-muted);
+}
+.facts dd {
+  margin: 0;
+  font: var(--text-body);
+  color: var(--ink);
+  overflow-wrap: anywhere;
+}
+
+/* Forms: filters (GET) and the grant form. */
+.filters {
+  padding: 16px 20px;
+}
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 12px 16px;
+}
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 160px;
+  flex: 1 1 160px;
+}
+.fieldWide {
+  flex: 2 1 260px;
+}
+.field label {
+  font: var(--text-label);
+  color: var(--ink);
+}
+.hint {
+  font: var(--text-caption);
+  color: var(--ink-muted);
+}
+.select {
+  padding-right: var(--space-8);
+}
+.form :global(.tk-btn),
+.actions :global(.tk-btn) {
+  min-height: 48px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.check {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  font: var(--text-body);
+  color: var(--ink);
+  cursor: pointer;
+}
+.check input {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  accent-color: var(--murram);
+}
+.check input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+
+/* A person's role changes: a disclosure in the row, then an inline confirm. */
+.change summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font: 700 15px/1 var(--font-sans);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.change summary:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.change[open] summary {
+  margin-bottom: 8px;
+}
+.changeBody {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 220px;
+}
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+.confirmTitle {
+  font: 700 15px/22px var(--font-sans);
+}
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.results {
+  margin: 0;
+  padding-left: 20px;
+  font: var(--text-body);
+  overflow-wrap: anywhere;
+}
+
+/* Usage and Errors (M7-03): period and source links, bars next to numbers. */
+.periods {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.periods a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 14px;
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font: 700 15px/1 var(--font-sans);
+  text-decoration: none;
+}
+.periods a:hover {
+  background: var(--surface-sunken);
+}
+.periods a[aria-current="page"] {
+  border-color: var(--murram);
+  background: var(--murram-soft);
+}
+.periods a:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.barCell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.bar {
+  width: 88px;
+  flex: none;
+}
+.barFill {
+  background: var(--murram);
+}
+.message {
+  min-width: 260px;
+  max-width: 48ch;
+  overflow-wrap: anywhere;
+}
+
+/* The gate for anyone who isn't an admin. */
+.gate {
+  max-width: 560px;
+  margin: 0 auto;
+  padding: 48px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+@media (min-width: 768px) {
+  .container {
+    padding-inline: 24px;
+  }
+  .facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .panel {
+    padding: 24px;
+  }
+}

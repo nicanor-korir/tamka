@@ -1,0 +1,5 @@
+What does this {lang_name} word or phrase mean in English?
+
+{lang_name}: {text}
+
+Reply with its English meaning only, on one line, in a few words. If it has more than one common meaning, separate them with semicolons. Do not guess: if you do not know this word, reply with exactly: I don't know

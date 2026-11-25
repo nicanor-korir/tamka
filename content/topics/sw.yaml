@@ -2,7 +2,8 @@
 # it to null to keep a word out of every unit. The unit builder (`python -m tamka_ml.units`) puts
 # each VERIFIED word in the unit of its topic; pending words wait here until they are verified.
 #
-# Topics: greetings, introductions, numbers, market, food, family, directions, time, work, feelings
+# Topics: greetings, introductions, numbers, market, food, family, directions, time, work, feelings,
+# body, animals, nature, home, describing, actions (the last six added 2026-11-24, owner)
 #
 # New words are added at the end by `python -m tamka_ml.units topics --lang sw` with a
 # suggestion (an English-gloss keyword heuristic, no AI; the comment says why). Entries already
@@ -34,3 +35,263 @@ words:
   sw.vitunguu: market  # "onions" · verified · taught in an existing unit
   sw.shilingi: market  # "shilling(s)" · verified · taught in an existing unit
   sw.sokoni: market  # "at the market" · verified · taught in an existing unit
+  sw.habari_gani: greetings  # "What's the news? (greeting)" · pending_review · topic of the candidate batch
+  sw.hujambo: greetings  # "Are you well? (to one person)" · pending_review · topic of the candidate batch
+  sw.sijambo: greetings  # "I am well" · pending_review · topic of the candidate batch
+  sw.hamjambo: greetings  # "Are you all well? (to several people)" · pending_review · topic of the candidate batch
+  sw.hatujambo: greetings  # "We are well" · pending_review · topic of the candidate batch
+  sw.habari_za_jioni: greetings  # "good evening" · pending_review · topic of the candidate batch
+  sw.habari_za_mchana: greetings  # "good afternoon" · pending_review · topic of the candidate batch
+  sw.njema: greetings  # "good, fine (reply to Habari gani?)" · pending_review · topic of the candidate batch
+  sw.lala_salama: greetings  # "sleep well, good night" · pending_review · topic of the candidate batch
+  sw.usiku_mwema: greetings  # "good night" · pending_review · topic of the candidate batch
+  sw.tutaonana: greetings  # "see you (later)" · pending_review · topic of the candidate batch
+  sw.kwaheri_ya_kuonana: greetings  # "goodbye until we meet again" · pending_review · topic of the candidate batch
+  sw.nimefurahi_kukutana_nawe: greetings  # "I am happy to meet you" · pending_review · topic of the candidate batch
+  sw.shikamoo: greetings  # "respectful greeting to an elder" · pending_review · topic of the candidate batch
+  sw.marahaba: greetings  # "reply to shikamoo (I am pleased)" · pending_review · topic of the candidate batch
+  sw.pole: greetings  # "sorry (sympathy, e.g. for trouble)" · pending_review · topic of the candidate batch
+  sw.pole_sana: greetings  # "I am very sorry (sympathy)" · pending_review · topic of the candidate batch
+  sw.samahani: greetings  # "excuse me; sorry" · pending_review · topic of the candidate batch
+  sw.tafadhali: greetings  # "please" · pending_review · topic of the candidate batch
+  sw.nashukuru: greetings  # "I thank (you)" · pending_review · topic of the candidate batch
+  sw.karibu_tena: greetings  # "come again; welcome back" · pending_review · topic of the candidate batch
+  sw.mungu_akubariki: greetings  # "God bless you" · pending_review · topic of the candidate batch
+  sw.hakuna_matata: greetings  # "no problem; don't worry" · pending_review · topic of the candidate batch
+  sw.sawa: greetings  # "okay" · pending_review · topic of the candidate batch
+  sw.uko_vipi: greetings  # "How are you? (informal, to one person)" · pending_review · topic of the candidate batch
+  sw.mambo: greetings  # "what's up? (informal greeting)" · pending_review · topic of the candidate batch
+  sw.baadaye: greetings  # "later" · pending_review · topic of the candidate batch
+  sw.ninaitwa: introductions  # "I am called ... (my name is ...)" · pending_review · topic of the candidate batch
+  sw.naitwa: introductions  # "I am called ... (my name is ...)" · pending_review · topic of the candidate batch
+  sw.mimi_ni: introductions  # "I am ..." · pending_review · topic of the candidate batch
+  sw.mimi: introductions  # "I, me" · pending_review · topic of the candidate batch
+  sw.wewe: introductions  # "you" · pending_review · topic of the candidate batch
+  sw.sisi: introductions  # "we, us" · pending_review · topic of the candidate batch
+  sw.jina: introductions  # "name" · pending_review · topic of the candidate batch
+  sw.rafiki: introductions  # "friend" · pending_review · topic of the candidate batch
+  sw.nani: introductions  # "who" · pending_review · topic of the candidate batch
+  sw.wapi: introductions  # "where" · pending_review · topic of the candidate batch
+  sw.kutoka: introductions  # "from (origin)" · pending_review · topic of the candidate batch
+  sw.natoka: introductions  # "I come from ..." · pending_review · topic of the candidate batch
+  sw.ninatoka: introductions  # "I come from ..." · pending_review · topic of the candidate batch
+  sw.unatoka_wapi: introductions  # "Where are you from?" · pending_review · topic of the candidate batch
+  sw.mimi_ni_mkenya: introductions  # "I am Kenyan" · pending_review · topic of the candidate batch
+  sw.huyu_ni: introductions  # "This is ... (introducing someone)" · pending_review · topic of the candidate batch
+  sw.wewe_ni_nani: introductions  # "Who are you?" · pending_review · topic of the candidate batch
+  sw.nimefurahi_kukuona: introductions  # "I am happy to see you" · pending_review · topic of the candidate batch
+  sw.sifuri: numbers  # "zero" · pending_review · topic of the candidate batch
+  sw.sita: numbers  # "six" · pending_review · topic of the candidate batch
+  sw.saba: numbers  # "seven" · pending_review · topic of the candidate batch
+  sw.nane: numbers  # "eight" · pending_review · topic of the candidate batch
+  sw.tisa: numbers  # "nine" · pending_review · topic of the candidate batch
+  sw.kumi: numbers  # "ten" · pending_review · topic of the candidate batch
+  sw.kumi_na_moja: numbers  # "eleven" · pending_review · topic of the candidate batch
+  sw.kumi_na_mbili: numbers  # "twelve" · pending_review · topic of the candidate batch
+  sw.kumi_na_tatu: numbers  # "thirteen" · pending_review · topic of the candidate batch
+  sw.kumi_na_nne: numbers  # "fourteen" · pending_review · topic of the candidate batch
+  sw.kumi_na_tano: numbers  # "fifteen" · pending_review · topic of the candidate batch
+  sw.kumi_na_sita: numbers  # "sixteen" · pending_review · topic of the candidate batch
+  sw.kumi_na_saba: numbers  # "seventeen" · pending_review · topic of the candidate batch
+  sw.kumi_na_nane: numbers  # "eighteen" · pending_review · topic of the candidate batch
+  sw.kumi_na_tisa: numbers  # "nineteen" · pending_review · topic of the candidate batch
+  sw.ishirini: numbers  # "twenty" · pending_review · topic of the candidate batch
+  sw.thelathini: numbers  # "thirty" · pending_review · topic of the candidate batch
+  sw.arobaini: numbers  # "forty" · pending_review · topic of the candidate batch
+  sw.hamsini: numbers  # "fifty" · pending_review · topic of the candidate batch
+  sw.sitini: numbers  # "sixty" · pending_review · topic of the candidate batch
+  sw.sabini: numbers  # "seventy" · pending_review · topic of the candidate batch
+  sw.themanini: numbers  # "eighty" · pending_review · topic of the candidate batch
+  sw.tisini: numbers  # "ninety" · pending_review · topic of the candidate batch
+  sw.mia: numbers  # "hundred" · pending_review · topic of the candidate batch
+  sw.elfu: numbers  # "thousand" · pending_review · topic of the candidate batch
+  sw.ngapi: numbers  # "how many?" · pending_review · topic of the candidate batch
+  sw.wangapi: numbers  # "how many? (people or things, plural)" · pending_review · topic of the candidate batch
+  sw.chakula: food  # "food" · pending_review · topic of the candidate batch
+  sw.maji: food  # "water" · pending_review · topic of the candidate batch
+  sw.chai: food  # "tea" · pending_review · topic of the candidate batch
+  sw.kahawa: food  # "coffee" · pending_review · topic of the candidate batch
+  sw.maziwa: food  # "milk" · pending_review · topic of the candidate batch
+  sw.mkate: food  # "bread" · pending_review · topic of the candidate batch
+  sw.wali: food  # "cooked rice" · pending_review · topic of the candidate batch
+  sw.mchele: food  # "rice (uncooked)" · pending_review · topic of the candidate batch
+  sw.ugali: food  # "stiff maize porridge, staple food" · pending_review · topic of the candidate batch
+  sw.nyama: food  # "meat" · pending_review · topic of the candidate batch
+  sw.samaki: food  # "fish" · pending_review · topic of the candidate batch
+  sw.kuku: food  # "chicken" · pending_review · topic of the candidate batch
+  sw.mayai: food  # "eggs" · pending_review · topic of the candidate batch
+  sw.ndizi: food  # "banana(s)" · pending_review · topic of the candidate batch
+  sw.viazi: food  # "potatoes" · pending_review · topic of the candidate batch
+  sw.sukuma_wiki: food  # "collard greens, kale" · pending_review · topic of the candidate batch
+  sw.maharage: food  # "beans" · pending_review · topic of the candidate batch
+  sw.chumvi: food  # "salt" · pending_review · topic of the candidate batch
+  sw.sukari: food  # "sugar" · pending_review · topic of the candidate batch
+  sw.pilipili: food  # "chilli, pepper" · pending_review · topic of the candidate batch
+  sw.matunda: food  # "fruits" · pending_review · topic of the candidate batch
+  sw.embe: food  # "mango(es)" · pending_review · topic of the candidate batch
+  sw.chungwa: food  # "orange(s)" · pending_review · topic of the candidate batch
+  sw.kula: food  # "to eat" · pending_review · topic of the candidate batch
+  sw.kunywa: food  # "to drink" · pending_review · topic of the candidate batch
+  sw.pika: food  # "to cook" · pending_review · topic of the candidate batch
+  sw.njaa: food  # "hunger" · pending_review · topic of the candidate batch
+  sw.nina_njaa: food  # "I am hungry" · pending_review · topic of the candidate batch
+  sw.nimeshiba: food  # "I am full (after eating)" · pending_review · topic of the candidate batch
+  sw.tamu: food  # "sweet, tasty" · pending_review · topic of the candidate batch
+  sw.familia: family  # "family" · pending_review · topic of the candidate batch
+  sw.mama: family  # "mother" · pending_review · topic of the candidate batch
+  sw.baba: family  # "father" · pending_review · topic of the candidate batch
+  sw.wazazi: family  # "parents" · pending_review · topic of the candidate batch
+  sw.mzazi: family  # "parent" · pending_review · topic of the candidate batch
+  sw.mtoto: family  # "child" · pending_review · topic of the candidate batch
+  sw.watoto: family  # "children" · pending_review · topic of the candidate batch
+  sw.mwana: family  # "child (son or daughter)" · pending_review · topic of the candidate batch
+  sw.kaka: family  # "older brother" · pending_review · topic of the candidate batch
+  sw.dada: family  # "sister" · pending_review · topic of the candidate batch
+  sw.ndugu: family  # "sibling; relative" · pending_review · topic of the candidate batch
+  sw.mume: family  # "husband" · pending_review · topic of the candidate batch
+  sw.mke: family  # "wife" · pending_review · topic of the candidate batch
+  sw.babu: family  # "grandfather" · pending_review · topic of the candidate batch
+  sw.bibi: family  # "grandmother" · pending_review · topic of the candidate batch
+  sw.mjukuu: family  # "grandchild" · pending_review · topic of the candidate batch
+  sw.shangazi: family  # "aunt (father's sister)" · pending_review · topic of the candidate batch
+  sw.mjomba: family  # "uncle (mother's brother)" · pending_review · topic of the candidate batch
+  sw.binamu: family  # "cousin" · pending_review · topic of the candidate batch
+  sw.binti: family  # "daughter" · pending_review · topic of the candidate batch
+  sw.shemeji: family  # "brother-in-law; sister-in-law" · pending_review · topic of the candidate batch
+  sw.jamaa: family  # "relative; kinsman" · pending_review · topic of the candidate batch
+  sw.kushoto: directions  # "left" · pending_review · topic of the candidate batch
+  sw.kulia: directions  # "right" · pending_review · topic of the candidate batch
+  sw.mbali: directions  # "far" · pending_review · topic of the candidate batch
+  sw.hapa: directions  # "here" · pending_review · topic of the candidate batch
+  sw.pale: directions  # "there" · pending_review · topic of the candidate batch
+  sw.huko: directions  # "over there, that way" · pending_review · topic of the candidate batch
+  sw.mbele: directions  # "in front, ahead" · pending_review · topic of the candidate batch
+  sw.nyuma: directions  # "behind, back" · pending_review · topic of the candidate batch
+  sw.juu: directions  # "up, above" · pending_review · topic of the candidate batch
+  sw.chini: directions  # "down, below" · pending_review · topic of the candidate batch
+  sw.pembeni: directions  # "beside, at the side" · pending_review · topic of the candidate batch
+  sw.moja_kwa_moja: directions  # "straight ahead" · pending_review · topic of the candidate batch
+  sw.geuka_kushoto: directions  # "Turn left" · pending_review · topic of the candidate batch
+  sw.geuka_kulia: directions  # "Turn right" · pending_review · topic of the candidate batch
+  sw.nenda_moja_kwa_moja: directions  # "Go straight" · pending_review · topic of the candidate batch
+  sw.iko_wapi: directions  # "Where is it?" · pending_review · topic of the candidate batch
+  sw.ni_umbali_gani: directions  # "How far is it?" · pending_review · topic of the candidate batch
+  sw.barabara: directions  # "road" · pending_review · topic of the candidate batch
+  sw.mtaa: directions  # "street, neighbourhood" · pending_review · topic of the candidate batch
+  sw.duka: directions  # "shop" · pending_review · topic of the candidate batch
+  sw.shule: directions  # "school" · pending_review · topic of the candidate batch
+  sw.daraja: directions  # "bridge" · pending_review · topic of the candidate batch
+  sw.kituo_cha_basi: directions  # "bus stop" · pending_review · topic of the candidate batch
+  sw.posta: directions  # "post office" · pending_review · topic of the candidate batch
+  sw.kwenda: directions  # "to go" · pending_review · topic of the candidate batch
+  sw.tembea: directions  # "to walk" · pending_review · topic of the candidate batch
+  sw.upande_wa_kushoto: directions  # "on the left side" · pending_review · topic of the candidate batch
+  sw.upande_wa_kulia: directions  # "on the right side" · pending_review · topic of the candidate batch
+  sw.leo: time  # "today" · pending_review · topic of the candidate batch
+  sw.jana: time  # "yesterday" · pending_review · topic of the candidate batch
+  sw.kesho: time  # "tomorrow" · pending_review · topic of the candidate batch
+  sw.juzi: time  # "the day before yesterday" · pending_review · topic of the candidate batch
+  sw.kesho_kutwa: time  # "the day after tomorrow" · pending_review · topic of the candidate batch
+  sw.siku: time  # "day" · pending_review · topic of the candidate batch
+  sw.wiki: time  # "week" · pending_review · topic of the candidate batch
+  sw.mwezi: time  # "month; moon" · pending_review · topic of the candidate batch
+  sw.mwaka: time  # "year" · pending_review · topic of the candidate batch
+  sw.jumatatu: time  # "Monday" · pending_review · topic of the candidate batch
+  sw.jumanne: time  # "Tuesday" · pending_review · topic of the candidate batch
+  sw.jumatano: time  # "Wednesday" · pending_review · topic of the candidate batch
+  sw.alhamisi: time  # "Thursday" · pending_review · topic of the candidate batch
+  sw.ijumaa: time  # "Friday" · pending_review · topic of the candidate batch
+  sw.jumamosi: time  # "Saturday" · pending_review · topic of the candidate batch
+  sw.jumapili: time  # "Sunday" · pending_review · topic of the candidate batch
+  sw.alfajiri: time  # "early morning, dawn" · pending_review · topic of the candidate batch
+  sw.asubuhi: time  # "morning" · pending_review · topic of the candidate batch
+  sw.mchana: time  # "afternoon; midday" · pending_review · topic of the candidate batch
+  sw.jioni: time  # "evening" · pending_review · topic of the candidate batch
+  sw.usiku: time  # "night" · pending_review · topic of the candidate batch
+  sw.saa: time  # "hour; o'clock; time (clock)" · pending_review · topic of the candidate batch
+  sw.saa_ngapi: time  # "What time is it?" · pending_review · topic of the candidate batch
+  sw.dakika: time  # "minute" · pending_review · topic of the candidate batch
+  sw.sasa: time  # "now" · pending_review · topic of the candidate batch
+  sw.wakati: time  # "time; period, when" · pending_review · topic of the candidate batch
+  sw.zamani: time  # "long ago; in the past" · pending_review · topic of the candidate batch
+  sw.mapema: time  # "early" · pending_review · topic of the candidate batch
+  sw.kazi: work  # "work, job" · pending_review · topic of the candidate batch
+  sw.kufanya_kazi: work  # "to work" · pending_review · topic of the candidate batch
+  sw.mfanyakazi: work  # "worker, employee" · pending_review · topic of the candidate batch
+  sw.mwajiri: work  # "employer" · pending_review · topic of the candidate batch
+  sw.mwajiriwa: work  # "employee" · pending_review · topic of the candidate batch
+  sw.ofisi: work  # "office" · pending_review · topic of the candidate batch
+  sw.kazini: work  # "at work" · pending_review · topic of the candidate batch
+  sw.nyumbani: work  # "at home" · pending_review · topic of the candidate batch
+  sw.mwalimu: work  # "teacher" · pending_review · topic of the candidate batch
+  sw.daktari: work  # "doctor" · pending_review · topic of the candidate batch
+  sw.muuguzi: work  # "nurse" · pending_review · topic of the candidate batch
+  sw.dereva: work  # "driver" · pending_review · topic of the candidate batch
+  sw.mkulima: work  # "farmer" · pending_review · topic of the candidate batch
+  sw.shamba: work  # "farm, plot of land" · pending_review · topic of the candidate batch
+  sw.mpishi: work  # "cook, chef" · pending_review · topic of the candidate batch
+  sw.fundi: work  # "craftsman, skilled technician" · pending_review · topic of the candidate batch
+  sw.polisi: work  # "police officer; police" · pending_review · topic of the candidate batch
+  sw.mfanyabiashara: work  # "businessperson, trader" · pending_review · topic of the candidate batch
+  sw.biashara: work  # "business, trade" · pending_review · topic of the candidate batch
+  sw.hospitali: work  # "hospital" · pending_review · topic of the candidate batch
+  sw.benki: work  # "bank" · pending_review · topic of the candidate batch
+  sw.kiwanda: work  # "factory" · pending_review · topic of the candidate batch
+  sw.mshahara: work  # "salary, wages" · pending_review · topic of the candidate batch
+  sw.likizo: work  # "holiday, leave" · pending_review · topic of the candidate batch
+  sw.mapumziko: work  # "rest, break" · pending_review · topic of the candidate batch
+  sw.kupumzika: work  # "to rest" · pending_review · topic of the candidate batch
+  sw.kuanza_kazi: work  # "to start work" · pending_review · topic of the candidate batch
+  sw.nimechoka: work  # "I am tired" · pending_review · topic of the candidate batch
+  sw.mhandisi: work  # "engineer" · pending_review · topic of the candidate batch
+  sw.mwanasheria: work  # "lawyer" · pending_review · topic of the candidate batch
+  sw.furaha: feelings  # "happiness, joy" · pending_review · topic of the candidate batch
+  sw.huzuni: feelings  # "sadness" · pending_review · topic of the candidate batch
+  sw.hasira: feelings  # "anger" · pending_review · topic of the candidate batch
+  sw.hofu: feelings  # "fear" · pending_review · topic of the candidate batch
+  sw.aibu: feelings  # "shame, embarrassment" · pending_review · topic of the candidate batch
+  sw.wasiwasi: feelings  # "worry, anxiety" · pending_review · topic of the candidate batch
+  sw.upweke: feelings  # "loneliness" · pending_review · topic of the candidate batch
+  sw.shwari: feelings  # "calm, peaceful" · pending_review · topic of the candidate batch
+  sw.mzima: feelings  # "well, healthy, in good shape" · pending_review · topic of the candidate batch
+  sw.ninafurahi: feelings  # "I am happy" · pending_review · topic of the candidate batch
+  sw.ninasikitika: feelings  # "I am sad, I feel sorry" · pending_review · topic of the candidate batch
+  sw.ninaogopa: feelings  # "I am afraid" · pending_review · topic of the candidate batch
+  sw.nina_huzuni: feelings  # "I am sad" · pending_review · topic of the candidate batch
+  sw.nina_hasira: feelings  # "I am angry" · pending_review · topic of the candidate batch
+  sw.nina_hofu: feelings  # "I am afraid" · pending_review · topic of the candidate batch
+  sw.nina_aibu: feelings  # "I am ashamed, I feel shy" · pending_review · topic of the candidate batch
+  sw.nina_wasiwasi: feelings  # "I am worried" · pending_review · topic of the candidate batch
+  sw.nimekasirika: feelings  # "I am upset, I am angry" · pending_review · topic of the candidate batch
+  sw.nimeshtuka: feelings  # "I am startled, I am shocked" · pending_review · topic of the candidate batch
+  sw.unajisikiaje: feelings  # "How do you feel?" · pending_review · topic of the candidate batch
+  sw.najisikia_vizuri: feelings  # "I feel well, I feel good" · pending_review · topic of the candidate batch
+  sw.najisikia_vibaya: feelings  # "I feel bad, I feel unwell" · pending_review · topic of the candidate batch
+  sw.sijisikii_vizuri: feelings  # "I don't feel well" · pending_review · topic of the candidate batch
+  sw.soko: market  # "market" · pending_review · topic of the candidate batch
+  sw.muuzaji: market  # "seller" · pending_review · topic of the candidate batch
+  sw.mnunuzi: market  # "buyer" · pending_review · topic of the candidate batch
+  sw.mteja: market  # "customer" · pending_review · topic of the candidate batch
+  sw.kununua: market  # "to buy" · pending_review · topic of the candidate batch
+  sw.kuuza: market  # "to sell" · pending_review · topic of the candidate batch
+  sw.bei: market  # "price" · pending_review · topic of the candidate batch
+  sw.ghali: market  # "expensive" · pending_review · topic of the candidate batch
+  sw.rahisi: market  # "cheap, inexpensive" · pending_review · topic of the candidate batch
+  sw.punguzo: market  # "discount, reduction" · pending_review · topic of the candidate batch
+  sw.punguza_bei: market  # "Reduce the price" · pending_review · topic of the candidate batch
+  sw.ninaomba_punguzo: market  # "I ask for a discount" · pending_review · topic of the candidate batch
+  sw.bure: market  # "free (of charge)" · pending_review · topic of the candidate batch
+  sw.pesa: market  # "money" · pending_review · topic of the candidate batch
+  sw.fedha: market  # "money" · pending_review · topic of the candidate batch
+  sw.sitaki: market  # "I don't want" · pending_review · topic of the candidate batch
+  sw.nipe: market  # "Give me" · pending_review · topic of the candidate batch
+  sw.kidogo: market  # "a little, a few" · pending_review · topic of the candidate batch
+  sw.mboga: market  # "vegetables" · pending_review · topic of the candidate batch
+  sw.nguo: market  # "clothes" · pending_review · topic of the candidate batch
+  sw.viatu: market  # "shoes" · pending_review · topic of the candidate batch
+  sw.kitambaa: market  # "cloth, fabric" · pending_review · topic of the candidate batch
+  sw.mfuko: market  # "bag" · pending_review · topic of the candidate batch
+  sw.sufuria: market  # "cooking pot" · pending_review · topic of the candidate batch
+  sw.sahani: market  # "plate" · pending_review · topic of the candidate batch
+  sw.kikapu: market  # "basket" · pending_review · topic of the candidate batch
+  sw.bei_rahisi: market  # "cheap price" · pending_review · topic of the candidate batch

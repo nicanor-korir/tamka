@@ -8,8 +8,18 @@
 #
 #   sh export-reviews.sh > export.tar
 # (stdin is closed for docker, so the script can also be piped in: ssh … 'cd /opt/tamka && sh -s' < export-reviews.sh)
+#
+#   sh export-reviews.sh heartbeat ok|failed "<summary>"
+# A8 (C-01; docs/11 → Ops heartbeats): the workflow's last step reports how the night went
+# (committed, nothing new, or where it failed) to the API, so /admin shows "last export, N hours
+# ago". The summary is the workflow's own words (a commit sha, counts), never personal data.
 set -eu
 cd "$(dirname "$0")"
+if [ "${1:-}" = heartbeat ]; then
+  case "${2:-}" in ok | failed) ;; *) echo "usage: sh export-reviews.sh heartbeat ok|failed \"<summary>\"" >&2; exit 2 ;; esac
+  docker compose exec -T api python -m tamka.admin heartbeat export "$2" "${3:-}" </dev/null
+  exit 0
+fi
 docker compose exec -T api sh -ec '
   d=$(mktemp -d)
   trap "rm -rf \"$d\"" EXIT

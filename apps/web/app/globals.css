@@ -62,6 +62,17 @@ main:focus {
   outline: none;
 }
 
+/* Reduce motion forced on in /settings (M8-03): the boot script sets data-motion="reduce" before
+   first paint. Same effect as prefers-reduced-motion below, whatever the device says. */
+:root[data-motion="reduce"] *,
+:root[data-motion="reduce"] *::before,
+:root[data-motion="reduce"] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}
+
 /* Reduced motion everywhere (CLAUDE.md rule 7), not only where a component remembered it. */
 @media (prefers-reduced-motion: reduce) {
   *,

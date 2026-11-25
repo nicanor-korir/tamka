@@ -2,18 +2,23 @@
  * M5 trust loop e2e against the real API, database and loaded content (CI: SERVE_PENDING_CONTENT=false;
  * Kiswahili unit 2 has 7 pending items, so 7 open review tasks after the load):
  * (a) a learner reports an item from the lesson feedback sheet → (b) it's at the top of two sw
- * reviewers' queues; both approve (A) → the learner's /learn shows the in-app note; (c) two
- * approvals on a pending unit-2 item put it in its lesson; (d) a correction (E) makes revision 2,
- * needing one more approval; (e) /lexicon search, chips and the no-JS form; (f) axe in light and
- * dark on /reviewer, /lexicon, the report sheet and the badge explainer; (g) M7-07: a reviewer
- * suggests a word, the other reviewer approves it from their queue, learners don't see it yet.
+ * reviewers' queues (above the lesson items and the words); both approve (A) → the learner's
+ * /learn shows the in-app note; (c) two approvals on a pending unit-2 item put it in its lesson;
+ * (d) a correction (E) makes revision 2, needing one more approval; (e) /lexicon search, chips and
+ * the no-JS form; (f) axe in light and dark on /reviewer, /lexicon, the report sheet and the badge
+ * explainer; (g) M7-07: a reviewer suggests a word, can't decide it themselves, the other reviewer
+ * approves it on their desk, learners don't see it yet.
  *
  * Reviewers are made with the admin CLI (`uv run python -m tamka.admin grant … reviewer --lang sw`)
  * and sign in by magic link. The API allows 5 sign-in links per IP per hour, so the two reviewers
  * sign in once per attempt (beforeAll) and the reviewer tests share them, serially.
+ *
+ * The Kiswahili queue also holds hundreds of AI candidate word tasks (P3), and the API returns at
+ * most 100 tasks: each test finds its own task by id, or in the queue narrowed to lesson items
+ * (`kind=item`), never by its place in the whole queue.
  */
 import path from "node:path";
-import { expect, test, type BrowserContext, type Page } from "@playwright/test";
+import { expect, test, type BrowserContext, type Locator, type Page } from "@playwright/test";
 import { SW, answerByKeyboard, current, enrolGuest, expectNoAxeViolations, grantReviewer, signIn } from "./helpers";
 
 interface QueueTask {
@@ -29,8 +34,9 @@ function grantSwReviewer(email: string): void {
   grantReviewer(email, "sw");
 }
 
-async function swQueue(page: Page): Promise<QueueTask[]> {
-  const res = await page.request.get("/api/v1/reviewer/queue?lang=sw&limit=100");
+/** The Kiswahili queue as the API returns it (at most 100 tasks); `kind` narrows it (docs/05). */
+async function swQueue(page: Page, kind: "item" | "lexeme"): Promise<QueueTask[]> {
+  const res = await page.request.get(`/api/v1/reviewer/queue?lang=sw&kind=${kind}&limit=100`);
   expect(res.ok()).toBe(true);
   return ((await res.json()) as { tasks: QueueTask[] }).tasks;
 }
@@ -45,11 +51,27 @@ async function lessonItemIds(page: Page, lessonId: string): Promise<string[]> {
 const taskCard = (page: Page, taskId: string) => page.locator(`article[data-task-id="${taskId}"]`);
 const notice = (page: Page) => page.getByRole("main").locator(".tk-banner");
 
+/**
+ * Waits until a server-rendered task card has hydrated: before that its decision keys do nothing
+ * (the key listener is attached on mount), and a key pressed too early is lost. Its correction
+ * toggle opens once the card is interactive; it is closed again, so the card is as it was.
+ */
+async function whenInteractive(card: Locator): Promise<void> {
+  const toggle = card.locator('button[aria-expanded][aria-controls$="-editor"]');
+  await expect(async () => {
+    if ((await toggle.getAttribute("aria-expanded")) !== "true") await toggle.click();
+    await expect(toggle).toHaveAttribute("aria-expanded", "true", { timeout: 1_000 });
+  }).toPass({ timeout: 20_000 });
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+}
+
 /** Opens a task on /reviewer and presses a decision key with focus on the card heading (not a field). */
 async function decideByKey(page: Page, taskId: string, key: "a" | "e"): Promise<string> {
   await page.goto(`/reviewer?lang=sw&task=${taskId}`);
   const card = taskCard(page, taskId);
   await expect(card).toBeVisible();
+  await whenInteractive(card);
   await card.getByRole("heading", { level: 2 }).focus();
   await page.keyboard.press(key);
   await expect(notice(page)).toBeVisible();
@@ -138,7 +160,7 @@ test.describe("M5 trust loop: reports, reviewer queue, decisions", () => {
   });
 
   test("(c) two approvals put a pending Kiswahili unit 2 item into its lesson", async ({ page }) => {
-    const task = (await swQueue(r1)).find((t) => t.kind === "new_content" && t.item_id?.startsWith("sw.u02.") && t.approvals === 0);
+    const task = (await swQueue(r1, "item")).find((t) => t.kind === "new_content" && t.item_id?.startsWith("sw.u02.") && t.approvals === 0);
     expect(task, "an untouched pending sw unit 2 task").toBeTruthy();
     const itemId = task!.item_id!;
     const lessonId = itemId.split(".").slice(0, 3).join(".");
@@ -153,12 +175,14 @@ test.describe("M5 trust loop: reports, reviewer queue, decisions", () => {
   });
 
   test("(d) a correction (E) makes revision 2, which needs one more approval", async () => {
-    const task = (await swQueue(r1)).find((t) => t.kind === "new_content" && t.item_id?.startsWith("sw.u02.") && t.approvals === 0);
+    const task = (await swQueue(r1, "item")).find((t) => t.kind === "new_content" && t.item_id?.startsWith("sw.u02.") && t.approvals === 0);
     expect(task, "an untouched pending sw unit 2 task").toBeTruthy();
     const itemId = task!.item_id!;
 
     await r1.goto(`/reviewer?lang=sw&task=${task!.id}`);
     const card = taskCard(r1, task!.id);
+    await expect(card).toBeVisible();
+    await whenInteractive(card);
     const addCorrection = card.getByRole("button", { name: "Add a correction", exact: true });
     await expect(addCorrection).toHaveAttribute("aria-expanded", "false");
     await addCorrection.focus();
@@ -175,14 +199,15 @@ test.describe("M5 trust loop: reports, reviewer queue, decisions", () => {
     await r1.keyboard.press("e");
     await expect(notice(r1)).toHaveText("Correction saved as revision 2. It has your approval (1 of 2) and needs 1 more.");
 
-    // Reviewer 2 sees the revision task with one approval of two, on revision 2.
-    const revision = (await swQueue(r2)).find((t) => t.item_id === itemId);
+    // Reviewer 2 sees the revision task with one approval of two, on revision 2 (a lesson item, so
+    // it comes before the word tasks; docs/05 → reviewer queue).
+    const revision = (await swQueue(r2, "item")).find((t) => t.item_id === itemId);
     expect(revision).toMatchObject({ kind: "revision", approvals: 1, approvals_needed: 2 });
     const detail = (await (await r2.request.get(`/api/v1/reviewer/tasks/${revision!.id}`)).json()) as { item: { revision: number; trust: string; explanation: string } };
     expect(detail.item).toMatchObject({ revision: 2, trust: "pending_review", explanation: "Reviewed in an automated test." });
   });
 
-  test("(g) M7-07: a suggested word goes to another reviewer's queue, and learners don't see it", async ({ page }, testInfo) => {
+  test("(g) M7-07: another reviewer approves a suggested word, and learners don't see it", async ({ page }, testInfo) => {
     // A bracketed placeholder, not a Kiswahili word: tests never invent language content.
     const word = `[e2e word ${Date.now()}-${testInfo.retry}]`;
     await r1.goto("/reviewer?lang=sw");
@@ -193,19 +218,28 @@ test.describe("M5 trust loop: reports, reviewer queue, decisions", () => {
     await r1.getByLabel("Word or phrase", { exact: true }).fill(word);
     await r1.getByLabel("What it means", { exact: true }).fill("a placeholder from an automated test");
     await r1.screenshot({ path: path.resolve(__dirname, "../screenshots/reviewer-suggest-desktop-light.png"), fullPage: true });
+    const created = r1.waitForResponse((res) => res.request().method() === "POST" && new URL(res.url()).pathname === "/api/v1/reviewer/lexemes");
     await r1.getByRole("button", { name: "Send suggestion", exact: true }).click();
+    const suggestion = await created;
+    expect(suggestion.status()).toBe(201);
+    const { task_id: taskId } = (await suggestion.json()) as { task_id: string };
     await expect(r1.getByRole("heading", { name: "Thank you! Your word is waiting for review", exact: true })).toBeVisible();
 
-    // Not in the suggester's queue; in the other reviewer's, as a suggested word.
-    const mine = (await swQueue(r1)).filter((t) => t.kind === "new_lexeme");
-    const theirs = (await swQueue(r2)).filter((t) => t.kind === "new_lexeme");
-    const task = theirs.find((t) => !mine.some((m) => m.id === t.id));
-    expect(task, "the suggestion in reviewer 2's queue").toBeTruthy();
-    await r2.goto(`/reviewer?lang=sw&task=${task!.id}`);
-    const card = taskCard(r2, task!.id);
+    // The suggester can't decide it (it's left out of their queue, docs/05; the API tests check
+    // the queue, which here also holds hundreds of candidate words); the other reviewer can.
+    const csrf = (await reviewers[0]!.cookies()).find((c) => c.name === "tamka_csrf")?.value ?? "";
+    const own = await r1.request.post(`/api/v1/reviewer/tasks/${taskId}/decision`, {
+      headers: { "X-CSRF-Token": csrf },
+      data: { decision: "approve", reasons: [] },
+    });
+    expect(own.status()).toBe(403);
+    expect(((await own.json()) as { error: { code: string } }).error.code).toBe("own_suggestion");
+    await r2.goto(`/reviewer?lang=sw&task=${taskId}`);
+    const card = taskCard(r2, taskId);
     // The word, first in the card (the recorder repeats it as the text to read once it loads).
     await expect(card.getByText(word, { exact: true }).first()).toBeVisible();
     await r2.screenshot({ path: path.resolve(__dirname, "../screenshots/reviewer-word-task-desktop-light.png"), fullPage: true });
+    await whenInteractive(card);
     await card.getByRole("heading", { level: 2 }).focus();
     await r2.keyboard.press("a");
     await expect(notice(r2)).toHaveText("Approved: 1 of 2 approvals. Another reviewer checks the word next.");

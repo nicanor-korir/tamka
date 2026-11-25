@@ -14,10 +14,10 @@ import {
   type OptionStatus,
 } from "@tamka/ui";
 import Link from "next/link";
-import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useMemo, useReducer, useRef, useState, type ReactNode, type RefObject } from "react";
 import { ReportButton, TrustInfo } from "@/components/trust/TrustInfo";
+import { lazyComponent } from "@/lib/lazy";
 import { ApiError, completeLesson, newIdempotencyKey, postAttempt } from "@/lib/lesson/api";
 import { langTag, languageName, praiseFor, usesTildeVowels } from "@/lib/lesson/language";
 import {
@@ -39,8 +39,8 @@ import type { AnswerKeys } from "@/lib/offline/provisional";
 import type { LessonSyncedDetail } from "@/lib/offline/sync";
 
 // Shown only after an action or at the end; loaded then (M7-02 JS budget).
-const QuitDialog = dynamic(() => import("./PlayerExtras").then((m) => m.QuitDialog), { ssr: false });
-const ReviewDone = dynamic(() => import("@/app/review/session/ReviewDone").then((m) => m.ReviewDone), { ssr: false });
+const QuitDialog = lazyComponent(() => import("./PlayerExtras").then((m) => m.QuitDialog));
+const ReviewDone = lazyComponent(() => import("@/app/review/session/ReviewDone").then((m) => m.ReviewDone));
 import { OFFLINE_DONE_COPY, SYNC_FAILED_COPY, SYNCED_COPY } from "@/lib/lesson/offline-copy";
 export { OFFLINE_DONE_COPY, SYNC_FAILED_COPY, SYNCED_COPY };
 
@@ -53,6 +53,7 @@ import { exitHref, runPayload, type PlayerSource } from "@/lib/lesson/source";
 import { isListeningSkipped, skipListening } from "@/lib/lesson/skipListening";
 import { SPECIAL_LETTERS, insertAtCaret, markDiff, nfc, nfcCaret } from "@/lib/lesson/text";
 import type { AttemptResult, ItemDTO } from "@/lib/lesson/types";
+import type { SpeakPanel } from "./SpeakPanel";
 import { completeReview } from "@/lib/review/api";
 import type { ReviewCompleteResult } from "@/lib/review/types";
 import { reportTarget } from "@/lib/trust/target";
@@ -63,15 +64,18 @@ const SLOW_RATE = 0.7;
 const message = (e: unknown): string =>
   e instanceof ApiError && e.status < 500 ? e.message : "We couldn't reach Tamka. Check your connection and try again.";
 
-/** One <audio> element per player; replays restart from the top. `playing` shows the waveform. */
-function useAudio(): [(url: string, rate?: number) => void, boolean] {
+/**
+ * One <audio> element per player; replays restart from the top. `playing` shows the waveform.
+ * `base` is the learner's playback speed (/settings, M8-03); browsers keep the pitch.
+ */
+function useAudio(base = 1): [(url: string, rate?: number) => void, boolean] {
   const ref = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
   useEffect(() => {
     const audio = ref;
     return () => audio.current?.pause();
   }, []);
-  const play = useCallback((url: string, rate = 1) => {
+  const play = useCallback((url: string, rate = base) => {
     try {
       const audio = (ref.current ??= new Audio());
       audio.onplaying = () => setPlaying(true);
@@ -84,7 +88,7 @@ function useAudio(): [(url: string, rate?: number) => void, boolean] {
     } catch {
       // Autoplay policy or an unsupported clip: the learner can still answer.
     }
-  }, []);
+  }, [base]);
   return [play, playing];
 }
 
@@ -183,7 +187,7 @@ export function LessonPlayer({ source }: { source: PlayerSource }) {
   const answer = answerFor(state);
   const progress = progressOf(state);
   const lang = langTag(lesson.lang);
-  const [play, playing] = useAudio();
+  const [play, playing] = useAudio(payload.prefs?.playback_rate);
   usePreloadAudio(upcomingAudioUrls(state));
   const lessonAudio = useMemo(() => payload.items.flatMap((i) => (i.audio_url ? [i.audio_url] : [])), [payload]);
   // Review sessions aren't cached for offline use (M7-02 covers the current lesson).
@@ -502,6 +506,7 @@ export function LessonPlayer({ source }: { source: PlayerSource }) {
           }}
           play={play}
           playing={playing}
+          hideHints={payload.prefs?.show_translations === false}
         />
         {state.error ? <Banner tone="error">{state.error}</Banner> : null}
       </div>
@@ -546,6 +551,8 @@ interface ItemViewProps {
   play: (url: string, rate?: number) => void;
   /** A clip is playing: the speaker button draws the waveform (CSS `.is-playing`). */
   playing: boolean;
+  /** "Show translations" is off (/settings): the listening hint waits behind a disclosure. */
+  hideHints?: boolean;
 }
 
 function ItemView(props: ItemViewProps) {
@@ -569,6 +576,23 @@ function AudioComingSoon() {
       <Icon name="clock" />
       Audio coming soon
     </span>
+  );
+}
+
+/**
+ * M7-06: record yourself and compare with the item's clip (SpeakPanel). Hidden where the browser
+ * can't record. Not graded, sends nothing. The recorder's code loads on the first tap (M7-02 JS
+ * budget), and the button stays until it has.
+ */
+function Speak({ item }: { item: ItemDTO }) {
+  const [Panel, setPanel] = useState<typeof SpeakPanel | null>(null);
+  if (Panel) return <Panel clipUrl={item.audio_url!} source={item.audio_source} />;
+  if (typeof MediaRecorder == "undefined") return null;
+  return (
+    <Button onClick={() => void import("./SpeakPanel").then((m) => setPanel(() => m.SpeakPanel))}>
+      <Icon name="mic" />
+      Speak
+    </Button>
   );
 }
 
@@ -602,6 +626,7 @@ function ChooseItem({ item, lang, selection, feedback, disabled, promptRef, onSe
         {meaning && item.audio_url && item.audio_source ? <AudioSourceLabel source={item.audio_source} /> : null}
         {meaning && item.audio_status === "missing" ? <AudioComingSoon /> : null}
       </div>
+      {meaning && item.audio_url ? <Speak item={item} /> : null}
       <div className={styles.options} role="group" aria-label="Answers">
         {options.map((text, i) => (
           <ExerciseOption
@@ -621,7 +646,7 @@ function ChooseItem({ item, lang, selection, feedback, disabled, promptRef, onSe
   );
 }
 
-function ListenType({ item, lang, lessonLang, selection, feedback, disabled, promptRef, inputRef, onType, play, playing }: ItemViewProps) {
+function ListenType({ item, lang, lessonLang, selection, feedback, disabled, promptRef, inputRef, onType, play, playing, hideHints }: ItemViewProps) {
   const value = selection?.kind === "text" ? selection.value : "";
   const url = item.audio_url;
 
@@ -648,7 +673,16 @@ function ListenType({ item, lang, lessonLang, selection, feedback, disabled, pro
           <AudioSourceLabel source={item.audio_source} />
         </p>
       ) : null}
-      {item.prompt.hint_en ? <p className={styles.instruction}>Hint: it means “{item.prompt.hint_en}”</p> : null}
+      {url ? <Speak item={item} /> : null}
+      {item.prompt.hint_en ? (
+        hideHints ? (
+          <details className={styles.instruction}>
+            <summary>Show the meaning</summary>“{item.prompt.hint_en}”
+          </details>
+        ) : (
+          <p className={styles.instruction}>Hint: it means “{item.prompt.hint_en}”</p>
+        )
+      ) : null}
       <div className={styles.field}>
         <label htmlFor={`answer-${item.id}`} className={styles.label}>
           Your answer

@@ -17,20 +17,42 @@ CREATE TYPE decision_kind  AS ENUM ('approve', 'edit', 'reject', 'skip', 'revoke
 CREATE TYPE task_kind      AS ENUM ('new_content', 'learner_report', 'revision', 'lexeme', 'new_lexeme');
 
 -- ───────────── Identity ─────────────
+-- Never deleted (owner, 2026-11-24: "no user is ever permanently deleted"; M8-03, migration 0021):
+-- "Delete account" schedules the deletion and the daily job finalises it in place.
 CREATE TABLE users (
   id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  email         citext UNIQUE,
+  email         citext,
+  -- M8-05: a sign-in phone number in E.164 (+254712345678), or none. An account has an email, a
+  -- phone number or both.
+  phone         text CONSTRAINT users_phone_e164_check CHECK (phone ~ '^\+[1-9][0-9]{7,14}$'),
   display_name  text,
   timezone      text NOT NULL DEFAULT 'Africa/Nairobi',
   ui_locale     text NOT NULL DEFAULT 'en',
-  settings      jsonb NOT NULL DEFAULT '{}'::jsonb,   -- daily_goal_min, strict_tildes, playback_speed, theme, reduce_motion
-  created_at    timestamptz NOT NULL DEFAULT now()
+  -- Only what the learner changed (M8-03, tamka.account.settings): strict_tildes,
+  -- show_translations, informal_sheng, native_audio_only, playback_rate, theme, reduce_motion,
+  -- main_lang. Each course's daily goal and reason live on enrolments (M8-03b).
+  settings      jsonb NOT NULL DEFAULT '{}'::jsonb,
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  -- Scheduled for deletion: when they asked, and when the daily job finalises it (+30 days).
+  -- Set = deactivated (no session, recordings not served), restorable until the due date.
+  deletion_requested_at timestamptz,
+  deletion_due_at       timestamptz,
+  -- The deletion is final (and, before 0021, a tombstone). Never signs in again. Under the
+  -- `retain` final action the email stays; under `anonymise` it is NULL.
+  deleted_at    timestamptz,
+  CONSTRAINT users_deletion_schedule_check
+    CHECK ((deletion_requested_at IS NULL) = (deletion_due_at IS NULL))
 );
+-- One account per email among those not finally deleted (a retained deleted account keeps its
+-- email; the address can still sign up again as a new account).
+CREATE UNIQUE INDEX users_email_live ON users (email) WHERE deleted_at IS NULL;
+CREATE UNIQUE INDEX users_phone_live ON users (phone) WHERE deleted_at IS NULL;  -- M8-05, the same
 CREATE TABLE guests (
   id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   merged_into   uuid REFERENCES users(id),
   timezone      text NOT NULL DEFAULT 'Africa/Nairobi',   -- IANA zone; streak days are local days
-  created_at    timestamptz NOT NULL DEFAULT now()
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  settings      jsonb NOT NULL DEFAULT '{}'::jsonb      -- as users.settings; merged on sign-in
 );
 -- One row per (user, role). 'learner' is implicit for every user; rows exist for reviewer/admin.
 CREATE TABLE user_roles (
@@ -46,6 +68,22 @@ CREATE TABLE magic_links (
   expires_at  timestamptz NOT NULL,
   used_at     timestamptz
 );
+-- M8-05: sign-in codes sent by text. Only HMACs of the number and the code (key derived from
+-- SESSION_SECRET); bound to the session that asked (exactly one of guest_id/user_id); 10 minutes,
+-- single use, 5 wrong tries burn it. The API deletes rows older than two days.
+CREATE TABLE phone_codes (
+  id          uuid PRIMARY KEY,
+  phone_hash  text NOT NULL,
+  code_hash   text NOT NULL,
+  guest_id    uuid REFERENCES guests(id) ON DELETE CASCADE,
+  user_id     uuid REFERENCES users(id) ON DELETE CASCADE,
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  expires_at  timestamptz NOT NULL,
+  attempts    smallint NOT NULL DEFAULT 0 CONSTRAINT phone_codes_attempts_check CHECK (attempts >= 0),
+  used_at     timestamptz,
+  CONSTRAINT phone_codes_learner_check CHECK ((user_id IS NULL) <> (guest_id IS NULL))
+);
+CREATE INDEX phone_codes_phone_created ON phone_codes (phone_hash, created_at);
 
 -- A learner is either a user or a guest. Progress tables reference "learner_id" with a kind.
 -- Simplest approach: store both nullable columns + CHECK exactly one.
@@ -63,6 +101,9 @@ CREATE TABLE reviewer_languages (
   lang      text NOT NULL REFERENCES languages(code),
   dialect   text NOT NULL DEFAULT 'standard',   -- e.g. 'standard', 'nandi', 'kipsigis'
   is_lead   boolean NOT NULL DEFAULT false,     -- a lead's approval counts as two for this language
+  -- A4 (C-01, migration 0023): the dialect or area they gave when they signed up to review, in
+  -- their own words (reviewer_interest.dialect), kept when invited. Not a review key.
+  area      text CONSTRAINT reviewer_languages_area_check CHECK (area IS NULL OR char_length(area) <= 80),
   PRIMARY KEY (user_id, lang, dialect)
 );
 CREATE TABLE units (
@@ -185,8 +226,15 @@ CREATE TABLE audio_assets (
   -- reviewer of the language said it sounds right (served when there's no native clip);
   -- rejected = never served; retired = taken out by an owner decision (MMS-TTS). NULL for native.
   listen_status text,
+  -- R-11 (migration 0025_studio_clips): a studio take imported on /admin/audio. The sha256 of the
+  -- WAV in the zip (importing it again is a no-op) and the studio script line id. NULL otherwise.
+  studio_sha256 text,
+  studio_line   text,
   created_at  timestamptz NOT NULL DEFAULT now(),
   CHECK (lexeme_id IS NOT NULL OR item_id IS NOT NULL),
+  CONSTRAINT audio_assets_studio_check CHECK (
+    studio_sha256 IS NULL OR (source = 'native' AND recorded_by IS NOT NULL
+      AND lexeme_id IS NOT NULL AND studio_line IS NOT NULL)),
   CONSTRAINT audio_assets_pin_check CHECK (item_revision IS NULL OR item_id IS NOT NULL),
   CONSTRAINT audio_assets_lexeme_pin_check CHECK (lexeme_revision IS NULL OR lexeme_id IS NOT NULL),
   CONSTRAINT audio_assets_listen_status_check CHECK (
@@ -206,8 +254,10 @@ CREATE TABLE enrolments (
   user_id     uuid REFERENCES users(id),
   guest_id    uuid REFERENCES guests(id),
   lang        text NOT NULL REFERENCES languages(code),
-  goal        text,                    -- family | travel | work | culture
-  daily_min   int  NOT NULL DEFAULT 10,
+  -- Why they're learning it (M8-03b): only personalises copy.
+  goal        text CONSTRAINT enrolments_goal_check
+                CHECK (goal IS NULL OR goal IN ('family', 'travel', 'work', 'school', 'culture', 'other')),
+  daily_min   int  NOT NULL DEFAULT 10,  -- this course's own daily goal (5, 10, 15 or 20)
   level       text NOT NULL DEFAULT 'new',
   created_at  timestamptz NOT NULL DEFAULT now(),
   CHECK ((user_id IS NULL) <> (guest_id IS NULL))
@@ -216,6 +266,16 @@ CREATE TABLE enrolments (
 -- (a plain UNIQUE treats NULLs as distinct). Same pattern as cards.
 CREATE UNIQUE INDEX enrolments_user_lang  ON enrolments (user_id, lang)  WHERE user_id IS NOT NULL;
 CREATE UNIQUE INDEX enrolments_guest_lang ON enrolments (guest_id, lang) WHERE guest_id IS NOT NULL;
+-- A14 (C-01, migration 0023): each course's daily goal from the learner's local date it took
+-- effect, so /progress judges a past day against that day's goal. One row per enrolment and day;
+-- enrolments.daily_min stays the current goal. Days before the first row use the first row.
+CREATE TABLE enrolment_goals (
+  enrolment_id uuid NOT NULL REFERENCES enrolments(id) ON DELETE CASCADE,
+  effective_on date NOT NULL,
+  daily_min    int  NOT NULL CONSTRAINT enrolment_goals_daily_min_check CHECK (daily_min BETWEEN 1 AND 240),
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (enrolment_id, effective_on)
+);
 CREATE TABLE lesson_completions (
   id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id      uuid REFERENCES users(id),
@@ -227,6 +287,9 @@ CREATE TABLE lesson_completions (
   completed_at timestamptz NOT NULL DEFAULT now(),
   CHECK ((user_id IS NULL) <> (guest_id IS NULL))
 );
+-- A13 (C-01, migration 0023): the progress reads (a learner's completions; a lesson's last one).
+CREATE INDEX lesson_completions_user  ON lesson_completions (user_id, lesson_id, completed_at)  WHERE user_id IS NOT NULL;
+CREATE INDEX lesson_completions_guest ON lesson_completions (guest_id, lesson_id, completed_at) WHERE guest_id IS NOT NULL;
 -- Finished review sessions (M4-02); their minutes count toward streaks like lessons.
 CREATE TABLE review_sessions (
   id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -239,6 +302,8 @@ CREATE TABLE review_sessions (
   completed_at timestamptz NOT NULL DEFAULT now(),
   CHECK ((user_id IS NULL) <> (guest_id IS NULL))
 );
+CREATE INDEX review_sessions_user  ON review_sessions (user_id, lang, completed_at)  WHERE user_id IS NOT NULL;
+CREATE INDEX review_sessions_guest ON review_sessions (guest_id, lang, completed_at) WHERE guest_id IS NOT NULL;
 -- Append-only event log
 CREATE TABLE attempts (
   id           bigserial PRIMARY KEY,
@@ -263,8 +328,12 @@ CREATE UNIQUE INDEX attempts_user_idempotency_key ON attempts (user_id, idempote
   WHERE user_id IS NOT NULL AND idempotency_key IS NOT NULL;
 CREATE UNIQUE INDEX attempts_guest_idempotency_key ON attempts (guest_id, idempotency_key)
   WHERE guest_id IS NOT NULL AND idempotency_key IS NOT NULL;
+-- A13 (C-01, migration 0023): a learner's answers in time order (progress, reviews, lesson runs).
+CREATE INDEX attempts_user_time  ON attempts (user_id, created_at)  WHERE user_id IS NOT NULL;
+CREATE INDEX attempts_guest_time ON attempts (guest_id, created_at) WHERE guest_id IS NOT NULL;
 -- Append-only, except one narrow case: the guest -> user merge (M3-06) runs
 -- SET LOCAL tamka.merging = 'on' and may move an attempt from a guest to a user, nothing else.
+-- (Account deletion moves nothing since 0021: rows stay on the account.)
 CREATE OR REPLACE FUNCTION forbid_mutation() RETURNS trigger AS $$
 BEGIN
   IF TG_OP = 'UPDATE' AND TG_TABLE_NAME = 'attempts'
@@ -281,7 +350,6 @@ CREATE TRIGGER attempts_no_update BEFORE UPDATE OR DELETE ON attempts
   FOR EACH ROW EXECUTE FUNCTION forbid_mutation();
 CREATE TRIGGER attempts_no_truncate BEFORE TRUNCATE ON attempts
   FOR EACH STATEMENT EXECUTE FUNCTION forbid_mutation();
--- Account deletion (M8) anonymises attempts; it will need its own narrow exception.
 
 -- FSRS
 CREATE TABLE cards (
@@ -309,6 +377,9 @@ CREATE TABLE review_logs (
   retrievability_before real,
   reviewed_at timestamptz NOT NULL DEFAULT now()
 );
+-- A13 (C-01, migration 0023): a card's history; an attempt's log (replays).
+CREATE INDEX review_logs_card    ON review_logs (card_id, reviewed_at);
+CREATE INDEX review_logs_attempt ON review_logs (attempt_id) WHERE attempt_id IS NOT NULL;
 
 -- ───────────── Trust loop ─────────────
 CREATE TABLE review_tasks (
@@ -355,16 +426,39 @@ CREATE TABLE reports (
   seen_at     timestamptz             -- the learner saw the in-app note (M5-04)
 );
 -- People who offered to review a language (owner decision 2026-11-23, docs/09 → Reviewer
--- interest). Personal data: kept until the person is contacted or declines, then deleted.
+-- interest). Personal data: kept until the person is invited or declined (P7: /reviewer/
+-- applications or the admin CLI), then deleted.
 CREATE TABLE reviewer_interest (
   id           bigserial PRIMARY KEY,
   email        citext NOT NULL,
   lang         text NOT NULL REFERENCES languages(code),
-  note         text,                    -- optional: dialect, where they're from (max 500)
+  note         text,                    -- optional: anything else (max 500)
   created_at   timestamptz NOT NULL DEFAULT now(),
   contacted_at timestamptz,             -- set by the admin CLI once someone wrote to them
+  proficiency  text CONSTRAINT reviewer_interest_proficiency_check
+                 CHECK (proficiency IS NULL OR proficiency IN ('native', 'fluent')),  -- P7; NULL before
+  dialect      text CONSTRAINT reviewer_interest_dialect_check
+                 CHECK (dialect IS NULL OR char_length(dialect) <= 80),  -- P7: area, city or estate
+  can_record   boolean NOT NULL DEFAULT false,                         -- P7: "I can record audio"
   UNIQUE (email, lang)
 );
+
+-- P7: append-only audit of reviewer applications and role changes. No email address: user_id is
+-- the person (NULL for a declined applicant, who has no account), actor_id who did it (NULL = the
+-- admin CLI). Never updated or deleted (trigger below, after forbid_any_mutation()).
+CREATE TABLE role_events (
+  id         bigserial PRIMARY KEY,
+  event      text NOT NULL CONSTRAINT role_events_event_check
+               CHECK (event IN ('invited', 'declined', 'granted', 'revoked')),
+  role       text NOT NULL CONSTRAINT role_events_role_check
+               CHECK (role IN ('reviewer', 'lead', 'admin')),
+  lang       text REFERENCES languages(code),   -- NULL for admin
+  user_id    uuid REFERENCES users(id),
+  actor_id   uuid REFERENCES users(id),
+  emailed    boolean NOT NULL DEFAULT false,    -- the invitation or decline email went out
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX role_events_lang ON role_events (lang, created_at);
 
 -- ───────────── Voice (reviewer recordings, M7-08; docs/09 → Voice recording) ─────────────
 -- One row per consent given. The current consent is the user's latest row not withdrawn.
@@ -388,6 +482,7 @@ CREATE TABLE voice_consents (
 );
 CREATE INDEX voice_consents_user ON voice_consents (user_id, created_at);
 ALTER TABLE audio_assets ADD FOREIGN KEY (consent_id) REFERENCES voice_consents(id);
+-- Withdrawing is the one change a consent row allows.
 CREATE OR REPLACE FUNCTION voice_consents_guard() RETURNS trigger AS $$
 BEGIN
   IF TG_OP = 'UPDATE' THEN
@@ -421,11 +516,37 @@ CREATE TABLE voice_events (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX voice_events_user ON voice_events (user_id);
+-- Append-only, no exceptions (voice_events, role_events, audio_ratings, account_deletions).
 CREATE OR REPLACE FUNCTION forbid_any_mutation() RETURNS trigger AS $$
 BEGIN RAISE EXCEPTION '% is append-only', TG_TABLE_NAME; END; $$ LANGUAGE plpgsql;
 CREATE TRIGGER voice_events_no_update BEFORE UPDATE OR DELETE ON voice_events
   FOR EACH ROW EXECUTE FUNCTION forbid_any_mutation();
 CREATE TRIGGER voice_events_no_truncate BEFORE TRUNCATE ON voice_events
+  FOR EACH STATEMENT EXECUTE FUNCTION forbid_any_mutation();
+CREATE TRIGGER role_events_no_update BEFORE UPDATE OR DELETE ON role_events
+  FOR EACH ROW EXECUTE FUNCTION forbid_any_mutation();
+CREATE TRIGGER role_events_no_truncate BEFORE TRUNCATE ON role_events
+  FOR EACH STATEMENT EXECUTE FUNCTION forbid_any_mutation();
+
+-- Each step of an account deletion (M8-03). Not personal: a SHA-256 of the account's id (to
+-- re-apply the step after restoring a backup), the step, when it falls due, the final action, the
+-- recordings deleted with it, when. Rows from before 0021 are immediate deletions ('finalised',
+-- final_action NULL). Append-only.
+CREATE TABLE account_deletions (
+  id                 bigserial PRIMARY KEY,
+  subject_sha256     text NOT NULL,
+  recordings_deleted int NOT NULL DEFAULT 0,
+  created_at         timestamptz NOT NULL DEFAULT now(),
+  event              text NOT NULL DEFAULT 'finalised'
+                     CONSTRAINT account_deletions_event_check
+                     CHECK (event IN ('scheduled', 'restored', 'finalised')),
+  due_at             timestamptz,
+  final_action       text CONSTRAINT account_deletions_final_action_check
+                     CHECK (final_action IS NULL OR final_action IN ('anonymise', 'retain'))
+);
+CREATE TRIGGER account_deletions_no_update BEFORE UPDATE OR DELETE ON account_deletions
+  FOR EACH ROW EXECUTE FUNCTION forbid_any_mutation();
+CREATE TRIGGER account_deletions_no_truncate BEFORE TRUNCATE ON account_deletions
   FOR EACH STATEMENT EXECUTE FUNCTION forbid_any_mutation();
 
 -- P2 (owner 2026-11-24): listen checks of synthetic clips, the human audio ratings. Append-only.
@@ -502,3 +623,105 @@ CREATE TABLE generation_calibrations (
   imported_at  timestamptz NOT NULL DEFAULT now(),
   CHECK (measured OR caught_by_auto_checks IS NULL)
 );
+-- P6 word-knowledge probe runs (ml/tamka_ml/evals/probe.py; evals/results/probe-<id>.json),
+-- imported with the eval runs. Immutable per id; /quality shows the newest run per language.
+CREATE TABLE word_probe_runs (
+  id           text PRIMARY KEY,          -- 'probe-<UTC time>-<6 hex>'
+  created_at   timestamptz NOT NULL,      -- when the probe ran (from its JSON)
+  model        text NOT NULL,             -- e.g. 'claude-haiku-5-5'
+  record       jsonb NOT NULL,            -- the whole record: summary, every word's answer and verdict
+  imported_at  timestamptz NOT NULL DEFAULT now()
+);
+
+-- ───────────── Observability (M7-03, migration 0022; docs/09 → Product analytics) ─────────────
+-- First-party product analytics. Pseudonymous: actor_key = HMAC(ANALYTICS_SECRET, window|learner)
+-- (tamka.analytics.events), never an id; no email, IP address, user agent or free text (a report's
+-- reason code only). The checks keep ids and codes id-shaped. Append-only, except the retention
+-- purge (`SET LOCAL tamka.purging = 'on'`, python -m tamka.admin purge-analytics).
+CREATE TABLE analytics_events (
+  id              bigserial PRIMARY KEY,
+  name            text NOT NULL CONSTRAINT analytics_events_name_check
+                    CHECK (name IN ('lesson_started', 'lesson_completed', 'answer_checked',
+                                    'review_completed', 'report_sent')),
+  occurred_at     timestamptz NOT NULL DEFAULT now(),
+  actor_key       text NOT NULL CONSTRAINT analytics_events_actor_key_check
+                    CHECK (actor_key ~ '^[0-9a-f]{32}$'),
+  learner_kind    text NOT NULL CONSTRAINT analytics_events_learner_kind_check
+                    CHECK (learner_kind IN ('guest', 'user')),
+  client          text NOT NULL DEFAULT 'web' CONSTRAINT analytics_events_client_check
+                    CHECK (client IN ('web', 'offline_sync')),
+  device          text CONSTRAINT analytics_events_device_check
+                    CHECK (device IS NULL OR device IN ('mobile', 'desktop')),
+  lang            text,
+  unit_id         text,
+  lesson_id       text,
+  item_id         text,
+  item_type       text,
+  context         text CONSTRAINT analytics_events_context_check
+                    CHECK (context IS NULL OR context IN ('lesson', 'review')),
+  verdict         text CONSTRAINT analytics_events_verdict_check
+                    CHECK (verdict IS NULL OR verdict IN ('correct', 'almost', 'incorrect', 'skipped')),
+  correct         boolean,              -- accepted: correct, or correct but for the diacritics
+  duration_bucket text CONSTRAINT analytics_events_duration_bucket_check
+                    CHECK (duration_bucket IS NULL OR duration_bucket IN ('0-2s', '2-5s', '5-10s',
+                      '10-30s', '30s+', '0-1m', '1-3m', '3-5m', '5-10m', '10-20m', '20m+')),
+  item_count      int CONSTRAINT analytics_events_item_count_check
+                    CHECK (item_count IS NULL OR item_count BETWEEN 0 AND 1000),
+  reason          text,                 -- report_sent: the reason code only, never the details
+  CONSTRAINT analytics_events_codes_check CHECK (
+    coalesce(lang, '') ~ '^[A-Za-z0-9-]{0,16}$'
+    AND coalesce(unit_id, '') ~ '^[A-Za-z0-9._-]{0,64}$'
+    AND coalesce(lesson_id, '') ~ '^[A-Za-z0-9._-]{0,64}$'
+    AND coalesce(item_id, '') ~ '^[A-Za-z0-9._-]{0,64}$'
+    AND coalesce(item_type, '') ~ '^[a-z_]{0,32}$'
+    AND coalesce(reason, '') ~ '^[a-z_]{0,40}$')
+);
+CREATE INDEX analytics_events_name_time ON analytics_events (name, occurred_at);
+CREATE INDEX analytics_events_time ON analytics_events (occurred_at);
+CREATE FUNCTION analytics_events_guard() RETURNS trigger AS $$
+BEGIN
+  IF TG_OP = 'DELETE' AND current_setting('tamka.purging', true) = 'on' THEN
+    RETURN OLD;
+  END IF;
+  RAISE EXCEPTION '% is append-only', TG_TABLE_NAME;
+END; $$ LANGUAGE plpgsql;
+CREATE TRIGGER analytics_events_append_only BEFORE UPDATE OR DELETE ON analytics_events
+  FOR EACH ROW EXECUTE FUNCTION analytics_events_guard();
+CREATE TRIGGER analytics_events_no_truncate BEFORE TRUNCATE ON analytics_events
+  FOR EACH STATEMENT EXECUTE FUNCTION analytics_events_guard();
+
+-- Caught errors (unhandled API exceptions, browser error reports) for /admin/errors. Scrubbed
+-- (tamka.core.scrub.scrub_message), grouped by fingerprint, kept 30 days (the same purge).
+CREATE TABLE error_events (
+  id          bigserial PRIMARY KEY,
+  source      text NOT NULL CONSTRAINT error_events_source_check CHECK (source IN ('api', 'web')),
+  fingerprint text NOT NULL CONSTRAINT error_events_fingerprint_check
+                CHECK (fingerprint ~ '^[0-9a-f]{16}$'),
+  kind        text NOT NULL,           -- the exception class, or error / unhandledrejection / render
+  message     text NOT NULL,
+  route       text,                    -- a template: /v1/lessons/{lesson_id}, /lesson/:id
+  status      int,
+  release     text,                    -- the git sha (API: TAG; web: the build's release)
+  request_id  text,
+  created_at  timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT error_events_size_check CHECK (
+    char_length(kind) <= 64 AND char_length(message) <= 300
+    AND char_length(coalesce(route, '')) <= 200
+    AND char_length(coalesce(release, '')) <= 64
+    AND char_length(coalesce(request_id, '')) <= 32)
+);
+CREATE INDEX error_events_time ON error_events (created_at);
+CREATE INDEX error_events_fingerprint ON error_events (fingerprint, created_at);
+
+-- ───────────── Operations (C-01, migration 0023; docs/11 → Ops heartbeats) ─────────────
+-- One row per finished run of the nightly backup (backup.sh nightly) and the nightly review
+-- export (export-reviews.sh heartbeat), written by `python -m tamka.admin heartbeat`; /admin shows
+-- the newest per job and turns red after 36 hours without a successful run. No personal data.
+CREATE TABLE ops_heartbeats (
+  id          bigserial PRIMARY KEY,
+  job         text NOT NULL CONSTRAINT ops_heartbeats_job_check CHECK (job IN ('backup', 'export')),
+  ok          boolean NOT NULL,
+  detail      text CONSTRAINT ops_heartbeats_detail_check CHECK (detail IS NULL OR char_length(detail) <= 200),
+  finished_at timestamptz NOT NULL DEFAULT now()
+);
+CREATE INDEX ops_heartbeats_job_time ON ops_heartbeats (job, finished_at);

@@ -243,12 +243,15 @@ test.describe("Gĩkũyũ is coming soon (owner decision 2026-11-23)", () => {
     await expect(page.getByLabel("Language", { exact: true })).toHaveValue("ki");
     await expectNoAxeViolations(page);
 
-    // Consent is required.
+    // How well they speak it, then consent, are required.
     await page.getByLabel("Email", { exact: true }).fill(`reviewer-${Date.now()}-${testInfo.workerIndex}@example.com`);
+    await page.getByRole("button", { name: "Send", exact: true }).click();
+    await expect(page.getByText("Choose how well you speak Gĩkũyũ.", { exact: true })).toBeVisible();
+    await page.getByLabel("Native speaker", { exact: true }).check();
     await page.getByRole("button", { name: "Send", exact: true }).click();
     await expect(page.getByText("Tick the box so we may email you about reviewing.", { exact: true })).toBeVisible();
 
-    await page.getByLabel(/Which dialect/).fill("Nyeri");
+    await page.getByLabel(/Dialect or area/).fill("Nyeri");
     await page.getByLabel("Tamka may email me about reviewing Gĩkũyũ.", { exact: true }).check();
     await page.getByRole("button", { name: "Send", exact: true }).click();
     await expect(page.getByRole("heading", { level: 1, name: "Thank you!" })).toBeVisible();

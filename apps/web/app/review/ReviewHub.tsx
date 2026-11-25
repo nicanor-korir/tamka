@@ -15,7 +15,7 @@ import {
   percent,
   wordCount,
 } from "@/lib/review/summary";
-import type { LexemeMemory, ReviewSummary, WordMemory } from "@/lib/review/types";
+import type { LexemeMemory, ReviewMode, ReviewSummary, WordMemory } from "@/lib/review/types";
 import { Notes } from "@/components/trust/Notes";
 import type { Notification } from "@/lib/trust/types";
 import { ModeStart } from "./ModeStart";
@@ -32,6 +32,8 @@ export interface ReviewHubProps {
   timeZone?: string;
   /** Resolved reports the learner hasn't seen (M5-04 in-app notes). */
   notifications?: Notification[];
+  /** The review type selected at first (`?mode=`); Mixed by default. */
+  mode?: ReviewMode;
 }
 
 /** Due words shown per group before "+ N more" (ReviewHub artboard). */
@@ -43,7 +45,7 @@ const LIST_MAX = 5;
  * groups: fading (FSRS review state, recall has dropped to the target) and still learning
  * (learning / relearning state: short steps, not forgetting).
  */
-export function ReviewHub({ lang, summary, memory, now, timeZone, notifications = [] }: ReviewHubProps) {
+export function ReviewHub({ lang, summary, memory, now, timeZone, notifications = [], mode = "mixed" }: ReviewHubProps) {
   const name = languageName(lang);
   const tag = langTag(lang);
   const nav = appNav("review", summary.due_now, lang);
@@ -88,7 +90,7 @@ export function ReviewHub({ lang, summary, memory, now, timeZone, notifications 
             )}
           </div>
           {state === "due" ? (
-            <ModeStart lang={lang} minutes={estimateMinutes(summary.due_now)} />
+            <ModeStart lang={lang} minutes={estimateMinutes(summary.due_now)} initial={mode} />
           ) : (
             <Link className={`tk-btn ${styles.startBtn}`} href={`/learn?lang=${encodeURIComponent(lang)}`}>
               {state === "empty" ? "Start a lesson" : "Back to your path"}

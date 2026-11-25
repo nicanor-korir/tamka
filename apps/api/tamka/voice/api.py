@@ -185,9 +185,9 @@ def _served(db: Session, store: ObjectStore, target: Target) -> ServedClip | Non
     from tamka.voice.clips import best_audio_by_item, best_audio_by_lexeme
 
     best = (
-        best_audio_by_item(db, [target.id])
+        best_audio_by_item(db, [target.id], native_only=False)
         if target.kind == "item"
-        else best_audio_by_lexeme(db, [target.id])
+        else best_audio_by_lexeme(db, [target.id], native_only=False)
     ).get(target.id)
     if best is None:
         return None

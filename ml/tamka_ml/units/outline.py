@@ -1,13 +1,13 @@
 """The unit outline, the topic mapping file and the topic heuristic (P4).
 
-- **Config** (`configs/units.v1.yaml`): the 10 topics in order with English titles, and per
+- **Config** (`configs/units.v1.yaml`): the 16 topics in order with English titles, and per
   language the unit number of each topic.
 - **Topic file** (`content/topics/<lang>.yaml`, owner-editable): `words: {<lexeme id>: <topic> |
   null}`. It is the first source of a word's topic; a P3 candidate's `provenance.topic` is the
   second. `null` (or a word missing from both) means unassigned: the word goes in no unit.
 - **Suggestions** (`suggest_topic`): a deterministic heuristic on the English gloss (part of
-  speech first, then keyword hits), used only to pre-fill the topic file for the owner to review.
-  No LLM, and no Kenyan-language text: keywords are English.
+  speech `pos_topics` first, then keyword hits, then `pos_fallback`), used only to pre-fill the
+  topic file for the owner to review. No LLM, and no Kenyan-language text: keywords are English.
 """
 
 from __future__ import annotations
@@ -60,6 +60,7 @@ class Config:
     slots: dict[str, list[UnitSlot]]  # lang → slots in unit-number order
     keywords: dict[str, list[tuple[str, ...]]] = field(default_factory=dict)
     pos_topics: dict[str, str] = field(default_factory=dict)
+    pos_fallback: dict[str, str] = field(default_factory=dict)  # after the keywords
 
     @property
     def base(self) -> Path:
@@ -105,7 +106,8 @@ def load_config(path: Path) -> Config:
         topic: [tuple(tokens(str(k))) for k in words if tokens(str(k))]
         for topic, words in (raw.get("topic_keywords") or {}).items()
     }
-    unknown = (set(keywords) | set((raw.get("pos_topics") or {}).values())) - set(topics)
+    pos_maps = [*(raw.get("pos_topics") or {}).values(), *(raw.get("pos_fallback") or {}).values()]
+    unknown = (set(keywords) | set(pos_maps)) - set(topics)
     if unknown:
         raise OutlineError(f"{path}: topics not in the outline: {sorted(unknown)}")
     return Config(
@@ -115,6 +117,7 @@ def load_config(path: Path) -> Config:
         slots=slots,
         keywords=keywords,
         pos_topics={str(k): str(v) for k, v in (raw.get("pos_topics") or {}).items()},
+        pos_fallback={str(k): str(v) for k, v in (raw.get("pos_fallback") or {}).items()},
     )
 
 
@@ -180,8 +183,9 @@ def topic_of(
 
 
 def suggest_topic(row: dict[str, Any], config: Config) -> tuple[str | None, str]:
-    """(suggested topic or None, why). Deterministic: part of speech first, then the topic whose
-    keywords (English) cover the most gloss words; ties go to the earlier topic of the outline."""
+    """(suggested topic or None, why). Deterministic: part of speech (`pos_topics`) first, then
+    the topic whose keywords (English) cover the most gloss words (ties go to the earlier topic of
+    the outline), then `pos_fallback` (adjective → describing, verb → actions)."""
     prov = row.get("provenance") if isinstance(row.get("provenance"), dict) else {}
     if prov and isinstance(prov.get("topic"), str) and prov["topic"] in config.topics:
         return str(prov["topic"]), "topic of the candidate batch"
@@ -199,6 +203,8 @@ def suggest_topic(row: dict[str, Any], config: Config) -> tuple[str | None, str]
         if score and (best is None or (-score, index) < best[:2]):
             best = (-score, index, topic, first)
     if best is None:
+        if isinstance(pos, str) and pos in config.pos_fallback:
+            return config.pos_fallback[pos], f"part of speech {pos}"
         return None, "no keyword matched"
     return best[2], f'gloss keyword "{best[3]}"'
 

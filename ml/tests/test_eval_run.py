@@ -107,6 +107,73 @@ def test_unknown_system(workspace: Path) -> None:
         run(workspace / "eval.yaml", systems=["nope"])
 
 
+def _two_splits(workspace: Path, system_splits: str = "") -> Path:
+    """Config with smoke and public-heldout; dict-baseline optionally narrowed to some splits."""
+    config = workspace / "eval2.yaml"
+    config.write_text(
+        "version: 1\nseed: 13\nsets_dir: sets\nresults_dir: results\n"
+        "splits: [smoke, public-heldout]\nbootstrap_samples: 20\n"
+        "systems:\n  dict-baseline:\n    kind: dict\n    lexicon_dir: lexicon\n"
+        "    lang_fallbacks: {kln: kln-nandi}\n" + system_splits,
+        encoding="utf-8",
+    )
+    return config
+
+
+def test_a_system_can_narrow_its_splits_and_the_cli_overrides(workspace: Path) -> None:
+    """P6: the LLM runs on smoke only by default (the nightly schedule never pays for the 200
+    public-heldout lines); `--splits public-heldout` runs every chosen system on exactly that."""
+    narrowed = _two_splits(workspace, "    splits: [smoke]\n")
+    record = run(narrowed, now=NOW)
+    assert {r["split"] for r in record["results"]} == {"smoke"}
+    assert {s["split"] for s in record["sets"]} == {"smoke"}
+    record = run(narrowed, splits=["public-heldout"], now=NOW)
+    assert {r["split"] for r in record["results"]} == {"public-heldout"}
+    assert record["config"]["splits"] == ["public-heldout"]
+    assert [s["name"] for s in record["sets"]] == ["sw-kln/public-heldout"]
+    with pytest.raises(ConfigError, match="unknown splits: nope"):
+        run(narrowed, splits=["nope"])
+    bad = _two_splits(workspace, "    splits: [clean]\n")
+    with pytest.raises(ConfigError, match="not in the config's splits"):
+        run(bad, now=NOW)
+
+
+def test_kalenjin_reads_the_nandi_lexicon(workspace: Path) -> None:
+    """The public-heldout target is `kln` (dialect not recorded); with the fallback the floor runs
+    on it (from the Nandi lexicon) instead of being unsupported, and the run says so."""
+    record = run(_two_splits(workspace), splits=["public-heldout"], now=NOW)
+    row = by(record, "sw-kln", "chrf++")
+    assert row["status"] == "ok" and row["n"] == 200 and row["split"] == "public-heldout"
+    described = record["config"]["systems"]["dict-baseline"]
+    assert described["lang_fallbacks"] == {"kln": "kln-nandi"}
+    assert "## public-heldout: Public held-out (contamination risk)" in summary_markdown(record)
+
+
+def test_dry_run_estimates_the_llm_and_calls_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """P6: the Measure workflow's default dry run: the real config on public-heldout, the LLM's
+    cost estimated from its prompts, no API call (no key needed), nothing written."""
+    monkeypatch.delenv("GITHUB_EVENT_NAME", raising=False)
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    monkeypatch.setenv("LLM_MODEL", "claude-haiku-5-5")
+    out = tmp_path / "results"
+    argv = ["--config", str(CONFIG), "--splits", "public-heldout", "--out", str(out), "--dry-run"]
+    assert main(argv) == 0
+    text = capsys.readouterr().out
+    assert "dict-baseline: 200 lines on public-heldout: no API cost" in text
+    assert "llm-fewshot-rag: 200 lines on public-heldout: about $" in text
+    assert "on claude-haiku-5-5, cap $2.00" in text and "no API call made" in text
+    assert not out.exists()
+
+
+def test_cli_splits(workspace: Path, capsys: pytest.CaptureFixture[str]) -> None:
+    config = _two_splits(workspace)
+    assert main(["--config", str(config), "--splits", "public-heldout"]) == 0
+    out = capsys.readouterr().out
+    assert "public-heldout" in out and "Harness check" not in out
+
+
 def test_cli_writes_json_and_markdown(workspace: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert main(["--config", str(workspace / "eval.yaml")]) == 0
     written = sorted(p.suffix for p in (workspace / "results").iterdir())

@@ -7,7 +7,9 @@ WORKDIR /repo
 COPY . .
 RUN pnpm install --frozen-lockfile --filter "web..."
 ARG API_ORIGIN=http://api:8000
-ENV API_ORIGIN=$API_ORIGIN NEXT_OUTPUT=standalone NEXT_TELEMETRY_DISABLED=1
+# M7-03: the deployed git sha, stamped on browser error reports (lib/observability). Optional.
+ARG RELEASE=dev
+ENV API_ORIGIN=$API_ORIGIN NEXT_OUTPUT=standalone NEXT_TELEMETRY_DISABLED=1 NEXT_PUBLIC_RELEASE=$RELEASE
 RUN pnpm --filter web build
 
 FROM node:22-bookworm-slim

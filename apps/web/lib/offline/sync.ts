@@ -23,13 +23,14 @@ export interface LessonSyncedDetail {
   result: CompleteResult | null;
 }
 
+/** Sends one queued entry, labelled `client: "offline_sync"` for the product analytics (M7-03). */
 export function sendEntry(entry: QueuedEntry): Promise<unknown> {
   if (entry.kind === "attempt") {
     const { context, ...attempt } = entry.body;
-    return postAttempt(attempt, context);
+    return postAttempt({ ...attempt, client: "offline_sync" }, context);
   }
   const { lesson_id, ...body } = entry.body;
-  return completeLesson(lesson_id, body);
+  return completeLesson(lesson_id, { ...body, client: "offline_sync" });
 }
 
 function announce(lessonId: string, result: CompleteResult | null): void {

@@ -37,9 +37,20 @@
   gap: 16px;
   padding: 16px 16px 0;
 }
+/* Streak and XP: a link to /progress (M8-02). */
 .stats {
   display: flex;
+  align-items: center;
   gap: 18px;
+  min-height: 44px;
+  padding: 0 8px;
+  margin: 0 -8px;
+  border-radius: var(--radius-md);
+  color: var(--ink);
+  text-decoration: none;
+}
+.stats:hover {
+  background: var(--surface-sunken);
 }
 
 .switcher {
@@ -325,6 +336,13 @@
   font-size: 15px;
   line-height: 22px;
 }
+/* A link on its own line in a card: a 44 px target (P7 "Help review it"). */
+.cardLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  align-self: flex-start;
+}
 
 /* Daily-minutes ring (role="img" with a text label; the arc is decorative). */
 .ring {
@@ -445,4 +463,10 @@
     padding: 0 24px 48px;
     max-width: none;
   }
+}
+
+/* Why they're learning this course (M8-03b): one line above the day's cards. */
+.reason {
+  font: var(--text-body);
+  color: var(--ink-muted);
 }

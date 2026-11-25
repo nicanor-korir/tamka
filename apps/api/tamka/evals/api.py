@@ -1,8 +1,9 @@
 """Public eval and quality endpoints (docs/05-API.md → Evals; M6-03).
 
 `GET /v1/evals/latest`, `GET /v1/evals/runs/{id}` and `GET /v1/quality` (what the /quality page
-shows: the latest run, the KPI tiles, reviewer counts per language and, since P3, the AI candidate
-word rejection rate per language). No auth: this is the
+shows: the latest run, the KPI tiles, reviewer counts per language, since P3 the AI candidate
+word rejection rate per language and, since P6, the public held-out results, the word-knowledge
+probe per language and the candidate runs). No auth: this is the
 public model-quality page. A metric that isn't measured yet is `null`, never a made-up number.
 """
 
@@ -20,6 +21,7 @@ from tamka.core.db import get_session
 from tamka.core.errors import ApiError
 from tamka.evals.calibration import auto_check_misses, caught_by_auto_checks
 from tamka.evals.candidates import candidate_stats
+from tamka.evals.probe import candidate_runs, probe_stats
 from tamka.models import (
     EvalResult,
     EvalRun,
@@ -149,15 +151,71 @@ class CandidateRejection(BaseModel):
     rejected_without_reason: int | None
 
 
+class HeldoutResult(Result):
+    """A public held-out result (P6) with the run it comes from: the newest run that scored this
+    system on this pair, so a later run of other systems doesn't hide it."""
+
+    run_id: str
+    run_created_at: datetime
+
+
+class ProbeVerdict(BaseModel):
+    verdict: Literal["correct", "partial", "wrong", "abstained"]
+    words: int
+    share: float | None  # words / n (0 to 1); null until n ≥ min_n
+    ci: tuple[float, float] | None  # 95% Wilson score interval; null until n ≥ min_n
+
+
+class WordProbe(BaseModel):
+    """P6: does the model know the verified words? Per language, the newest probe run that probed
+    it: the model's English answer for each verified word scored against the gloss."""
+
+    lang: str
+    name: str
+    run_id: str | None  # null: never probed
+    created_at: datetime | None
+    model: str | None
+    n: int  # verified words probed
+    min_n: int  # shares and intervals from this n (20 for now)
+    target_n: int  # what min_n will be raised to (100; owner decision 2026-11-24)
+    measured: bool
+    verdicts: list[ProbeVerdict]  # correct, partial, wrong, abstained (counts always)
+    refusals: int  # abstentions that were refusals
+    truncated: int  # abstentions that ran out of tokens
+    labelled: int  # verdicts set by an owner label
+
+
+class CandidateRun(BaseModel):
+    """P6: one P3 candidate-word run (from the newest probe record): how many words the model
+    proposed for one topic. 0 proposed = it abstained from the whole topic."""
+
+    run_id: str
+    created_at: datetime | None
+    lang: str
+    name: str
+    topic: str
+    model: str | None
+    proposed: int
+    accepted: int
+
+
 class Quality(BaseModel):
     latest: Latest
-    headline_split: Split | None  # best split in the latest run; None when there is no run
+    # Best split shown: clean > public-heldout > smoke, over the latest run and `public_heldout`.
+    headline_split: Split | None
     kpis: Kpis
     reviewers: list[ReviewerCount]
     # None until the newest calibration report is measured on ≥ 50 reviewed drafts.
     auto_check_misses: AutoCheckMisses | None = None
     # P3: candidate-word rejection rate per language (sw and kln-nandi always listed).
     candidate_rejection: list[CandidateRejection] = []
+    # P6: public held-out results (contamination risk: public data that models may have seen),
+    # newest per (system, pair, metric) over every imported run.
+    public_heldout: list[HeldoutResult] = []
+    # P6: the word-knowledge probe per language (sw and kln-nandi always listed).
+    word_probe: list[WordProbe] = []
+    # P6: the candidate-word runs (P3) the newest probe record lists.
+    candidate_runs: list[CandidateRun] = []
 
 
 def _run_info(run: EvalRun) -> RunInfo:
@@ -170,28 +228,47 @@ def _run_info(run: EvalRun) -> RunInfo:
     )
 
 
+def _result(r: EvalResult) -> dict[str, Any]:
+    return {
+        "system_id": r.system_id,
+        "lang_pair": r.lang_pair,
+        "split": r.split,
+        "set": r.set_name,
+        "task": r.task,
+        "metric": r.metric,
+        "status": r.status,
+        "value": r.value,
+        "n": r.n,
+        "ci": (r.ci_low, r.ci_high) if r.ci_low is not None and r.ci_high is not None else None,
+        "ref_in_lexicon": r.ref_in_lexicon,
+    }
+
+
 def _results(db: Session, run_id: str) -> list[Result]:
     rows = db.scalars(
         select(EvalResult)
         .where(EvalResult.run_id == run_id)
         .order_by(EvalResult.lang_pair, EvalResult.split, EvalResult.system_id, EvalResult.metric)
     )
-    return [
-        Result(
-            system_id=r.system_id,
-            lang_pair=r.lang_pair,
-            split=r.split,  # type: ignore[arg-type]
-            set=r.set_name,
-            task=r.task,
-            metric=r.metric,
-            status=r.status,  # type: ignore[arg-type]
-            value=r.value,
-            n=r.n,
-            ci=(r.ci_low, r.ci_high) if r.ci_low is not None and r.ci_high is not None else None,
-            ref_in_lexicon=r.ref_in_lexicon,
-        )
-        for r in rows
-    ]
+    return [Result.model_validate(_result(r)) for r in rows]
+
+
+def public_heldout(db: Session) -> list[HeldoutResult]:
+    """P6: every public held-out result, newest per (system, pair, task, metric) across runs."""
+    rows = db.execute(
+        select(EvalResult, EvalRun.created_at)
+        .join(EvalRun, EvalRun.id == EvalResult.run_id)
+        .where(EvalResult.split == "public-heldout")
+        .order_by(EvalRun.created_at.desc(), EvalRun.id.desc())
+    ).all()
+    newest: dict[tuple[str, str, str, str], HeldoutResult] = {}
+    for r, created in rows:
+        key = (r.system_id, r.lang_pair, r.task, r.metric)
+        if key not in newest:
+            newest[key] = HeldoutResult.model_validate(
+                _result(r) | {"run_id": r.run_id, "run_created_at": created}
+            )
+    return sorted(newest.values(), key=lambda x: (x.lang_pair, x.system_id, x.metric))
 
 
 def latest(db: Session) -> Latest:
@@ -296,7 +373,8 @@ def reviewer_counts(db: Session) -> list[ReviewerCount]:
 @router.get("/quality", response_model=Quality)
 def quality(db: DbSession) -> Quality:
     data = latest(db)
-    splits = {r.split for r in data.results}
+    heldout = public_heldout(db)
+    splits = {r.split for r in data.results} | {r.split for r in heldout}
     order: tuple[Split, ...] = ("clean", "public-heldout", "smoke")
     headline = next((s for s in order if s in splits), None)
     return Quality(
@@ -308,6 +386,9 @@ def quality(db: DbSession) -> Quality:
         candidate_rejection=[
             CandidateRejection.model_validate(s.as_dict()) for s in candidate_stats(db)
         ],
+        public_heldout=heldout,
+        word_probe=[WordProbe.model_validate(s.as_dict()) for s in probe_stats(db)],
+        candidate_runs=[CandidateRun.model_validate(r) for r in candidate_runs(db)],
     )
 
 

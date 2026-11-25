@@ -7,6 +7,7 @@ import logging
 from http import HTTPStatus
 from typing import Any
 
+from botocore.exceptions import BotoCoreError, ClientError
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -24,6 +25,7 @@ _STATUS_CODES: dict[int, str] = {
     404: "not_found",
     405: "method_not_allowed",
     409: "conflict",
+    413: "payload_too_large",
     429: "rate_limited",
 }
 
@@ -75,9 +77,22 @@ async def _validation_error(_: Request, exc: Exception) -> JSONResponse:
     return error_response(400, "validation_error", "; ".join(parts) or "Invalid request")
 
 
-def unhandled_error_response(exc: Exception) -> JSONResponse:
-    """500 envelope without leaking internals. Called by the request middleware."""
-    log.error("unhandled error", exc_info=exc)
+async def _storage_error(_: Request, exc: Exception) -> JSONResponse:
+    """Object storage down or refusing (S-01): a clear 503 instead of a 500, after the S3
+    client's own timeouts and retries (tamka.storage.s3). Lessons keep working meanwhile: their
+    audio URLs are signed locally, without calling storage."""
+    response = getattr(exc, "response", None)
+    code = response.get("Error", {}).get("Code") if isinstance(response, dict) else None
+    log.error("storage unavailable", extra={"error": type(exc).__name__, "code": code})
+    return error_response(
+        503, "storage_unavailable", "Audio storage is unavailable right now. Try again soon."
+    )
+
+
+def unhandled_error_response(exc: Exception, extra: dict[str, Any] | None = None) -> JSONResponse:
+    """500 envelope without leaking internals. Called by the request middleware, which passes
+    the error's fingerprint and route (M7-03) for the log line."""
+    log.error("unhandled error", exc_info=exc, extra=extra or {})
     return error_response(500, "internal_error", "Something went wrong on our side.")
 
 
@@ -85,3 +100,5 @@ def install_error_handlers(app: FastAPI) -> None:
     app.add_exception_handler(ApiError, _api_error)
     app.add_exception_handler(StarletteHTTPException, _http_error)
     app.add_exception_handler(RequestValidationError, _validation_error)
+    app.add_exception_handler(BotoCoreError, _storage_error)
+    app.add_exception_handler(ClientError, _storage_error)

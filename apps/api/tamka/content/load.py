@@ -15,8 +15,19 @@ Rules (see docs/07-CONTENT-GUIDE.md → Loading):
 - Nothing is deleted. Rows missing from JSON are reported as stale.
 - JSON equal to an *older* revision (a reviewer corrected the item or lexeme in the app since) is
   reported as `behind` and the database version is kept; export to update the JSON.
+- A word decision from the owner verification file (`verification.via` = `content/verify/…`,
+  written by `tamka_ml.units verify`) never overturns a decision made in /reviewer (R-10): if the
+  database has the word verified by reviewers in the app (`user:` signatures) or rejected by a
+  reviewer's reject, the database's trust and signatures are kept (reported as `kept_in_app` when
+  the file says otherwise). docs/07 → Owner verification file → Precedence.
 - Every pending item and lexeme has an open review task (lexemes: kind `lexeme`, M7-07);
   a signed `verified` or a `rejected` in JSON resolves it.
+- `--only-verified` (production, docs/13): items that don't resolve to `verified` are skipped, so
+  production never stores unreviewed items. An item it already serves that the JSON now marks
+  `rejected` is set to `rejected` (no longer served; reported as "withdrawn"). An edit still waiting
+  for review leaves the last verified text in place until the edit is signed. Words load at every
+  trust level (items need them; learners still see verified words only), but no review task is
+  opened for them: production has no review queue.
 - An item's `provenance` (where it came from, e.g. `{source: "gen", …}` from the generation CLI)
   is stored in `items.provenance` but is not part of the content hash: changing it never bumps
   the revision or resets trust (it describes the text; it isn't the text). The same holds for a
@@ -41,6 +52,7 @@ from sqlalchemy.orm import Session
 
 from tamka.core.db import get_engine
 from tamka.models import (
+    DecisionKind,
     ExerciseType,
     Item,
     ItemLexeme,
@@ -49,6 +61,8 @@ from tamka.models import (
     Lesson,
     Lexeme,
     LexemeRevision,
+    ReviewDecision,
+    ReviewTask,
     TrustStatus,
     Unit,
 )
@@ -93,9 +107,13 @@ class LoadReport:
     revisions_bumped: list[str] = field(default_factory=list)
     reset_to_pending: list[str] = field(default_factory=list)
     stale: list[str] = field(default_factory=list)
+    # The owner verification file says otherwise, but reviewers decided the word in the app (R-10).
+    kept_in_app: list[str] = field(default_factory=list)
     behind: list[str] = field(default_factory=list)  # JSON older than a reviewer correction
     tasks_opened: list[str] = field(default_factory=list)
     tasks_resolved: list[str] = field(default_factory=list)
+    # --only-verified: items it served before that the JSON now rejects (no longer served).
+    withdrawn: list[str] = field(default_factory=list)
 
     @property
     def changed(self) -> int:
@@ -114,6 +132,11 @@ class LoadReport:
             lines.append(f"reset to pending_review: {', '.join(self.reset_to_pending)}")
         if self.stale:
             lines.append(f"stale (in DB, not in content/): {', '.join(self.stale)}")
+        if self.kept_in_app:
+            lines.append(
+                "kept the decision made in /reviewer (the verification file says otherwise): "
+                + ", ".join(self.kept_in_app)
+            )
         if self.behind:
             lines.append(
                 "kept the database version (a reviewer corrected it; export to update JSON): "
@@ -123,6 +146,8 @@ class LoadReport:
             lines.append(f"review tasks opened: {len(self.tasks_opened)}")
         if self.tasks_resolved:
             lines.append(f"review tasks resolved: {', '.join(self.tasks_resolved)}")
+        if self.withdrawn:
+            lines.append(f"rejected, no longer served: {', '.join(self.withdrawn)}")
         return "\n".join(lines)
 
 
@@ -259,7 +284,9 @@ def _lexeme_matches_older_revision(
     )
 
 
-def _load_lexemes(session: Session, root: Path, report: LoadReport) -> set[str]:
+def _load_lexemes(
+    session: Session, root: Path, report: LoadReport, *, review_tasks: bool = True
+) -> set[str]:
     counts = report.counts["lexemes"]
     seen: set[str] = set()
     for path in sorted((root / "lexicon").glob("*.jsonl")):
@@ -277,7 +304,7 @@ def _load_lexemes(session: Session, root: Path, report: LoadReport) -> set[str]:
                 # A reviewer corrected the word in the app (M7-07); this JSON is the older text.
                 report.behind.append(lid)
                 counts.unchanged += 1
-                _sync_lexeme_task(session, row, report)
+                _sync_lexeme_task(session, row, report, open_new=review_tasks)
                 continue
             revision = 1 if row is None else row.revision + (1 if changed else 0)
             trust = resolve_trust(
@@ -286,6 +313,11 @@ def _load_lexemes(session: Session, root: Path, report: LoadReport) -> set[str]:
                 content_changed=changed,
                 current=None if row is None else row.trust,
             )
+            reviewers = _reviewers(entry, revision, row.reviewed_by if row else None, changed)
+            if row is not None and not changed and _decided_in_app_over_file(session, entry, row):
+                if trust is not row.trust:
+                    report.kept_in_app.append(lid)
+                trust, reviewers = row.trust, list(row.reviewed_by)
             values: dict[str, Any] = {
                 "lang": entry["lang"],
                 "text": entry["text"],
@@ -303,9 +335,7 @@ def _load_lexemes(session: Session, root: Path, report: LoadReport) -> set[str]:
                 "content_hash": digest,
                 "revision": revision,
                 "trust": trust,
-                "reviewed_by": _reviewers(
-                    entry, revision, row.reviewed_by if row else None, changed
-                ),
+                "reviewed_by": reviewers,
             }
             if row is None:
                 row = Lexeme(id=lid, **values)
@@ -322,19 +352,49 @@ def _load_lexemes(session: Session, root: Path, report: LoadReport) -> set[str]:
                     counts.unchanged += 1
             session.flush()
             snapshot_lexeme(session, row)
-            _sync_lexeme_task(session, row, report)
+            _sync_lexeme_task(session, row, report, open_new=review_tasks)
     return seen
 
 
-def _sync_lexeme_task(session: Session, row: Lexeme, report: LoadReport) -> None:
+VERIFY_FILE_VIA = "content/verify/"  # `verification.via` of the owner verification file
+
+
+def _decided_in_app_over_file(session: Session, entry: dict[str, Any], row: Lexeme) -> bool:
+    """The JSON entry carries a decision from the owner verification file, and reviewers already
+    decided the word in /reviewer: verified it (a `user:` signature) or rejected it (a reject
+    decision on the current revision). The app's decision wins (docs/07 → Precedence)."""
+    stamp = entry.get("verification")
+    if not isinstance(stamp, dict) or not str(stamp.get("via", "")).startswith(VERIFY_FILE_VIA):
+        return False
+    if row.trust is TrustStatus.verified:
+        return any(tag.startswith("user:") for tag in row.reviewed_by)
+    if row.trust is TrustStatus.rejected:
+        rejected = session.scalar(
+            select(ReviewDecision.id)
+            .join(ReviewTask, ReviewTask.id == ReviewDecision.task_id)
+            .where(
+                ReviewTask.lexeme_id == row.id,
+                ReviewDecision.decision == DecisionKind.reject,
+                ReviewDecision.item_revision == row.revision,
+            )
+            .limit(1)
+        )
+        return rejected is not None
+    return False
+
+
+def _sync_lexeme_task(
+    session: Session, row: Lexeme, report: LoadReport, *, open_new: bool = True
+) -> None:
     """Unreviewed lexemes get an open `lexeme` review task (M7-07); verified or rejected ones
-    close it."""
+    close it. `open_new=False` (--only-verified, production): no new tasks, since production has
+    no review queue (reviewers work on staging; their decisions reach it through git)."""
     from tamka.trust.lexemes import ensure_lexeme_task, open_lexeme_task
     from tamka.trust.service import resolve_task
 
     task = open_lexeme_task(session, row.id)
     if row.trust in (TrustStatus.pending_review, TrustStatus.ai_generated):
-        if task is None:
+        if task is None and open_new:
             ensure_lexeme_task(session, row)
             report.tasks_opened.append(row.id)
     elif task is not None:
@@ -458,6 +518,11 @@ def _load_item(
     )
     if only_verified and trust is not TrustStatus.verified:
         counts.skipped += 1
+        if row is not None and row.trust is TrustStatus.verified and trust is TrustStatus.rejected:
+            # Production: reviewers rejected an item it already serves. Stop serving it. (An edit
+            # that still waits for review keeps the last verified text served until it's signed.)
+            _set_if_different(row, {"trust": trust})
+            report.withdrawn.append(iid)
         return
     lexeme_ids = list(entry["lexemes"])
     missing = [lx for lx in lexeme_ids if session.get(Lexeme, lx) is None]
@@ -576,7 +641,7 @@ def load_content(session: Session, root: Path, *, only_verified: bool = False) -
     report = LoadReport()
     _load_languages(session, root, report)
     session.flush()
-    lexemes_seen = _load_lexemes(session, root, report)
+    lexemes_seen = _load_lexemes(session, root, report, review_tasks=not only_verified)
     session.flush()
     units_seen, lessons_seen, items_seen = _load_units(session, root, report, only_verified)
     session.flush()

@@ -41,7 +41,8 @@ def test_every_table_in_reference_schema_exists(migrated: tuple[str, Engine]) ->
         "units", "lessons", "items", "item_revisions", "item_lexemes", "lexemes",
         "audio_assets", "enrolments", "lesson_completions", "attempts", "cards", "review_logs",
         "review_tasks", "review_decisions", "reports", "eval_runs", "eval_results",
-        "model_routes", "generation_calibrations",
+        "model_routes", "generation_calibrations", "word_probe_runs",
+        "analytics_events", "error_events",  # M7-03
     }  # fmt: skip
     assert expected <= tables
 
@@ -252,3 +253,48 @@ def test_p2_retires_existing_synthetic_clips_and_drops_unapproved_drafts_on_down
             assert keys == ["mms"]
         engine.dispose()
         command.upgrade(cfg, "head")
+
+
+def test_0023_backfills_each_courses_goal_history() -> None:
+    """C-01 (A14): every enrolment gets one `enrolment_goals` row, its current goal from the day
+    it was created; a downgrade drops the table (and the other 0023 additions) again."""
+    with scratch_database("tamka_test_goal_history") as url:
+        cfg = alembic_config(url)
+        command.upgrade(cfg, "0022_observability")
+        engine = create_engine(url)
+        with engine.begin() as conn:
+            conn.execute(
+                text("INSERT INTO languages VALUES ('sw','Kiswahili','core','lang-swahili')")
+            )
+            guest = conn.execute(
+                text("INSERT INTO guests DEFAULT VALUES RETURNING id")
+            ).scalar_one()
+            conn.execute(
+                text(
+                    "INSERT INTO enrolments (guest_id, lang, daily_min, created_at)"
+                    " VALUES (:g, 'sw', 15, '2026-11-02 23:30+00')"
+                ),
+                {"g": guest},
+            )
+        engine.dispose()
+        command.upgrade(cfg, "head")
+        engine = create_engine(url)
+        with engine.connect() as conn:
+            rows = conn.execute(
+                text("SELECT effective_on::text, daily_min FROM enrolment_goals")
+            ).all()
+            assert [tuple(r) for r in rows] == [("2026-11-02", 15)]
+            area = conn.execute(
+                text(
+                    "SELECT count(*) FROM information_schema.columns"
+                    " WHERE table_name = 'reviewer_languages' AND column_name = 'area'"
+                )
+            ).scalar_one()
+            assert area == 1
+        engine.dispose()
+        command.downgrade(cfg, "0022_observability")
+        engine = create_engine(url)
+        with engine.connect() as conn:
+            tables = set(inspect(conn).get_table_names())
+            assert "enrolment_goals" not in tables and "ops_heartbeats" not in tables
+        engine.dispose()

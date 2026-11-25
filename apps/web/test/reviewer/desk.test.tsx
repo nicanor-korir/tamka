@@ -65,6 +65,16 @@ describe("ReviewerDesk", () => {
     expect(t({ title: undefined, subtitle_en: undefined, preview: "tatu" })).toEqual({ title: "tatu", titleLang: "sw", subtitle: "Choose the meaning" });
   });
 
+  it("R-10: links to word review with the words waiting, and counts every task, not just the page", () => {
+    const { unmount } = render(<ReviewerDesk queue={{ ...queue(), total: 312, counts: { items: 48, words: 264 } }} lang="sw" task={first} />);
+    const link = screen.getByRole("link", { name: "Review words (264)" });
+    expect(link.getAttribute("href")).toBe("/reviewer/words?lang=sw");
+    expect(screen.getByText("312 tasks left")).toBeTruthy();
+    unmount();
+    render(<ReviewerDesk queue={queue()} lang="" task={first} />);
+    expect(screen.getByRole("link", { name: "Review words" }).getAttribute("href")).toBe("/reviewer/words");
+  });
+
   it("session progress next to the tasks left", () => {
     expect(sessionProgress(3, 7)).toEqual({ value: 3, max: 10, label: "3 of 10 reviewed this session" });
     expect(sessionProgress(0, 0)).toEqual({ value: 0, max: 1, label: "0 of 0 reviewed this session" });

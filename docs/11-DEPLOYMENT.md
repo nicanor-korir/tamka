@@ -6,11 +6,9 @@
 | --- | --- | --- | --- | --- | --- |
 | local | `pnpm dev` (:3000) | uvicorn (:8000) | Docker Postgres + pgvector | SeaweedFS (S3 gateway, [ADR 0004](adr/0004-local-object-storage.md)) | all (`SERVE_PENDING_CONTENT=true`) |
 | staging | Next standalone container | API container | Postgres + pgvector container | SeaweedFS container | `verified` only to learners; pending in `/reviewer` |
-| production | Vercel | Fly.io / Render | Neon main (daily backups) | R2 `tamka-prod` + CDN | `verified` only |
+| production (prepared, not deployed) | Next standalone container | API container | Postgres + pgvector container | SeaweedFS container | `verified` items only, no review queue ([docs/13](13-PRODUCTION-LAUNCH.md)) |
 
-Default hosting is free or low-tier. Confirm the budget with the owner (PRD open question 2). Any equivalent works (Supabase for the DB, Railway for the API); record the change in an ADR.
-
-Staging runs on one server (the owner's Hetzner machine) with Docker Compose: see [ADR 0005](adr/0005-staging-on-one-server.md) and the step-by-step guide below. Production hosting is still open.
+Staging runs on one server (the owner's Hetzner machine) with Docker Compose: see [ADR 0005](adr/0005-staging-on-one-server.md) and the step-by-step guide below. **Production** uses the same recipe on its own server, deployed by hand from what staging runs: [docs/13-PRODUCTION-LAUNCH.md](13-PRODUCTION-LAUNCH.md) (the owner's launch checklist, step by step, go-live checklist and runbook) and [ADR 0007](adr/0007-production-on-its-own-server.md). Prepared 2026-11-24; it waits for a server and a domain.
 
 ## Staging on one server (M7-04): step by step
 
@@ -222,7 +220,7 @@ Nothing else is needed for the images: the workflow pushes them to your GitHub C
 
 ### 8. Deploy 🌐
 
-**Automatic:** every push to `main` deploys once CI has passed on that commit (owner, 2026-11-24). A commit whose CI fails is never deployed. **By hand:** GitHub → **Actions** → **Deploy staging** → **Run workflow** (branch `main`), e.g. for the first deploy or to redeploy. It takes about 10 minutes the first time:
+**Automatic:** every push to `main` deploys once CI has passed on that commit (owner, 2026-11-24). A commit whose CI fails is never deployed. Bot commits (**Candidates**, **Units**, **Export reviews**) push with the job's token and then start CI on `main`; GitHub sends no `workflow_run` event for runs started by that token, so CI's last job, **Deploy staging (dispatched CI on main)**, starts Deploy staging itself with the exact commit CI tested (the `sha` input), and only when every CI job passed. **By hand:** GitHub → **Actions** → **Deploy staging** → **Run workflow** (branch `main`), e.g. for the first deploy or to redeploy. It takes about 10 minutes the first time:
 
 1. **Build images:** builds the API and web images for this commit and pushes them to GHCR.
 2. **Deploy to the server:** copies `compose.yml`, `Caddyfile`, `init-env.sh`, `backup.sh`, `export-reviews.sh` and `init.sql` to `/opt/tamka`, pulls the images, runs the **release** step (database migrations → load `content/` → load eval results) and starts everything.
@@ -240,7 +238,7 @@ curl -s https://SITE_HOST/api/health   # {"status":"ok",…}
 ### 9. Make yourself admin, then add reviewers 🌐 + 🖥️
 
 1. 🌐 Open `https://SITE_HOST`, choose **Sign in**, enter `YOUR_EMAIL`, click the link in the email. (No email? See below.)
-2. 🖥️ Grant roles. `grant` also works for people who haven't signed in yet; they see `/reviewer` on their next page load:
+2. 🖥️ Make yourself admin, **once**, with the CLI (the console needs an admin to open it): `docker compose exec api python -m tamka.admin grant YOUR_EMAIL admin`. From then on, grant and revoke roles in the browser: see [Admin console (A-01)](#admin-console-a-01). The CLI below still works as the fallback. `grant` also works for people who haven't signed in yet; they see `/reviewer` on their next page load:
 
 ```sh
 cd /opt/tamka
@@ -250,10 +248,11 @@ docker compose exec api python -m tamka.admin grant reviewer@example.com reviewe
 docker compose exec api python -m tamka.admin grant lead@example.com reviewer --lang kln-nandi --dialect standard --lead    # a lead: one approval counts as two
 docker compose exec api python -m tamka.admin list
 docker compose exec api python -m tamka.admin revoke reviewer@example.com reviewer --lang sw
-docker compose exec api python -m tamka.admin interest --lang ki     # people who used "Become a reviewer"
+docker compose exec api python -m tamka.admin interest --lang ki     # people who used "Become a reviewer" (or use the page below)
 ```
 
 3. 🌐 Open `https://SITE_HOST/reviewer`. The pending items (including the four generated Kiswahili drafts) and pending words are in the queue.
+4. 🌐 From then on, new reviewers come through the sign-up: see *Reviewer sign-ups (P7)* below. Everything else (roles, the audit log, content health, audio) is in `https://SITE_HOST/admin`. No terminal needed.
 
 ### When something fails
 
@@ -273,14 +272,173 @@ Logs: `cd /opt/tamka && docker compose logs -f --tail=200 api web caddy`.
 
 ### Running it day to day
 
-- **Deploy a new version:** push to `main`; it deploys after CI passes (or run **Deploy staging** by hand). A CI run that a bot workflow starts on `main` after its own commit (**Candidates**, **Export reviews**) deploys too when it passes (owner approved, 2026-11-24); a CI run dispatched on any other branch never deploys. To roll back, run it on an earlier commit (Actions → Deploy staging → Run workflow → pick the commit's branch or tag). Migrations must stay backwards-compatible for that; Alembic downgrades are never run automatically.
+- **Deploy a new version:** push to `main`; it deploys after CI passes (or run **Deploy staging** by hand). A CI run that a bot workflow starts on `main` after its own commit (**Candidates**, **Units**, **Export reviews**) deploys too when it passes, through CI's dispatch hop above (owner approved, 2026-11-24); a CI run dispatched on any other branch never deploys. To roll back, run it on an earlier commit (Actions → Deploy staging → Run workflow → pick the commit's branch or tag, or paste its full sha into **sha**). Migrations must stay backwards-compatible for that; Alembic downgrades are never run automatically.
 - **Status:** `docker compose ps`; the API's readiness check is `/health/ready` (the database).
 - **Backups:** see [Backups and restore](#backups-and-restore-p1) below: an encrypted nightly backup of the database and the audio with a restore drill. Separately, the `backup` service still writes a plain `/opt/tamka/backups/tamka-YYYY-MM-DD.dump` every night and keeps the newest 7 (same disk, unencrypted: handy for a quick look, not a backup on its own).
 - **Review decisions to git:** the nightly **Export reviews** workflow; see [Nightly export of review decisions](#nightly-export-of-review-decisions-p1).
+- **Account deletions (M8-03):** finalised by the nightly cron; see [Daily jobs](#daily-jobs-m8-03).
+- **Is the night OK?** `/admin` → Operations shows the last backup and the last review export, N hours ago, red after 36 hours without a good run; see [Ops heartbeats](#ops-heartbeats-c-01).
 - **New words for reviewers:** the **Candidates** workflow; see [Candidate words](#candidate-words-p3).
 - **Image version:** each deploy writes `TAG` (the git sha) and `IMAGE_PREFIX` into `.env`, so `docker compose …` commands you run by hand use the deployed images. Don't edit those two lines.
 - **Restart one service after editing `.env`:** `docker compose up -d api` (or `web`, `caddy`).
-- **Audio:** Kiswahili is native-only (owner, 2026-11-24): `tts.yml` (MMS-TTS) is not wired to staging and won't be. Nandi gets reviewer-gated Kakara drafts: see [Kakara drafts on staging](#kakara-drafts-on-staging-p2). Reviewer recordings are transcoded to Opus by the API (ffmpeg is in the API image); recordings stored before P2 are converted once with `transcode-clips` (same section).
+- **After a deploy that changes `Caddyfile` / `Caddyfile.shared-proxy`:** nothing to do. Deploy staging compares the two files on the server before and after copying them and, when either changed, recreates the edge proxy (`tamka-edge` in shared-proxy mode, as on staging, else `caddy`) right after the restart, so it reads the new file (Caddy reads it only at start; integration 2026-11-25). Only Tamka blips, for a second; the server's own proxy isn't touched. By hand, if ever needed: `docker compose up -d --no-deps --force-recreate tamka-edge`. S-01 changed both files (the media host only passes `GET`/`HEAD` of `/<bucket>/audio/*`); check with `curl -sI https://MEDIA_HOST/` → `403`, and that a lesson still plays audio. Production reloads its Caddyfile on every deploy (`caddy reload`, docs/13).
+- **Audio:** Kiswahili is native-only (owner, 2026-11-24): `tts.yml` (MMS-TTS) is not wired to staging and won't be. Nandi gets reviewer-gated Kakara drafts: see [Kakara drafts on staging](#kakara-drafts-on-staging-p2). Reviewer recordings are transcoded to Opus by the API (ffmpeg is in the API image); recordings stored before P2 are converted once on `/admin/audio` (or with `transcode-clips`, same section).
+- **The owner's console:** `https://SITE_HOST/admin`; see [Admin console (A-01)](#admin-console-a-01).
+- **Logs, usage, errors, metrics:** `/admin/usage`, `/admin/errors` and `docker compose logs api`; see [Observability](#observability-m7-03).
+
+## Admin console (A-01)
+
+`https://SITE_HOST/admin` is how you run Tamka day to day, from the browser. It opens for admins only (every `/v1/admin` call is checked on the server; anyone else gets "The admin console is for admins"). The reviewer desk has an **Admin** button for admins. API: docs/05 → Admin. Who sees what: docs/09 → Who sees what.
+
+| Page | What it's for |
+| --- | --- |
+| **Overview** (`/admin`) | Per language: words and lesson items by trust status, open review tasks (items and words), AI-proposed words waiting, lead and other reviewers, decisions in the last 7 days, sign-ups waiting (links to the applications), and audio coverage of verified items (native, approved synthetic, none). **Operations:** the deployed commit (`TAG`, linked to GitHub), API version, database migration, the newest eval run and word probe, and (C-01) **Last backup** and **Last review export to git** as the jobs reported them: OK, Failed or **Overdue** (red: no good run in 36 hours, or never), N hours ago, with the job's summary and links to [Backups and restore](#backups-and-restore-p1) and the **Export reviews** runs ([Ops heartbeats](#ops-heartbeats-c-01)) |
+| **People and roles** (`/admin/people`) | Everyone with a role (admins first); search any account by email. **Grant a role** by email: Reviewer, Lead reviewer or Admin, with the language and dialect (`standard` unless you know better). An email with no account gets one. With **Email them a sign-in link** ticked (the default, C-01) they get "You can now review <language> on Tamka" (or "You're now an admin") with a sign-in link valid 72 hours, as an invitation; untick it to grant quietly (they sign in at `/save`). The box applies to a row's "Make lead" and "Make admin" too. **Change roles** on a row: make or remove a lead, remove a language (their last one takes the reviewer role with it, C-01; the confirm says so), remove the reviewer role, make or remove an admin; each asks first. Under each language: the dialect or area they gave when they signed up ("Area: Kapsabet", C-01). You can't remove your own admin role, and Tamka never removes its last admin |
+| **Audit log** (`/admin/audit`) | Every invitation, decline, grant and revoke (applications page, console and CLI), newest first, filtered by language, action and role; "Admin CLI" when it came from the terminal |
+| **Reviewer quality** (`/admin/reviewers`) | Per reviewer and language: decisions, approvals, approvals someone else later rejected or corrected (a hint, not a rule), last active |
+| **Audio** (`/admin/audio`) | Clips by source and listen status; **Import studio recordings** (R-11): upload the zip `export-clips` wrote on your Mac (research/voices/studio/README → 10); each word take becomes a native clip recorded by you, credited with your voice consent's name (the panel asks for the consent first, with credit). Words with a reviewer's recording are skipped unless you tick **Replace existing native clips**; the same zip twice changes nothing; the report lists imported, replaced and skipped (with why). 100+ takes can take a minute; recordings still not Opus with **Check first (dry run)** and **Transcode to Opus** (1–20 per click, oldest first, safe to repeat) |
+| **Usage** (`/admin/usage`, M7-03) | Product analytics for the last 7 or 30 days: lessons started and completed per day, language and lesson (completion rate), answer accuracy per exercise, review sessions, reports per 100 lessons, learners; and the API's requests per route (count, 4xx, 5xx, p50, p95) since the worker started. See [Observability](#observability-m7-03) |
+| **Errors** (`/admin/errors`, M7-03) | Unhandled API errors and browser error reports of the last 7 or 30 days, grouped, newest first, scrubbed, with the request id to find the log line |
+| **Scheduled deletions** (on `/admin/people`, M8-03) | Accounts closed by "Delete account", with the date the nightly job deletes them and their roles; **Restore** reopens one before then (as the person can by signing in). What the job does on the date (`retain` or `anonymise`) is shown above the table |
+| **Applications** (header) | `/reviewer/applications`, P7: invite or decline sign-ups for every language |
+
+Studio import on the server (R-11), if the browser upload fails: copy the zip to the server, then `sudo -u deploy docker compose cp clips.zip api:/tmp/clips.zip && sudo -u deploy docker compose exec api python -m tamka.admin import-clips /tmp/clips.zip --speaker <your-email>` (add `--replace-existing` to replace reviewers' clips of those words).
+
+**The CLI is the fallback** (e.g. the console is down, or to make the first admin), with the same rules: `docker compose exec api python -m tamka.admin grant|revoke|list|interest|interest-contacted|interest-delete|transcode-clips|import-clips` (step 9 and the sections above). `revoke … admin` refuses the last admin there too.
+
+## Observability (M7-03)
+
+Everything runs on the server; no third-party service (adding one is the owner's call, below). What's collected and why: docs/09 → Product analytics, Error tracking. Endpoints: docs/05 → Observability.
+
+**Logs.** The API writes one JSON object per line to stdout, with a `request_id` on every line (also in the `X-Request-ID` response header and on `/admin/errors`), and scrubs every string first (emails, tokens, signed cookies, IP addresses). Docker keeps 5 × 10 MB per container.
+
+```sh
+docker compose logs --since 1h api | grep '"level": "error"'          # errors of the last hour
+docker compose logs api | grep 01JDQ0Z6Y8D6KXG3W0K3T8S2QF               # one request, by its id
+```
+
+**Product analytics** go to `analytics_events` in Postgres and show on `/admin/usage`. The dashboard queries are documented in `apps/api/tamka/analytics/queries.sql` (the page runs them as written); to run one by hand, replace `:since` and `:until`:
+
+```sh
+docker compose exec db psql -U tamka -d tamka
+```
+
+Retention: the release step of every deploy runs `python -m tamka.admin purge-analytics --older-than 400d` (events older than about 13 months, caught errors older than 30 days). By hand, with a dry run first:
+
+```sh
+docker compose run --rm release python -m tamka.admin purge-analytics --dry-run
+docker compose run --rm release python -m tamka.admin purge-analytics --older-than 400d
+```
+
+**Request metrics** (`GET /metrics`, Prometheus text format) are **internal only**: the API answers them only for a direct request from inside the Docker network or the container (no proxy headers, a private or loopback address), and Caddy answers `404` for `/api/metrics` on the public site (both Caddyfiles; the deploy's smoke test checks the 404). They are kept in memory per API worker (staging runs 2) and reset on every deploy; `/admin/usage` shows a summary. To read them:
+
+```sh
+docker compose exec api python -c "import urllib.request; print(urllib.request.urlopen('http://127.0.0.1:8000/metrics').read().decode())"
+```
+
+Set `METRICS_TOKEN` in `.env` to also require `Authorization: Bearer <token>` (for a Prometheus scraper you add to the Docker network later).
+
+**Settings** (`.env`, then `docker compose up -d api`):
+
+| Variable | Default | What it does |
+| --- | --- | --- |
+| `ANALYTICS_SECRET` | derived from `SESSION_SECRET` | The key of the pseudonymous actor keys. `init-env.sh` generates one for a new server; on the existing staging server, add a random 64-character value once (`head -c 48 /dev/urandom \| base64`). Changing it later only starts new keys |
+| `ANALYTICS_KEY_ROTATION_DAYS` | `30` | Actor keys change every N days (0 = never) |
+| `ANALYTICS_ENABLED` | `true` | `false` stops recording product events |
+| `ERROR_TRACKING_DSN` | empty | Empty = no vendor. See below before setting it |
+| `CLIENT_ERRORS_PER_HOUR` | `20` | Browser error reports per IP per hour |
+| `METRICS_TOKEN` | empty | Optional bearer token for `/metrics` |
+
+The web image is built with `RELEASE` = the git sha (`apps/web/Dockerfile`, the deploy passes it), so browser error reports name the release.
+
+**Caddy after this change.** The deploy recreates the edge proxy when a Caddyfile changed (see *Running it day to day* above), so `/api/metrics` is refused at the edge too (the API already refuses it), and the deploy's smoke test checks it:
+
+```sh
+curl -s -o /dev/null -w "%{http_code}\n" https://SITE_HOST/api/metrics   # expect 404
+```
+
+**Turning on an error-tracking vendor later** (owner decision: Sentry's free tier, or a self-hosted GlitchTip, which speaks Sentry's protocol):
+
+1. Add the SDK (`sentry-sdk`) to `apps/api/pyproject.toml` and its licence to docs/06 → Licence register.
+2. Write an adapter in `apps/api/tamka/observability/errors.py` (the `ErrorReporter` protocol: `name`, `report(report, exc)`) and return it from `reporter_for` when the DSN is set. Initialise the SDK with `send_default_pii=False`, `traces_sample_rate=0` and a `before_send` that drops the request and user and runs `tamka.core.scrub.scrub` over the message and exception values; send `capture_exception(exc)` for API errors and `capture_message(report.message)` for browser ones (they are scrubbed already).
+3. Put `ERROR_TRACKING_DSN=…` in `.env` and restart the API. `/admin/errors` keeps working and names the vendor; errors still go to the log and the table.
+4. Add the vendor to the privacy notice as a processor (docs/09 → Error tracking).
+
+Without step 2, a DSN only logs a warning and changes nothing.
+
+## Reviewer sign-ups (P7)
+
+Native speakers offer to review at `https://SITE_HOST/reviewers/join` (linked as "Speak Kiswahili / Nandi / Sheng? Help review it" from the landing page, /learn, word pages, /quality and the reviewer gate). You, or a lead for the language, invite or decline them in the app. Privacy: docs/09 → Reviewer interest.
+
+**Once: who hears about new sign-ups** 🖥️. Servers set up after P7 have `REVIEWER_SIGNUP_NOTIFY=YOUR_EMAIL` from `init-env.sh`. On the existing staging server, add the line (your address, and any leads' addresses, separated by commas), then restart the API:
+
+```sh
+cd /opt/tamka
+sudo -u deploy sh -c 'echo "REVIEWER_SIGNUP_NOTIFY=you@example.com" >> .env'
+sudo -u deploy docker compose up -d api
+```
+
+Leave it out (or empty) and only the language's leads are emailed; sign-ups still wait on the page. **Leads hear too (C-01, A3):** each lead reviewer of the sign-up's language (open accounts) gets the same notice, once per address even if it is also in `REVIEWER_SIGNUP_NOTIFY`, with the applicant's email masked unless the lead is an admin (as on the page). `REVIEWER_SIGNUP_NOTIFY_LEADS=false` in `.env` turns that off. The email's subject is "New reviewer sign-up for <language>"; the applicant's email is only in the body. The migration (`0019_reviewer_signup`) runs with the next deploy.
+
+**Every time** 🌐:
+
+1. The email arrives (or you look): open `https://SITE_HOST/reviewer/applications` (the reviewer desk has an **Applications** button for admins and leads). Each card shows the language, "Native speaker" or "Fluent, not native", the dialect or area, "Can record audio", the note and the date. As admin you see every language and the whole email; a lead sees their languages only, with the email masked.
+2. **Invite** (as admin, pick **Reviewer** or **Lead reviewer** in "Invite as" first): Tamka creates their account, makes them a reviewer for that language (dialect `standard`, with the dialect or area they gave kept on the grant: C-01, shown on `/admin/people` and on their desk), and emails them "You're invited to review <language> on Tamka" with a sign-in link (valid 72 hours) that opens `/reviewer` with a short welcome. The card goes and the sign-up is deleted. If the page says the email didn't go out, the reviewer role is granted already and the card stays: press Invite again later (Resend → **Logs** shows why).
+3. **Decline…**: leave "Send them a polite email" ticked (or untick it), then **Decline and delete**.
+4. Below the cards, **Reviewers** lists each reviewer of the language with "N of M approvals later rejected or corrected": approvals that someone else later rejected or corrected. It's a hint for leads, not a rule (two approvals still verify; a lead's counts as two).
+
+An invited reviewer whose link expired signs in at `https://SITE_HOST/save?intent=login` with the same email, then opens `/reviewer`. Every invite, decline, grant and revoke (app or CLI) is in `role_events`, without email addresses. Revoking a reviewer or making an existing reviewer a lead is on `/admin/people` (A-01); the CLI (`grant`, `revoke`, `interest`, `interest-delete`) still works as the fallback.
+
+## Ops heartbeats (C-01)
+
+The two nightly jobs run outside the API, so each reports its run to it (A8): one row in `ops_heartbeats` (job, when it finished, ok or failed, a short summary without personal data), written with the admin CLI inside the API container:
+
+```sh
+docker compose exec -T api python -m tamka.admin heartbeat backup ok "database + audio snapshot (tamka-staging); repository check: not tonight"
+docker compose exec -T api python -m tamka.admin heartbeat export failed "failed at: Export on staging (run 123)"
+```
+
+- **The backup** (`backup.sh nightly`) reports when the night ends: `ok` with what it did, or `failed` with the step that failed (`failed at: audio mirror (exit 1)`, or `account deletions (the backup itself is OK)`). On production too (Deploy production copies the same `backup.sh`).
+- **The review export** ([Nightly export](#nightly-export-of-review-decisions-p1)) reports from the workflow's last step over the same SSH (`export-reviews.sh heartbeat ok|failed "<summary>"`): `committed <sha>: N updated, M added, K skipped`, `no new review decisions (staging runs <sha>)`, or `failed at: <step> (run <id>)`. Only runs that could commit report (the schedule, or a run by hand on main without dry run).
+- **`/admin` → Operations** shows each as **OK**, **Failed** (the last run failed, the one before was fine) or **Overdue** in red: no successful run in 36 hours (two missed nights with slack for a late GitHub schedule) or never. `GET /v1/admin/status` → `jobs` (docs/05 → Admin). The production preflight (`preflight.sh go-live`) checks the backup's last report too.
+- **Never fails a job:** if the API container is down the report is skipped (the log says so) and the overview turns red the next day, which is the point. The summary is scrubbed (no email, token or public IP address) and cut to 200 characters; each report prunes that job's rows older than 90 days.
+- **No server step:** the deploy copies the new `backup.sh` and `export-reviews.sh`, the existing cron line and workflow run them, and the migration (`0023_cleanup`) runs in the release step. The first reports appear after the next night.
+- **CI:** `deploy/staging/test-ops.sh` checks both land (and a bad status is refused); the production rehearsal checks the backup's.
+
+## Daily jobs (M8-03)
+
+The server has one nightly cron line, the backup's (B3 below: `backup.sh nightly` at 03:30 server time as `deploy`). It first runs the **account-deletion job**, then the backup, so the night's snapshot already has the result:
+
+```sh
+docker compose exec -T api python -m tamka.admin finalise-deletions
+```
+
+It finalises every account whose 30-day grace period is over (owner, 2026-11-24: "grace period, within 30 days. only soft deletion. no user is ever permanently deleted"), one commit per account, and prints a line per account (a subject hash, never an email) and a summary such as `1 account deletion(s) finalised (retain)`. What it does is `ACCOUNT_DELETION_FINAL_ACTION` in `.env`: `retain` (default; the account stays closed and everything is kept, email included) or `anonymise` (the email is removed and the voice recordings deleted); docs/09 → User rights. Change it with `ACCOUNT_DELETION_FINAL_ACTION=anonymise` in `/opt/tamka/.env` and `docker compose up -d api`.
+
+- **No server step:** the deploy copies the new `backup.sh`, and the existing crontab line runs it. Nothing to install.
+- **If it fails** (the API container is down, say), the backup still runs, but the night ends `nightly backup FAILED` (and pings `BACKUP_PING_URL/fail`), so you notice; the next night retries (it is safe to run twice). Run it by hand any time: `sudo -u deploy sh backup.sh finalise-deletions`, or `… finalise-deletions --dry-run` through `docker compose exec api python -m tamka.admin` to see what is due.
+- **CI** (`deploy/staging/test-ops.sh`) runs it inside `nightly`: an account past its date is finalised, one still in its grace period isn't.
+- **By hand, for a request by email:** `docker compose exec api python -m tamka.admin delete-account <email>` schedules a deletion as /settings does (`--now` finalises it at once, if the person asks for that); `restore-account <email>` restores one; the console's **Scheduled deletions** shows them.
+
+## Phone sign-in (M8-05; off until you choose a provider)
+
+Built and switched off: staging's `.env` has no `SMS_PROVIDER` (or an empty one), so `/save` offers email only. Turning it on needs a paid SMS account; the steps, the provider choice (Africa's Talking or Twilio), sender ID registration in Kenya and the cost note are in [docs/13 → Phone sign-in](13-PRODUCTION-LAUNCH.md#phone-sign-in-m8-05-optional). On staging:
+
+```sh
+# 🖥️ in /opt/tamka, as deploy: add (or fill in) these lines in .env. Africa's Talking's sandbox
+# (username "sandbox" and the sandbox app's key) shows texts in their simulator and costs nothing.
+SMS_PROVIDER=africastalking
+AFRICASTALKING_USERNAME=sandbox
+AFRICASTALKING_API_KEY=<the sandbox app's key>
+# then
+sudo -u deploy docker compose up -d --force-recreate api
+curl -s https://<site>/api/v1/auth/methods     # {"methods":["email","phone"],"phone_countries":["254"]}
+```
+
+- `SMS_PROVIDER=console` is refused outside local/test (the API won't start): it logs live codes. Locally and in e2e it's how codes are read (`SMS_OUTBOX_DIR`).
+- The API checks the credentials at startup; a missing key fails the start instead of the first sign-in. Staging's `init-env.sh` writes the lines empty (new servers); an existing `.env` needs them added.
+- To turn it off: empty `SMS_PROVIDER` and recreate the api container. Accounts that have only a phone number can't sign in while it's off.
+- Nothing to migrate or deploy: migration `0024_phone_sign_in` comes with the normal deploy.
 
 ## Backups and restore (P1)
 
@@ -471,7 +629,12 @@ sudo -u deploy sh backup.sh restore 8d2e4b71 --yes
 
 It stops `api` and `web`, restores the whole snapshot, **replaces the database** with the snapshot's dump (drop, create, `pg_restore`, then the same sha256 and row-count checks as the drill), copies the snapshot's audio back into the bucket (objects added since stay; nothing is deleted), and starts `api` and `web` again. Expected ending: `…Z RESTORE DONE (snapshot 8d2e4b71). Re-apply deletions made since the snapshot (docs/11 → B5).`
 
-Then re-apply what was deleted after the snapshot was taken, so the restore doesn't bring it back: reviewer recordings deleted or voice consents withdrawn since then (the restored `voice_events` stops at the snapshot; compare with the reviewer's request or the API logs), reviewer-interest rows deleted on request, and account deletions once they exist (M8-03). If the snapshot is older than the deployed code's migrations, run **Deploy staging** again.
+Then re-apply what was deleted after the snapshot was taken, so the restore doesn't bring it back: reviewer recordings deleted or voice consents withdrawn since then (the restored `voice_events` stops at the snapshot; compare with the reviewer's request or the API logs), reviewer-interest rows deleted on request, and **account deletions** (M8-03): for each `account deletion …` line since the snapshot, in order, from the API log (`docker compose logs api | grep 'account deletion'`) and the nightly job's (`grep 'account deletion' /opt/tamka/backup.log`); each carries a `subject` hash, never an email:
+  - `account deletion scheduled` (with `due`): `sudo -u deploy docker compose exec api python -m tamka.admin reapply-deletion <subject> --due <the due date, YYYY-MM-DD>` schedules it again with the same date (finalised at once if the date has passed);
+  - `account deletion restored`: `… python -m tamka.admin restore-account <subject>`;
+  - `account deletion finalised` (with `action`), or an `account deleted` line from before 2026-11-25 (immediate deletions; use `--action anonymise`): `… python -m tamka.admin reapply-deletion <subject> --action <action>`.
+
+  (If you can still read the database you are replacing, `SELECT subject_sha256, event, due_at, final_action, created_at FROM account_deletions WHERE created_at > '<snapshot time>' ORDER BY id` lists the same steps; save them before restoring.) The commands find the restored account whose id hashes to the subject, skip the last-admin rule (the deletion already happened), and say so if none matches. Container logs don't survive the container being recreated, so after a deploy since the snapshot, check the journal or wherever the logs are shipped. If the snapshot is older than the deployed code's migrations, run **Deploy staging** again.
 
 **The server is gone:** you need the off-server repository (B4) and the restic password from your password manager. On a new server, follow steps 1–8 (a new `.env` with new secrets is fine: the dump restores without owners), add the backup lines to `.env` (`RESTIC_PASSWORD` from the password manager and the B4 lines of your provider), then `sudo -u deploy sh backup.sh restore latest --yes`.
 
@@ -506,7 +669,7 @@ Nandi reviewers can now listen to them in /reviewer/audio.
 
 A word or item that already has a native recording, or a draft (pending, approved or rejected) for its current text, is never voiced again; after a text change it is. Prerequisites: staging deployed from a commit that has this section (the workflow stops with "staging runs a commit without P2's Kakara runner" otherwise) and the four `STAGING_SSH_*` secrets. By hand on the server (🖥️, as root): `cd /opt/tamka && sudo -u deploy docker compose --profile tts run --rm tts --dry-run` (needs the image pulled first, as the workflow does).
 
-**Old recordings to Opus (once)** 🖥️. Recordings made before P2 were stored as the browser made them (WebM, Ogg or MP4). Convert them in place (each clip: upload the Opus file, switch the row and commit, then delete the old object):
+**Old recordings to Opus (once)** 🌐 (or 🖥️). Recordings made before P2 were stored as the browser made them (WebM, Ogg or MP4). Convert them in place (each clip: upload the Opus file, switch the row and commit, then delete the old object). In the browser: `/admin/audio` → **Check first (dry run)**, then **Transcode to Opus** (a few clips per click; repeat until the list is empty). Or on the server:
 
 ```sh
 cd /opt/tamka
@@ -523,7 +686,7 @@ Reviewers decide in the app on staging; `content/` in git is the source of truth
 1. Over SSH as `deploy`, it runs `deploy/staging/export-reviews.sh` (sent with the command, so the server's copy can't be stale). In the API container, `python -m tamka.content.export` writes the database's trust, reviewers, corrections and suggested words (docs/07 → Review workflow) into a **temporary copy** of the content the deployed image was loaded from, and both copies come back as a tar. Nothing on the server changes.
 2. `scripts/merge_review_export.py` merges only what the export changed into `content/` on main, one item or word at a time (a three-way merge with the deployed content as the base).
 3. `python scripts/validate_content.py content` must pass.
-4. If anything changed, `github-actions[bot]` commits `Export review decisions from staging (YYYY-MM-DD)` to main and starts CI on main (pushes made with the job's token don't start workflows on their own). The job summary lists what was updated, added and skipped. Since P3, a passing CI run started this way on main also deploys staging (Deploy staging accepts a dispatched CI on `main`).
+4. If anything changed, `github-actions[bot]` commits `Export review decisions from staging (YYYY-MM-DD)` to main and starts CI on main (pushes made with the job's token don't start workflows on their own). The job summary lists what was updated, added and skipped. Since P3, a passing CI run started this way on main also deploys staging (CI's last job dispatches Deploy staging with the tested commit; see [8. Deploy](#8-deploy-)).
 
 **Why a merge, and its limits.** Staging usually runs an older commit than main. Copying the exported files over main would undo everything committed since the deploy (new words, fixes, generated drafts). So:
 
@@ -550,7 +713,9 @@ Staging runs `6d6a512…`. Commit: true, changed: true.
   - `sw/unit-02-market.json`
 ```
 
-and a new commit on main by `github-actions[bot]`. With nothing new the log says `No new review decisions.` and nothing is committed. Secrets: the four `STAGING_SSH_*` of **Deploy staging**. Permissions: `contents: write` (the commit) and `actions: write` (starting CI), nothing else.
+and a new commit on main by `github-actions[bot]`. With nothing new the log says `No new review decisions.` and nothing is committed. Secrets: the four `STAGING_SSH_*` of **Deploy staging**. Permissions: `contents: write` (the commit) and `actions: write` (starting CI), nothing else. Since C-01 the last step reports the run to staging's API for `/admin` ([Ops heartbeats](#ops-heartbeats-c-01)).
+
+**Does it really commit? (checked 2026-11-25, C-01).** Yes, nothing to add. The push uses the job's own `GITHUB_TOKEN` with `contents: write`; `main` has no branch protection and no rulesets (`GET /repos/…/branches/main/protection` → 404 "Branch not protected", `GET /repos/…/rules/branches/main` → `[]`), and the **Candidates** workflow pushes to main the same way (its `github-actions[bot]` commits are on main). So no deploy key and no personal token are needed. The only scheduled run so far (2026-11-24, run 45379451728) reached staging over SSH, exported, merged and validated, and found `No new review decisions` (no reviewer had decided anything yet), so there was nothing to commit. If `main` ever gets branch protection, either allow `github-actions[bot]` to bypass it, or give the workflow a fine-grained token with `contents: write` (a repository secret, used in `actions/checkout`'s `token:`) from an account that may push, or change the step to open a pull request.
 
 ## Candidate words (P3)
 
@@ -561,7 +726,7 @@ AI-proposed words for native reviewers (owner direction 2026-11-23: Kiswahili 30
 **Run a batch** 🌐: GitHub → **Actions** → **Candidates** → **Run workflow**, branch `main`:
 
 - **lang**: `sw` or `kln-nandi`;
-- **topic**: one of greetings, introductions, numbers, market, food, family, directions, time, work, feelings;
+- **topic**: one of the 16 unit topics: greetings, introductions, numbers, market, food, family, directions, time, work, feelings, body, animals, nature, home, describing, actions;
 - **max**: up to `30`;
 - **max_cost_usd**: leave empty (the config's $0.50 cap; a 30-word batch costs a fraction of a cent);
 - **dry_run**: tick it the first time to read the proposals and their filters in the log without committing anything.
@@ -575,13 +740,14 @@ Expected log (counts and costs vary):
 …
 27 of 30 candidates accepted for sw / greetings; run 2026-11-24T1200Z-ab12cd; $0.0021 spent of $0.50 (1 API calls, 0 cache hits)
 appended 27 pending_review words to …/content/lexicon/sw.jsonl
+added 27 lines (topic greetings) to …/content/topics/sw.yaml
 run record: …/ml/generated/candidates/2026-11-24T1200Z-ab12cd.jsonl
 ```
 
 Without dry run, on `main`, the job then:
 
-1. validates the content (`scripts/validate_content.py`);
-2. commits `content/lexicon/<lang>.jsonl` and the run record as `github-actions[bot]`: **`Candidates: sw greetings (27 pending)`** (if main moved meanwhile it rebases and retries, up to three times);
+1. validates the content (`scripts/validate_content.py`) and runs the ML check that every word has a line in `content/topics/<lang>.yaml` with a topic of the outline (`tests/test_units.py::test_every_real_word_has_a_topic_of_the_outline`, the test CI's ML job runs). The CLI writes those lines itself (the batch topic, docs/07 → Topics), so this only fails if something else broke the topic file; then nothing is committed and main stays green;
+2. commits `content/lexicon/<lang>.jsonl`, `content/topics/<lang>.yaml` and the run record as `github-actions[bot]`: **`Candidates: sw greetings (27 pending)`** (if main moved meanwhile it rebases and retries, up to three times);
 3. starts **CI** on main (a push made with the job's token doesn't start workflows on its own);
 4. when CI passes, **Deploy staging** runs automatically for that commit and the release step loads the content: each new word gets a `lexeme` task. Open `/reviewer`, filter by **Words**, and the batch is there (Nandi words say a lead must approve them).
 
@@ -591,16 +757,18 @@ The job summary shows the run id, the number accepted and whether it was committ
 
 ## Units (P4)
 
-Fills the 10-unit outline from **verified** words (docs/06 §4 → Unit builder). The **Units** workflow (`.github/workflows/units.yml`, manual only) runs `python -m tamka_ml.units` and commits the result to `main`; staging then deploys it and the new items appear in `/reviewer`. Learners see nothing until reviewers verify the items (and every word in them).
+Fills the 16-unit outline from **verified** words (docs/06 §4 → Unit builder). The **Units** workflow (`.github/workflows/units.yml`, manual only) runs `python -m tamka_ml.units` and commits the result to `main`; staging then deploys it and the new items appear in `/reviewer`. Learners see nothing until reviewers verify the items (and every word in them).
 
 **Once** 🌐: the repository variable `STAGING_SITE_HOST` (already set for Deploy staging) is how the workflow finds out which words have a recording (`https://<site host>/api/v1/lexicon`, public). For sentence drafts, the secret `ANTHROPIC_API_KEY` and the variable `LLM_MODEL` (the same ones as the Generate workflow). `main` must accept pushes from `github-actions[bot]` (as for Candidates).
 
 **Before the first run** 💻: read `content/topics/<lang>.yaml` (docs/07 → Topics). Each word has a suggested unit topic; change the ones that are wrong, set `null` for words that belong in no unit, commit. The workflow adds lines for new words on every run but never changes yours.
 
+**Owner verification file** 💻 (Nandi, 2026-11-24): edit `content/verify/kln-nandi-words.yaml` (on GitHub: open the file → ✏️ → set `verified: yes` / `reject`, fill `fix_text` / `fix_gloss` if needed → **Commit changes** to `main`), then run the workflow with **lang** `kln-nandi`. Its first step applies the file to `content/lexicon/kln-nandi.jsonl` and refreshes the studio script; the log and the commit message say how many words were verified, rejected or skipped (docs/07 → Owner verification file).
+
 **Run it** 🌐: GitHub → **Actions** → **Units** → **Run workflow**, branch `main`:
 
 - **lang**: `sw` or `kln-nandi`;
-- **units**: `1-10` (or a few, e.g. `3,5`);
+- **units**: `1-16` (all; or a few, e.g. `3,5`);
 - **sentences**: leave it off for template items only (free, no AI text). Tick it to also ask the LLM for sentence drafts, one call per lesson of each unit with at least 6 verified words;
 - **max_cost_usd**: empty = $0.50 for the whole run (the run stops cleanly at the cap; what's done is kept). Run `plan` first (below) to see the estimate;
 - **audio**: leave it ticked (listen_type items only for words with a recording on staging);
@@ -622,37 +790,68 @@ Build 2026-11-24T1200Z-ab12cd: 15 template items in 2 new lessons; 5 sentence dr
 run record: …/ml/generated/units/2026-11-24T1200Z-ab12cd.json
 ```
 
-Without dry run, on `main`, the job then validates the content, commits `content/` and `ml/generated/` as `github-actions[bot]` (**`Units: sw 1-10 (15 template items, 5 sentence drafts, pending)`**), and starts **CI** on main; when CI passes, **Deploy staging** loads the content. Open `/reviewer`: the template items and sentence drafts are item tasks of the new lessons. The job summary shows the log; the artifact `units` has the log, the patch and the run record. Re-running is safe: words already taught and lessons that already have sentence drafts are skipped, so only newly verified words add lessons.
+Without dry run, on `main`, the job then validates the content, commits `content/`, `ml/generated/` and the studio scripts as `github-actions[bot]` (**`Units: sw 1-10 (15 template items, 5 sentence drafts, pending)`**), and starts **CI** on main; when CI passes, **Deploy staging** loads the content. Open `/reviewer`: the template items and sentence drafts are item tasks of the new lessons. The job summary shows the log; the artifact `units` has the log, the patch and the run record. Re-running is safe: words already taught and lessons that already have sentence drafts are skipped, so only newly verified words add lessons.
 
 **Plan by hand** 💻 (free, writes nothing): `cd ml && uv run python -m tamka_ml.units plan --lang sw --audio-from https://<site host>/api` prints the units, words per unit, the words waiting for a topic or a second word, the items a build would make and the estimated LLM cost. `uv run python -m tamka_ml.units topics --lang sw` adds missing topic lines locally.
 
+## Measure (P6)
+
+The public held-out eval and the word-knowledge probe (docs/06 §3 → Public held-out run, Word-knowledge probe). The **Measure** workflow (`.github/workflows/measure.yml`, manual only, **dry run by default**) runs them and commits the results to `evals/results/` on `main`; CI then runs, Deploy staging imports them, and `/quality` shows them.
+
+**Once** 🌐: the secret `ANTHROPIC_API_KEY` and the variable `LLM_MODEL` (as for Evals and Generate). The probe uses the variable `CANDIDATES_MODEL` if set, else `claude-haiku-5-5`. `main` must accept pushes from `github-actions[bot]` (as for Candidates).
+
+**Run it** 🌐: GitHub → **Actions** → **Measure** → **Run workflow**, branch `main`:
+
+- **measure**: `both` (default), `public-heldout` or `probe`;
+- **systems**: `dict-baseline,nllb-600m-zs,llm-fewshot-rag` (NLLB has no Kalenjin: "not supported");
+- **eval_model**: empty = the `LLM_MODEL` variable (Opus 5.5: about $0.77 for the 200 lines; `claude-haiku-5-5`: about $0.02);
+- **eval_max_cost_usd**: empty = $2 (the eval config's cap);
+- **probe_lang**: `all`, `sw` or `kln-nandi`;
+- **probe_max_cost_usd**: empty = $0.50 (owner, 2026-11-24; today's 28 words cost well under a cent);
+- **dry_run**: on by default: no API call, no secret needed; the log shows each system's line count and estimated cost and the words the probe would ask about. Untick it for the real run.
+
+Without dry run, on `main`, the job commits `evals/results/<run_id>.json`, `probe-<run_id>.json` and their `.md` summaries as `github-actions[bot]` (**`Measure: both (<run ids>)`**) and starts **CI** on main; when CI passes, **Deploy staging** imports them (`tamka.evals.load` reads `evals/results/`). The job summary shows the summaries; the artifact `measure` has the logs and results. A re-run is free for answers already in the LLM response cache, and makes new, immutable run ids.
+
 ## CI/CD (GitHub Actions)
 
-- `ci.yml` (every PR): install → lint → typecheck → unit tests (web, api, ml) → content validate → build → e2e smoke (Playwright, against a docker-compose stack) → axe → bundle budget.
-- `deploy.yml`:
-  - on merge to `main`: build the API image → push → run `alembic upgrade head` as a release step → deploy the API → Vercel deploys the web automatically → load content (`tamka.content.load --only-verified` in production) → smoke test the production URL.
+- `ci.yml` (every PR): install → lint → typecheck → unit tests (web, api, ml) → content validate → build → e2e smoke (Playwright, against a docker-compose stack) → axe → bundle budget; the Images job builds both images and runs the staging ops test; the **Production rehearsal** job runs the production stack (docs/13 → CI rehearsal).
+  - **Security** job (S-01, blocking; CI's Deploy staging hop needs it, as it needs Production rehearsal): `gitleaks git` over the whole history (`.gitleaks.toml` allowlists sha256 pins and example UUIDs), `pip-audit` on the API and ML lockfiles, `pnpm audit --prod --audit-level high` (`package.json` → `pnpm.auditConfig.ignoreGhsas` lists false positives with the reason in docs/security), and `caddy validate` on both staging Caddyfiles and the production one. When a new advisory turns it red: upgrade the package, or add an ignore for a false positive and say why. Every action in `.github/workflows` is pinned to a commit SHA (the version is in a comment); to update one, resolve the new tag's commit and replace both. Workflow inputs reach `run:` scripts through `env:`, never `${{ }}` inside the script.
+- `build-images.yml` (reusable): builds and pushes `tamka-api` and `tamka-web` for one sha; Deploy staging and Deploy production both call it.
+- `deploy-staging.yml`: after CI passes on main (or by hand); see [8. Deploy](#8-deploy-).
+- `deploy-production.yml` (**manual only**, approved in the `production` environment): the sha staging runs, with migrations and verified content in the release step, a smoke test and a rollback path; see [docs/13](13-PRODUCTION-LAUNCH.md).
 - `export-reviews.yml` (nightly + manual): review decisions from staging into `content/` on main; see [Nightly export of review decisions](#nightly-export-of-review-decisions-p1).
 - `candidates.yml` (manual): AI candidate words for reviewers, committed to main, then CI and Deploy staging; see [Candidate words](#candidate-words-p3).
-- `evals.yml` (nightly + manual): run evals on the small sets → upload the results artifact → import into the DB (staging) → comment the deltas on open PRs that touch `ml/`.
+- `evals.yml` (nightly + manual): run evals on the small sets → upload the results artifact → import into the DB (staging) → comment the deltas on open PRs that touch `ml/`. The LLM runs on smoke sets only there (P6).
+- `measure.yml` (manual, dry run by default): the public held-out eval and the word-knowledge probe, committed to main, then CI and Deploy staging; see [Measure](#measure-p6).
 - `tts.yml` (manual): the MMS-TTS batch. Not wired to staging or production (owner, 2026-11-24: Kiswahili is native-only); its clips are registered `retired` and never served. See `docs/07-CONTENT-GUIDE.md` → Audio.
 - `tts-kakara.yml` (manual, dry run by default): Kakara drafts for Nandi on the staging server; see [Kakara drafts on staging](#kakara-drafts-on-staging-p2).
+- `demo.yml` (manual, M7-05): records the README walkthrough (`apps/web/e2e/demo.spec.ts`) against the CI stack and uploads `demo-video` (MP4, GIF, WebM) and `demo-stills`; commits nothing. Refreshing the README's copies: [docs/assets/README.md](assets/README.md).
+- `links.yml` (weekly + manual, M7-05): fetches the external links in the README and docs and lists the dead ones as warnings; never fails. Relative links are checked in `ci.yml` (Content job).
 
 ## Secrets
 
 Store them in GitHub Actions secrets and in the host's secret stores. Never commit them. See `.env.example` for the full list.
 
-- **Email (M3-06):** production uses Resend (`EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM` on a verified sending domain, `WEB_BASE_URL` = the public web URL). Local and CI use `EMAIL_PROVIDER=console`; set `EMAIL_OUTBOX_DIR` to have emails written as JSON (the e2e reads links from there).
+- **Email (M3-06):** production uses Resend (`EMAIL_PROVIDER=resend`, `RESEND_API_KEY`, `EMAIL_FROM` on a verified sending domain, `WEB_BASE_URL` = the public web URL). Local and CI use `EMAIL_PROVIDER=console`; set `EMAIL_OUTBOX_DIR` to have emails written as JSON (the e2e reads links from there). P7: `REVIEWER_SIGNUP_NOTIFY` (comma-separated addresses told about each new reviewer sign-up; empty = nobody) and `REVIEWER_INTEREST_PER_DAY` (default 5; e2e raises it). Not secrets, but they live in the same `.env`.
+- **Observability (M7-03):** `ANALYTICS_SECRET` (the key of the pseudonymous analytics actor keys; random, like `SESSION_SECRET`), optional `METRICS_TOKEN`, and `ERROR_TRACKING_DSN` only once a vendor is chosen. See [Observability](#observability-m7-03).
+- **Production** (docs/13 step 9): the `production` environment holds `PRODUCTION_SSH_HOST`, `PRODUCTION_SSH_USER`, `PRODUCTION_SSH_KEY`, `PRODUCTION_SSH_KNOWN_HOSTS` and the variable `PRODUCTION_SITE_HOST`; app secrets live only in the production server's `/opt/tamka/.env`, made and checked by `deploy/production/init-env.sh`.
 - **Startup safety checks:** with `ENV=staging` or `ENV=production` the API refuses to start if `EMAIL_PROVIDER=console` (it would log live sign-in links), if `SESSION_SECRET` is the dev default, or (production only) if `SERVE_PENDING_CONTENT=true`.
 - **Client IPs for rate limits:** learners reach the API through the Next proxy (and possibly the host's load balancer), so set `TRUSTED_PROXY_HOPS` to the number of proxies that append `X-Forwarded-For` (Next = 1, + a load balancer = 2). With the default 0 every learner shares the proxy's IP, and the magic-link limit (5/h per IP) would apply to everyone at once. Verify the header chain on staging before launch.
 
+## Security headers (S-01)
+
+- **The web app sets them** (`apps/web/next.config.ts`), so every deployment gets them whatever proxy is in front: an enforced CSP limited to what can't break the app (`frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'`), the full policy as `Content-Security-Policy-Report-Only` (watch the browser console before enforcing it; scripts still need `'unsafe-inline'` until nonces are wired in), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (microphone for this site only: Speak and the reviewer recorder), `Cross-Origin-Opener-Policy: same-origin`, no `X-Powered-By`.
+- **Caddy adds** HSTS (it terminates TLS) and repeats some of the above with the same values; `X-Robots-Tag: noindex` on staging.
+- **Media host:** only `GET`/`HEAD` of `/<bucket>/audio/*` reach SeaweedFS (signed URLs); every other method or path is `403` at Caddy, so the S3 API (writes, listing) isn't reachable from the internet even with leaked keys. Production on R2: a private bucket with signed URLs and no public listing gives the same.
+- Findings, fixes and open items: `docs/security/2026-11-24-audit.md`.
+
 ## Domains
 
-- `tamka.<your-domain>` for the web; `api.tamka.<your-domain>` for the API. The cookie domain is set to the parent domain, so the session works across both.
+- Two names per environment: the site (e.g. `tamka.<your-domain>`) and the media host for signed audio URLs (e.g. `media.tamka.<your-domain>`). The API has no public name: the web server proxies `/api/*` to it, so cookies are first-party.
 - CORS: the API allows only the web origin(s).
 
 ## Backups and recovery
 
-- Neon point-in-time restore (7 days on the free tier, at the time of writing; check the plan).
 - Content is reproducible from git (`content/`) plus the review decision export (the nightly **Export reviews** bot commit, above).
-- Audio: R2 with versioning on, or regenerate synthetic audio from content.
 - Staging (one server): the encrypted restic backups and the restore drill in [Backups and restore](#backups-and-restore-p1).
+- Production: the same `backup.sh`, off-server only, a backup before every deploy and a monthly restore drill (docs/13 step 12).

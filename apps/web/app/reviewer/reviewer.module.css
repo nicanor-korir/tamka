@@ -335,13 +335,46 @@
 }
 .dl div {
   display: flex;
+  align-items: baseline;
   gap: 8px;
+  min-width: 0;
 }
 .dl dt {
+  flex: none;
   font-weight: 700;
 }
+/* R-10: a value never runs past the card (the demo's "Prompt template sha256" did). */
 .dl dd {
   margin: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+/* A long token (sha256, batch id): one line, cut with an ellipsis, full text in `title`, Copy. */
+.long {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+.longText {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: var(--text-data);
+  color: var(--ink);
+}
+.copy {
+  flex: none;
+  min-height: 44px;
+  padding-inline: var(--space-3);
+  font-size: 14px;
+}
+.copied {
+  flex: none;
+  font: var(--text-label);
+  color: var(--leaf);
 }
 .checks {
   list-style: none;
@@ -372,6 +405,11 @@
 }
 .checkDetail {
   font-weight: 400;
+  overflow-wrap: anywhere;
+}
+.check {
+  max-width: 100%;
+  min-width: 0;
 }
 
 .approvals {
@@ -623,6 +661,68 @@
 }
 .gateTitle {
   font: var(--text-heading);
+}
+.joinLinks {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+/* Links in a list are their own targets: give each row 44 px (CLAUDE.md rule 7). */
+.joinLinks :global(.tk-link) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+/* Welcome for a newly invited reviewer (P7, /reviewer?welcome=1). */
+.welcome {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border: 2px solid var(--jacaranda);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.welcome h2 {
+  font: var(--text-title);
+}
+.welcome h2:focus {
+  outline: none;
+}
+.welcome h2:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.welcome ul {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.welcome kbd {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 4px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-sm);
+  font: 500 12px/1 var(--font-mono);
+}
+.welcome > :last-child {
+  align-self: flex-start;
+}
+.queueTitle:focus {
+  outline: none;
+}
+.queueTitle:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
 }
 
 /* Suggest a word (M7-07; design: Suggest a word): form, then preview and what happens next. */

@@ -2,9 +2,14 @@ name: Units
 
 # P4 unit builder (docs/06-ML-AND-EVALS.md §4 → Unit builder; docs/11 → Units). On demand only.
 #
+# 0. `python -m tamka_ml.units verify` applies the owner verification file
+#    content/verify/<lang>-words.yaml (if there is one): words marked `verified: yes` become
+#    verified (signed by the owner as lead), `reject` rejected, corrections applied first; it
+#    refreshes the studio script research/voices/studio/scripts/<lang>/20-verify-words.tsv
+#    (docs/07 → Owner verification file).
 # 1. `python -m tamka_ml.units topics` adds any word missing from content/topics/<lang>.yaml with
 #    a suggested topic (an English-gloss heuristic; entries already there are never changed).
-# 2. `python -m tamka_ml.units build` fills the 10-unit outline from VERIFIED words:
+# 2. `python -m tamka_ml.units build` fills the 16-unit outline from VERIFIED words:
 #    - template items (choose_meaning, choose_target, match_pairs, and listen_type for words with
 #      a clip on staging) appended as new lessons to content/<lang>/unit-NN-<topic>.json, all
 #      pending_review. No LLM call, no cost.
@@ -29,9 +34,9 @@ on:
         options: [sw, kln-nandi]
         default: sw
       units:
-        description: "Unit numbers, e.g. 1-10 or 3,5"
+        description: "Unit numbers, e.g. 1-16 (all) or 3,5"
         required: true
-        default: "1-10"
+        default: "1-16"
       sentences:
         description: "Also draft sentence items with the LLM (costs money; capped)"
         type: boolean
@@ -79,7 +84,7 @@ jobs:
       IN_DRY_RUN: ${{ inputs.dry_run }}
       COMMIT: ${{ github.ref == 'refs/heads/main' && inputs.dry_run != true }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - name: Check inputs and secrets
         run: |
           case "$IN_UNITS" in
@@ -92,16 +97,16 @@ jobs:
           if [ "$IN_AUDIO" = "true" ] && [ -z "$SITE" ]; then
             echo "::error::set the STAGING_SITE_HOST variable (docs/11), or untick audio"; exit 1
           fi
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
         with:
           enable-cache: true
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         if: inputs.sentences
         with:
           path: .hf-cache
           key: hf-nllb-200-distilled-600M-f8d333a098d19b4fd9a8b18f94170487ad3f821d
       # LLM responses, keyed by (model, prompt template SHA-256, request): a re-run is free.
-      - uses: actions/cache@v4
+      - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         if: inputs.sentences
         with:
           path: ml/.cache/llm
@@ -117,6 +122,12 @@ jobs:
           else
             uv sync --locked
           fi
+      - name: Owner verification file (apply)
+        working-directory: ml
+        run: |
+          set -o pipefail
+          uv run python -m tamka_ml.units verify --lang "$IN_LANG" | tee "$RUNNER_TEMP/verify.log"
+          echo "VERIFY=$(tail -n 1 "$RUNNER_TEMP/verify.log")" >> "$GITHUB_ENV"
       - name: Topics (pre-fill missing entries)
         working-directory: ml
         run: uv run python -m tamka_ml.units topics --lang "$IN_LANG"
@@ -135,8 +146,8 @@ jobs:
         run: uv run scripts/validate_content.py content
       - name: Commit to main
         run: |
-          git add -N content ml/generated 2>/dev/null || true
-          git diff --stat -- content ml/generated
+          git add -N content ml/generated research/voices/studio/scripts 2>/dev/null || true
+          git diff --stat -- content ml/generated research/voices/studio/scripts
           RECORD="ml/generated/units/$RUN_ID.json"
           if [ ! -f "$RECORD" ]; then
             echo "No run record (dry run): nothing to commit."; exit 0
@@ -152,14 +163,15 @@ jobs:
           if [ "$COMMIT" != true ]; then
             git diff -- content; echo "Not on main: nothing committed (the files are in the artifact)."; exit 0
           fi
-          if [ -z "$(git status --porcelain -- content ml/generated)" ]; then
+          if [ -z "$(git status --porcelain -- content ml/generated research/voices/studio/scripts)" ]; then
             echo "Nothing changed."; exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add content ml/generated
+          git add content ml/generated research/voices/studio/scripts
           git commit -q -m "Units: $IN_LANG $IN_UNITS ($SUMMARY, pending)" \
-            -m "Run $RUN_ID (python -m tamka_ml.units, workflow run $GITHUB_RUN_ID). Items built from verified words, pending_review for native review (docs/06 §4 → Unit builder)."
+            -m "Run $RUN_ID (python -m tamka_ml.units, workflow run $GITHUB_RUN_ID). Items built from verified words, pending_review for native review (docs/06 §4 → Unit builder)." \
+            -m "Owner verification file: ${VERIFY:-none} (python -m tamka_ml.units verify; docs/07)."
           for attempt in 1 2 3; do
             if git push -q origin HEAD:main; then
               echo "PUSHED=true" >> "$GITHUB_ENV"; git log -1 --oneline; exit 0
@@ -179,19 +191,21 @@ jobs:
         if: always()
         run: |
           mkdir -p "$RUNNER_TEMP/units"
-          cp "$RUNNER_TEMP/units.log" "$RUNNER_TEMP/units/" 2>/dev/null || true
-          git add -N content ml/generated 2>/dev/null || true
-          git diff -- content ml/generated > "$RUNNER_TEMP/units/units.patch" || true
+          cp "$RUNNER_TEMP/units.log" "$RUNNER_TEMP/verify.log" "$RUNNER_TEMP/units/" 2>/dev/null || true
+          git add -N content ml/generated research/voices/studio/scripts 2>/dev/null || true
+          git diff -- content ml/generated research/voices/studio/scripts > "$RUNNER_TEMP/units/units.patch" || true
           cp "ml/generated/units/$RUN_ID.json" "$RUNNER_TEMP/units/" 2>/dev/null || true
           {
             echo "## Units: $IN_LANG $IN_UNITS"
             echo ""
             echo "Run \`${RUN_ID:-none}\`: ${SUMMARY:-nothing built}; committed: ${PUSHED:-false}."
+            echo ""
+            echo "Owner verification file: ${VERIFY:-none}"
             echo '```'
             tail -n 60 "$RUNNER_TEMP/units.log" 2>/dev/null || echo "(no log)"
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: units

@@ -47,6 +47,55 @@ export interface Quality {
   auto_check_misses?: AutoCheckMisses | null;
   /** P3: AI candidate-word rejection rate per language (older APIs don't send it). */
   candidate_rejection?: CandidateRejection[];
+  /**
+   * P6: public held-out results, newest per (system, pair, metric) over every run, with the run
+   * they come from. Public data: models may have seen it (older APIs don't send it).
+   */
+  public_heldout?: HeldoutResult[];
+  /** P6: the word-knowledge probe per language (older APIs don't send it). */
+  word_probe?: WordProbe[];
+  /** P6: P3 candidate-word runs from the newest probe record (older APIs don't send it). */
+  candidate_runs?: CandidateRun[];
+}
+
+export interface HeldoutResult extends EvalResult {
+  run_id: string;
+  run_created_at: string;
+}
+
+export type ProbeVerdictName = "correct" | "partial" | "wrong" | "abstained";
+
+/**
+ * P6: the model's English answer for each verified word of a language, scored against the gloss.
+ * Counts always; `share` and `ci` (95% Wilson) are null until `n` ≥ `min_n` (20 for now);
+ * `target_n` (100) is what `min_n` will be raised to (owner decision 2026-11-24).
+ */
+export interface WordProbe {
+  lang: string;
+  name: string;
+  run_id: string | null;
+  created_at: string | null;
+  model: string | null;
+  n: number;
+  min_n: number;
+  target_n: number;
+  measured: boolean;
+  verdicts: { verdict: ProbeVerdictName; words: number; share: number | null; ci: [number, number] | null }[];
+  refusals: number;
+  truncated: number;
+  labelled: number;
+}
+
+/** P6: one P3 candidate-word run: how many words the model proposed for a topic (0 = it abstained). */
+export interface CandidateRun {
+  run_id: string;
+  created_at: string | null;
+  lang: string;
+  name: string;
+  topic: string;
+  model: string | null;
+  proposed: number;
+  accepted: number;
 }
 
 /**

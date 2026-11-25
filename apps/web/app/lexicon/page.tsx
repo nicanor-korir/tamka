@@ -26,8 +26,9 @@ export default async function LexiconPageRoute({ searchParams }: { searchParams:
 
   const [languagesRes, page] = await Promise.all([
     apiGet<Language[]>("/v1/languages", { revalidate: 3600 }),
-    // Audio URLs are signed for 1 h: never cached.
-    apiGet<LexiconPage>(`/v1${apiPath(query, cursor)}`),
+    // Audio URLs are signed for 1 h: never cached. The session goes along: "Native recordings
+    // only" applies here too (M8-03).
+    apiGet<LexiconPage>(`/v1${apiPath(query, cursor)}`, { session: true }),
   ]);
   const languages = languagesRes.ok ? languagesRes.data : FALLBACK_LANGUAGES;
   const nav = appNav("lexicon", 0);

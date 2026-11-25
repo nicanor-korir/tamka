@@ -1,0 +1,15 @@
+{
+  "about": "Research GPU budget ledger (docs/12-OWN-VOICES.md → Own-voice pipeline). cap_usd is the owner's hard cap for all research GPU time. tamka_voices.finetune and tamka_voices.pipeline refuse to start when a run's estimate is more than what is left. kind 'spent' = from a bill or the run notes; kind 'estimate' = written by a run on the pod as it goes. After a run, replace its estimate with the bill: python -m tamka_voices.budget settle --run <run id> --usd <amount>.",
+  "currency": "USD",
+  "cap_usd": 25.0,
+  "entries": [
+    {
+      "id": "2026-11-23-step4",
+      "date": "2026-11-23",
+      "kind": "spent",
+      "usd": 0.85,
+      "hours": 0.93,
+      "note": "Step 4 stock voices: Runpod RTX 4090, about 56 minutes at $0.89/h (docs/12 → Step 4)"
+    }
+  ]
+}

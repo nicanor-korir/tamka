@@ -5,7 +5,8 @@ seed: 13
 sets_dir: ../../evals/sets
 results_dir: ../../evals/results
 # smoke: harness checks, not benchmarks. public-heldout: sw-kln from a public corpus
-# (contamination risk). Both owner decisions, 2026-11-23.
+# (contamination risk). Both owner decisions, 2026-11-23. A system may narrow these with its own
+# `splits`; `--splits` on the command line overrides both (the Measure workflow, P6).
 splits: [smoke, public-heldout]
 bootstrap_samples: 1000
 
@@ -14,9 +15,12 @@ systems:
     kind: dict
     lexicon_dir: ../../content/lexicon
     verified_only: true
+    # The public-heldout target is Kalenjin with the dialect not recorded (`kln`); there is no kln
+    # lexicon, so the floor reads the verified Nandi one (Nandi is a Kalenjin dialect). P6.
+    lang_fallbacks: {kln: kln-nandi}
 
   # CC BY-NC 4.0: evals only (licence register). Needs `uv sync --extra nllb`.
-  # No Kalenjin in NLLB: sw-kln-nandi is "unsupported" (no score), not 0.
+  # No Kalenjin in NLLB: sw-kln-nandi and sw-kln are "unsupported" (no score), not 0.
   nllb-600m-zs:
     kind: nllb
     model: facebook/nllb-200-distilled-600M
@@ -37,6 +41,11 @@ systems:
     max_tokens: 2048
     max_cost_usd: 2.0          # per run; EVAL_MAX_COST_USD overrides
     cache_dir: ../.cache/llm   # responses keyed by (model, template SHA-256, request); gitignored
+    # Smoke only by default, so the nightly schedule never pays for the 200 public-heldout lines.
+    # The public-heldout run is on demand: the Measure workflow passes --splits public-heldout (P6).
+    splits: [smoke]
+    # Kalenjin (dialect not recorded) is prompted as "Kalenjin" with verified Nandi examples (P6).
+    lang_fallbacks: {kln: kln-nandi}
     # Anthropic first-party $ per million tokens (checked 2026-11-23). A model without a row is
     # refused, so the cap can always be enforced. Update before switching LLM_MODEL.
     prices_per_mtok:

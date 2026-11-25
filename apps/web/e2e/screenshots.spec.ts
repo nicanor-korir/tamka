@@ -5,7 +5,7 @@
  */
 import path from "node:path";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
-import { SW, completeLessonViaApi, enrolGuest, grantReviewer, recordableTask, signIn } from "./helpers";
+import { SW, completeLessonViaApi, enrolGuest, grantAdmin, grantReviewer, recordableTask, signIn } from "./helpers";
 
 const OUT = path.resolve(__dirname, "../screenshots");
 
@@ -38,9 +38,34 @@ const SHOTS: Shot[] = [
   },
   { name: "lesson", url: "/lesson/sw.u01.l01", ready: (p) => expect(p.locator("main[data-item-id]")).toBeVisible() },
   { name: "review", url: "/review?lang=sw", guest: true, ready: (p) => expect(p.getByRole("heading", { level: 1 })).toBeVisible() },
+  // M8-02: a brand-new learner, and one with two lessons done today (a few wrong answers first,
+  // 10 minutes in all: today's goal is met), so the tiles, skills, week and words have real data.
+  { name: "progress", url: "/progress?lang=sw", guest: true, ready: (p) => expect(p.getByRole("heading", { level: 1, name: "Your progress" })).toBeVisible() },
+  {
+    name: "progress-returning",
+    url: "/progress?lang=sw",
+    guest: true,
+    setup: async (p) => {
+      await completeLessonViaApi(p, "sw.u01.l01", SW, { wrongFirst: 3, durationMs: 360_000 });
+      await completeLessonViaApi(p, "sw.u01.l02", SW, { wrongFirst: 1 });
+    },
+    ready: (p) => expect(p.getByRole("table", { name: /Your Kiswahili words/ })).toBeVisible(),
+  },
   { name: "lexicon", url: "/lexicon", ready: (p) => expect(p.getByRole("heading", { level: 1, name: "Lexicon" })).toBeVisible() },
   { name: "word", url: "/lexicon/sw.asante", ready: (p) => expect(p.getByRole("heading", { level: 1, name: "Asante" })).toBeVisible() },
   { name: "quality", url: "/quality", ready: (p) => expect(p.getByRole("heading", { level: 1 })).toBeVisible() },
+  // C-01: the privacy notice and terms (drafts).
+  { name: "privacy", url: "/privacy", ready: (p) => expect(p.getByRole("heading", { level: 1, name: "Privacy notice" })).toBeVisible() },
+  { name: "terms", url: "/terms", ready: (p) => expect(p.getByRole("heading", { level: 1, name: "Terms of use" })).toBeVisible() },
+  // M8-03: a guest's Profile and settings (the signed-in page: settings-user-*, in settings.spec.ts).
+  {
+    name: "settings",
+    url: "/settings",
+    guest: true,
+    ready: (p) => expect(p.getByRole("heading", { level: 1, name: "Profile and settings" })).toBeVisible(),
+  },
+  // P7: the sign-up form (level, dialect or area, "I can record audio").
+  { name: "reviewers-join", url: "/reviewers/join?lang=kln-nandi", ready: (p) => expect(p.getByRole("heading", { level: 1, name: "Help us build Nandi" })).toBeVisible() },
 ];
 
 for (const colorScheme of ["light", "dark"] as const) {
@@ -151,6 +176,169 @@ test.describe("screenshots: needs audio", () => {
         await page.goto("/reviewer/audio?lang=kln-nandi");
         await expect(page.locator("[data-recorder]").getByRole("heading", { name: "Record it in your voice" })).toBeVisible();
         await page.screenshot({ path: path.join(OUT, `reviewer-needs-audio-${viewport.name}-${colorScheme}.png`), fullPage: true });
+        await page.close();
+      });
+    }
+  }
+});
+
+// P7: a Kiswahili lead's applications page (two sign-ups: a native speaker who can record and a
+// fluent one with no details), and the welcome a newly invited reviewer sees on /reviewer.
+test.describe("screenshots: reviewer applications", () => {
+  test.describe.configure({ mode: "serial" });
+  let context: BrowserContext;
+
+  test.beforeAll(async ({ browser }, testInfo) => {
+    const run = `${Date.now()}-${testInfo.workerIndex}-${testInfo.retry}`;
+    const guest = await browser.newContext({ baseURL: testInfo.project.use.baseURL });
+    await guest.request.post("/api/v1/session/guest");
+    const csrf = (await guest.cookies()).find((c) => c.name === "tamka_csrf")?.value ?? "";
+    for (const data of [
+      { email: `amina-${run}@example.com`, lang: "sw", proficiency: "native", dialect: "Mombasa", note: "I teach at a secondary school. Evenings suit me best.", can_record: true },
+      { email: `brian-${run}@example.com`, lang: "sw", proficiency: "fluent", dialect: null, note: null, can_record: false },
+    ]) {
+      const res = await guest.request.post("/api/v1/reviewer-interest", { headers: { "X-CSRF-Token": csrf }, data: { ...data, consent: true } });
+      expect(res.status()).toBe(204);
+    }
+    await guest.close();
+    const email = `e2e-shots-applications-${run}@example.com`;
+    grantReviewer(email, "sw", { lead: true });
+    context = await signIn(browser, email, testInfo);
+  });
+  test.afterAll(async () => {
+    await context.close();
+  });
+
+  for (const colorScheme of ["light", "dark"] as const) {
+    for (const viewport of VIEWPORTS) {
+      test(`applications and welcome (${viewport.name}, ${colorScheme})`, async () => {
+        const page = await context.newPage();
+        await page.setViewportSize(viewport.size);
+        await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+        await page.goto("/reviewer/applications?lang=sw");
+        await expect(page.getByRole("heading", { level: 1, name: "Reviewer applications" })).toBeVisible();
+        await expect(page.locator("article").first()).toBeVisible();
+        await page.screenshot({ path: path.join(OUT, `reviewer-applications-${viewport.name}-${colorScheme}.png`), fullPage: true });
+        await page.goto("/reviewer?lang=sw&welcome=1");
+        await expect(page.getByRole("region", { name: "Welcome to the reviewer desk" })).toBeVisible();
+        await page.screenshot({ path: path.join(OUT, `reviewer-welcome-${viewport.name}-${colorScheme}.png`) });
+        await page.close();
+      });
+    }
+  }
+});
+
+// R-10: word review. A Nandi lead on the Hollis 1909 words (short form and variants on the card),
+// a Kiswahili reviewer on the AI candidates with the reject reasons open, and a generated item's
+// card with its long prompt template sha256 cut inside the card. Nothing is decided.
+test.describe("screenshots: word review", () => {
+  test.describe.configure({ mode: "serial" });
+  let nandi: BrowserContext;
+  let sw: BrowserContext;
+
+  test.beforeAll(async ({ browser }, testInfo) => {
+    const run = `${Date.now()}-${testInfo.workerIndex}-${testInfo.retry}`;
+    grantReviewer(`e2e-shots-words-nandi-${run}@example.com`, "kln-nandi", { lead: true });
+    grantReviewer(`e2e-shots-words-sw-${run}@example.com`, "sw");
+    nandi = await signIn(browser, `e2e-shots-words-nandi-${run}@example.com`, testInfo);
+    sw = await signIn(browser, `e2e-shots-words-sw-${run}@example.com`, testInfo);
+  });
+  test.afterAll(async () => {
+    await nandi.close();
+    await sw.close();
+  });
+
+  for (const colorScheme of ["light", "dark"] as const) {
+    for (const viewport of VIEWPORTS) {
+      test(`word review (${viewport.name}, ${colorScheme})`, async () => {
+        const name = (part: string) => path.join(OUT, `reviewer-words${part}-${viewport.name}-${colorScheme}.png`);
+        const page = await nandi.newPage();
+        await page.setViewportSize(viewport.size);
+        await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+        await page.goto("/reviewer/words?lang=kln-nandi&source=hollis1909");
+        await expect(page.getByRole("heading", { level: 2, name: /^Nandi word, / })).toBeVisible();
+        await page.screenshot({ path: name(""), fullPage: true });
+        await page.close();
+
+        const reviewer = await sw.newPage();
+        await reviewer.setViewportSize(viewport.size);
+        await reviewer.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+        await reviewer.goto("/reviewer/words?lang=sw&source=ai-candidate");
+        const article = reviewer.locator("article[data-lexeme-id]");
+        await expect(article).toBeVisible();
+        const reasons = reviewer.getByRole("group", { name: "Why reject it? Press 1 to 4" });
+        // Clicked until hydrated (before that the button does nothing).
+        await expect(async () => {
+          await article.getByRole("button", { name: "Reject" }).click();
+          await expect(reasons).toBeVisible({ timeout: 1_000 });
+        }).toPass({ timeout: 20_000 });
+        await reviewer.screenshot({ path: name("-reject"), fullPage: true });
+
+        // The overflow fix (R-10): a generated item's card, if one is waiting in this run.
+        const items = ((await (await reviewer.request.get("/api/v1/reviewer/queue?lang=sw&kind=item&limit=100")).json()) as { tasks: Array<{ id: string }> }).tasks;
+        for (const t of items) {
+          const detail = (await (await reviewer.request.get(`/api/v1/reviewer/tasks/${t.id}`)).json()) as { provenance?: Record<string, unknown> };
+          if (typeof detail.provenance?.prompt_template_sha256 !== "string") continue;
+          await reviewer.goto(`/reviewer?lang=sw&task=${t.id}`);
+          const copy = reviewer.getByRole("button", { name: "Copy prompt template sha256" });
+          await expect(copy).toBeVisible();
+          await copy.scrollIntoViewIfNeeded();
+          await reviewer.screenshot({ path: path.join(OUT, `reviewer-generated-item-${viewport.name}-${colorScheme}.png`) });
+          break;
+        }
+        await reviewer.close();
+      });
+    }
+  }
+});
+
+// A-01: the owner's admin console (overview, people and roles, audit log, reviewer quality, audio)
+// for an admin, after a Kiswahili sign-up and a Nandi lead grant so the tables have real rows.
+test.describe("screenshots: admin console", () => {
+  test.describe.configure({ mode: "serial" });
+  let context: BrowserContext;
+
+  test.beforeAll(async ({ browser }, testInfo) => {
+    const run = `${Date.now()}-${testInfo.workerIndex}-${testInfo.retry}`;
+    const guest = await browser.newContext({ baseURL: testInfo.project.use.baseURL });
+    await guest.request.post("/api/v1/session/guest");
+    const csrf = (await guest.cookies()).find((c) => c.name === "tamka_csrf")?.value ?? "";
+    const offer = await guest.request.post("/api/v1/reviewer-interest", {
+      headers: { "X-CSRF-Token": csrf },
+      data: { email: `zawadi-${run}@example.com`, lang: "sw", proficiency: "native", dialect: "Nairobi", can_record: true, consent: true },
+    });
+    expect(offer.status()).toBe(204);
+    await guest.close();
+    const email = `e2e-shots-admin-${run}@example.com`;
+    grantAdmin(email);
+    grantReviewer(`e2e-shots-nandi-lead-${run}@example.com`, "kln-nandi", { lead: true });
+    context = await signIn(browser, email, testInfo);
+  });
+  test.afterAll(async () => {
+    await context.close();
+  });
+
+  const PAGES = [
+    { name: "admin-overview", url: "/admin", h1: "Admin console" },
+    { name: "admin-people", url: "/admin/people", h1: "People and roles" },
+    { name: "admin-audit", url: "/admin/audit", h1: "Audit log" },
+    { name: "admin-reviewers", url: "/admin/reviewers", h1: "Reviewer quality" },
+    { name: "admin-audio", url: "/admin/audio", h1: "Audio" },
+    // M7-03: product analytics and caught errors (real rows from the rest of the e2e run).
+    { name: "admin-usage", url: "/admin/usage", h1: "Usage" },
+    { name: "admin-errors", url: "/admin/errors", h1: "Errors" },
+  ];
+  for (const colorScheme of ["light", "dark"] as const) {
+    for (const viewport of VIEWPORTS) {
+      test(`admin console (${viewport.name}, ${colorScheme})`, async () => {
+        const page = await context.newPage();
+        await page.setViewportSize(viewport.size);
+        await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+        for (const shot of PAGES) {
+          await page.goto(shot.url);
+          await expect(page.getByRole("heading", { level: 1, name: shot.h1 })).toBeVisible();
+          await page.screenshot({ path: path.join(OUT, `${shot.name}-${viewport.name}-${colorScheme}.png`), fullPage: true });
+        }
         await page.close();
       });
     }

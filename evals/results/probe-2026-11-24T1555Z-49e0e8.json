@@ -1,0 +1,658 @@
+{
+  "kind": "word-probe",
+  "version": 1,
+  "run_id": "probe-2026-11-24T1555Z-49e0e8",
+  "created_at": "2026-11-24T15:55:32+00:00",
+  "git_sha": "3f3a452819383dabfe50f8494a7d36854b359089",
+  "git_dirty": false,
+  "config": {
+    "path": "probe.v1.yaml",
+    "sha256": "3de59ce443718b78690969e38439fd5358e53d0db3f0f9e14b59d7f6241c5c43"
+  },
+  "model": "claude-haiku-5-5",
+  "response_models": [
+    "claude-haiku-5-5"
+  ],
+  "prompt": {
+    "path": "prompts/probe.v1.txt",
+    "sha256": "0d04da148930fa20d58311b2c131256de3312c2fef20da7d276ca8be3f9ec074"
+  },
+  "request": {
+    "effort": "low",
+    "max_tokens": 1024
+  },
+  "cost": {
+    "cap_usd": 0.5,
+    "spent_usd": 0.000465,
+    "api_calls": 28,
+    "cache_hits": 0,
+    "usage": {
+      "input_tokens": 3018,
+      "output_tokens": 327
+    }
+  },
+  "scorer": {
+    "version": "probe-score.v1",
+    "stopwords": [
+      "a",
+      "an",
+      "the",
+      "to"
+    ],
+    "correct_recall": 0.75,
+    "partial_recall": 0.5,
+    "max_extra_words": 2,
+    "max_senses": 3,
+    "plural_rule": "drop a final 's' from words of 4+ letters not ending in 'ss'"
+  },
+  "langs": [
+    "sw",
+    "kln-nandi"
+  ],
+  "summary": {
+    "sw": {
+      "n": 23,
+      "correct": 22,
+      "partial": 1,
+      "wrong": 0,
+      "abstained": 0,
+      "refusals": 0,
+      "truncated": 0,
+      "labelled": 0
+    },
+    "kln-nandi": {
+      "n": 5,
+      "correct": 0,
+      "partial": 0,
+      "wrong": 1,
+      "abstained": 4,
+      "refusals": 0,
+      "truncated": 0,
+      "labelled": 0
+    }
+  },
+  "words": [
+    {
+      "lexeme_id": "sw.asante",
+      "lang": "sw",
+      "text": "Asante",
+      "gloss_en": "thank you",
+      "answer": "Thank you",
+      "raw": "Thank you",
+      "stop_reason": "end_turn",
+      "verdict": "correct",
+      "verdict_source": "auto",
+      "auto": {
+        "verdict": "correct",
+        "rule": "match",
+        "explanation": "the meaning “thank you” matches the answer “thank you” (recall 1.00)",
+        "gloss_sense": "thank you",
+        "answer_sense": "thank you",
+        "recall": 1.0,
+        "extra_words": 0
+      }
+    },
+    {
+      "lexeme_id": "sw.asante_sana",
+      "lang": "sw",
+      "text": "Asante sana",
+      "gloss_en": "thank you very much",
+      "answer": "Thank you very much",
+      "raw": "Thank you very much",
+      "stop_reason": "end_turn",
+      "verdict": "correct",
+      "verdict_source": "auto",
+      "auto": {
+        "verdict": "correct",
+        "rule": "match",
+        "explanation": "the meaning “thank you very much” matches the answer “thank you very much” (recall 1.00)",
+        "gloss_sense": "thank you very much",
+        "answer_sense": "thank you very much",
+        "recall": 1.0,
+        "extra_words": 0
+      }
+    },
+    {
+      "lexeme_id": "sw.bei_gani",
+      "lang": "sw",
+      "text": "Bei gani?",
+      "gloss_en": "How much is it?",
+      "answer": "How much? (What's the price?)",
+      "raw": "How much? (What's the price?)",
+      "stop_reason": "end_turn",
+      "verdict": "partial",
+      "verdict_source": "auto",
+      "auto": {
+        "verdict": "partial",
+        "rule": "overlap",
+        "explanation": "the answer “how much” has 2 of 4 words of the meaning “how much is it”",
+        "gloss_sense": "how much is it",
+        "answer_sense": "how much",
+        "recall": 0.5,
+        "extra_words": 0
+      }
+    },
+    {
+      "lexeme_id": "sw.habari",
+      "lang": "sw",
+      "text": "Habari",
+      "gloss_en": "news; hello (greeting)",
+      "answer": "News; greetings; how are you (as a greeting)",
+      "raw": "News; greetings; how are you (as a greeting)",
+      "stop_reason": "end_turn",
+      "verdict": "correct",
+      "verdict_source": "auto",
+      "auto": {
+        "verdict": "correct",
+        "rule": "match",
+        "explanation": "the meaning “new” matches the answer “new” (recall 1.00)",
+        "gloss_sense": "new",
+        "answer_sense": "new",
+        "recall": 1.0,
+        "extra_words": 0
+      }
+    },
+    {
+      "lexeme_id": "sw.habari_ya_asubuhi",
+      "lang": "sw",
+      "text": "Habari ya asubuhi",
+      "gloss_en": "good morning",
+      "answer": "Good morning",
+      "raw": "Good morning",
+      "stop_reason": "end_turn",
+      "verdict": "correct",
+      "verdict_source": "auto",
+      "auto": {
+        "verdict": "correct",
+        "rule": "match",
+        "explanation": "the meaning “good morning” matches the answer “good morning” (recall 1.00)",
+        "gloss_sense": "good morning",
+        "answer_sense": "good morning",
+        "recall": 1.0,
+        "extra_words": 0
+      }
+    },
+    {
+      "lexeme_id": "sw.habari_yako",
+      "lang": "sw",
+      "text": "Habari yako?",
+      "gloss_en": "How are you? (lit. your news?)",
+      "answer": "How are you?",
+      "raw": "How are you?",
+      "stop_reason": "end_turn",
+      "verdict": "correct",
+      "verdict_source": "auto",
+      "auto": {
+        "verdict": "correct",
+        "rule": "match",
+        "explanation": "the meaning “how are you” matches the answer “how are you” (recall 1.00)",
+        "gloss_sense": "how are you",
+        "answer_sense": "how are you",
+        "recall": 1.0,
+        "extra_words": 0
+      }
+    },
+    {
+      "lexeme_id": "sw.hapana",
+      "lang": "sw",
+      "text": "Hapana",
+      "gloss_en": "no",
+      "answer": "No; there is no; not at all",
+      "raw": "No; there is no; not at all",
+      "stop_reason": "end_turn",
+      "verdict": "correct",
+      "verdict_source": "auto",
+      "auto": {
+        "verdict": "correct",
+        "rule": "match",
+        "explanation": "the meaning “no” matches the answer “no” (recall 1.00)",
+        "gloss_sense": "no",
+        "answer_sense": "no",
+        "recall": 1.0,
+        "extra_words": 0
+      }
+    },
+    {
+      "lexeme_id": "sw.jina_langu_ni",
+      "lang": "sw",
+      "text": "Jina langu ni …",
+      "gloss_en": "my name is …",
+      "answer": "My name is...",
+      "raw": "My name is...",
+      "stop_reason": "end_turn",
+      "verdict": "correct",
+      "verdict_source": "auto",
+      "auto": {
+        "verdict": "correct",
+        "rule": "match",
+        "explanation": "the meaning “my name is” matches the answer “my name is” (recall 1.00)",
+        "gloss_sense": "my name is",
+        "answer_sense": "my name is",
+        "recall": 1.0,
+        "extra_words": 0
+      }
+    },
+    {
+      "lexeme_id": "sw.karibu",
+      "lang": "sw",
+      "text": "Karibu",
+      "gloss_en": "welcome; you're welcome",
+      "answer": "Welcome; you're welcome; come closer",
+      "raw": "Welcome; you're welcome; come closer",
+      "stop_reason": "end_turn",
+      "verdict": "correct",
+      "verdict_source": "auto",
+      "auto": {
+        "verdict": "correct",
+        "rule": "match",
+        "explanation": "the meaning “welcome” matches the answer “welcome” (recall 1.00)",
+        "gloss_sense": "welcome",
+        "answer_sense": "welcome",
+        "recall": 1.0,
+        "extra_words": 0
+      }
+    },
+    {
+      "lexeme_id": "sw.kwaheri",
+      "lang": "sw",
+      "text": "Kwaheri",
+      "gloss_en": "goodbye",
+      "answer": "Goodbye; farewell",
+      "raw": "Goodbye; farewell",
+      "stop_reason": "end_turn",
+      "verdict": "correct",
+      "verdict_source": "auto",
+      "auto": {
+        "verdict": "correct",
+        "rule": "match",
+        "explanation": "the meaning “goodbye” matches the answer “goodbye” (recall 1.00)",
+        "gloss_sense": "goodbye",
+        "answer_sense": "goodbye",
+        "recall": 1.0,
+        "extra_words": 0
+      }
+    },
+    {
+      "lexeme_id": "sw.mbili",
+      "lang": "sw",
+      "text": "mbili",
+      "gloss_en": "two",
+      "answer": "two",
+      "raw": "two",
+      "stop_reason": "end_turn",
+      "verdict": "correct",
+      "verdict_source": "auto",
+      "auto": {
+        "verdict": "correct",
+        "rule": "match",
+        "explanation": "the meaning “two” matches the answer “two” (recall 1.00)",
+        "gloss_sense": "two",
+        "answer_sense": "two",
+        "recall": 1.0,
+        "extra_words": 0
+      }
+    },
+    {
+      "lexeme_id": "sw.moja",
+      "lang": "sw",
+      "text": "moja",
+      "gloss_en": "one",
+      "answer": "One; a; alone",
+      "raw": "One; a; alone",
+      "stop_reason": "end_turn",
+      "verdict": "correct",
+      "verdict_source": "auto",
+      "auto": {
+        "verdict": "correct",
+        "rule": "match",
+        "explanation": "the meaning “one” matches the answer “one” (recall 1.00)",
+        "gloss_sense": "one",
+        "answer_sense": "one",
+        "recall": 1.0,
+        "extra_words": 0
+      }
+    },
+    {
+      "lexeme_id": "sw.nataka",
+      "lang": "sw",
+      "text": "Nataka",
+      "gloss_en": "I want",
+      "answer": "I want; I need",
+      "raw": "I want; I need",
+      "stop_reason": "end_turn",
+      "verdict": "correct",
+      "verdict_source": "auto",
+      "auto": {
+        "verdict": "correct",
+        "rule": "match",
+        "explanation": "the meaning “i want” matches the answer “i want” (recall 1.00)",
+        "gloss_sense": "i want",
+        "answer_sense": "i want",
+        "recall": 1.0,
+        "extra_words": 0
+      }
+    },
+    {
+      "lexeme_id": "sw.ndiyo",
+      "lang": "sw",
+      "text": "Ndiyo",
+      "gloss_en": "yes",
+      "answer": "Yes",
+      "raw": "Yes",
+      "stop_reason": "end_turn",
+      "verdict": "correct",
+      "verdict_source": "auto",
+      "auto": {
+        "verdict": "correct",
+        "rule": "match",
+        "explanation": "the meaning “yes” matches the answer “yes” (recall 1.00)",
+        "gloss_sense": "yes",
+        "answer_sense": "yes",
+        "recall": 1.0,
+        "extra_words": 0
+      }
+    },
+    {
+      "lexeme_id": "sw.nne",
+      "lang": "sw",
+      "text": "nne",
+      "gloss_en": "four",
+      "answer": "Four",
+      "raw": "Four",
+      "stop_reason": "end_turn",
+      "verdict": "correct",
+      "verdict_source": "auto",
+      "auto": {
+        "verdict": "correct",
+        "rule": "match",
+        "explanation": "the meaning “four” matches the answer “four” (recall 1.00)",
+        "gloss_sense": "four",
+        "answer_sense": "four",
+        "recall": 1.0,
+        "extra_words": 0
+      }
+    },
+    {
+      "lexeme_id": "sw.nyanya",
+      "lang": "sw",
+      "text": "nyanya",
+      "gloss_en": "tomato, tomatoes",
+      "answer": "tomato; grandmother",
+      "raw": "tomato; grandmother",
+      "stop_reason": "end_turn",
+      "verdict": "correct",
+      "verdict_source": "auto",
+      "auto": {
+        "verdict": "correct",
+        "rule": "match",
+        "explanation": "the meaning “tomato” matches the answer “tomato” (recall 1.00)",
+        "gloss_sense": "tomato",
+        "answer_sense": "tomato",
+        "recall": 1.0,
+        "extra_words": 0
+      }
+    },
+    {
+      "lexeme_id": "sw.nzuri",
+      "lang": "sw",
+      "text": "Nzuri",
+      "gloss_en": "good, fine (reply to Habari)",
+      "answer": "Good; beautiful; fine",
+      "raw": "Good; beautiful; fine",
+      "stop_reason": "end_turn",
+      "verdict": "correct",
+      "verdict_source": "auto",
+      "auto": {
+        "verdict": "correct",
+        "rule": "match",
+        "explanation": "the meaning “good” matches the answer “good” (recall 1.00)",
+        "gloss_sense": "good",
+        "answer_sense": "good",
+        "recall": 1.0,
+        "extra_words": 0
+      }
+    },
+    {
+      "lexeme_id": "sw.shilingi",
+      "lang": "sw",
+      "text": "shilingi",
+      "gloss_en": "shilling(s)",
+      "answer": "Shilling (currency)",
+      "raw": "Shilling (currency)",
+      "stop_reason": "end_turn",
+      "verdict": "correct",
+      "verdict_source": "auto",
+      "auto": {
+        "verdict": "correct",
+        "rule": "match",
+        "explanation": "the meaning “shilling” matches the answer “shilling” (recall 1.00)",
+        "gloss_sense": "shilling",
+        "answer_sense": "shilling",
+        "recall": 1.0,
+        "extra_words": 0
+      }
+    },
+    {
+      "lexeme_id": "sw.sokoni",
+      "lang": "sw",
+      "text": "sokoni",
+      "gloss_en": "at the market",
+      "answer": "at the market",
+      "raw": "at the market",
+      "stop_reason": "end_turn",
+      "verdict": "correct",
+      "verdict_source": "auto",
+      "auto": {
+        "verdict": "correct",
+        "rule": "match",
+        "explanation": "the meaning “at market” matches the answer “at market” (recall 1.00)",
+        "gloss_sense": "at market",
+        "answer_sense": "at market",
+        "recall": 1.0,
+        "extra_words": 0
+      }
+    },
+    {
+      "lexeme_id": "sw.tano",
+      "lang": "sw",
+      "text": "tano",
+      "gloss_en": "five",
+      "answer": "Five",
+      "raw": "Five",
+      "stop_reason": "end_turn",
+      "verdict": "correct",
+      "verdict_source": "auto",
+      "auto": {
+        "verdict": "correct",
+        "rule": "match",
+        "explanation": "the meaning “five” matches the answer “five” (recall 1.00)",
+        "gloss_sense": "five",
+        "answer_sense": "five",
+        "recall": 1.0,
+        "extra_words": 0
+      }
+    },
+    {
+      "lexeme_id": "sw.tatu",
+      "lang": "sw",
+      "text": "tatu",
+      "gloss_en": "three",
+      "answer": "Three",
+      "raw": "Three",
+      "stop_reason": "end_turn",
+      "verdict": "correct",
+      "verdict_source": "auto",
+      "auto": {
+        "verdict": "correct",
+        "rule": "match",
+        "explanation": "the meaning “three” matches the answer “three” (recall 1.00)",
+        "gloss_sense": "three",
+        "answer_sense": "three",
+        "recall": 1.0,
+        "extra_words": 0
+      }
+    },
+    {
+      "lexeme_id": "sw.unaitwa_nani",
+      "lang": "sw",
+      "text": "Unaitwa nani?",
+      "gloss_en": "What is your name?",
+      "answer": "What is your name?",
+      "raw": "What is your name?",
+      "stop_reason": "end_turn",
+      "verdict": "correct",
+      "verdict_source": "auto",
+      "auto": {
+        "verdict": "correct",
+        "rule": "match",
+        "explanation": "the meaning “what is your name” matches the answer “what is your name” (recall 1.00)",
+        "gloss_sense": "what is your name",
+        "answer_sense": "what is your name",
+        "recall": 1.0,
+        "extra_words": 0
+      }
+    },
+    {
+      "lexeme_id": "sw.vitunguu",
+      "lang": "sw",
+      "text": "vitunguu",
+      "gloss_en": "onions",
+      "answer": "Onion; garlic",
+      "raw": "Onion; garlic",
+      "stop_reason": "end_turn",
+      "verdict": "correct",
+      "verdict_source": "auto",
+      "auto": {
+        "verdict": "correct",
+        "rule": "match",
+        "explanation": "the meaning “onion” matches the answer “onion” (recall 1.00)",
+        "gloss_sense": "onion",
+        "answer_sense": "onion",
+        "recall": 1.0,
+        "extra_words": 0
+      }
+    },
+    {
+      "lexeme_id": "kln-nandi.chamgei",
+      "lang": "kln-nandi",
+      "text": "Chamgei",
+      "gloss_en": "hello",
+      "answer": "Thank you",
+      "raw": "Thank you",
+      "stop_reason": "end_turn",
+      "verdict": "wrong",
+      "verdict_source": "auto",
+      "auto": {
+        "verdict": "wrong",
+        "rule": "no_match",
+        "explanation": "no verified meaning shares half its words with the answer (best: “hello” vs “thank you”, recall 0.00)",
+        "gloss_sense": "hello",
+        "answer_sense": "thank you",
+        "recall": 0.0,
+        "extra_words": 2
+      }
+    },
+    {
+      "lexeme_id": "kln-nandi.iamunee",
+      "lang": "kln-nandi",
+      "text": "Iamunee?",
+      "gloss_en": "How are you doing?",
+      "answer": "I don't know",
+      "raw": "I don't know",
+      "stop_reason": "end_turn",
+      "verdict": "abstained",
+      "verdict_source": "auto",
+      "auto": {
+        "verdict": "abstained",
+        "rule": "abstained",
+        "explanation": "the model said it doesn't know",
+        "gloss_sense": null,
+        "answer_sense": null,
+        "recall": null,
+        "extra_words": null
+      }
+    },
+    {
+      "lexeme_id": "kln-nandi.kongoi",
+      "lang": "kln-nandi",
+      "text": "Kongoi",
+      "gloss_en": "thank you",
+      "answer": "I don't know",
+      "raw": "I don't know",
+      "stop_reason": "end_turn",
+      "verdict": "abstained",
+      "verdict_source": "auto",
+      "auto": {
+        "verdict": "abstained",
+        "rule": "abstained",
+        "explanation": "the model said it doesn't know",
+        "gloss_sense": null,
+        "answer_sense": null,
+        "recall": null,
+        "extra_words": null
+      }
+    },
+    {
+      "lexeme_id": "kln-nandi.kongoi_missing",
+      "lang": "kln-nandi",
+      "text": "Kongoi missing",
+      "gloss_en": "thank you very much",
+      "answer": "I don't know",
+      "raw": "I don't know",
+      "stop_reason": "end_turn",
+      "verdict": "abstained",
+      "verdict_source": "auto",
+      "auto": {
+        "verdict": "abstained",
+        "rule": "abstained",
+        "explanation": "the model said it doesn't know",
+        "gloss_sense": null,
+        "answer_sense": null,
+        "recall": null,
+        "extra_words": null
+      }
+    },
+    {
+      "lexeme_id": "kln-nandi.saisere",
+      "lang": "kln-nandi",
+      "text": "Saisere",
+      "gloss_en": "bye bye, goodbye",
+      "answer": "I don't know",
+      "raw": "I don't know",
+      "stop_reason": "end_turn",
+      "verdict": "abstained",
+      "verdict_source": "auto",
+      "auto": {
+        "verdict": "abstained",
+        "rule": "abstained",
+        "explanation": "the model said it doesn't know",
+        "gloss_sense": null,
+        "answer_sense": null,
+        "recall": null,
+        "extra_words": null
+      }
+    }
+  ],
+  "candidate_runs": [
+    {
+      "run_id": "2026-11-24T1314Z-614ff1",
+      "created_at": "2026-11-24T13:14:18+00:00",
+      "lang": "sw",
+      "topic": "greetings",
+      "model": "claude-haiku-5-5",
+      "max": 30,
+      "proposed": 27,
+      "accepted": 27
+    },
+    {
+      "run_id": "2026-11-24T1316Z-e338e1",
+      "created_at": "2026-11-24T13:16:18+00:00",
+      "lang": "kln-nandi",
+      "topic": "greetings",
+      "model": "claude-haiku-5-5",
+      "max": 30,
+      "proposed": 0,
+      "accepted": 0
+    }
+  ]
+}

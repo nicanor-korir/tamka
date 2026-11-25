@@ -5,7 +5,8 @@
   only its SHA-256 is stored.
 - POST /v1/auth/verify {token}: no CSRF (the one-time token is the credential, and the link is
   often opened in another browser). Creates the user if needed, merges the guest that asked for
-  the link and this browser's guest, and sets a user session.
+  the link and this browser's guest, and sets a user session. For an account scheduled for
+  deletion (M8-03) it sets a restore cookie instead and says so (`scheduled_deletion`).
 - POST /v1/auth/logout: CSRF. Clears the cookies.
 """
 
@@ -24,20 +25,25 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import select, text
 from sqlalchemy.orm import Session
 
+from tamka.account.settings import merged as merged_settings
 from tamka.auth.email import EmailError, get_email_sender, magic_link_email
+from tamka.auth.phone_number import mask_phone
 from tamka.auth.session import (
     CSRF_COOKIE,
+    RESTORE_COOKIE,
     SESSION_COOKIE,
     AppSettings,
     Csrf,
     CurrentLearner,
     DbSession,
     Learner,
+    RestoreGrant,
     resolve_learner,
+    set_restore_cookie,
     set_session_cookies,
 )
 from tamka.core.errors import ApiError
-from tamka.core.ratelimit import RateLimiter
+from tamka.core.ratelimit import RateLimiter, client_ip
 from tamka.models import Guest, MagicLink, User
 from tamka.text import nfc
 
@@ -71,11 +77,45 @@ class VerifyIn(BaseModel):
 
 class UserOut(BaseModel):
     id: uuid.UUID
-    email: str
+    # M8-05: an account made by phone has no email, and an email account may have a phone too.
+    email: str | None = None
+    phone_masked: str | None = None  # `+254 7•• ••• 678` (tamka.auth.phone_number.mask_phone)
+
+
+def user_out(user: User) -> UserOut:
+    return UserOut(
+        id=user.id,
+        email=str(user.email) if user.email else None,
+        phone_masked=mask_phone(user.phone) if user.phone else None,
+    )
+
+
+class ScheduledDeletionOut(BaseModel):
+    due_at: datetime  # when the deletion becomes final; until then the account can be restored
 
 
 class VerifyOut(BaseModel):
     user: UserOut
+    # M8-03: the account is scheduled for deletion. No session was started: the browser got a
+    # restore cookie instead, for `POST /v1/me/restore`.
+    scheduled_deletion: ScheduledDeletionOut | None = None
+
+
+def create_magic_link(
+    db: Session, email: str, *, ttl: timedelta, guest_id: uuid.UUID | None = None
+) -> str:
+    """Store a one-time sign-in link for `email` (only its SHA-256) and return the raw token.
+    The caller commits. Sign-in links last LINK_TTL; reviewer invitations (P7) longer."""
+    token = secrets.token_urlsafe(32)
+    db.add(
+        MagicLink(
+            token_hash=_hash(token),
+            email=email,
+            guest_id=guest_id,
+            expires_at=datetime.now(UTC) + ttl,
+        )
+    )
+    return token
 
 
 # ───────────── merge ─────────────
@@ -86,7 +126,7 @@ def merge_guest(db: Session, guest_id: uuid.UUID, user_id: uuid.UUID) -> bool:
     is unknown or already merged. Rules (docs/04-DATA-MODEL.md): attempts, cards, enrolments,
     lesson completions and reports are re-owned; when both have a card for a lexeme the one with
     the later last_review wins (the loser's review logs move to it); when both are enrolled in a
-    language the user's enrolment wins."""
+    language the user's enrolment wins; the guest's settings fill in the account's unset ones."""
     guest = db.get(Guest, guest_id, with_for_update=True)
     if guest is None or guest.merged_into is not None:
         return False
@@ -125,24 +165,15 @@ def merge_guest(db: Session, guest_id: uuid.UUID, user_id: uuid.UUID) -> bool:
     )
     for table in ("enrolments", "lesson_completions", "review_sessions", "reports"):
         db.execute(text(f"UPDATE {table} SET user_id = :u, guest_id = NULL WHERE guest_id = :g"), p)
+    # Settings (M8-03): the guest's choices fill in what the account hasn't set.
+    user = db.get(User, user_id)
+    if user is not None and guest.settings:
+        user.settings = merged_settings(guest.settings, user.settings)
     guest.merged_into = user_id
     return True
 
 
 # ───────────── routes ─────────────
-
-
-def client_ip(request: Request, trusted_hops: int) -> str:
-    """The learner's IP for rate limits. Each trusted proxy appends the address it saw to
-    X-Forwarded-For, so the client is the entry `trusted_hops` from the right; anything further
-    left could be spoofed by the client and is ignored."""
-    peer = request.client.host if request.client else "unknown"
-    if trusted_hops <= 0:
-        return peer
-    hops = [h.strip() for h in request.headers.get("x-forwarded-for", "").split(",") if h.strip()]
-    if len(hops) < trusted_hops:
-        return peer
-    return hops[-trusted_hops]
 
 
 @router.post("/magic-link", status_code=204)
@@ -159,14 +190,8 @@ def request_magic_link(
         f"ip:{ip}", f"email:{body.email}", limit=settings.magic_link_per_hour
     ):
         raise ApiError(429, "rate_limited", "Too many sign-in links. Try again in an hour.")
-    token = secrets.token_urlsafe(32)
-    db.add(
-        MagicLink(
-            token_hash=_hash(token),
-            email=body.email,
-            guest_id=learner.id if learner.kind == "guest" else None,
-            expires_at=datetime.now(UTC) + LINK_TTL,
-        )
+    token = create_magic_link(
+        db, body.email, ttl=LINK_TTL, guest_id=learner.id if learner.kind == "guest" else None
     )
     db.commit()
     link = f"{settings.web_base_url.rstrip('/')}/auth/callback?token={token}"
@@ -178,7 +203,7 @@ def request_magic_link(
     return Response(status_code=204)
 
 
-@router.post("/verify", response_model=VerifyOut)
+@router.post("/verify", response_model=VerifyOut, response_model_exclude_none=True)
 def verify(
     body: VerifyIn, request: Request, response: Response, db: DbSession, settings: AppSettings
 ) -> VerifyOut:
@@ -194,7 +219,15 @@ def verify(
     guests = [
         g for g in (link.guest_id, current.id if current and current.kind == "guest" else None) if g
     ]
-    user = db.scalar(select(User).where(User.email == link.email))
+    user = db.scalar(select(User).where(User.email == link.email, User.deleted_at.is_(None)))
+    if user is not None and user.deletion_due_at is not None:
+        # Scheduled for deletion (M8-03): no session, no merge yet; "Restore it?" decides.
+        db.commit()
+        set_restore_cookie(response, RestoreGrant(user.id, tuple(dict.fromkeys(guests))), settings)
+        return VerifyOut(
+            user=user_out(user),
+            scheduled_deletion=ScheduledDeletionOut(due_at=user.deletion_due_at),
+        )
     if user is None:
         first_guest = db.get(Guest, guests[0]) if guests else None
         user = User(
@@ -207,7 +240,7 @@ def verify(
     db.commit()
 
     set_session_cookies(response, Learner(kind="user", id=user.id), settings)
-    return VerifyOut(user=UserOut(id=user.id, email=str(user.email)))
+    return VerifyOut(user=user_out(user))
 
 
 @router.post("/logout", status_code=204)
@@ -215,4 +248,5 @@ def logout(_csrf: Annotated[None, Csrf], response: Response) -> Response:
     out = Response(status_code=204)
     out.delete_cookie(SESSION_COOKIE)
     out.delete_cookie(CSRF_COOKIE)
+    out.delete_cookie(RESTORE_COOKIE)
     return out

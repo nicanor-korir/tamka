@@ -16,7 +16,8 @@ from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 from sqlalchemy import select
 
-from tamka.auth.session import AppSettings, DbSession
+from tamka.account.settings import hears_native_only
+from tamka.auth.session import AppSettings, DbSession, Learner, optional_learner
 from tamka.core.errors import ApiError
 from tamka.lessons import service
 from tamka.models import ExerciseType, Item, Language, Lesson, Unit
@@ -25,6 +26,7 @@ from tamka.trust.provenance import CheckedBy, checked_by, item_origins
 
 router = APIRouter(prefix="/v1", tags=["lessons"])
 Store = Annotated[ObjectStore, Depends(get_object_store)]
+MaybeLearner = Annotated[Learner | None, Depends(optional_learner)]
 
 AVAILABLE = {"core": 0, "beta": 1}  # languages a visitor can start (not coming_soon)
 
@@ -63,12 +65,13 @@ def demo_item(
     db: DbSession,
     settings: AppSettings,
     store: Store,
+    learner: MaybeLearner,
     lang: Annotated[str | None, Query(min_length=1, max_length=32)] = None,
 ) -> DemoOut:
     """The sample: a servable choose_meaning item in a core or beta language (or `lang`). Items
     with a clip come first, then core before beta, then course order (unit, lesson and item
-    position, then language code). No session needed; nothing is written. `404 no_demo_item`
-    when there's none."""
+    position, then language code). No session needed; nothing is written. With a session, the
+    learner's "Native recordings only" applies (M8-03). `404 no_demo_item` when there's none."""
     rows = db.execute(
         select(Item, Lesson, Unit, Language)
         .join(Lesson, Lesson.id == Item.lesson_id)
@@ -84,7 +87,9 @@ def demo_item(
     ).all()
     if not rows:
         raise ApiError(404, "no_demo_item", "No sample item is available")
-    audio = service.best_audio_by_item(db, [r[0].id for r in rows])
+    audio = service.best_audio_by_item(
+        db, [r[0].id for r in rows], native_only=hears_native_only(db, learner)
+    )
     _, (item, lesson, unit, language) = min(
         enumerate(rows), key=lambda p: (p[1][0].id not in audio, AVAILABLE[p[1][3].status], p[0])
     )

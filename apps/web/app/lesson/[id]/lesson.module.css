@@ -84,6 +84,15 @@
   color: var(--ink-muted);
   font: var(--text-body);
 }
+/* "Show translations" off (M8-03): the hint opens on request. */
+.instruction summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--ink);
+  font: var(--text-label);
+  cursor: pointer;
+}
 
 /* The target text card with its speaker. */
 .card {
@@ -392,4 +401,10 @@
   .header :global(.tk-progress > span) {
     transition: none;
   }
+}
+
+/* M7-06: the "Speak" button that opens the self-compare recorder (speak.module.css), the only
+ * non-block button directly in the body. A selector, not a class: no bytes in the lesson's JS. */
+.body > :global(.tk-btn:not(.tk-btn-block)) {
+  align-self: flex-start;
 }

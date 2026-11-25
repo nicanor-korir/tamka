@@ -136,7 +136,10 @@ def test_topic_suggestions_are_deterministic() -> None:
     rows = lexicon(FIXTURE.parent.parent.parent.parent.parent / "content", "kln-nandi")
     assert suggest_topic(rows["kln-nandi.taman"], config) == ("numbers", "part of speech number")
     assert suggest_topic(rows["kln-nandi.kametit"], config)[0] == "family"
-    assert suggest_topic(rows["kln-nandi.ui"], config) == (None, "no keyword matched")
+    assert suggest_topic(rows["kln-nandi.ui"], config) == ("describing", 'gloss keyword "hard"')
+    assert suggest_topic(rows["kln-nandi.sus"], config) == ("actions", "part of speech verb")
+    assert suggest_topic(rows["kln-nandi.lembechet"], config) == (None, "no keyword matched")
+    assert suggest_topic(rows["kln-nandi.kurket"], config)[0] == "home"  # "door"
     cand = {**rows["kln-nandi.ui"], "provenance": {"source": "ai-candidate", "topic": "work"}}
     assert suggest_topic(cand, config)[0] == "work"
 
@@ -176,7 +179,7 @@ def test_topics_prefills_and_never_overwrites(content: Path, tmp_path: Path) -> 
     assert set(words) == set(lexicon(content, "kln-nandi"))
     assert words["kln-nandi.chamgei"] == "greetings"  # taught in kln-nandi.u01
     assert words["kln-nandi.taman"] == "numbers" and words["kln-nandi.kametit"] == "family"
-    assert words["kln-nandi.ui"] is None
+    assert words["kln-nandi.ui"] == "describing" and words["kln-nandi.ui_go"] == "directions"
 
     # The owner edits one entry and deletes another: a re-run restores only the deleted one.
     text = path.read_text("utf-8")
@@ -517,3 +520,242 @@ def test_an_unusable_reply_skips_that_lesson_only(content: Path, tmp_path: Path)
     runs = record["sentences"]["runs"]
     assert runs and all("error" in r and r["accepted"] == 0 for r in runs)
     assert len(fake.requests) == len(runs)
+
+
+# ── the config: 16 topics ──────────────────────────────────────────────────────────────────
+
+
+def test_every_real_word_has_a_topic_of_the_outline() -> None:
+    """Owner, 2026-11-24: every Nandi and Kiswahili word has a topic (no nulls), and the six new
+    topics have a unit in both languages."""
+    config = load_config(CONFIG)
+    assert list(config.topics)[10:] == ["body", "animals", "nature", "home", "describing",
+                                        "actions"]  # fmt: skip
+    real = REPO / "content"
+    for lang in ("sw", "kln-nandi"):
+        assert {s.topic.name for s in config.slots[lang]} == set(config.topics)
+        words = yaml.safe_load((real / "topics" / f"{lang}.yaml").read_text("utf-8"))["words"]
+        assert set(words) == set(lexicon(real, lang)), lang
+        assert all(t in config.topics for t in words.values()), lang
+
+
+# ── verify: the owner verification file ────────────────────────────────────────────────────
+
+VERIFY_DATE = "2026-11-24"
+
+
+def pending(content: Path, ids: list[str]) -> None:
+    """Make some verified fixture words pending (as the real Hollis words are)."""
+    path = content / "lexicon" / "kln-nandi.jsonl"
+    out = []
+    for line in path.read_text("utf-8").splitlines():
+        row = json.loads(line) if line.strip() else None
+        if row and row["id"] in ids:
+            row["trust"] = "pending_review"
+            row.pop("reviewed_by", None)
+            line = json.dumps(row, ensure_ascii=False)
+        out.append(line)
+    path.write_text("\n".join(out) + "\n", "utf-8")
+
+
+def verify_file(content: Path, words: list[dict[str, Any]]) -> Path:
+    rows = lexicon(content, "kln-nandi")
+    entries = [{"id": w["id"], "text": rows[w["id"]]["text"], "gloss": rows[w["id"]]["gloss_en"],
+                "verified": "no", **w} for w in words]  # fmt: skip
+    path = content / "verify" / "kln-nandi-words.yaml"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(yaml.safe_dump({"lang": "kln-nandi", "words": entries}, allow_unicode=True),
+                    "utf-8")  # fmt: skip
+    return path
+
+
+def verify(content: Path, tmp_path: Path, *extra: str) -> int:
+    return main(["verify", "--lang", "kln-nandi", "--config", str(CONFIG), "--content",
+                 str(content), "--date", VERIFY_DATE, "--studio-scripts",
+                 str(tmp_path / "studio"), *extra])  # fmt: skip
+
+
+def test_verify_applies_the_owners_decisions(content: Path, tmp_path: Path) -> None:
+    family = ["kln-nandi.lakwet", "kln-nandi.kwanda", "kln-nandi.chereret", "kln-nandi.kiplekwet"]
+    pending(content, family)
+    verify_file(content, [
+        {"id": "kln-nandi.lakwet", "verified": True},  # YAML `yes`
+        # A correction typed in decomposed form (a test string, not Nandi): stored NFC.
+        {"id": "kln-nandi.kwanda", "verified": "yes", "fix_text": "kwandá",
+         "fix_gloss": "father (test)"},
+        {"id": "kln-nandi.chereret", "verified": "reject"},
+        {"id": "kln-nandi.kiplekwet", "verified": False},  # YAML `no`
+    ])  # fmt: skip
+    before = lexicon(content, "kln-nandi")
+    lines_before = (content / "lexicon" / "kln-nandi.jsonl").read_text("utf-8").splitlines()
+    assert verify(content, tmp_path) == 0
+    words = lexicon(content, "kln-nandi")
+    stamp = {"by": "owner", "role": "kln-nandi lead", "via": "content/verify/kln-nandi-words.yaml",
+             "date": VERIFY_DATE}  # fmt: skip
+
+    lakwet = words["kln-nandi.lakwet"]
+    assert lakwet["trust"] == "verified" and lakwet["reviewed_by"] == ["owner"]
+    assert "reviewed_revision" not in lakwet  # unchanged text: revision 1
+    assert lakwet["verification"] == {"decision": "verified", **stamp}
+
+    kwanda = words["kln-nandi.kwanda"]
+    assert kwanda["text"] == "kwandá" and kwanda["gloss_en"] == "father (test)"
+    assert kwanda["trust"] == "verified" and kwanda["reviewed_revision"] == 2  # a new revision
+    assert kwanda["verification"]["corrected_from"] == {"text": "kwanda", "gloss_en": "father"}
+    assert kwanda["form_short"] == before["kln-nandi.kwanda"]["form_short"]  # source form kept
+
+    chereret = words["kln-nandi.chereret"]
+    assert chereret["trust"] == "rejected" and "reviewed_by" not in chereret
+    assert chereret["verification"] == {"decision": "rejected", **stamp}
+    assert words["kln-nandi.kiplekwet"] == before["kln-nandi.kiplekwet"]
+
+    # Every other line keeps its bytes; the words not in the file are untouched.
+    lines_after = (content / "lexicon" / "kln-nandi.jsonl").read_text("utf-8").splitlines()
+    assert [a for a, b in zip(lines_before, lines_after, strict=True) if a != b] == [
+        x for x in lines_before if json.loads(x)["id"] in family[:3]
+    ]
+
+    # The studio script: not rejected words, current text, verified or pending.
+    tsv = (tmp_path / "studio" / "kln-nandi" / "20-verify-words.tsv").read_text("utf-8")
+    rows = [r.split("\t") for r in tsv.splitlines() if r and not r.startswith("#")][1:]
+    assert [(r[1], r[3]) for r in rows] == [
+        ("lakwet", "kln-nandi.lakwet,hollis1909,verified"),
+        ("kwandá", "kln-nandi.kwanda,hollis1909,verified"),
+        ("kiplekwet", "kln-nandi.kiplekwet,hollis1909,pending"),
+    ]
+    import hashlib
+
+    assert rows[0][0] == "kln-nandi-" + hashlib.sha256(b"kln-nandi\nlakwet").hexdigest()[:10]
+
+    # Idempotent: a second run changes nothing (not even the date).
+    after = snapshot(content)
+    assert verify(content, tmp_path, "--date", "2027-01-01") == 0
+    assert snapshot(content) == after
+
+
+def test_verified_words_from_the_file_get_lessons_in_their_topic(
+    content: Path, tmp_path: Path
+) -> None:
+    """Learn: once verified from the file, the words are built into their topic's unit like any
+    verified word (unverified and rejected ones never are)."""
+    family = ["kln-nandi.lakwet", "kln-nandi.kwanda", "kln-nandi.chereret", "kln-nandi.kiplekwet"]
+    pending(content, family)
+    verify_file(content, [{"id": "kln-nandi.lakwet", "verified": "yes"},
+                          {"id": "kln-nandi.kwanda", "verified": "yes"},
+                          {"id": "kln-nandi.chereret", "verified": "reject"},
+                          {"id": "kln-nandi.kiplekwet", "verified": "no"}])  # fmt: skip
+    assert verify(content, tmp_path) == 0
+    assert run(content, tmp_path, "build", "--lang", "kln-nandi", client=NoLlm()) == 0
+    data = unit(content, "kln-nandi/unit-06-family.json")
+    taught = {lid for les in data["lessons"] for i in les["items"] for lid in i["lexemes"]}
+    assert {"kln-nandi.lakwet", "kln-nandi.kwanda"} <= taught
+    assert not {"kln-nandi.chereret", "kln-nandi.kiplekwet"} & taught
+    options = {o for les in data["lessons"] for i in les["items"]
+               for o in i["answer"].get("options", [])}  # fmt: skip
+    assert "chereret" not in options and "kiplekwet" not in options
+
+
+def test_verify_skips_risky_words_and_refuses_a_bad_file(
+    content: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    pending(content, ["kln-nandi.ngetet"])
+    verify_file(content, [
+        # The owner edited `text` instead of writing fix_text: left alone, with a hint.
+        {"id": "kln-nandi.ngetet", "verified": "yes", "text": "edited"},
+        # A correction to a word lesson items already use: only /reviewer re-sends the items.
+        {"id": "kln-nandi.chamgei", "verified": "yes", "fix_text": "Chamgei!"},
+    ])  # fmt: skip
+    before = snapshot(content)
+    assert verify(content, tmp_path) == 0
+    out = capsys.readouterr().out
+    assert "skipped kln-nandi.ngetet" in out and "fix_text, not text" in out
+    assert "skipped kln-nandi.chamgei" in out and "/reviewer" in out
+    assert snapshot(content) == before
+
+    bad_files = [
+        ({"verified": "maybe"}, "write yes, no or reject"),
+        ({"verified": "yes", "topic": "body"}, "content/topics/kln-nandi.yaml"),
+    ]
+    for bad, why in bad_files:
+        verify_file(content, [{"id": "kln-nandi.ngetet", **bad}])
+        assert verify(content, tmp_path) == 2
+        assert why in capsys.readouterr().err
+    path = content / "verify" / "kln-nandi-words.yaml"
+    path.write_text("lang: kln-nandi\nwords:\n  - id: kln-nandi.nope\n    verified: yes\n", "utf-8")
+    assert verify(content, tmp_path) == 2
+    assert "not in content/lexicon/kln-nandi.jsonl" in capsys.readouterr().err
+    assert snapshot(content) == {**before, "verify/kln-nandi-words.yaml": path.read_bytes()}
+
+
+def set_rows(content: Path, changes: dict[str, dict[str, Any]]) -> None:
+    """Edit Nandi lexicon lines (`None` removes a key), as the nightly export would write them."""
+    path = content / "lexicon" / "kln-nandi.jsonl"
+    out = []
+    for line in path.read_text("utf-8").splitlines():
+        row = json.loads(line) if line.strip() else None
+        if row and row["id"] in changes:
+            for key, value in changes[row["id"]].items():
+                if value is None:
+                    row.pop(key, None)
+                else:
+                    row[key] = value
+            line = json.dumps(row, ensure_ascii=False)
+        out.append(line)
+    path.write_text("\n".join(out) + "\n", "utf-8")
+
+
+def test_verify_never_overturns_a_decision_made_in_the_app(
+    content: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """R-10 precedence (docs/07 → Owner verification file): the file decides pending words and
+    may change its own decisions, but never overturns one made in /reviewer (here as the nightly
+    export writes them into the lexicon: a reviewer's signature, or `rejected`)."""
+    family = ["kln-nandi.lakwet", "kln-nandi.kwanda", "kln-nandi.chereret"]
+    pending(content, family)
+    reviewer = "user:00000000-0000-0000-0000-000000000001"
+    set_rows(content, {
+        "kln-nandi.lakwet": {"trust": "verified", "reviewed_by": [reviewer]},
+        "kln-nandi.chereret": {"trust": "rejected"},
+    })  # fmt: skip
+    verify_file(content, [
+        {"id": "kln-nandi.lakwet", "verified": "reject"},  # verified in the app
+        {"id": "kln-nandi.chereret", "verified": "yes"},  # rejected in the app
+        {"id": "kln-nandi.kwanda", "verified": "yes"},  # still pending: the file decides
+    ])  # fmt: skip
+    before = lexicon(content, "kln-nandi")
+    assert verify(content, tmp_path) == 0
+    out = capsys.readouterr().out
+    assert "skipped kln-nandi.lakwet" in out and "doesn't overturn" in out
+    assert "skipped kln-nandi.chereret" in out
+    after = lexicon(content, "kln-nandi")
+    assert after["kln-nandi.lakwet"] == before["kln-nandi.lakwet"]
+    assert after["kln-nandi.chereret"] == before["kln-nandi.chereret"]
+    assert after["kln-nandi.kwanda"]["trust"] == "verified"
+    assert after["kln-nandi.kwanda"]["reviewed_by"] == ["owner"]
+
+    # `yes` on a word the app verified agrees with it: nothing to do, the signatures stay.
+    verify_file(content, [{"id": "kln-nandi.lakwet", "verified": "yes"}])
+    assert verify(content, tmp_path) == 0
+    assert lexicon(content, "kln-nandi")["kln-nandi.lakwet"]["reviewed_by"] == [reviewer]
+
+    # The file may change its own mind: kwanda, verified from the file, is now rejected.
+    verify_file(content, [{"id": "kln-nandi.kwanda", "verified": "reject"}])
+    assert verify(content, tmp_path) == 0
+    assert lexicon(content, "kln-nandi")["kln-nandi.kwanda"]["trust"] == "rejected"
+
+    # A word the file verified that a reviewer later rejected in the app (export: `rejected`, the
+    # file's stamp still says verified) isn't the file's decision any more.
+    stamp = {"decision": "verified", "by": "owner", "role": "kln-nandi lead",
+             "via": "content/verify/kln-nandi-words.yaml", "date": VERIFY_DATE}  # fmt: skip
+    set_rows(content, {"kln-nandi.kwanda": {"trust": "rejected", "reviewed_by": None,
+                                            "verification": stamp}})  # fmt: skip
+    verify_file(content, [{"id": "kln-nandi.kwanda", "verified": "yes"}])
+    assert verify(content, tmp_path) == 0
+    assert "skipped kln-nandi.kwanda" in capsys.readouterr().out
+    assert lexicon(content, "kln-nandi")["kln-nandi.kwanda"]["trust"] == "rejected"
+
+
+def test_verify_without_a_file_does_nothing(content: Path, tmp_path: Path) -> None:
+    before = snapshot(content)
+    assert run(content, tmp_path, "verify", "--lang", "sw") == 0
+    assert snapshot(content) == before

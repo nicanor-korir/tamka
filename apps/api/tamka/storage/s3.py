@@ -14,6 +14,24 @@ if TYPE_CHECKING:
     from mypy_boto3_s3 import S3Client
 
 
+# S-01: botocore's defaults are 60 s to connect, 60 s to read and up to 5 legacy retries, so a
+# request touching a dead store could hang for minutes. These fail within ~half a minute; the API
+# then answers 503 storage_unavailable (tamka.core.errors). Signing URLs never calls storage.
+CONNECT_TIMEOUT_S = 3
+READ_TIMEOUT_S = 10
+MAX_ATTEMPTS = 2
+
+
+def client_config() -> Config:
+    return Config(
+        signature_version="s3v4",
+        s3={"addressing_style": "path"},
+        connect_timeout=CONNECT_TIMEOUT_S,
+        read_timeout=READ_TIMEOUT_S,
+        retries={"max_attempts": MAX_ATTEMPTS, "mode": "standard"},
+    )
+
+
 def _client(settings: Settings, endpoint_url: str | None) -> "S3Client":
     return boto3.client(
         "s3",
@@ -21,7 +39,7 @@ def _client(settings: Settings, endpoint_url: str | None) -> "S3Client":
         aws_access_key_id=settings.s3_access_key_id,
         aws_secret_access_key=settings.s3_secret_access_key,
         region_name=settings.s3_region,
-        config=Config(signature_version="s3v4", s3={"addressing_style": "path"}),
+        config=client_config(),
     )
 
 

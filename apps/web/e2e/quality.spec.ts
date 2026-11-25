@@ -13,6 +13,9 @@ interface QualityApi {
   reviewers: Array<{ lang: string; name: string; lead: number; regular: number; verified_items: number }>;
   auto_check_misses: { reviewed: number } | null;
   candidate_rejection: Array<{ lang: string; name: string; decided: number; min_decided: number; rejection_rate: number | null }>;
+  public_heldout: Array<{ run_id: string; status: string }>;
+  word_probe: Array<{ lang: string; name: string; run_id: string | null; n: number; min_n: number; measured: boolean; verdicts: Array<{ words: number }> }>;
+  candidate_runs: Array<{ run_id: string; proposed: number }>;
 }
 
 test("the page shows the API's numbers and labels smoke results", async ({ page }) => {
@@ -72,6 +75,28 @@ test("the page shows the API's numbers and labels smoke results", async ({ page 
     } else {
       await expect(row.getByRole("cell").first()).toHaveText(String(r.decided));
     }
+  }
+
+  // P6: public held-out results carry the contamination caveat and their run id.
+  if (api.public_heldout.length > 0) {
+    await expect(page.getByRole("heading", { level: 3, name: "Public held-out set (contamination risk)" })).toBeVisible();
+    await expect(page.getByText("Public data: models may have seen it.", { exact: true })).toBeVisible();
+    await expect(page.locator("[data-heldout-caveat]")).toContainText(api.public_heldout[0]!.run_id);
+  }
+
+  // P6: the word-knowledge probe per language (counts always, shares from 20 words).
+  const probe = page.getByRole("region", { name: "Does the AI know the words?", exact: true });
+  expect(api.word_probe.map((r) => r.lang).slice(0, 2)).toEqual(["sw", "kln-nandi"]);
+  for (const r of api.word_probe) {
+    const row = probe.getByRole("row", { name: new RegExp(r.name) });
+    if (r.run_id === null) {
+      await expect(row.getByRole("cell")).toHaveText(["Not measured yet"]);
+    } else {
+      await expect(row.getByRole("cell").first()).toHaveText(r.measured ? String(r.n) : `${r.n} of ${r.min_n}`);
+    }
+  }
+  for (const run of api.candidate_runs) {
+    await expect(probe.locator("[data-candidate-runs]")).toContainText(run.run_id);
   }
 });
 
