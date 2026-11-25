@@ -453,7 +453,7 @@ export async function focusStop(page: Page): Promise<FocusStop> {
       const [hi, lo] = [lum(fg), lum([r, g, b])].sort((x, y) => y - x);
       contrast = Math.round(((hi! + 0.05) / (lo! + 0.05)) * 100) / 100;
     }
-    return { none: false, label, visible: outline || shadow, contrast, inMain, tabIndex: el.tabIndex, colors: `${ring} on ${behind}` };
+    return { none: false, label, visible: outline || shadow, contrast, inMain, tabIndex: el.tabIndex, colors: `${ring} on ${behind}; outline ${s.outlineStyle} ${s.outlineWidth} ${s.outlineColor}; shadow ${s.boxShadow}; focus-visible ${el.matches(":focus-visible")}` };
   });
 }
 

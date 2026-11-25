@@ -245,7 +245,7 @@ async function fromTop(page: Page): Promise<void> {
       start.addEventListener("blur", () => setTimeout(() => start.remove()), { once: true });
     });
     await page.keyboard.press("Tab");
-    await expect(page.locator(":focus")).toHaveText("Skip to main content", { timeout: 1_000 });
+    await expect.poll(() => page.evaluate(() => document.activeElement?.textContent?.trim()), { timeout: 1_000 }).toBe("Skip to main content");
   }).toPass({ timeout: 15_000 });
 }
 
