@@ -112,30 +112,44 @@ From `evals/results/` and `GET https://tamka.nicanor.xyz/api/v1/quality` (read 2
 
 ### Docs vs code
 
-1. **`10-owner-candidates.tsv` size.** docs/12 → Recording studio says it has 329 lines (274 Hollis
-   words + 53 sentences + 2 owner sentences). Since `59221a5` the Hollis words moved to the generated
-   `20-verify-words.tsv`; `10-owner-candidates.tsv` now has 55 lines.
-2. **Usable minutes are stale.** docs/12 → "How much to record" says Nandi 2.3 min / 99 lines and
-   Kiswahili 0.6 min / 21 lines; the takes on disk are now 107 accepted Nandi takes (3.3 min of
-   audio) and 22 Kiswahili.
-3. **Kakara fine-tune.** docs/06 §8.4 plans to "continue training" Kakara; docs/12 and
-   `configs/finetune.kln-nandi.yaml` say Kakara can't be fine-tuned with approved parts (StyleTTS2
-   helper models unapproved) and point the Nandi fine-tune at Sauti TTS instead.
-4. **Non-commercial plans.** docs/06 §6 and §8.3/§8.5 still plan NLLB LoRA fine-tunes and an
-   MMS-1b-all comparison; both are CC BY-NC 4.0, which the register forbids for anything learners
-   see. NLLB-600M is **still used** in the generator's back-translation check (b) and as an eval
-   system: flagged again here.
-5. **Experiment tracking.** docs/06 §7 says "choose MLflow or W&B in M6 and record it in an ADR";
-   no such ADR exists, and the own-voice trainer logs to local files by design (docs/12).
-6. **Planned files that don't exist:** `ml/tamka_ml/text/kln_normalize.py` (§8.1),
-   `evals/speech/kln-nandi/clean/` and `evals/sets/kln-nandi/tts-rating.jsonl` (§8.2).
-7. **Stale counts.** docs/00-KIT says `content/` has 37 lexemes and 58 items (now 576 lexemes);
-   the probe on `/quality` covers 5 Nandi words, while 33 are verified now.
-8. **Brief vs repo layout.** Voice code is `research/voices/` (`tamka_voices`), not `ml/voices/`.
-9. **ADR 0006** still says the DAC codec "waits for the owner's OK"; it was approved on 2026-11-23
-   (docs/12). ADRs record the decision at the time, so this is history, not an error.
-10. **Whisper on Nandi.** Docs say Nandi transcripts are "never scored"; `research/voices` enforces
-    it. docs/06 §8.3's baseline (`Rekody/...-kalenjin`) still has an unresolved licence row.
+Re-checked against `main` on 2026-11-25 (owner asked for the list to be fixed). Each item says
+what the doc says, what the repository has, and what fixes it. The first version of this list had
+three items that weren't disagreements (the brief's `ml/voices/` path, ADR 0006's history and
+the Nandi "never scored" rule, which the code does enforce); they were removed.
+
+1. **`10-owner-candidates.tsv` size.** docs/12 → Recording studio says the file has 329 lines
+   (274 Hollis words, 53 sentences, 2 owner sentences). Since `59221a5` the Hollis words live in
+   the generated `20-verify-words.tsv` (same ids), and `10-owner-candidates.tsv` has 55 lines.
+   *Fixed here:* the docs/12 sentence now says 55 lines.
+2. **"Usable now" minutes.** docs/12 → "How much to record" gives a snapshot from 2026-11-24
+   (Nandi 2.3 min / 99 lines, Kiswahili 0.6 min / 21 lines). The studio now holds 107 accepted Nandi
+   takes (3.3 min of audio) and 22 Kiswahili takes. The snapshot is dated, so it isn't wrong, but
+   it is no longer current. *Fixed here:* docs/12 now says it is a snapshot and points to `studio report`.
+3. **Fine-tuning Kakara.** docs/06 §8.4 says to "continue training" Kakara. docs/12 and
+   `research/voices/configs/finetune.kln-nandi.yaml` say Kakara can't be fine-tuned with approved
+   parts (StyleTTS2's helper models), and send the Nandi fine-tune to Sauti TTS. *Fix:* owner
+   decision 1 (2026-11-25): Kakara speaker adaptation first, Sauti second, once the helper weights
+   are licence-checked (T1).
+4. **Non-commercial plans.** docs/06 §6, §8.3 and §8.5 still plan NLLB LoRA fine-tunes and an
+   MMS-1b-all comparison, both CC BY-NC 4.0. NLLB-600M is still used by the generator's
+   back-translation check (b) and as the eval system `nllb-600m-zs`. *Fix:* owner decision 3:
+   MADLAD-400-3B-MT replaces NLLB in the check only if it wins on the clean Nandi set.
+5. **Experiment tracking.** docs/06 §7 said "choose MLflow or W&B in M6 and record it in an ADR",
+   and no ADR existed. *Fixed here:* [ADR 0008](adr/0008-experiment-tracking.md), with §7 pointing
+   to it.
+6. **Planned files that don't exist:** `ml/tamka_ml/text/kln_normalize.py` (docs/06 §8.1),
+   `evals/speech/kln-nandi/clean/` and `evals/sets/kln-nandi/tts-rating.jsonl` (§8.2). These are
+   plans, not errors. *Fix:* tasks T6, T7 and T9 below.
+7. **docs/00-KIT content count.** It says `content/` holds "37 lexemes, 58 items". The lexicons
+   now hold 576 lexemes (282 Nandi, 283 Kiswahili, 11 Gĩkũyũ). *Fixed here:* the kit points to
+   the Content table above instead of a fixed number.
+8. **WAXAL licence.** The docs/06 register row says CC BY 4.0. The dataset card says CC BY-SA 4.0
+   for most providers and CC BY 4.0 for the University of Ghana
+   (https://huggingface.co/datasets/google/WaxalNLP). It isn't used yet. *Fixed here:* the row
+   now says so.
+9. **The Kalenjin ASR rows.** docs/06 had `Rekody/whisper-large-v3-turbo-kalenjin` as "check the
+   model card", and docs/12 → What comes next lists it as needing a licence check. Its card says MIT.
+   *Fixed here:* the register rows (owner decision 2).
 
 ---
 
@@ -603,6 +617,43 @@ From Monday 2026-11-30. Each task is small, has a cost cap, and ends with someth
     way an ADR closes docs/06 §7.
 14. **Listening panel:** who the Nandi listeners are and how many (≥ 5 reviewers for release
     decisions; ≥ 30 before any published MOS).
+
+### Owner decisions, 2026-11-25
+
+The owner answered all 14 the same day. The answers are quoted, followed by what each changes.
+Where the plan above differs, **these answers win**. Also logged in
+[DECISIONS → 2026-11-25](DECISIONS.md#2026-11-25).
+
+| # | Owner's answer (verbatim) | What it changes |
+| --- | --- | --- |
+| 1 | "Both, in order: Kakara speaker adaptation first. Sauti LoRA for Nandi second, on the same 20-minute dataset, only after the Kakara smoke run is rated. Set new_language_ok: true for that one run. Combined smoke cap $5." | T5 is the Kakara smoke run. A new T5b, the Sauti LoRA Nandi smoke run on the same dataset, starts only after the Kakara run's ratings are committed, and is the only run with `new_language_ok: true` (set in that run's config and reverted after). Both smoke runs share **$5**. Before any training: decision 9 (the owner reviews the `kln_g2p` rules) and T1's licence check of the StyleTTS2 helper weights and `kakara.pth` |
+| 2 | "Approved for research evaluation only: Tonykip/whisper-kalenjin-v3-turbo and Rekody/whisper-large-v3-turbo-kalenjin." | Register rows added (docs/06). They are hints only, never approval or product. Pinned in `models.lock` at their first download (T4) |
+| 3 | "Approved: google/madlad400-3b-mt for evaluation; it replaces NLLB in the back-translation check only if it wins on the clean Nandi set." | Register row added. The swap waits for the clean Nandi set (T6) and a run on it (T10) |
+| 4 | "AfriVoices-KE: not used and nothing waits on it. Draft the access request and a short email to KalenjinAI asking about the terms of Kakara's training data, for me to send. Record the open question in the licence register." | Stage 5b loses its AfriVoices fine-tune: ASR is evaluation-only with the two approved models. Drafts: [outreach/afrivoices-access-request.md](outreach/afrivoices-access-request.md), [outreach/kalenjinai-kakara-data-terms.md](outreach/kalenjinai-kakara-data-terms.md). The open question is in the AfriVoices-KE register row |
+| 5 | "Approved: training on the USIU Kalenjin-Kiswahili corpus (CC BY 4.0, with attribution), deduplicated against every eval set. If it cannot be downloaded within a few minutes, stop and tell me." | Register row updated. The download belongs to T7 (not this docs task): if it takes more than a few minutes, the task stops and reports |
+| 6 | "Approved: Silero VAD, pyloudnorm, DeepFilterNet. Brouhaha and SQUIM Objective: show me their use restrictions first." | Three register rows added. Restrictions for the other two: [licences/brouhaha-squim.md](licences/brouhaha-squim.md) (Brouhaha's GitHub copy is MIT, its Hugging Face copy is a gated "openrail" with no text; SQUIM Objective is CC BY 4.0) |
+| 7 | "Approved: GlotLID." | Register row added (Apache-2.0 plus notices; no use restriction) |
+| 8 | "Recording: 60 min each from me and my wife, 20 first; a corpus recording flow (another agent builds it)." | Recording target is fixed. The corpus recording flow is a separate task, not in this plan |
+| 9 | "Agreed: optional reviewer-written pronunciation notes; I will choose the 20 tone pairs. I also review the kln_g2p rule table before any training." | New gate before T5: the owner reviews `kln_g2p.py`'s rule table (a read-only listing of its rules for him to mark). The pronunciation-note field is a later task, written by reviewers, never generated |
+| 10 | "Budget: $2 baselines, $5 smoke runs, $10 two voices, $4 MT, rest reserve." | Caps: T4 $2, T5 + T5b $5 together, T9 $10, T10 $4. Reserve about $3.15 of the $24.15 |
+| 11 | "Kiswahili stays native-only. Sauti on Kiswahili sentences is parked." | No Kiswahili TTS work in these six weeks |
+| 12 | "Weights and recordings stay local, never on Hugging Face. Add a documented backup step: one encrypted copy to an external drive, and tell me the exact command." | Backup step: [research/voices/README → Encrypted backup](../research/voices/README.md#encrypted-backup-of-recordings-and-voice-weights) (an `hdiutil` AES-256 sparse bundle plus `rsync -a --delete`) |
+| 13 | "Both: lock files stay the source of truth; add MLflow locally for run comparison. Close docs/06 section 7 with an ADR." | [ADR 0008](adr/0008-experiment-tracking.md). docs/06 §7 now points to it. MLflow's register row added. The import task comes in week 3 |
+| 14 | "I have Nandi listeners. Add a way to invite 5 reviewers to the blind listening page and report results with the number of listeners." | New task T12: the blind listening page (`eval_voice.py`) gets per-listener invites for 5 Nandi reviewers. Answers are kept per listener, and `--score` reports each system's result with the number of listeners (n) and the number of ratings |
+
+**Updated sequence**, replacing the cost caps and order above where they differ:
+
+| Week | Task | Cap |
+| --- | --- | --- |
+| 1 | T1 licence pack (**done in docs, 2026-11-25**: register rows, Brouhaha/SQUIM page, outreach drafts). Left for T1: read the StyleTTS2 helper-weight and `kakara.pth` licences before T5 | $0 |
+| 1 | T2 studio: trailing-silence nudge; the wife's speaker id and consent. The corpus recording flow is another agent's task | $0 |
+| 2 | T3 audio prep v2 (Silero VAD, pyloudnorm, DeepFilterNet on flagged clips); T4 baseline pod (the two Kalenjin Whisper models on the owner's takes, MADLAD zero-shot) | $2 |
+| 2 | **Owner:** review the `kln_g2p` rule table and choose the 20 tone pairs | $0 |
+| 3 | T5 Kakara smoke run (20 min); owner rates it; then T5b Sauti LoRA Nandi smoke run on the same dataset; T13 MLflow local import | $5 for both |
+| 3 | T6 clean Nandi set (owner); T12 listening invites for 5 reviewers | $0 |
+| 4 | T7 text cleaning (USIU download with the few-minutes rule, GlotLID, labelled sample, dedup against every eval set) | $0 |
+| 5 | T9 two full Kakara voices, rated by the 5 invited reviewers (n reported) | $10 |
+| 6 | T10 MADLAD LoRA; swap NLLB in the check only if it wins on the clean set; T11 move a passing voice into `ml/` | $4 |
 
 ---
 

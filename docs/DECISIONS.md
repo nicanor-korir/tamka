@@ -46,8 +46,29 @@ Work stopped when the weekly usage limit was reached (resets 29 Nov). Main is gr
 | Record more of your own voice (R-09) | Your voice | About 20 more minutes of Kiswahili, then about 18 of Nandi (minimum 20 minutes each; 60 is the aim), in the studio (`cd research/voices && uv run python -m tamka_voices.studio`). Then follow `research/voices/RUNPOD.md` (docs/12) |
 | Choose the Nandi base model (R-09) | Your call | **Sauti TTS** (ready now) or **Kakara** (needs the StyleTTS2 helper models approved first). The Nandi fine-tune config is refused until you choose |
 | Fix `content/lexicon/kln-nandi.jsonl` in your local checkout | Only your checkout has it | Line 3 spans several lines; content tools need one JSON object per line. Join it into one line before committing (`pnpm content:validate` checks it) |
-| A69: ML pipeline plan decisions (R-12) | Your call: models, datasets, budget, your voices | Read [docs/14 → Owner decisions](14-ML-PIPELINE-PLAN.md#owner-decisions) (14 numbered items: Nandi voice base, Kalenjin ASR checkers, MADLAD to replace NLLB, AfriVoices access, USIU for training, audio tools, GlotLID, recording plan with your wife's consent, tone notes, the $24.15 split, Kiswahili, where weights live, tracking, listening panel). Nothing in the plan is approved until you answer; the first task (T1) costs $0 |
+| A69: ML pipeline plan, what's left for you (R-12) | Your call, your email, your drive | The 14 decisions are answered ([docs/14 → Owner decisions, 2026-11-25](14-ML-PIPELINE-PLAN.md#owner-decisions-2026-11-25)). Still yours: (1) send [the AfriVoices request](outreach/afrivoices-access-request.md) and [the KalenjinAI email](outreach/kalenjinai-kakara-data-terms.md) and paste the answers into docs/06; (2) Brouhaha (GitHub MIT copy, Hugging Face copy or none) and SQUIM Objective (yes or no): [licences/brouhaha-squim.md](licences/brouhaha-squim.md); (3) review the `kln_g2p` rule table and choose the 20 tone pairs before the first training run; (4) your wife's studio consent; (5) create the encrypted backup once ([research/voices/README → Encrypted backup](../research/voices/README.md#encrypted-backup-of-recordings-and-voice-weights)) |
 | Paid providers (Sentry, SMS) | Accounts and money | See "Waiting on accounts" below |
+
+---
+
+## 2026-11-25
+
+### ML pipeline plan (R-12), owner
+Answers to the 14 questions in [docs/14](14-ML-PIPELINE-PLAN.md#owner-decisions-2026-11-25), quoted there in full.
+- **Owner:** Nandi voice: Kakara speaker adaptation first; Sauti TTS LoRA for Nandi second, on the same 20-minute dataset, only after the Kakara smoke run is rated, with `new_language_ok: true` for that one run. Combined smoke cap **$5**.
+- **Owner:** `Tonykip/whisper-kalenjin-v3-turbo` and `Rekody/whisper-large-v3-turbo-kalenjin` (MIT) approved for **research evaluation only**.
+- **Owner:** `google/madlad400-3b-mt` (Apache-2.0) approved for evaluation. It replaces NLLB in the back-translation check **only if it wins on the clean Nandi set**.
+- **Owner:** AfriVoices-KE is **not used**, and nothing waits on it. Drafts of an access request and a KalenjinAI email about Kakara's training-data terms are ready for the owner to send. The open question is in the licence register.
+- **Owner:** training on the USIU Kalenjin–Kiswahili corpus is approved (CC BY 4.0, attribution), deduplicated against every eval set. If the download takes more than a few minutes, stop and report.
+- **Owner:** Silero VAD, pyloudnorm and DeepFilterNet are approved. Brouhaha and SQUIM Objective wait for the owner to read their restrictions ([docs/licences/brouhaha-squim.md](licences/brouhaha-squim.md)).
+- **Owner:** GlotLID is approved.
+- **Owner:** recording target: 60 minutes each from the owner and his wife in Nandi, 20 first. A corpus recording flow is built by another task.
+- **Owner:** optional reviewer-written pronunciation notes. The owner chooses the 20 tone pairs and reviews the `kln_g2p` rule table before any training.
+- **Owner:** budget: $2 baselines, $5 smoke runs, $10 two voices, $4 MT; the rest (about $3.15) is reserve.
+- **Owner:** Kiswahili stays native-only. Sauti on Kiswahili sentences is parked.
+- **Owner:** weights and recordings stay local, never on Hugging Face, with one encrypted copy on an external drive ([research/voices/README → Encrypted backup](../research/voices/README.md#encrypted-backup-of-recordings-and-voice-weights)).
+- **Owner:** lock files stay the source of truth, and MLflow runs locally for comparison only ([ADR 0008](adr/0008-experiment-tracking.md); closes docs/06 §7).
+- **Owner:** five Nandi reviewers get invites to the blind listening page, and results are reported with the number of listeners (task T12).
 
 ---
 

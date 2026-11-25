@@ -39,7 +39,7 @@ docs/14-ML-PIPELINE-PLAN.md   Text and audio ML pipeline plan (Nandi first): res
 docs/adr/                     Architecture decision records
 db/schema.sql                 Reference Postgres schema (tested on Postgres 16 + pgvector)
 docker-compose.yml            Local Postgres + pgvector and SeaweedFS (S3; ADR 0004)
-content/                      Seed lessons and lexicons (sw, ki, nandi) plus JSON schemas: 37 lexemes, 58 items
+content/                      Seed lessons and lexicons (sw, ki, nandi) plus JSON schemas (counts: docs/14 → Content)
 evals/                        Eval set format, smoke fixtures, manifest
 research/                     AI experiments that don't ship to learners (research/voices: stock TTS)
 design/                       tokens.json, tamka.css (tokens + all tk-* components), SCREENS.md
