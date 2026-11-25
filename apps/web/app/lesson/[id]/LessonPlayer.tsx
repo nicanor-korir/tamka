@@ -736,6 +736,15 @@ function ListenType({ item, lang, lessonLang, selection, feedback, disabled, pro
  */
 function MatchPairs({ item, lang, selection, disabled, promptRef, onTap }: ItemViewProps) {
   const tiles = item.pairs ?? { left: [], right: [] };
+  const box = useRef<HTMLDivElement>(null);
+  const matchedCount = selection?.kind === "pairs" ? selection.matched.length : 0;
+  // M7-01: a matched tile is disabled, which drops its focus to <body>. Move focus to the first open
+  // tile (or to Check once every pair is matched), so keyboard and screen-reader users keep their place.
+  useEffect(() => {
+    const el = document.activeElement;
+    if (!matchedCount || !(el === document.body || (el instanceof HTMLButtonElement && el.disabled && box.current?.contains(el)))) return;
+    (box.current?.querySelector<HTMLButtonElement>("button:enabled") ?? box.current?.closest("main")?.querySelector<HTMLButtonElement>("footer button:enabled"))?.focus();
+  }, [matchedCount]);
   if (selection?.kind !== "pairs") return null;
   const sel = selection;
   const keyed = tiles.left.length + tiles.right.length <= 9;
@@ -781,7 +790,7 @@ function MatchPairs({ item, lang, selection, disabled, promptRef, onTap }: ItemV
     <>
       <Prompt promptRef={promptRef}>{item.prompt.instruction ?? "Match the pairs"}</Prompt>
       <p className={styles.instruction}>Tap a word on each side to match them.</p>
-      <div className={styles.tiles}>
+      <div ref={box} className={styles.tiles}>
         {column("left", tiles.left, 0)}
         {column("right", tiles.right, tiles.left.length)}
       </div>

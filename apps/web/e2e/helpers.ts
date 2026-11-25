@@ -3,7 +3,7 @@ import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
-import { expect, type Browser, type BrowserContext, type Page, type TestInfo } from "@playwright/test";
+import { expect, type Browser, type BrowserContext, type Locator, type Page, type TestInfo } from "@playwright/test";
 
 export interface ContentItem {
   id: string;
@@ -300,4 +300,184 @@ export async function completeLessonViaApi(
   }
   const done = await page.request.post(`/api/v1/lessons/${lessonId}/complete`, { headers, data: { duration_ms: durationMs, lesson_session_id: lesson.lesson_session_id } });
   expect(done.ok(), await done.text()).toBe(true);
+}
+
+/** Ages a learner's cards by `days` with the dev CLI (`python -m tamka.dev.age_cards`), so their words come due. */
+export function ageCards(learnerId: string, days: number): void {
+  const out = execFileSync("uv", ["--directory", API_DIR, "run", "python", "-m", "tamka.dev.age_cards", learnerId, String(days)], {
+    env: { ...process.env, ENV: process.env.ENV ?? "test" },
+    encoding: "utf8",
+  });
+  expect(out).toMatch(/aged [1-9]\d* cards/);
+}
+
+/** M7-06: the item that gets a native clip in e2e (CI has no learner-facing clips otherwise). */
+export const SPEAK_LESSON = "sw.u01.l02";
+export const SPEAK_ITEM = "sw.u01.l02.i01"; // choose_meaning "Unaitwa nani?"
+
+/**
+ * Gives SPEAK_ITEM a native clip, recorded from Chromium's fake microphone by a consenting sw
+ * reviewer through the M7-08 item recording API. Idempotent: does nothing once the item has a clip.
+ */
+export async function recordNativeClip(browser: Browser, testInfo: TestInfo): Promise<void> {
+  const email = `e2e-speak-${Date.now()}-${testInfo.workerIndex}-${testInfo.retry}@example.com`;
+  grantReviewer(email, "sw");
+  const context = await signIn(browser, email, testInfo);
+  try {
+    const page = await context.newPage();
+    const served = (await (await page.request.get(`/api/v1/lessons/${SPEAK_LESSON}`)).json()) as { items: Array<{ id: string; audio_url?: string | null }> };
+    if (served.items.find((i) => i.id === SPEAK_ITEM)?.audio_url) return;
+    await context.grantPermissions(["microphone"]);
+    const csrf = (await context.cookies()).find((c) => c.name === "tamka_csrf")?.value ?? "";
+    const consent = await page.request.post("/api/v1/reviewer/voice-consent", { headers: { "X-CSRF-Token": csrf }, data: { adult: true, training: true } });
+    expect(consent.ok(), await consent.text()).toBe(true);
+    await page.goto("/");
+    const status = await page.evaluate(
+      async ({ item, token }) => {
+        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        const type = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "audio/webm";
+        const rec = new MediaRecorder(stream, { mimeType: type });
+        const chunks: Blob[] = [];
+        rec.ondataavailable = (e) => chunks.push(e.data);
+        rec.start();
+        await new Promise((r) => setTimeout(r, 1500));
+        await new Promise((r) => {
+          rec.onstop = r;
+          rec.stop();
+        });
+        for (const t of stream.getTracks()) t.stop();
+        const res = await fetch(`/api/v1/reviewer/items/${encodeURIComponent(item)}/recording`, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": type, "X-CSRF-Token": token },
+          body: new Blob(chunks, { type }),
+        });
+        return res.status;
+      },
+      { item: SPEAK_ITEM, token: csrf },
+    );
+    expect(status).toBe(201);
+  } finally {
+    await context.close();
+  }
+}
+
+// ───────────── M7-01: focus ─────────────
+
+export interface FocusStop {
+  /** Nothing focused (`<body>`): focus left the page (Tab past the last control) or was dropped. */
+  none: boolean;
+  label: string;
+  /** A visible indicator: an outline of at least 2 px, or a box-shadow. */
+  visible: boolean;
+  /** The indicator's contrast against the background behind it, or null when it can't be measured. */
+  contrast: number | null;
+  /** Inside a `<main>`. */
+  inMain: boolean;
+  tabIndex: number;
+}
+
+/**
+ * The focused element, whether it shows a focus indicator, and that indicator's contrast against
+ * what's behind it (WCAG 1.4.11: ≥ 3:1). The outline sits outside the element, so "behind" is the
+ * parent's background: semi-transparent backgrounds are composited up the tree, and a background
+ * image on the way makes it unmeasurable (null).
+ */
+export async function focusStop(page: Page): Promise<FocusStop> {
+  return page.evaluate(() => {
+    const el = document.activeElement as HTMLElement | null;
+    if (!el || el === document.body || el === document.documentElement) return { none: true, label: "<body>", visible: false, contrast: null, inMain: false, tabIndex: 0 };
+    const label = `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ""} "${(el.getAttribute("aria-label") ?? el.textContent ?? "").trim().replace(/\s+/g, " ").slice(0, 40)}"`;
+    const inMain = !!el.closest("main");
+    // Next.js dev tools (e2e runs on `next dev`); not part of the app or the production build.
+    if (el.tagName.toLowerCase() === "nextjs-portal") return { none: false, label: "nextjs-portal", visible: true, contrast: null, inMain, tabIndex: 0 };
+    const ctx = document.createElement("canvas").getContext("2d")!;
+    const rgba = (color: string): [number, number, number, number] => {
+      ctx.clearRect(0, 0, 1, 1);
+      ctx.fillStyle = "#000";
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      const d = ctx.getImageData(0, 0, 1, 1).data;
+      return [d[0]!, d[1]!, d[2]!, d[3]! / 255];
+    };
+    // A transparent input drawn by its sibling (the settings segmented control) shows its ring there.
+    const drawn = parseFloat(getComputedStyle(el).opacity) === 0 && el.nextElementSibling ? (el.nextElementSibling as HTMLElement) : el;
+    const s = getComputedStyle(drawn);
+    const outline = s.outlineStyle !== "none" && parseFloat(s.outlineWidth) >= 2;
+    const shadow = s.boxShadow !== "none" && s.boxShadow !== "";
+    const ring = outline ? s.outlineColor : shadow ? (s.boxShadow.match(/rgba?\([^)]*\)/)?.[0] ?? null) : null;
+    // Backgrounds from the parent up, nearest first, until an opaque one.
+    const layers: Array<[number, number, number, number]> = [];
+    let measurable = true;
+    for (let node = drawn.parentElement; node; node = node.parentElement) {
+      const cs = getComputedStyle(node);
+      if (cs.backgroundImage !== "none") {
+        measurable = false;
+        break;
+      }
+      const c = rgba(cs.backgroundColor);
+      if (c[3] > 0) layers.push(c);
+      if (c[3] >= 1) break;
+    }
+    let contrast: number | null = null;
+    if (ring && measurable && layers.length > 0 && layers[layers.length - 1]![3] >= 1) {
+      let [r, g, b] = layers.pop()!;
+      for (const [lr, lg, lb, la] of layers.reverse()) {
+        r = lr * la + r * (1 - la);
+        g = lg * la + g * (1 - la);
+        b = lb * la + b * (1 - la);
+      }
+      const [rr, rg, rb, ra] = rgba(ring);
+      const fg = [rr * ra + r * (1 - ra), rg * ra + g * (1 - ra), rb * ra + b * (1 - ra)];
+      const lum = (c: number[]) => {
+        const [R, G, B] = c.map((v) => {
+          const x = v / 255;
+          return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+        });
+        return 0.2126 * R! + 0.7152 * G! + 0.0722 * B!;
+      };
+      const [hi, lo] = [lum(fg), lum([r, g, b])].sort((x, y) => y - x);
+      contrast = Math.round(((hi! + 0.05) / (lo! + 0.05)) * 100) / 100;
+    }
+    return { none: false, label, visible: outline || shadow, contrast, inMain, tabIndex: el.tabIndex };
+  });
+}
+
+/** Problems with one focus stop: no indicator, or one under 3:1 against its background. */
+export function focusProblems(stop: FocusStop): string[] {
+  if (stop.none) return [];
+  const out: string[] = [];
+  if (!stop.visible) out.push(`no visible focus indicator on ${stop.label}`);
+  if (stop.contrast !== null && stop.contrast < 3) out.push(`focus ring contrast ${stop.contrast}:1 on ${stop.label}`);
+  return out;
+}
+
+/** Fails unless something has focus and shows a focus indicator of at least 3:1. */
+export async function expectFocusVisible(page: Page): Promise<FocusStop> {
+  const stop = await focusStop(page);
+  expect(stop.none, "focus was dropped to <body>").toBe(false);
+  expect(focusProblems(stop)).toEqual([]);
+  return stop;
+}
+
+/** Whether `target` has focus (false if it isn't on the page). */
+export async function isFocused(target: Locator): Promise<boolean> {
+  return target.evaluate((el) => el === document.activeElement, undefined, { timeout: 1_000 }).catch(() => false);
+}
+
+/**
+ * Presses Tab (or Shift+Tab) until `target` has focus, checking that each stop on the way shows a
+ * visible focus indicator. Fails after `max` presses, so a trap or a missing control can't loop.
+ */
+export async function tabTo(page: Page, target: Locator, { max = 40, back = false }: { max?: number; back?: boolean } = {}): Promise<void> {
+  if (await isFocused(target)) return;
+  const seen: string[] = [];
+  for (let i = 0; i < max; i++) {
+    await page.keyboard.press(back ? "Shift+Tab" : "Tab");
+    const stop = await focusStop(page);
+    seen.push(stop.label);
+    expect(focusProblems(stop)).toEqual([]);
+    if (await isFocused(target)) return;
+  }
+  throw new Error(`Tab never reached the target after ${max} presses; stops: ${seen.join(" → ")}`);
 }

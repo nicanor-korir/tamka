@@ -116,6 +116,9 @@ export function WordReview({ initial, query: initialQuery }: WordReviewProps) {
   const doneRef = useRef<HTMLHeadingElement>(null);
   const rejectRef = useRef<HTMLButtonElement>(null);
   const editRef = useRef<HTMLInputElement>(null);
+  // M7-01: the shortcut of the button that opened the reason picker or the edit form ("R", "E"),
+  // so cancelling returns focus to that button. Null when it was opened with a key.
+  const opener = useRef<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   // Set by a decision or a move (never by a new list, so a filter select keeps its focus).
   const focusPending = useRef(false);
@@ -220,8 +223,12 @@ export function WordReview({ initial, query: initialQuery }: WordReviewProps) {
   const approve = () => void send({ decision: "approve", ...base });
   const skip = () => void send({ decision: "skip", ...base });
   const reject = (r: (typeof WORD_REVIEW_REASONS)[number]) => void send({ decision: "reject", dialect, reasons: [r.value] }, r.label);
+  const rememberOpener = (key: "R" | "E") => {
+    opener.current = document.activeElement?.getAttribute("aria-keyshortcuts") === key ? key : null;
+  };
   const openReject = () => {
     if (!entry || entry.outcome) return;
+    rememberOpener("R");
     setMode("reject");
     requestAnimationFrame(() => rejectRef.current?.focus());
   };
@@ -229,12 +236,14 @@ export function WordReview({ initial, query: initialQuery }: WordReviewProps) {
     if (!entry || entry.outcome) return;
     setEdit({ text: entry.task.title || entry.task.preview, gloss_en: entry.task.subtitle_en ?? "", pos: (POS_VALUES as readonly string[]).includes(entry.task.word?.pos ?? "") ? (entry.task.word!.pos as Pos) : "" });
     setEditError(null);
+    rememberOpener("E");
     setMode("edit");
     requestAnimationFrame(() => editRef.current?.focus());
   };
   const cancel = () => {
     setMode("view");
-    requestAnimationFrame(() => headingRef.current?.focus());
+    const key = opener.current;
+    requestAnimationFrame(() => ((key && document.querySelector<HTMLElement>(`main [aria-keyshortcuts="${key}"]`)) || headingRef.current)?.focus());
   };
   const saveEdit = (e: FormEvent) => {
     e.preventDefault();
