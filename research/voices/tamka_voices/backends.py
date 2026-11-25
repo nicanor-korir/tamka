@@ -79,12 +79,23 @@ class SautiTtsBackend:
     voices: tuple[str, ...] = ("default",)
     MAX_ATTEMPTS = 3
 
-    def __init__(self, model_dir: Path, compile_model: bool = False) -> None:
+    def __init__(
+        self,
+        model_dir: Path,
+        compile_model: bool = False,
+        reference_manifest: Path | None = None,
+        rate: int = SAMPLE_RATE,
+    ) -> None:
+        """`model_dir` holds config.json + model.pth: the stock download, or an own-voice export
+        (`finetune` → `out/finetune/<run>/export/`). `reference_manifest` is only ever the owner's
+        own consented clip (eval_voice's ref-prompt system), never dia-infer's bundled voice."""
         from dia_infer import DiaEngine
 
         self._engine: Any = DiaEngine.load(
-            str(model_dir), compile=compile_model, reference_manifest=None
+            str(model_dir), compile=compile_model, reference_manifest=reference_manifest
         )
+        self._reference = str(reference_manifest) if reference_manifest else None
+        self._rate = rate
 
     def synthesize(
         self, text: str, voice: str, seed: int
@@ -101,7 +112,7 @@ class SautiTtsBackend:
             if chunks and sum(len(c) for c in chunks) > 0:
                 audio = np.concatenate(chunks).astype("float32")
                 resampled = torchaudio.functional.resample(
-                    torch.from_numpy(audio), DIA_RATE, SAMPLE_RATE
+                    torch.from_numpy(audio), DIA_RATE, self._rate
                 )
                 params = {
                     "temperature": 1.3,
@@ -110,10 +121,10 @@ class SautiTtsBackend:
                     "cfg_filter_top_k": config.cfg_filter_top_k,
                     "seed": seed + attempt,
                     "attempts": attempt + 1,
-                    "reference": None,
+                    "reference": self._reference,
                     "resampled_from": DIA_RATE,
                 }
-                return resampled.numpy().tolist(), SAMPLE_RATE, params
+                return resampled.numpy().tolist(), self._rate, params
         raise EmptyTakeError(f"{self.MAX_ATTEMPTS} empty takes for {text!r}")
 
 
