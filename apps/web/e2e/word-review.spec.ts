@@ -182,7 +182,7 @@ test.describe("R-10 word review", () => {
       const article = other.locator(`article[data-task-id="${found}"]`);
       const copy = article.getByRole("button", { name: "Copy prompt template sha256" });
       await expect(copy).toBeVisible();
-      const value = article.locator("dd").filter({ has: copy }).locator("[data-long-value]");
+      const value = article.locator('dd:has(button[aria-label="Copy prompt template sha256"]) [data-long-value]');
       expect(await value.getAttribute("title")).toMatch(/^[0-9a-f]{64}$/);
       // Cut with an ellipsis inside the card: the value and its Copy button end within it.
       const box = (await article.boundingBox())!;
