@@ -3,7 +3,7 @@
  * browser-side writes (grant, revoke, transcode) through the same-origin proxy. Server Components
  * read with lib/api-server.ts. Kept out of the lesson player's imports.
  */
-import { postJson } from "@/lib/api/client";
+import { API_BASE, APP_VERSION_HEADER, CSRF_COOKIE, asApiError, postJson, readCookie } from "@/lib/api/client";
 
 export type TrustKey = "verified" | "pending_review" | "rejected" | "ai_generated";
 export type TrustCounts = Record<TrustKey, number>;
@@ -162,6 +162,34 @@ export interface AudioPage {
   old_clips: OldClip[];
   listed: number;
   transcode_max: number;
+  /** R-11: may this admin import studio recordings (voice consent with credit), and limits. */
+  studio: StudioImportInfo;
+}
+
+export interface StudioImportInfo {
+  consent: boolean;
+  credit_name: string | null;
+  imported: number;
+  max_mb: number;
+  max_clips: number;
+}
+
+export interface StudioClip {
+  line_id: string;
+  lexeme_id: string | null;
+  text: string | null;
+  outcome: "imported" | "replaced" | "skipped";
+  reason: string | null;
+  detail: string | null;
+}
+
+export interface StudioImportOut {
+  speaker: string;
+  lang: string;
+  imported: number;
+  replaced: number;
+  skipped: number;
+  results: StudioClip[];
 }
 
 export interface TranscodeResult {
@@ -200,6 +228,54 @@ export const restoreDeletedAccount = (userId: string): Promise<{ restored: boole
   postJson<{ restored: boolean }>(`/admin/deletions/${encodeURIComponent(userId)}/restore`, {});
 export const transcodeClips = (limit: number, dryRun: boolean): Promise<TranscodeOut> =>
   postJson<TranscodeOut>("/admin/audio/transcode", { limit, dry_run: dryRun });
+
+/**
+ * R-11: upload the zip `python -m tamka_voices.studio export-clips` wrote. The body is the zip itself
+ * (with the CSRF header); the server checks and transcodes every clip, which can take a minute.
+ */
+export async function importStudioClips(zip: Blob, replaceExisting: boolean): Promise<StudioImportOut> {
+  const q = replaceExisting ? "?replace_existing=true" : "";
+  const res = await fetch(`${API_BASE}/admin/audio/studio-import${q}`, {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/zip", "X-CSRF-Token": readCookie(CSRF_COOKIE) ?? "", "X-App-Version": APP_VERSION_HEADER },
+    body: zip,
+  });
+  if (!res.ok) throw await asApiError(res);
+  return (await res.json()) as StudioImportOut;
+}
+
+const STUDIO_REASONS: Record<string, string> = {
+  bad_entry: "the manifest entry is incomplete",
+  duplicate: "the word is in the zip twice",
+  unknown_word: "no such word in Tamka",
+  wrong_language: "the word is in another language",
+  text_changed: "the word is written differently now; record it again",
+  missing_file: "the WAV isn't in the zip",
+  sha256_mismatch: "the WAV doesn't match its checksum",
+  invalid_wav: "the WAV failed the studio's checks",
+  already_imported: "already in Tamka",
+  has_native_clip: "it has a native recording already",
+  invalid_audio: "ffmpeg couldn't read it",
+  recording_too_long: "longer than 15 s",
+  transcoder_busy: "the transcoder was busy (import again)",
+  transcoder_unavailable: "ffmpeg isn't available on the server",
+};
+
+/** One imported clip, in words. */
+export function studioClipLine(c: StudioClip): string {
+  const what = c.text ? `${c.text} (${c.lexeme_id ?? c.line_id})` : (c.lexeme_id ?? c.line_id);
+  if (c.outcome === "skipped") {
+    const why = STUDIO_REASONS[c.reason ?? ""] ?? c.reason ?? "skipped";
+    return `Skipped ${what}: ${why}${c.detail ? ` (${c.detail})` : ""}`;
+  }
+  return `${c.outcome === "replaced" ? "Replaced" : "Imported"} ${what}`;
+}
+
+/** The summary after an import (aria-live). */
+export function studioSummary(out: StudioImportOut): string {
+  return `${out.imported} imported, ${out.replaced} replaced, ${out.skipped} skipped.`;
+}
 
 /** The public repository: the nightly export, backups and deploys are GitHub Actions and docs there. */
 export const REPO_URL = "https://github.com/nicanor-korir/tamka";

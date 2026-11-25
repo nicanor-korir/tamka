@@ -295,11 +295,12 @@ def test_imported_clips_play_for_learners_and_import_again_changes_nothing(
     assert admin.get("/v1/admin/audio").json()["studio"]["imported"] == 1
 
     # A newer take of the word replaces the older import (deleted and logged).
+    old_id, old_key = row.id, row.storage_key
     newer = upload(admin, chamgei_zip(WAV_B)).json()
     assert (newer["imported"], newer["replaced"]) == (0, 1)
     (new_row,) = studio_clips(db)
-    assert new_row.id != row.id and new_row.studio_sha256 == hashlib.sha256(WAV_B).hexdigest()
-    assert row.storage_key not in store.objects and new_row.storage_key in store.objects
+    assert new_row.id != old_id and new_row.studio_sha256 == hashlib.sha256(WAV_B).hexdigest()
+    assert old_key not in store.objects and new_row.storage_key in store.objects
     assert events(db)[-2:] == ["recording_deleted", "recording_uploaded"]
 
     # Withdrawing the consent deletes imported clips like any other recording.

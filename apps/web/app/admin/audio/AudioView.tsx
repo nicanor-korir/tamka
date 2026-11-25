@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { clipLabel, day, type AudioPage } from "@/lib/admin/api";
 import styles from "../admin.module.css";
+import { StudioImportPanel } from "./StudioImportPanel";
 import { TranscodePanel } from "./TranscodePanel";
 
 /**
@@ -57,6 +58,8 @@ export function AudioView({ audio, languages }: { audio: AudioPage; languages: A
           </div>
         )}
       </section>
+
+      {audio.studio ? <StudioImportPanel info={audio.studio} /> : null}
 
       <section className={`tk-card ${styles.panel}`} aria-labelledby="old-title">
         <div className={styles.panelHead}>

@@ -18,6 +18,8 @@ import {
   param,
   query,
   revokeMessage,
+  studioClipLine,
+  studioSummary,
   transcodeLine,
   transcodeSummary,
   type AudioPage,
@@ -111,7 +113,7 @@ beforeEach(() => {
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: string, init: RequestInit = {}) => {
-      const body = init.body ? JSON.parse(String(init.body)) : undefined;
+      const body = typeof init.body === "string" ? JSON.parse(init.body) : init.body;
       calls.push({ url, method: init.method ?? "GET", body, headers: (init.headers ?? {}) as Record<string, string> });
       return reply(url, body);
     }),
@@ -417,6 +419,7 @@ describe("<AudioView>", () => {
     ],
     listed: 50,
     transcode_max: 20,
+    studio: { consent: true, credit_name: "Owner Name", imported: 0, max_mb: 64, max_clips: 400 },
   };
 
   it("lists old clips and transcodes a few at a time (a dry run first)", async () => {
@@ -448,5 +451,57 @@ describe("<AudioView>", () => {
     await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Converted 1. 1 clip is still not Opus."));
     expect(screen.getByText("Converted a.webm (2.0 KB) to Opus (1.0 KB)")).toBeTruthy();
     expect(router.refresh).toHaveBeenCalled();
+  });
+
+  it("asks for a credited voice consent before a studio import", async () => {
+    const { container } = render(<AudioView audio={{ ...audio, studio: { ...audio.studio, consent: false, credit_name: null } }} languages={LANGS} />);
+    const panel = screen.getByRole("region", { name: "Import studio recordings" });
+    expect(within(panel).getByText(/Give your voice consent first/)).toBeTruthy();
+    expect(within(panel).queryByLabelText(/Studio zip/)).toBeNull();
+    expect(within(panel).getByRole("button", { name: "Give voice consent" })).toBeTruthy();
+    await noAxe(container);
+  });
+
+  it("uploads a studio zip and says what happened to each clip", async () => {
+    reply = () =>
+      new Response(
+        JSON.stringify({
+          speaker: "owner_001",
+          lang: "kln-nandi",
+          imported: 1,
+          replaced: 0,
+          skipped: 1,
+          results: [
+            { line_id: "l-1", lexeme_id: "kln-nandi.chamgei", text: "Chamgei", outcome: "imported", reason: null, detail: null },
+            { line_id: "l-2", lexeme_id: "kln-nandi.saisere", text: "Saisere", outcome: "skipped", reason: "has_native_clip", detail: null },
+          ],
+        }),
+        { status: 200 },
+      );
+    const { container } = render(<AudioView audio={audio} languages={LANGS} />);
+    const panel = screen.getByRole("region", { name: "Import studio recordings" });
+    expect(within(panel).getByText(/credited to Owner Name/)).toBeTruthy();
+    await noAxe(container);
+    const zip = new File([new Uint8Array([0x50, 0x4b, 3, 4])], "clips.zip", { type: "application/zip" });
+    fireEvent.change(within(panel).getByLabelText(/Studio zip/), { target: { files: [zip] } });
+    fireEvent.click(within(panel).getByLabelText("Replace existing native clips"));
+    await act(async () => {
+      fireEvent.click(within(panel).getByRole("button", { name: "Import" }));
+    });
+    const sent = calls.find((c) => c.url.startsWith("/api/v1/admin/audio/studio-import"))!;
+    expect(sent.url).toBe("/api/v1/admin/audio/studio-import?replace_existing=true");
+    expect(sent.headers["X-CSRF-Token"]).toBe("tok123");
+    expect(sent.body).toBe(zip);
+    await waitFor(() => expect(within(panel).getByRole("status").textContent).toBe("1 imported, 0 replaced, 1 skipped."));
+    expect(within(panel).getByText("Imported Chamgei (kln-nandi.chamgei)")).toBeTruthy();
+    expect(within(panel).getByText("Skipped Saisere (kln-nandi.saisere): it has a native recording already")).toBeTruthy();
+    expect(router.refresh).toHaveBeenCalled();
+  });
+
+  it("words studio results", () => {
+    const c = { line_id: "l", lexeme_id: "x.y", text: null, outcome: "skipped" as const, reason: "invalid_wav", detail: "2 channels; expected mono" };
+    expect(studioClipLine(c)).toBe("Skipped x.y: the WAV failed the studio's checks (2 channels; expected mono)");
+    expect(studioClipLine({ ...c, outcome: "replaced", reason: null, detail: null, text: "T" })).toBe("Replaced T (x.y)");
+    expect(studioSummary({ speaker: "s", lang: "l", imported: 2, replaced: 1, skipped: 0, results: [] })).toBe("2 imported, 1 replaced, 0 skipped.");
   });
 });
