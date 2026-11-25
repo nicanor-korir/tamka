@@ -19,6 +19,8 @@ users 1─* user_roles (reviewer | admin; learner is implicit)
 users 1─* reviewer_languages (lang, dialect)
 guests ─(merge)─► users                    # settings too (guests.settings, M8-03, migration 0020)
 users (deletion_requested_at, deletion_due_at: scheduled for deletion; deleted_at: final)   # never deleted (M8-03, migration 0021)
+users (email and/or phone: E.164, unique among live accounts)   # phone sign-in, M8-05 (migration 0023)
+phone_codes (phone_hash, code_hash: HMACs; guest_id | user_id: the session that asked; expires_at, attempts, used_at)   # kept 2 days
 account_deletions (subject_sha256, event, due_at, final_action, recordings_deleted, created_at)   # append-only, no personal data
 reviewer_interest (email, lang, note?, proficiency?, dialect?, can_record) ─► languages   # sign-ups to review; personal data, docs/09 (migrations 0010, 0019)
 role_events (append-only: invited | declined | granted | revoked; role, lang, user_id?, actor_id?, emailed)   # P7, migration 0019; no email address
@@ -52,7 +54,7 @@ Owner, 2026-11-24: "grace period, within 30 days. only soft deletion. no user is
 
 - **Scheduled** ("Delete account"): `deletion_requested_at` = when they asked, `deletion_due_at` = 30 days later (both or neither: `users_deletion_schedule_check`). The account is deactivated: `resolve_learner` treats it (and guests merged into it) as no session, its recordings aren't served (`tamka.voice.clips.recorder_active`), and the last-admin rule counts only active admins. Nothing else changes.
 - **Restored** before the due date: both columns cleared.
-- **Finalised** by the daily job once the due date has passed: `deleted_at` set (the two schedule columns stay as history), `user_roles` and `reviewer_languages` deleted (with a `revoked` role event each). Everything else stays on the same id. Under `ACCOUNT_DELETION_FINAL_ACTION=retain` (default) nothing more; under `anonymise`, `email`, `display_name` and `settings` are cleared, `magic_links` and `reviewer_interest` under the email deleted, and the voice recordings deleted with the consent withdrawn (`voice_consents.withdrawn_at`, credit name cleared).
+- **Finalised** by the daily job once the due date has passed: `deleted_at` set (the two schedule columns stay as history), `user_roles` and `reviewer_languages` deleted (with a `revoked` role event each). Everything else stays on the same id. Under `ACCOUNT_DELETION_FINAL_ACTION=retain` (default) nothing more; under `anonymise`, `email`, `phone` (M8-05, with its `phone_codes`), `display_name` and `settings` are cleared, `magic_links` and `reviewer_interest` under the email deleted, and the voice recordings deleted with the consent withdrawn (`voice_consents.withdrawn_at`, credit name cleared).
 - **Emails** are unique among accounts not finally deleted (`users_email_live`, a partial unique index `WHERE deleted_at IS NULL`, replacing `users_email_key` in 0021), so a retained deleted account keeps its email and the same address can still sign up again as a new account. Every lookup by email (`tamka.auth.grants.find_user`, sign-in) skips finally deleted accounts.
 - **Recorded**: an `account_deletions` row per step: `subject_sha256` = SHA-256 of `tamka-account:<id>`, `event` (`scheduled | restored | finalised`; rows from before 0021 are `finalised` with `final_action` NULL), `due_at`, `final_action` (`retain | anonymise`), `recordings_deleted`, `created_at`. Append-only.
 

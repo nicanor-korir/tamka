@@ -84,6 +84,20 @@ EMAIL_FROM="Tamka <no-reply@$SITE_HOST>"
 # they still show on /reviewer/applications.
 REVIEWER_SIGNUP_NOTIFY=$ACME_EMAIL
 
+# Phone number + SMS code sign-in (M8-05). OFF while SMS_PROVIDER is empty. To turn it on
+# (docs/13 → Phone sign-in): africastalking (AFRICASTALKING_USERNAME, AFRICASTALKING_API_KEY,
+# optional AFRICASTALKING_SENDER_ID) or twilio (TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN,
+# TWILIO_FROM), then recreate the api container. console is refused here (it logs live codes).
+SMS_PROVIDER=
+AFRICASTALKING_USERNAME=
+AFRICASTALKING_API_KEY=
+AFRICASTALKING_SENDER_ID=
+TWILIO_ACCOUNT_SID=
+TWILIO_AUTH_TOKEN=
+TWILIO_FROM=
+PHONE_COUNTRIES=254
+PHONE_CODES_PER_HOUR_PER_IP=10
+
 # Storage (SeaweedFS in this stack; the API signs browser URLs for MEDIA_HOST)
 S3_ENDPOINT_URL=http://storage:9000
 S3_PUBLIC_ENDPOINT_URL=https://$MEDIA_HOST

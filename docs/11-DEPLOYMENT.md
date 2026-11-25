@@ -401,6 +401,26 @@ It finalises every account whose 30-day grace period is over (owner, 2026-11-24:
 - **CI** (`deploy/staging/test-ops.sh`) runs it inside `nightly`: an account past its date is finalised, one still in its grace period isn't.
 - **By hand, for a request by email:** `docker compose exec api python -m tamka.admin delete-account <email>` schedules a deletion as /settings does (`--now` finalises it at once, if the person asks for that); `restore-account <email>` restores one; the console's **Scheduled deletions** shows them.
 
+## Phone sign-in (M8-05; off until you choose a provider)
+
+Built and switched off: staging's `.env` has no `SMS_PROVIDER` (or an empty one), so `/save` offers email only. Turning it on needs a paid SMS account; the steps, the provider choice (Africa's Talking or Twilio), sender ID registration in Kenya and the cost note are in [docs/13 → Phone sign-in](13-PRODUCTION-LAUNCH.md#phone-sign-in-m8-05-optional). On staging:
+
+```sh
+# 🖥️ in /opt/tamka, as deploy: add (or fill in) these lines in .env. Africa's Talking's sandbox
+# (username "sandbox" and the sandbox app's key) shows texts in their simulator and costs nothing.
+SMS_PROVIDER=africastalking
+AFRICASTALKING_USERNAME=sandbox
+AFRICASTALKING_API_KEY=<the sandbox app's key>
+# then
+sudo -u deploy docker compose up -d --force-recreate api
+curl -s https://<site>/api/v1/auth/methods     # {"methods":["email","phone"],"phone_countries":["254"]}
+```
+
+- `SMS_PROVIDER=console` is refused outside local/test (the API won't start): it logs live codes. Locally and in e2e it's how codes are read (`SMS_OUTBOX_DIR`).
+- The API checks the credentials at startup; a missing key fails the start instead of the first sign-in. Staging's `init-env.sh` writes the lines empty (new servers); an existing `.env` needs them added.
+- To turn it off: empty `SMS_PROVIDER` and recreate the api container. Accounts that have only a phone number can't sign in while it's off.
+- Nothing to migrate or deploy: migration `0023_phone_sign_in` comes with the normal deploy.
+
 ## Backups and restore (P1)
 
 What's backed up, every night at 03:30 server time, by `deploy/staging/backup.sh` from the `deploy` user's crontab:

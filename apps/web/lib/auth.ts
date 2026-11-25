@@ -11,7 +11,8 @@ export const looksLikeEmail = (email: string): boolean => /^[^\s@]+@[^\s@]+\.[^\
 export const requestMagicLink = (email: string): Promise<void> => postJson<void>("/auth/magic-link", { email });
 
 export interface VerifyResult {
-  user: { id: string; email: string };
+  /** M8-05: an account made by phone has no email; one with a phone has it masked (`+254 7•• ••• 678`). */
+  user: { id: string; email?: string | null; phone_masked?: string | null };
   /** M8-03: the account is scheduled for deletion. No session was started; restoring it is offered. */
   scheduled_deletion?: { due_at: string };
 }

@@ -25,6 +25,7 @@ import type { CourseRow } from "@/lib/settings/view";
 import type { ConsentStatus } from "@/lib/trust/types";
 import { VoiceConsentStatus } from "@/app/reviewer/voice/VoiceConsentStatus";
 import { DataRights } from "./DataRights";
+import { PhoneRow } from "./PhoneRow";
 import styles from "./settings.module.css";
 
 export interface AccountView {
@@ -35,6 +36,10 @@ export interface AccountView {
   consent: ConsentStatus | null;
   /** What "Delete account" does (GET /me → deletion_policy); null for guests. */
   deletion?: DeletionPolicy | null;
+  /** M8-05: the account's sign-in phone number, masked (GET /me → phone_masked). */
+  phone?: string | null;
+  /** M8-05: phone sign-in is on (GET /auth/methods), so a number can be added. */
+  phoneSignIn?: boolean;
 }
 
 export interface SettingsPanelProps {
@@ -326,9 +331,12 @@ function AccountRows({ account }: { account: AccountView | null }) {
   if (account?.kind === "user") {
     return (
       <>
-        <Row title="Email" description="Used to sign in. Tamka only emails you sign-in links.">
-          <span className={styles.value}>{account.email}</span>
-        </Row>
+        {account.email ? (
+          <Row title="Email" description="Used to sign in. Tamka only emails you sign-in links.">
+            <span className={styles.value}>{account.email}</span>
+          </Row>
+        ) : null}
+        <PhoneRow phone={account.phone ?? null} canAdd={account.phoneSignIn ?? false} hasEmail={!!account.email} />
         <div className={styles.row}>
           <div>
             <p className={styles.rowTitle}>Sign out</p>

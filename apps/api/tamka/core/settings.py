@@ -90,6 +90,28 @@ class Settings(BaseSettings):
     # request from a private address), and with this bearer token when it is set.
     metrics_token: str = ""
 
+    # M8-05 phone sign-in (docs/05 → Phone sign-in): off while SMS_PROVIDER is empty, the default
+    # until the owner has a provider account. "console" logs each text and, with SMS_OUTBOX_DIR,
+    # writes it as JSON (dev, e2e; refused in staging/production); "africastalking" and "twilio"
+    # send for real (docs/13 → Phone sign-in). Credentials are checked at startup.
+    sms_provider: Literal["", "console", "africastalking", "twilio"] = ""
+    sms_outbox_dir: str | None = None
+    africastalking_username: str = ""
+    africastalking_api_key: str = ""
+    # A sender ID or short code registered with Africa's Talking; empty = their shared one.
+    africastalking_sender_id: str = ""
+    twilio_account_sid: str = ""
+    twilio_auth_token: str = ""
+    # A Twilio number (+…) or a Messaging Service SID (MG…).
+    twilio_from: str = ""
+    # Which numbers can get a code: comma-separated country calling codes. Kenya only by default:
+    # every code costs money, and SMS pumping (codes requested to premium numbers abroad) is the
+    # usual abuse of a sign-in form.
+    phone_countries: str = "254"
+    # Codes asked for per IP per hour (six code tries per IP for each); per number it is 5 an hour
+    # and 10 a day, fixed (tamka.auth.phone). e2e raises it, as for magic links.
+    phone_codes_per_hour_per_ip: int = Field(default=10, ge=1, le=100_000)
+
     # FSRS (ADR 0003). Fuzzing spreads due dates; tests turn it off for determinism.
     fsrs_desired_retention: float = Field(default=0.9, gt=0.5, lt=1.0)
     fsrs_fuzzing: bool = True
@@ -116,7 +138,44 @@ class Settings(BaseSettings):
                 raise ValueError("SESSION_SECRET must be set to a random value outside local/test")
             if self.serve_pending_content and self.env == "production":
                 raise ValueError("SERVE_PENDING_CONTENT must be false in production (rule 1)")
+            if self.sms_provider == "console":
+                raise ValueError(
+                    "SMS_PROVIDER=console logs live sign-in codes; use a real provider or leave "
+                    "it empty outside local/test"
+                )
+        if self.sms_provider == "africastalking" and not (
+            self.africastalking_username and self.africastalking_api_key
+        ):
+            raise ValueError(
+                "SMS_PROVIDER=africastalking needs AFRICASTALKING_USERNAME and "
+                "AFRICASTALKING_API_KEY"
+            )
+        if self.sms_provider == "twilio" and not (
+            self.twilio_account_sid and self.twilio_auth_token and self.twilio_from
+        ):
+            raise ValueError(
+                "SMS_PROVIDER=twilio needs TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_FROM"
+            )
+        if self.sms_provider and not self.phone_country_codes:
+            raise ValueError("PHONE_COUNTRIES needs at least one country calling code, e.g. 254")
         return self
+
+    @property
+    def phone_enabled(self) -> bool:
+        """M8-05: phone sign-in is on (a provider is configured)."""
+        return bool(self.sms_provider)
+
+    @property
+    def phone_country_codes(self) -> list[str]:
+        """PHONE_COUNTRIES as a list of calling codes (`+` and spaces ignored)."""
+        parts = self.phone_countries.replace(",", " ").replace("+", " ").split()
+        return list(dict.fromkeys(p for p in parts if p.isdigit() and len(p) <= 3))
+
+    @property
+    def phone_key(self) -> bytes:
+        """The HMAC key for phone numbers and sign-in codes in `phone_codes` (M8-05), derived from
+        SESSION_SECRET: a stolen database alone can't test codes or numbers against it."""
+        return hmac.new(self.session_secret.encode(), b"tamka.phone.v1", hashlib.sha256).digest()
 
     @property
     def cors_origins(self) -> list[str]:

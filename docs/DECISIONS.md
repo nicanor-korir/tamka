@@ -118,6 +118,7 @@ _Owner answers pending at the time of the blanket approval; resolved as **Auto**
 | A46 | Integration | Migrations: `0021_soft_deletion` (M8-03), then `0022_observability` (M7-03), one head | Both branches had made a 0021 | — |
 | A47 | Integration | Production's Caddyfile carries S-01's media-host rule (only `GET`/`HEAD` of `/<bucket>/audio/*`; writes 405, the rest 403) besides its headers and the `/metrics` block; production's `init-env.sh` writes and checks the new settings (S-01 limits, M7-03 analytics, M8-03 final action) | Production must be at least as strict as staging | `deploy/production/` |
 | A48 | Integration | The root error boundary (`app/error.tsx`) is plain markup: no `next/link`, no imports beyond React | It ships with every route; `next/link` there put the lesson route over its 150 KB budget | `apps/web/app/error.tsx` |
+| A49 | M8-05 phone sign-in | Built **off** (`SMS_PROVIDER` empty) with Africa's Talking, Twilio and a console provider behind one interface. A code is 6 digits, HMAC-stored, 10 minutes, single use, **bound to the browser that asked** (so only that browser is signed in, S-01), 5 tries; per number 1 a minute, 5 an hour, 10 a day and 10 wrong tries a day; codes go to **Kenyan numbers only** (`PHONE_COUNTRIES=254`). /save leads with "Continue with phone number" and keeps the email form under it (no Google button: not built); an account can add a number from /settings and remove it unless it's the only way in | No provider account yet; binding the code to its session needs no extra merge rule; the country list stops SMS pumping (paid texts to premium numbers abroad); keeping the email form inline keeps email sign-in one step | `SMS_PROVIDER` + keys (docs/13 → Phone sign-in); `PHONE_COUNTRIES`; the limits in `tamka/auth/phone.py` |
 
 _More rows are added as each piece of work lands._
 
@@ -126,7 +127,7 @@ _More rows are added as each piece of work lands._
 ## Waiting on accounts (built where possible, switched off)
 
 - **Error-tracking vendor** (Sentry free tier or self-hosted GlitchTip): interface ready; needs an account and a DSN.
-- **SMS sign-in** (M8-05, Africa's Talking or Twilio): needs a paid account and keys.
+- **SMS sign-in** (M8-05, Africa's Talking or Twilio): **built and switched off** (2026-11-25, A49). Needs a paid account and its keys, ideally a registered sender ID ("TAMKA"), then four lines of `.env` and an api restart: [docs/13 → Phone sign-in](13-PRODUCTION-LAUNCH.md#phone-sign-in-m8-05-optional) (Africa's Talking recommended for Kenya: price and local routes). Name the provider in the privacy notice first (docs/09 → Phone numbers).
 - **Production hosting** (M7-04 production): prepared and rehearsed in CI (docs/13, ADR 0007); needs a server, a domain, a Resend domain and an off-server backup target.
 - **A GPU for the own-voice fine-tunes** (R-09): not rented yet; about $5 of the $25 research budget once the recordings are in (`research/voices/RUNPOD.md`).
 

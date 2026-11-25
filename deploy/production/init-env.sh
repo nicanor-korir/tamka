@@ -51,6 +51,29 @@ offsite() { # a restic repository that is not a path on this server
   return 1
 }
 
+# M8-05 phone sign-in: off while SMS_PROVIDER is empty; when on, the chosen provider's keys must be
+# there (the API refuses to start otherwise too) and console (it logs live codes) is refused.
+check_sms() {
+  countries=$(get PHONE_COUNTRIES)
+  [ -z "$countries" ] || printf '%s' "$countries" | grep -Eqx '\+?[1-9][0-9]{0,2}([, ]+\+?[1-9][0-9]{0,2})*' \
+    || bad "PHONE_COUNTRIES must be country calling codes, e.g. 254 or 254,255"
+  case "$(get SMS_PROVIDER)" in
+    "") say "  note: SMS_PROVIDER is empty: phone sign-in is off (docs/13 → Phone sign-in)" ;;
+    africastalking)
+      [ -n "$(get AFRICASTALKING_USERNAME)" ] || bad "SMS_PROVIDER=africastalking needs AFRICASTALKING_USERNAME"
+      [ "$(get AFRICASTALKING_USERNAME)" != sandbox ] || bad "AFRICASTALKING_USERNAME=sandbox sends nothing real; use your live app's username"
+      [ -n "$(get AFRICASTALKING_API_KEY)" ] || bad "SMS_PROVIDER=africastalking needs AFRICASTALKING_API_KEY"
+      [ -n "$(get AFRICASTALKING_SENDER_ID)" ] || say "  note: AFRICASTALKING_SENDER_ID is empty: texts come from Africa's Talking's shared sender" ;;
+    twilio)
+      printf '%s' "$(get TWILIO_ACCOUNT_SID)" | grep -Eqx 'AC[0-9a-fA-F]{32}' || bad "TWILIO_ACCOUNT_SID must be your account SID (AC + 32 hex characters)"
+      [ -n "$(get TWILIO_AUTH_TOKEN)" ] || bad "SMS_PROVIDER=twilio needs TWILIO_AUTH_TOKEN"
+      printf '%s' "$(get TWILIO_FROM)" | grep -Eqx '\+[1-9][0-9]{7,14}|MG[0-9a-fA-F]{32}' \
+        || bad "TWILIO_FROM must be a Twilio number (+…) or a Messaging Service SID (MG…)" ;;
+    console) bad "SMS_PROVIDER=console logs live sign-in codes; use africastalking or twilio, or leave it empty" ;;
+    *) bad "SMS_PROVIDER must be empty, africastalking or twilio" ;;
+  esac
+}
+
 cmd_check() {
   [ -f "$OUT" ] || { say "FAIL $OUT not found: run 'sh init-env.sh <site host> <media host> <email>' first"; exit 1; }
   say "Checking $OUT"
@@ -88,9 +111,11 @@ cmd_check() {
     "" | retain | anonymise) ;;
     *) bad "ACCOUNT_DELETION_FINAL_ACTION must be retain or anonymise (docs/09 → User rights)" ;;
   esac
-  for key in GUEST_SESSIONS_PER_HOUR ATTEMPTS_PER_HOUR REPORTS_PER_DAY_PER_IP CLIENT_ERRORS_PER_HOUR; do
+  for key in GUEST_SESSIONS_PER_HOUR ATTEMPTS_PER_HOUR REPORTS_PER_DAY_PER_IP CLIENT_ERRORS_PER_HOUR \
+    PHONE_CODES_PER_HOUR_PER_IP; do
     case "$(get "$key")" in *[!0-9]*) bad "$key must be a whole number" ;; esac
   done
+  check_sms
   [ -z "$(get ERROR_TRACKING_DSN)" ] || say "  note: ERROR_TRACKING_DSN is set: error reports also go to that vendor (docs/11 → Observability)"
   case "$(get DATABASE_URL)" in
     *":$(get POSTGRES_PASSWORD)@db:5432/$(get POSTGRES_DB)") ;;
@@ -228,6 +253,22 @@ RESEND_API_KEY=$resend
 EMAIL_FROM="$from"
 # Who is emailed about each new reviewer sign-up (comma-separated). Empty = nobody.
 REVIEWER_SIGNUP_NOTIFY=$OWNER_EMAIL
+
+# ── Phone sign-in by SMS (M8-05; docs/13 → Phone sign-in) ───
+# OFF while SMS_PROVIDER is empty. To turn it on: africastalking (with AFRICASTALKING_USERNAME,
+# AFRICASTALKING_API_KEY and, once registered, AFRICASTALKING_SENDER_ID) or twilio (with
+# TWILIO_ACCOUNT_SID, TWILIO_AUTH_TOKEN and TWILIO_FROM), then run: sh init-env.sh check
+SMS_PROVIDER=
+AFRICASTALKING_USERNAME=
+AFRICASTALKING_API_KEY=
+AFRICASTALKING_SENDER_ID=
+TWILIO_ACCOUNT_SID=
+TWILIO_AUTH_TOKEN=
+TWILIO_FROM=
+# Country calling codes that can get a code (each text costs money; Kenya only by default).
+PHONE_COUNTRIES=254
+# Codes asked for per IP per hour (per number: 5 an hour, 10 a day, fixed).
+PHONE_CODES_PER_HOUR_PER_IP=10
 
 # ── Storage (SeaweedFS in this stack; ADR 0004) ─────────────
 S3_ENDPOINT_URL=http://storage:9000

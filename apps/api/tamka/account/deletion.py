@@ -20,9 +20,10 @@ account):
    - **retain** (default): everything is kept, the email too. The recordings stay stored under the
      consent given but are never served or used (tamka.voice.clips skips a deactivated recorder).
      The same email can sign up again as a new, empty account.
-   - **anonymise**: the email, display name and settings are cleared; sign-in links and reviewer
-     sign-ups under the email are deleted; the voice recordings are deleted and the consent
-     withdrawn (the voice-v1 consent promises deletion on withdrawal, docs/09). Learning data,
+   - **anonymise**: the email, phone number (M8-05), display name and settings are cleared;
+     sign-in links and reviewer sign-ups under the email are deleted; the voice recordings are
+     deleted and the consent withdrawn (the voice-v1 consent promises deletion on withdrawal,
+     docs/09). Learning data,
      review decisions, reports with their details (owner decision 3) and the audit logs stay on
      the account id, which no longer names anyone.
 
@@ -49,6 +50,7 @@ from tamka.models import (
     AudioAsset,
     Item,
     MagicLink,
+    PhoneCode,
     ReviewerInterest,
     ReviewerLanguage,
     User,
@@ -249,6 +251,8 @@ def finalise_deletion(
             db.execute(delete(MagicLink).where(MagicLink.email == user.email))
             db.execute(delete(ReviewerInterest).where(ReviewerInterest.email == user.email))
         user.email = None
+        user.phone = None  # M8-05
+        db.execute(delete(PhoneCode).where(PhoneCode.user_id == user_id))
         user.display_name = None
         user.settings = {}
         db.flush()

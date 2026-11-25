@@ -12,7 +12,10 @@
 # - Memory/CPU limits for a 2 vCPU / 4 GB server, healthchecks on every long-running service, and
 #   no-new-privileges everywhere.
 # - Services get only the settings they need: Caddy, web, Postgres and SeaweedFS never see the
-#   session secret or the email key; the API and the release step read the whole .env.
+#   session secret, the email key or the SMS keys; the API and the release step read the whole .env.
+# - Phone sign-in (M8-05) is off until SMS_PROVIDER and its keys are set in .env (docs/13 → Phone
+#   sign-in; `sh init-env.sh check` validates them). The API calls the provider over HTTPS; the
+#   web only asks the API whether it is on (GET /v1/auth/methods).
 # - No plain nightly dump on this disk and no dev or batch services (no tts): backups are encrypted
 #   restic snapshots in an off-server repository only (backup.sh with BACKUP_OFFSITE_ONLY=yes).
 # Only Caddy publishes ports (80/443).

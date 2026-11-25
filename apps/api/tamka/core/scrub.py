@@ -1,10 +1,11 @@
 """Scrubbing personal data and credentials out of text (M7-03; CLAUDE.md rule 5).
 
 - `scrub`: for log lines. The JSON log formatter runs it on every string it writes: email
-  addresses, credentials (bearer tokens, `token=`/`password=`/S3 signatures, Tamka's cookies),
-  signed tokens (itsdangerous sessions, JWTs) and public IP addresses are replaced with a
-  placeholder. Ids stay (a request id or an account-deletion hash is how an operator follows a
-  log), and so do loopback and private (RFC 1918) addresses: the server's own Docker network.
+  addresses, phone numbers in E.164 (M8-05), credentials (bearer tokens, `token=`/`password=`/S3
+  signatures, Tamka's cookies), signed tokens (itsdangerous sessions, JWTs) and public IP
+  addresses are replaced with a placeholder. Ids stay (a request id or an account-deletion hash
+  is how an operator follows a log), and so do loopback and private (RFC 1918) addresses: the
+  server's own Docker network.
 - `scrub_message`: stricter, for error messages Tamka keeps (`error_events`, /admin/errors) and
   messages browsers send: also query strings, UUIDs, long hex and long numbers, so the stored
   text carries no identifier and the same error groups together. At most 300 characters.
@@ -30,6 +31,8 @@ _SECRET_PARAM = re.compile(
 # itsdangerous (sessions, lesson tokens; a leading "." when zlib-compressed) and JWTs: base64
 # JSON ("ey…", or "eJ…" compressed), then two more dot-separated parts.
 _SIGNED = re.compile(r"\.?\be[yJ][A-Za-z0-9_-]{6,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{8,}")
+# M8-05: a phone number in E.164 (how `users.phone` holds it), e.g. inside a database error.
+_PHONE = re.compile(r"(?<![\w+])\+[1-9]\d{7,14}\b")
 _IPV4 = re.compile(r"\b(?:\d{1,3}\.){3}\d{1,3}\b")
 _IPV6 = re.compile(r"\b(?:[0-9A-Fa-f]{1,4}:){4,7}[0-9A-Fa-f]{1,4}\b")
 _INTERNAL = tuple(
@@ -56,11 +59,12 @@ def _ipv4(match: re.Match[str]) -> str:
 
 
 def scrub(text: str) -> str:
-    """Emails, credentials, signed tokens and public IP addresses replaced (log lines)."""
+    """Emails, phone numbers, credentials, signed tokens and public IPs replaced (log lines)."""
     text = _AUTH.sub(lambda m: f"{m.group(1)} [redacted]", text)
     text = _SECRET_PARAM.sub(lambda m: f"{m.group(1)}{m.group(2)}[redacted]", text)
     text = _SIGNED.sub("[token]", text)
     text = _EMAIL.sub("[email]", text)
+    text = _PHONE.sub("[phone]", text)
     text = _IPV6.sub("[ip]", text)
     return _IPV4.sub(_ipv4, text)
 

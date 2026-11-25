@@ -322,6 +322,7 @@ def build_export(db: Session, store: ObjectStore, learner: Learner) -> dict[str,
     if isinstance(row, User):
         account |= {
             "email": row.email,
+            "phone": row.phone,  # M8-05
             "display_name": row.display_name,
             "timezone": row.timezone,
             "ui_locale": row.ui_locale,

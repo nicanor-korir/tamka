@@ -18,6 +18,9 @@ const fakeMic = ["--use-fake-ui-for-media-stream", "--use-fake-device-for-media-
 /** The API writes every magic-link email here as JSON (EMAIL_OUTBOX_DIR); e2e/journey.spec.ts reads it. */
 const EMAIL_OUTBOX_DIR = path.resolve(__dirname, "e2e/.outbox");
 mkdirSync(EMAIL_OUTBOX_DIR, { recursive: true });
+/** M8-05: sign-in codes go here as JSON (SMS_PROVIDER=console, SMS_OUTBOX_DIR); e2e/phone.spec.ts reads them. */
+const SMS_OUTBOX_DIR = path.resolve(__dirname, "e2e/.sms-outbox");
+mkdirSync(SMS_OUTBOX_DIR, { recursive: true });
 
 export default defineConfig({
   testDir: "./e2e",
@@ -70,6 +73,12 @@ export default defineConfig({
         // M7-03: browser error reports per IP per hour (20 in production); every e2e browser
         // reports through the same proxy address.
         CLIENT_ERRORS_PER_HOUR: "1000",
+        // M8-05: phone sign-in is off by default (no SMS provider). e2e turns it on with the console
+        // provider, which texts nobody and writes each code to the outbox; codes per IP are raised
+        // as for magic links (the per-number limits stay as in production).
+        SMS_PROVIDER: "console",
+        SMS_OUTBOX_DIR,
+        PHONE_CODES_PER_HOUR_PER_IP: "1000",
         WEB_BASE_URL: webOrigin,
       },
     },

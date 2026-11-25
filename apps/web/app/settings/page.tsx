@@ -6,6 +6,7 @@ import { apiGet, hasSessionCookie } from "@/lib/api-server";
 import { appNav } from "@/lib/learn/nav";
 import type { CoursePath, Me } from "@/lib/learn/types";
 import { languageName } from "@/lib/lesson/language";
+import { phoneOption, type SignInMethods } from "@/lib/phone";
 import { DEFAULT_SETTINGS, deletionDate, type Settings } from "@/lib/settings/api";
 import { courseSummary, learningSince, type CourseRow } from "@/lib/settings/view";
 import type { ConsentStatus } from "@/lib/trust/types";
@@ -41,9 +42,11 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
   }
 
   const enrolments = me?.enrolments ?? [];
-  const [paths, consent] = await Promise.all([
+  const [paths, consent, methods] = await Promise.all([
     Promise.all(enrolments.map((e) => apiGet<CoursePath>(`/v1/courses/${encodeURIComponent(e.lang)}/path`, { session: true }))),
     me?.roles.includes("reviewer") ? apiGet<ConsentStatus>("/v1/reviewer/voice-consent", { session: true }) : Promise.resolve(null),
+    // M8-05: can an account add a phone number (is phone sign-in on)?
+    me?.kind === "user" ? apiGet<SignInMethods>("/v1/auth/methods") : Promise.resolve(null),
   ]);
   const courses: CourseRow[] = enrolments.map((e, i) => {
     const path = paths[i];
@@ -57,6 +60,8 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         reviewer: me.roles.includes("reviewer"),
         consent: consent?.ok ? consent.data : null,
         deletion: me.deletion_policy ?? null,
+        phone: me.phone_masked ?? null,
+        phoneSignIn: !!phoneOption(methods?.ok ? methods.data : null),
       }
     : null;
   // After "Delete account" (M8-03): `?deleted=<when it becomes final>`.
@@ -86,7 +91,7 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
           <div className={styles.headText}>
             <h1 className={styles.title}>Profile and settings</h1>
             <p className={styles.sub}>
-              {me?.kind === "user" && me.email ? <span className={styles.email}>{me.email}</span> : me ? "Learning as a guest" : "Not learning yet"}
+              {me?.kind === "user" ? <span className={styles.email}>{me.email ?? me.phone_masked ?? "Your account"}</span> : me ? "Learning as a guest" : "Not learning yet"}
               {since ? ` · Learning since ${since}` : ""}
               {langs ? ` · ${langs}` : ""}
             </p>

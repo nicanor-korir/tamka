@@ -29,6 +29,7 @@ Files: `deploy/production/compose.yml`, `Caddyfile`, `init-env.sh`, `preflight.s
 | **GitHub environment `production`** | Every production deploy waits for your approval; its SSH key lives only there | Step 9: required reviewer (you), deployment branch `main`, secrets `PRODUCTION_SSH_HOST`, `PRODUCTION_SSH_USER`, `PRODUCTION_SSH_KEY`, `PRODUCTION_SSH_KNOWN_HOSTS`, variable `PRODUCTION_SITE_HOST` |
 | Optional: a dead-man's switch | A failed nightly backup emails you | e.g. a free healthchecks.io check; `BACKUP_PING_URL` in `.env` |
 | Optional: an error-tracking vendor | Errors also go to a vendor dashboard | Not needed to launch (self-hosted error log). If you choose one, it's one env variable (docs/DECISIONS.md A17) |
+| Optional: an SMS provider | "Continue with phone number" on /save (M8-05) | Not needed to launch: phone sign-in is built and **off** until you set it up ([Phone sign-in](#phone-sign-in-m8-05-optional) below). Africa's Talking or Twilio; costs money per text |
 
 ## How production differs from staging
 
@@ -292,6 +293,38 @@ After any rotation: `sh init-env.sh check` and `sh preflight.sh after-deploy`.
 ### Restore after losing the server
 
 New server, steps 1–9 (a new `.env`: pass the old `RESTIC_PASSWORD` from your password manager, and the same `RESTIC_REPOSITORY` and provider key), deploy the sha staging runs (step 10; `releases.log` went with the old server, but the Deploy production runs list every release), then `sh backup.sh restore latest --yes` and docs/11 → B5's re-apply list. If the snapshot is older than the deployed migrations, run Deploy production again.
+
+## Phone sign-in (M8-05, optional)
+
+Built and **off**: with `SMS_PROVIDER` empty (what `init-env.sh` writes) the API lists email only (`GET /api/v1/auth/methods` → `{"methods":["email"]}`) and /save shows no phone option. Turning it on is an account with a provider and four lines in `.env`; no deploy and no migration (migration `0023_phone_sign_in` is already applied). How it works: docs/05 → Phone sign-in; privacy: docs/09 → Phone numbers.
+
+1. **Pick a provider** 🌐.
+
+   | | Africa's Talking | Twilio |
+   | --- | --- | --- |
+   | Fit | Kenyan company; direct routes to Safaricom, Airtel and Telkom; pay in KES (M-Pesa or card) | Global; good tooling; a US processor (a transfer outside Kenya, docs/09) |
+   | Price per text to Kenya | Low (well under KES 1 to Safaricom at the time of writing; their own API examples show KES 0.80) | Many times higher than Africa's Talking (check Twilio's Kenya SMS pricing page) |
+   | Sender | A shared sender until you register your own ID | A Twilio number or Messaging Service; Kenya needs alphanumeric sender pre-registration |
+   | `.env` | `SMS_PROVIDER=africastalking`, `AFRICASTALKING_USERNAME`, `AFRICASTALKING_API_KEY`, `AFRICASTALKING_SENDER_ID` (once registered) | `SMS_PROVIDER=twilio`, `TWILIO_ACCOUNT_SID` (AC…), `TWILIO_AUTH_TOKEN`, `TWILIO_FROM` (+… or MG…) |
+
+   The default recommendation for a Kenya launch is **Africa's Talking** (price, local routes). Prices change: check the live price list before you top up.
+2. **Make the account and the key** 🌐. Africa's Talking: create a team and an app (its name is the **username**), then Settings → API Key. Twilio: the Account SID and Auth Token on the console's front page, and a sending number or Messaging Service. Store the key in your password manager.
+3. **Register a sender ID** 🌐 (so texts come from "TAMKA", not a random short code). Africa's Talking: SMS → Sender IDs → request one; each network approves it, which takes days and has a fee. Twilio: Kenya's alphanumeric sender pre-registration (their Kenya SMS guidelines). Until it's approved, Africa's Talking sends from its shared sender, which works.
+4. **Try it on staging first** 🖥️ (`/opt/tamka/.env` on the staging server). Africa's Talking's sandbox (`AFRICASTALKING_USERNAME=sandbox` with the sandbox app's key) costs nothing and shows texts in their simulator instead of sending them; then switch to the live app. Same lines as below; `sudo -u deploy docker compose up -d --force-recreate api`.
+5. **Production** 🖥️ in `/opt/tamka`: set the lines from the table in `.env` (they're already there, empty), then
+   ```sh
+   sh init-env.sh check          # refuses console, the sandbox, a missing key or a malformed Twilio SID/number
+   docker compose up -d --force-recreate api
+   curl -s https://<site>/api/v1/auth/methods   # {"methods":["email","phone"],"phone_countries":["254"]}
+   ```
+   Then on /save: **Continue with phone number** with your own number, enter the code, and check /settings shows it masked.
+6. **Privacy notice:** name the provider as a processor (docs/09 → Phone numbers) before announcing it.
+
+**Costs and abuse.** One sign-in is one text (plus any "Send a new code"). The API caps texts at 1 a minute, 5 an hour and 10 a day per number and `PHONE_CODES_PER_HOUR_PER_IP` (10) per IP, and only texts the countries in `PHONE_COUNTRIES` (Kenya only by default). Set a low balance or a spending limit with the provider anyway, and watch it the first weeks; a sudden jump means someone is sending codes to numbers they don't own. A text that fails at the provider is `503 sms_unavailable` and the learner can retry at once.
+
+**Turning it off again:** empty `SMS_PROVIDER`, `docker compose up -d --force-recreate api`. Accounts keep their numbers, but an account that has **only** a phone number can't sign in until it's back on (it can't get a code): turn it off only if no such accounts exist, or tell them first (`SELECT count(*) FROM users WHERE phone IS NOT NULL AND email IS NULL AND deleted_at IS NULL`).
+
+**Rotating the key:** a new key in the provider's console, put it in `.env`, `sh init-env.sh check`, `docker compose up -d --force-recreate api`, then delete the old key. Rotating `SESSION_SECRET` also invalidates codes in flight (they're HMACs with a key derived from it); people just ask for a new one.
 
 ## CI rehearsal
 
