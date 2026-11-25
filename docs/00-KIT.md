@@ -35,6 +35,7 @@ docs/09-DATA-ETHICS-PRIVACY.md Consent, privacy, community review, licences
 docs/10-TESTING-QA.md         Test strategy and quality gates
 docs/11-DEPLOYMENT.md         Environments, hosting, CI/CD
 docs/12-OWN-VOICES.md         Replacing Meta's non-commercial voices: plan, licences, GPU run
+docs/14-ML-PIPELINE-PLAN.md   Text and audio ML pipeline plan (Nandi first): research, costs, 6 weeks
 docs/adr/                     Architecture decision records
 db/schema.sql                 Reference Postgres schema (tested on Postgres 16 + pgvector)
 docker-compose.yml            Local Postgres + pgvector and SeaweedFS (S3; ADR 0004)

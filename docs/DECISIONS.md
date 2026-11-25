@@ -46,6 +46,7 @@ Work stopped when the weekly usage limit was reached (resets 29 Nov). Main is gr
 | Record more of your own voice (R-09) | Your voice | About 20 more minutes of Kiswahili, then about 18 of Nandi (minimum 20 minutes each; 60 is the aim), in the studio (`cd research/voices && uv run python -m tamka_voices.studio`). Then follow `research/voices/RUNPOD.md` (docs/12) |
 | Choose the Nandi base model (R-09) | Your call | **Sauti TTS** (ready now) or **Kakara** (needs the StyleTTS2 helper models approved first). The Nandi fine-tune config is refused until you choose |
 | Fix `content/lexicon/kln-nandi.jsonl` in your local checkout | Only your checkout has it | Line 3 spans several lines; content tools need one JSON object per line. Join it into one line before committing (`pnpm content:validate` checks it) |
+| A69: ML pipeline plan decisions (R-12) | Your call: models, datasets, budget, your voices | Read [docs/14 → Owner decisions](14-ML-PIPELINE-PLAN.md#owner-decisions) (14 numbered items: Nandi voice base, Kalenjin ASR checkers, MADLAD to replace NLLB, AfriVoices access, USIU for training, audio tools, GlotLID, recording plan with your wife's consent, tone notes, the $24.15 split, Kiswahili, where weights live, tracking, listening panel). Nothing in the plan is approved until you answer; the first task (T1) costs $0 |
 | Paid providers (Sentry, SMS) | Accounts and money | See "Waiting on accounts" below |
 
 ---

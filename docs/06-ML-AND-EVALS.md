@@ -349,6 +349,8 @@ Real runs go through the **Units** workflow (`.github/workflows/units.yml`, work
 
 ## 8. Nandi training plan
 
+The current text-and-audio pipeline plan (research, licences, costs, a 6-week sequence and the owner's decisions) is [docs/14 → ML pipeline plan](14-ML-PIPELINE-PLAN.md); where it and this section differ, docs/14 is newer (R-12, 2026-11-25).
+
 Nandi is the hardest of the core languages: little data, mixed-dialect labels and no support in the big multilingual models. The approach is the same for every model: **start from the best open Kalenjin baseline, fine-tune on Nandi-weighted data, and keep it only if it beats the baseline on our own Nandi test set.** There are no separate Nandi tasks in `docs/02-MVP-PLAN.md`. The Nandi work scheduled now is in its "Make the product real" steps: 100 verified words with native audio (P2, P3) and the owner-written clean set (P6). The fine-tuning steps in §8.3–8.5 are not scheduled yet.
 
 ### 8.1 Separate Nandi from "Kalenjin" (data curation)

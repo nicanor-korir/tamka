@@ -15,6 +15,10 @@ nothing here is served until a winner moves into `ml/` as a normal task.
 | The checker | **Whisper large-v3** (`openai/whisper-large-v3`) | Apache-2.0; transcribes each clip so a character error rate (CER) flags the clips worth listening to first |
 | Second Kiswahili checker | **Sauti ASR** (`msingiai/sauti-asr`) | **Blocked**: no licence text (below) |
 
+Next steps for text and audio, Nandi first (Kakara speaker adaptation for the owner's and his
+wife's voices, audio clean-up, Kalenjin ASR, replacing NLLB): [docs/14 → ML pipeline
+plan](14-ML-PIPELINE-PLAN.md) (R-12, 2026-11-25).
+
 Steps: (1) check licences, (2) register them and credit the authors, (3) scripts and tests on the
 Mac, (4) one run on a rented GPU to make stock audio for every verified word and sentence, then
 the owner listens and notes. **No fine-tuning yet.** The Mac/GPU split is
