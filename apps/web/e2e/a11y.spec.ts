@@ -40,6 +40,8 @@ interface AuditPage {
   prepare?: (page: Page) => Promise<void>;
   /** Signed in as an admin who also leads Kiswahili reviews (admin console, reviewer desk, settings). */
   staff?: boolean;
+  /** R-11: signed in as an admin who has given voice consent with credit (the studio import panel's ready state). */
+  studio?: boolean;
   /** Runs after goto, before the checks (e.g. open a state). */
   setup?: (page: Page) => Promise<void>;
   ready: (page: Page) => Promise<unknown>;
@@ -149,7 +151,19 @@ const PAGES: AuditPage[] = [
   { name: "admin-people", url: "/admin/people", staff: true, ready: h1 },
   { name: "admin-audit", url: "/admin/audit", staff: true, ready: h1 },
   { name: "admin-reviewers", url: "/admin/reviewers", staff: true, ready: h1 },
-  { name: "admin-audio", url: "/admin/audio", staff: true, ready: h1 },
+  // R-11: the studio import panel, before voice consent (and its consent dialog) and ready to import.
+  { name: "admin-audio", url: "/admin/audio", staff: true, ready: (p) => expect(p.getByRole("region", { name: "Import studio recordings" })).toContainText("Give your voice consent first") },
+  {
+    name: "admin-audio-studio-consent",
+    url: "/admin/audio",
+    staff: true,
+    modal: true,
+    setup: async (p) => {
+      await p.getByRole("region", { name: "Import studio recordings" }).getByRole("button", { name: "Give voice consent" }).click();
+    },
+    ready: (p) => expect(p.getByRole("dialog", { name: "Lend your voice to Tamka" })).toBeVisible(),
+  },
+  { name: "admin-audio-studio-ready", url: "/admin/audio", studio: true, ready: (p) => expect(p.getByRole("region", { name: "Import studio recordings" }).getByLabel(/Studio zip/)).toBeVisible() },
   { name: "admin-usage", url: "/admin/usage", staff: true, ready: h1 },
   { name: "admin-errors", url: "/admin/errors", staff: true, ready: h1 },
 ];
@@ -170,18 +184,30 @@ const LESSON_RESULT = {
   },
 };
 
-/** One staff sign-in per worker (sign-in links are rate limited); its cookies go to each page. */
-let staffCookies: Cookie[] | null = null;
-async function asStaff(page: Page, testInfo: TestInfo): Promise<void> {
-  if (staffCookies === null) {
-    const email = `e2e-a11y-staff-${testInfo.workerIndex}-${testInfo.retry}@example.com`;
+/**
+ * One sign-in per worker and kind (sign-in links are rate limited); its cookies go to each page.
+ * "staff": an admin who leads Kiswahili. "studio": an admin and Kiswahili reviewer who has given
+ * voice consent with credit (R-11), kept apart so the staff account's studio panel stays at consent.
+ */
+const sessions = new Map<"staff" | "studio", Cookie[]>();
+async function asStaff(page: Page, testInfo: TestInfo, kind: "staff" | "studio" = "staff"): Promise<void> {
+  if (!sessions.has(kind)) {
+    const email = `e2e-a11y-${kind}-${testInfo.workerIndex}-${testInfo.retry}@example.com`;
     grantAdmin(email);
-    grantReviewer(email, "sw", { lead: true });
+    grantReviewer(email, "sw", { lead: kind === "staff" });
     const context = await signIn(page.context().browser()!, email, testInfo);
-    staffCookies = await context.cookies();
+    if (kind === "studio") {
+      const csrf = (await context.cookies()).find((c) => c.name === "tamka_csrf")?.value ?? "";
+      const res = await context.request.post("/api/v1/reviewer/voice-consent", {
+        headers: { "X-CSRF-Token": csrf },
+        data: { adult: true, training: true, credit: true, credit_name: "E2E Speaker" },
+      });
+      expect(res.ok(), await res.text()).toBe(true);
+    }
+    sessions.set(kind, await context.cookies());
     await context.close();
   }
-  await page.context().addCookies(staffCookies);
+  await page.context().addCookies(sessions.get(kind)!);
 }
 
 async function open(page: Page, target: AuditPage, testInfo: TestInfo): Promise<void> {
@@ -191,6 +217,7 @@ async function open(page: Page, target: AuditPage, testInfo: TestInfo): Promise<
   }
   if (target.guest) await enrolGuest(page, "sw");
   if (target.staff) await asStaff(page, testInfo);
+  if (target.studio) await asStaff(page, testInfo, "studio");
   if (target.prepare) await target.prepare(page);
   await page.goto(target.url);
   if (target.setup) await target.setup(page);
