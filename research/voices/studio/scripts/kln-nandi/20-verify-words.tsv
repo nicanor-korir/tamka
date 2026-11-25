@@ -3,7 +3,7 @@
 id	text	gloss_en	source
 kln-nandi-3afc9c202e	Sopai	greeting said to a man (1909 usage; reply: Epa)	kln-nandi.sopai,hollis1909,pending
 kln-nandi-ac612fd7bb	Takwenya	greeting said to a woman (1909 usage; reply: Igo)	kln-nandi.takwenya,hollis1909,pending
-kln-nandi-6f0a3fcf88	lokoiyot	answer, news	kln-nandi.lokoiyot,hollis1909,pending
+kln-nandi-86515119de	lokoiwek	answer, news	kln-nandi.lokoiyot,hollis1909,pending
 kln-nandi-00de02a2c9	punyot	enemy	kln-nandi.punyot,hollis1909,pending
 kln-nandi-ca76e31fb2	choruet	friend	kln-nandi.choruet,hollis1909,pending
 kln-nandi-54355ab6a4	inendet	he, she, it	kln-nandi.inendet,hollis1909,pending
@@ -45,7 +45,7 @@ kln-nandi-9610d77277	tiptem	twenty	kln-nandi.tiptem,hollis1909,pending
 kln-nandi-247ae965e5	aeng	two	kln-nandi.aeng,hollis1909,pending
 kln-nandi-e54b3f9af8	al	buy	kln-nandi.al,hollis1909,pending
 kln-nandi-cd91c0e472	kapwaliot	market-place	kln-nandi.kapwaliot,hollis1909,pending
-kln-nandi-b3d45920ea	lolet	small bag	kln-nandi.lolet,hollis1909,pending
+kln-nandi-b3d45920ea	lolet	small bag	kln-nandi.lolet,hollis1909,verified
 kln-nandi-6a2dc7cc2a	makomyat	banana	kln-nandi.makomyat,hollis1909,pending
 kln-nandi-0dc233e5b1	maiyat	beer	kln-nandi.maiyat,hollis1909,pending
 kln-nandi-25809f0603	am	eat	kln-nandi.am,hollis1909,pending
@@ -64,12 +64,10 @@ kln-nandi-17fa139580	koiita	stone, egg	kln-nandi.koiita,hollis1909,pending
 kln-nandi-cf19d925b6	inguot	vegetable	kln-nandi.inguot,hollis1909,pending
 kln-nandi-ae759377db	pek	water	kln-nandi.pek,hollis1909,pending
 kln-nandi-2e4bd9efda	chereret	baby	kln-nandi.chereret,hollis1909,pending
-kln-nandi-c113cf53e1	kiplekwet	baby	kln-nandi.kiplekwet,hollis1909,pending
-kln-nandi-7010a91ac6	lemindet	boy	kln-nandi.lemindet,hollis1909,pending
+kln-nandi-d66b448de9	lakwet	baby	kln-nandi.kiplekwet,hollis1909,pending
 kln-nandi-16ae59f39f	ngetet	boy	kln-nandi.ngetet,hollis1909,pending
-kln-nandi-d66b448de9	lakwet	child	kln-nandi.lakwet,hollis1909,pending
-kln-nandi-fac1256ada	poiyot	elder, old man	kln-nandi.poiyot,hollis1909,pending
-kln-nandi-2d6d808e4f	kwanda	father	kln-nandi.kwanda,hollis1909,pending
+kln-nandi-e3a6a9ce74	boiyot	elder, old man	kln-nandi.poiyot,hollis1909,pending
+kln-nandi-2d6d808e4f	kwanda	father	kln-nandi.kwanda,hollis1909,verified
 kln-nandi-43d24bd16e	chepto	girl, daughter	kln-nandi.chepto,hollis1909,pending
 kln-nandi-f7484ac51c	inguget	grandfather	kln-nandi.inguget,hollis1909,pending
 kln-nandi-4d97336b91	ingogiet	grandmother	kln-nandi.ingogiet,hollis1909,pending
@@ -87,7 +85,7 @@ kln-nandi-9c4d24a271	rutoito	journey	kln-nandi.rutoito,hollis1909,pending
 kln-nandi-749787e010	oret	road, way	kln-nandi.oret,hollis1909,pending
 kln-nandi-eb92efba20	yun	there	kln-nandi.yun,hollis1909,pending
 kln-nandi-38524c3f3c	koskolingut	afternoon, evening	kln-nandi.koskolingut,hollis1909,pending
-kln-nandi-cd927e8416	korirunet	dawn, morning	kln-nandi.korirunet,hollis1909,pending
+kln-nandi-666a28c6d1	karon	dawn, morning	kln-nandi.korirunet,hollis1909,pending
 kln-nandi-961ecb6cfd	imenet	evening	kln-nandi.imenet,hollis1909,pending
 kln-nandi-50f4103969	arawet	moon, month	kln-nandi.arawet,hollis1909,pending
 kln-nandi-c0bb330b14	nguno	now	kln-nandi.nguno,hollis1909,pending
@@ -98,7 +96,7 @@ kln-nandi-adc763a98b	tech	build	kln-nandi.tech,hollis1909,pending
 kln-nandi-398263ae6e	kiruogindet	chief, spokesman	kln-nandi.kiruogindet,hollis1909,pending
 kln-nandi-7ec495c0ad	kaoindet	cook (person)	kln-nandi.kaoindet,hollis1909,pending
 kln-nandi-6d8cec66ec	pal	dig	kln-nandi.pal,hollis1909,pending
-kln-nandi-05a5b332d9	imbaret	field	kln-nandi.imbaret,hollis1909,pending
+kln-nandi-05a5b332d9	imbaret	field	kln-nandi.imbaret,hollis1909,verified
 kln-nandi-66af917b3f	ureriet	game, play	kln-nandi.ureriet,hollis1909,pending
 kln-nandi-f6983e5d77	akwet	herd of cattle	kln-nandi.akwet,hollis1909,pending
 kln-nandi-3b33c094b8	mokombet	hoe	kln-nandi.mokombet,hollis1909,pending
@@ -116,15 +114,16 @@ kln-nandi-f3cc5b3e89	poriet	fight	kln-nandi.poriet,hollis1909,pending
 kln-nandi-133493b179	wech	hate	kln-nandi.wech,hollis1909,pending
 kln-nandi-aca64a38e1	cham	love	kln-nandi.cham,hollis1909,pending
 kln-nandi-d87a254c18	rir	weep, cry	kln-nandi.rir,hollis1909,pending
-kln-nandi-2d9ec8e6ba	eut	arm, hand	kln-nandi.eut,hollis1909,pending
-kln-nandi-c68dd1e0e7	patet	back (of the body)	kln-nandi.patet,hollis1909,pending
+kln-nandi-2d9ec8e6ba	eut	arm, hand	kln-nandi.eut,hollis1909,verified
+kln-nandi-c68dd1e0e7	patet	back (of the body)	kln-nandi.patet,hollis1909,verified
 kln-nandi-0dc1095176	mian	be ill	kln-nandi.mian,hollis1909,pending
-kln-nandi-b803daf75f	moiet	belly, stomach	kln-nandi.moiet,hollis1909,pending
-kln-nandi-1b2566aa3c	korotik	blood	kln-nandi.korotik,hollis1909,pending
-kln-nandi-a1bf95da40	kowet	bone	kln-nandi.kowet,hollis1909,pending
+kln-nandi-67e0feda2e	moet	belly, stomach	kln-nandi.moiet,hollis1909,pending
+kln-nandi-1b2566aa3c	korotik	blood	kln-nandi.korotik,hollis1909,verified
+kln-nandi-8ba191a2de	kowot	bone	kln-nandi.kowet,hollis1909,verified
+kln-nandi-e0b1a0e283	kowek	bones	kln-nandi.kowek,hollis1909,verified
 kln-nandi-90d00758c7	teget	chest, breast	kln-nandi.teget,hollis1909,pending
-kln-nandi-2784e14475	tamnet	chin	kln-nandi.tamnet,hollis1909,pending
-kln-nandi-d8e3f655bd	konda	eye	kln-nandi.konda,hollis1909,pending
+kln-nandi-2784e14475	tamnet	beard	kln-nandi.tamnet,hollis1909,pending
+kln-nandi-d8e3f655bd	konda	eye	kln-nandi.konda,hollis1909,verified
 kln-nandi-15af8bad8b	toket	face	kln-nandi.toket,hollis1909,pending
 kln-nandi-5e4fb74274	mwaita	fat (noun)	kln-nandi.mwaita,hollis1909,pending
 kln-nandi-a989d489dc	mornet	finger	kln-nandi.mornet,hollis1909,pending
@@ -149,16 +148,16 @@ kln-nandi-64e7da2acb	mookto	throat	kln-nandi.mookto,hollis1909,pending
 kln-nandi-278c7b720c	keldet	tooth	kln-nandi.keldet,hollis1909,pending
 kln-nandi-ef42ad1651	mukul	well, healthy	kln-nandi.mukul,hollis1909,pending
 kln-nandi-424428f88a	tiondo	animal	kln-nandi.tiondo,hollis1909,pending
-kln-nandi-666f62fc5a	segemyat	bee	kln-nandi.segemyat,hollis1909,pending
-kln-nandi-f09fbac80a	tarityet	bird	kln-nandi.tarityet,hollis1909,pending
-kln-nandi-30f4878d07	soet	buffalo	kln-nandi.soet,hollis1909,pending
-kln-nandi-85684aefee	kirkit	bull	kln-nandi.kirkit,hollis1909,pending
-kln-nandi-378f8efef7	tapurpuriet	butterfly, moth	kln-nandi.tapurpuriet,hollis1909,pending
+kln-nandi-666f62fc5a	segemyat	bee	kln-nandi.segemyat,hollis1909,verified
+kln-nandi-f09fbac80a	tarityet	bird	kln-nandi.tarityet,hollis1909,verified
+kln-nandi-30f4878d07	soet	buffalo	kln-nandi.soet,hollis1909,verified
+kln-nandi-85684aefee	kirkit	bull	kln-nandi.kirkit,hollis1909,verified
+kln-nandi-378f8efef7	tapurpuriet	butterfly, moth	kln-nandi.tapurpuriet,hollis1909,verified
 kln-nandi-5cc2d58681	moita	calf	kln-nandi.moita,hollis1909,pending
-kln-nandi-7d5425b78b	seset	dog	kln-nandi.seset,hollis1909,pending
+kln-nandi-7d5425b78b	seset	dog	kln-nandi.seset,hollis1909,verified
 kln-nandi-ba68fd91cc	sigiriet	donkey	kln-nandi.sigiriet,hollis1909,pending
 kln-nandi-a628685c02	peliot	elephant	kln-nandi.peliot,hollis1909,pending
-kln-nandi-c3b26c6bb7	kororiet	feather	kln-nandi.kororiet,hollis1909,pending
+kln-nandi-c3b26c6bb7	kororiet	feather	kln-nandi.kororiet,hollis1909,verified
 kln-nandi-b460a21277	kimitiat	flea	kln-nandi.kimitiat,hollis1909,pending
 kln-nandi-090ed13b93	mororochet	frog	kln-nandi.mororochet,hollis1909,pending
 kln-nandi-fe089a5f59	ingokiet	hen	kln-nandi.ingokiet,hollis1909,pending
@@ -173,13 +172,13 @@ kln-nandi-05a30ce7de	muriat	rat	kln-nandi.muriat,hollis1909,pending
 kln-nandi-08f2c78383	kechiriet	sheep	kln-nandi.kechiriet,hollis1909,pending
 kln-nandi-5ad5797142	erenet	snake	kln-nandi.erenet,hollis1909,pending
 kln-nandi-146bfe609c	katutiet	tail	kln-nandi.katutiet,hollis1909,pending
-kln-nandi-2fc6502194	toiyat	white ant	kln-nandi.toiyat,hollis1909,pending
+kln-nandi-2fc6502194	toiyat	white ant	kln-nandi.toiyat,hollis1909,verified
 kln-nandi-8eb861ad65	kepepchet	wing	kln-nandi.kepepchet,hollis1909,pending
 kln-nandi-c5b173ee1f	oloitiget	zebra	kln-nandi.oloitiget,hollis1909,pending
-kln-nandi-34a61a6280	poldet	cloud	kln-nandi.poldet,hollis1909,pending
+kln-nandi-34a61a6280	poldet	cloud	kln-nandi.poldet,hollis1909,verified
 kln-nandi-47eaa713dd	koristo	cold (noun)	kln-nandi.koristo,hollis1909,pending
-kln-nandi-3a22f5574c	rewot	dew	kln-nandi.rewot,hollis1909,pending
-kln-nandi-e52d428de8	emet	earth, land, country	kln-nandi.emet,hollis1909,pending
+kln-nandi-3a22f5574c	rewot	dew	kln-nandi.rewot,hollis1909,verified
+kln-nandi-e52d428de8	emet	earth, land, country	kln-nandi.emet,hollis1909,verified
 kln-nandi-4409d82753	taptet	flower	kln-nandi.taptet,hollis1909,pending
 kln-nandi-ae69750642	kipurienget	fog	kln-nandi.kipurienget,hollis1909,pending
 kln-nandi-9c2aa62461	timdo	forest, wood	kln-nandi.timdo,hollis1909,pending
@@ -202,13 +201,14 @@ kln-nandi-fa23c76a65	ketit	tree	kln-nandi.ketit,hollis1909,pending
 kln-nandi-5f56a5cb5e	otepwet	valley	kln-nandi.otepwet,hollis1909,pending
 kln-nandi-91a4af1504	usoonet	wind	kln-nandi.usoonet,hollis1909,pending
 kln-nandi-ec5acd6163	kiet	world	kln-nandi.kiet,hollis1909,pending
-kln-nandi-76b1cd647a	kotet	arrow	kln-nandi.kotet,hollis1909,pending
-kln-nandi-46fc16adef	oriat	ash	kln-nandi.oriat,hollis1909,pending
+kln-nandi-76b1cd647a	kotet	arrow	kln-nandi.kotet,hollis1909,verified
+kln-nandi-d0792ca019	kotiek	arrows	kln-nandi.kotiek,hollis1909,verified
+kln-nandi-7bd037e16c	orek	ash	kln-nandi.orek,hollis1909,verified
 kln-nandi-4c2b03eb48	itokut	bed	kln-nandi.itokut,hollis1909,pending
 kln-nandi-edcbd1e89d	anget	cloth	kln-nandi.anget,hollis1909,pending
-kln-nandi-b8c621d8ae	kurket	door	kln-nandi.kurket,hollis1909,pending
-kln-nandi-96c4a8c966	mat	fire	kln-nandi.mat,hollis1909,pending
-kln-nandi-86ff402262	kwendet	firewood	kln-nandi.kwendet,hollis1909,pending
+kln-nandi-b8c621d8ae	kurket	door	kln-nandi.kurket,hollis1909,verified
+kln-nandi-96c4a8c966	mat	fire	kln-nandi.mat,hollis1909,verified
+kln-nandi-0ede6c5d21	kwenik	firewood	kln-nandi.kwendet,hollis1909,verified
 kln-nandi-3bd8221b8c	polet	noise	kln-nandi.polet,hollis1909,pending
 kln-nandi-5bc2d25e53	kesiokut	roof	kln-nandi.kesiokut,hollis1909,pending
 kln-nandi-515cac9c3a	porowet	rope, string, thread	kln-nandi.porowet,hollis1909,pending

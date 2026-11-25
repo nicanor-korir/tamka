@@ -39,9 +39,12 @@ def test_published_sources_are_credited_and_count_as_person() -> None:
     assert lexeme_origin(["hollis1909", "seed-kit"]) == "ai_assisted"  # the worst case still wins
 
 
-def test_live_hollis_words_are_pending_and_never_signed() -> None:
-    """content/lexicon/kln-nandi.jsonl: every Hollis word waits for the Nandi lead (owner
-    decision 2026-11-24); none is verified or signed in JSON."""
+def test_live_hollis_words_are_never_verified_without_a_signature() -> None:
+    """content/lexicon/kln-nandi.jsonl: a Hollis word is trusted only on a reviewer's signature.
+    It is pending, or rejected, or verified and signed (`reviewed_by`: the Nandi lead, `owner`,
+    who verified Hollis words directly on 2026-11-25, or reviewers via the app's export). A
+    source import never signs: no verified word without a signature, no signature on a word
+    that isn't verified, and a `verification` record (the owner's file) agrees with `trust`."""
     rows = [
         json.loads(line)
         for line in (LIVE_CONTENT / "lexicon" / "kln-nandi.jsonl").read_text("utf-8").splitlines()
@@ -50,9 +53,17 @@ def test_live_hollis_words_are_pending_and_never_signed() -> None:
     hollis = [r for r in rows if "hollis1909" in r["sources"]]
     assert hollis
     for row in hollis:
-        assert row["trust"] == "pending_review", row["id"]
-        assert "reviewed_by" not in row and "reviewed_revision" not in row, row["id"]
         assert row["dialect"] == "nandi", row["id"]
+        assert row["trust"] in ("pending_review", "verified", "rejected"), row["id"]
+        signed = bool(row.get("reviewed_by"))
+        if row["trust"] == "verified":
+            assert signed, row["id"]
+            assert all(isinstance(r, str) and r for r in row["reviewed_by"]), row["id"]
+        else:
+            assert "reviewed_by" not in row and "reviewed_revision" not in row, row["id"]
+        if "verification" in row:
+            decision = row["verification"]["decision"]
+            assert decision == row["trust"], row["id"]
 
 
 # ───────────── database ─────────────

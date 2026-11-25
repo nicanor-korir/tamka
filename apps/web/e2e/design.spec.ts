@@ -134,14 +134,25 @@ test.describe("lexicon and the word page", () => {
     await expect(cards.first()).toBeVisible();
     await expect(words.locator("article [data-audio], article [data-no-audio]")).toHaveCount(await cards.count());
     // "All languages": one header per language with its count (other tests may verify words
-    // meanwhile, so the shape is checked, not exact numbers).
-    await expect(words.getByRole("heading", { level: 2, name: /^Kiswahili \d+ words?$/ })).toBeVisible();
+    // meanwhile, so the shape is checked, not exact numbers). Pages are ordered by language, so
+    // the first page (24 words) can hold Nandi only (33 verified words since 2026-11-25): Load
+    // more until Kiswahili and its "Asante" are in the list.
     await expect(words.getByRole("heading", { level: 2, name: /^Nandi \d+ words?$/ })).toBeVisible();
+    const kiswahili = words.getByRole("heading", { level: 2, name: /^Kiswahili \d+ words?$/ });
+    const asante = words.getByRole("link", { name: "Asante", exact: true });
+    const more = words.getByRole("link", { name: "Load more", exact: true });
+    for (let i = 0; i < 10 && !((await kiswahili.isVisible()) && (await asante.isVisible())); i++) {
+      const before = await cards.count();
+      await more.click();
+      await expect.poll(() => cards.count()).toBeGreaterThan(before);
+    }
+    await expect(kiswahili).toBeVisible();
+    await expect(asante).toBeVisible();
     // No "Checked by" line: the badge says it ("Verified · 1 Kiswahili speaker").
     await expect(words.getByText(/^Checked by/)).toHaveCount(0);
     await expect(words.getByRole("button", { name: /^Verified( · \d+ \S+ speakers?)?: what does this mean\?$/ }).first()).toBeVisible();
 
-    await words.getByRole("link", { name: "Asante", exact: true }).click();
+    await asante.click();
     await page.waitForURL("**/lexicon/sw.asante");
     await expect(page.getByRole("heading", { level: 1, name: "Asante", exact: true })).toHaveAttribute("lang", "sw");
     await expect(page.getByRole("region", { name: "Taught in", exact: true }).getByRole("link").first()).toHaveAttribute("href", /^\/lesson\//);

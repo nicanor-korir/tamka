@@ -1,5 +1,7 @@
 # Nandi words for the owner to check (owner, 2026-11-24; docs/07 → Owner verification file).
-# These are the 275 pending words from A. C. Hollis, The Nandi (1909), in 1909 spellings.
+# These are the 276 words from A. C. Hollis, The Nandi (1909), in 1909 spellings unless the owner
+# changed them. 27 of them the owner verified directly in content/lexicon/kln-nandi.jsonl
+# (2026-11-25): they say `verified: yes` here and the file changes nothing about them.
 # Learners never see a word until it is verified. Grouped by unit topic, A–Z by meaning.
 #
 # For each word, change `verified:`
@@ -44,7 +46,7 @@ words:
   # ── introductions: Introductions (24 words) ──
 
   - id: kln-nandi.lokoiyot
-    text: "lokoiyot"
+    text: "lokoiwek"
     gloss: "answer, news"
     pos: noun
     source: "Hollis 1909; short form lokoiyo"
@@ -430,7 +432,7 @@ words:
     gloss: "small bag"
     pos: noun
     source: "Hollis 1909; short form lol"
-    verified: no
+    verified: yes
     fix_text:
     fix_gloss:
 
@@ -589,7 +591,7 @@ words:
     fix_text:
     fix_gloss:
 
-  # ── family: Family (16 words) ──
+  # ── family: Family (15 words) ──
 
   - id: kln-nandi.chereret
     text: "chereret"
@@ -601,19 +603,10 @@ words:
     fix_gloss:
 
   - id: kln-nandi.kiplekwet
-    text: "kiplekwet"
+    text: "lakwet"
     gloss: "baby"
     pos: noun
     source: "Hollis 1909; short form kiplekwa"
-    verified: no
-    fix_text:
-    fix_gloss:
-
-  - id: kln-nandi.lemindet
-    text: "lemindet"
-    gloss: "boy"
-    pos: noun
-    source: "Hollis 1909; short form lemin"
     verified: no
     fix_text:
     fix_gloss:
@@ -632,12 +625,12 @@ words:
     gloss: "child"
     pos: noun
     source: "Hollis 1909; short form lakwa"
-    verified: no
+    verified: yes
     fix_text:
     fix_gloss:
 
   - id: kln-nandi.poiyot
-    text: "poiyot"
+    text: "boiyot"
     gloss: "elder, old man"
     pos: noun
     source: "Hollis 1909; short form poiyo"
@@ -650,7 +643,7 @@ words:
     gloss: "father"
     pos: noun
     source: "Hollis 1909; short form kwan"
-    verified: no
+    verified: yes
     fix_text:
     fix_gloss:
 
@@ -812,7 +805,7 @@ words:
     fix_gloss:
 
   - id: kln-nandi.korirunet
-    text: "korirunet"
+    text: "karon"
     gloss: "dawn, morning"
     pos: noun
     source: "Hollis 1909; short form korirun"
@@ -917,7 +910,7 @@ words:
     gloss: "field"
     pos: noun
     source: "Hollis 1909; short form imbar"
-    verified: no
+    verified: yes
     fix_text:
     fix_gloss:
 
@@ -1076,14 +1069,14 @@ words:
     fix_text:
     fix_gloss:
 
-  # ── body: Body and health (32 words) ──
+  # ── body: Body and health (33 words) ──
 
   - id: kln-nandi.eut
     text: "eut"
     gloss: "arm, hand"
     pos: noun
     source: "Hollis 1909; short form e"
-    verified: no
+    verified: yes
     fix_text:
     fix_gloss:
 
@@ -1092,7 +1085,7 @@ words:
     gloss: "back (of the body)"
     pos: noun
     source: "Hollis 1909; short form patai"
-    verified: no
+    verified: yes
     fix_text:
     fix_gloss:
 
@@ -1106,7 +1099,7 @@ words:
     fix_gloss:
 
   - id: kln-nandi.moiet
-    text: "moiet"
+    text: "moet"
     gloss: "belly, stomach"
     pos: noun
     source: "Hollis 1909; short form mo"
@@ -1119,16 +1112,25 @@ words:
     gloss: "blood"
     pos: noun
     source: "Hollis 1909"
-    verified: no
+    verified: yes
     fix_text:
     fix_gloss:
 
   - id: kln-nandi.kowet
-    text: "kowet"
+    text: "kowot"
     gloss: "bone"
     pos: noun
     source: "Hollis 1909"
-    verified: no
+    verified: yes
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.kowek
+    text: "kowek"
+    gloss: "bones"
+    pos: noun
+    source: "Hollis 1909"
+    verified: yes
     fix_text:
     fix_gloss:
 
@@ -1143,7 +1145,7 @@ words:
 
   - id: kln-nandi.tamnet
     text: "tamnet"
-    gloss: "chin"
+    gloss: "beard"
     pos: noun
     source: "Hollis 1909; short form tamna"
     verified: no
@@ -1155,7 +1157,7 @@ words:
     gloss: "eye"
     pos: noun
     source: "Hollis 1909; short form kong"
-    verified: no
+    verified: yes
     fix_text:
     fix_gloss:
 
@@ -1382,7 +1384,7 @@ words:
     gloss: "bee"
     pos: noun
     source: "Hollis 1909; short form segemya"
-    verified: no
+    verified: yes
     fix_text:
     fix_gloss:
 
@@ -1391,7 +1393,7 @@ words:
     gloss: "bird"
     pos: noun
     source: "Hollis 1909; short form tarit"
-    verified: no
+    verified: yes
     fix_text:
     fix_gloss:
 
@@ -1400,7 +1402,7 @@ words:
     gloss: "buffalo"
     pos: noun
     source: "Hollis 1909; short form so"
-    verified: no
+    verified: yes
     fix_text:
     fix_gloss:
 
@@ -1409,7 +1411,7 @@ words:
     gloss: "bull"
     pos: noun
     source: "Hollis 1909; short form kiruk"
-    verified: no
+    verified: yes
     fix_text:
     fix_gloss:
 
@@ -1418,7 +1420,7 @@ words:
     gloss: "butterfly, moth"
     pos: noun
     source: "Hollis 1909; short form tapurpur"
-    verified: no
+    verified: yes
     fix_text:
     fix_gloss:
 
@@ -1436,7 +1438,7 @@ words:
     gloss: "dog"
     pos: noun
     source: "Hollis 1909; short form sese"
-    verified: no
+    verified: yes
     fix_text:
     fix_gloss:
 
@@ -1463,7 +1465,7 @@ words:
     gloss: "feather"
     pos: noun
     source: "Hollis 1909; short form kororia"
-    verified: no
+    verified: yes
     fix_text:
     fix_gloss:
 
@@ -1598,7 +1600,7 @@ words:
     gloss: "white ant"
     pos: noun
     source: "Hollis 1909; short form toiya"
-    verified: no
+    verified: yes
     fix_text:
     fix_gloss:
 
@@ -1627,7 +1629,7 @@ words:
     gloss: "cloud"
     pos: noun
     source: "Hollis 1909"
-    verified: no
+    verified: yes
     fix_text:
     fix_gloss:
 
@@ -1645,7 +1647,7 @@ words:
     gloss: "dew"
     pos: noun
     source: "Hollis 1909; short form rewo"
-    verified: no
+    verified: yes
     fix_text:
     fix_gloss:
 
@@ -1654,7 +1656,7 @@ words:
     gloss: "earth, land, country"
     pos: noun
     source: "Hollis 1909; short form em"
-    verified: no
+    verified: yes
     fix_text:
     fix_gloss:
 
@@ -1856,23 +1858,32 @@ words:
     fix_text:
     fix_gloss:
 
-  # ── home: Home and everyday things (15 words) ──
+  # ── home: Home and everyday things (16 words) ──
 
   - id: kln-nandi.kotet
     text: "kotet"
     gloss: "arrow"
     pos: noun
     source: "Hollis 1909; short form koto"
-    verified: no
+    verified: yes
     fix_text:
     fix_gloss:
 
-  - id: kln-nandi.oriat
-    text: "oriat"
+  - id: kln-nandi.kotiek
+    text: "kotiek"
+    gloss: "arrows"
+    pos: noun
+    source: "Hollis 1909; short form koto"
+    verified: yes
+    fix_text:
+    fix_gloss:
+
+  - id: kln-nandi.orek
+    text: "orek"
     gloss: "ash"
     pos: noun
     source: "Hollis 1909; short form oria"
-    verified: no
+    verified: yes
     fix_text:
     fix_gloss:
 
@@ -1899,7 +1910,7 @@ words:
     gloss: "door"
     pos: noun
     source: "Hollis 1909; short form kurkat"
-    verified: no
+    verified: yes
     fix_text:
     fix_gloss:
 
@@ -1908,16 +1919,16 @@ words:
     gloss: "fire"
     pos: noun
     source: "Hollis 1909; short form ma"
-    verified: no
+    verified: yes
     fix_text:
     fix_gloss:
 
   - id: kln-nandi.kwendet
-    text: "kwendet"
+    text: "kwenik"
     gloss: "firewood"
     pos: noun
     source: "Hollis 1909; short form kwendo"
-    verified: no
+    verified: yes
     fix_text:
     fix_gloss:
 
