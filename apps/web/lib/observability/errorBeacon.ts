@@ -37,9 +37,3 @@ export const errorBeaconScript = (release: string): string =>
   `window.${REPORT_FN}=send;` +
   `window.addEventListener("error",function(e){if(e&&e.message)send("error",e.message)});` +
   `window.addEventListener("unhandledrejection",function(e){var r=e&&e.reason;send("unhandledrejection",r&&r.message?r.message:r)})})();`;
-
-/** Reports a render error through the global handler, if the layout installed it. */
-export function reportRenderError(message: string): void {
-  const fn = (window as unknown as Partial<Record<typeof REPORT_FN, ReportFn>>)[REPORT_FN];
-  fn?.("render", message);
-}

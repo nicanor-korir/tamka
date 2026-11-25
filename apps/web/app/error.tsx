@@ -1,18 +1,22 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect } from "react";
-import { reportRenderError } from "@/lib/observability/errorBeacon";
 import styles from "./not-found.module.css";
 
 /**
  * A page that failed to render (M7-03). Says so, offers a retry and a way on, and reports the
- * error's message (with the route and release, nothing else) through the layout's global handler
- * (lib/observability/errorBeacon.ts). Kept small: it loads with every route.
+ * error's message (with the route and release, nothing else) through the layout's inline global
+ * handler (`window.__tamkaReportError`, lib/observability/errorBeacon.ts).
+ *
+ * Minimal on purpose: as the root error boundary it ships with every route, the lesson route
+ * included (M7-02 budget: 150 KB). So no `next/link` (a plain link: a full page load is the right
+ * way out of a broken page anyway), no @tamka/ui and no imports beyond React, which every route
+ * already loads; only tokens via the 404 page's CSS module and the global `tk-btn` classes.
  */
 export default function RouteError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
   useEffect(() => {
-    reportRenderError(error.message || (error.digest ? `digest ${error.digest}` : "render error"));
+    const report = (window as { __tamkaReportError?: (kind: "render", message: string) => void }).__tamkaReportError;
+    report?.("render", error.message || (error.digest ? `digest ${error.digest}` : "render error"));
   }, [error]);
   return (
     <main id="main" className={styles.page}>
@@ -22,9 +26,9 @@ export default function RouteError({ error, reset }: { error: Error & { digest?:
         <button type="button" className="tk-btn tk-btn-primary" onClick={reset}>
           Try again
         </button>
-        <Link className="tk-btn tk-btn-ghost" href="/learn">
+        <a className="tk-btn tk-btn-ghost" href="/learn">
           Go to your lessons
-        </Link>
+        </a>
       </div>
     </main>
   );
