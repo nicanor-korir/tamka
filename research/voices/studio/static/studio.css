@@ -61,11 +61,12 @@ main { display: grid; gap: var(--space-4); padding-bottom: 5rem; }
 .row { display: flex; flex-wrap: wrap; gap: var(--space-3); align-items: flex-end; }
 .field { display: grid; gap: var(--space-1); font-weight: 600; font-size: 0.95rem; }
 .field > span { color: var(--ink-muted); }
-select, input[type="text"] {
+select, input[type="text"], textarea {
   min-height: 48px; min-width: 14rem; max-width: 100%; padding: 0 var(--space-3);
   border: 2px solid var(--line-strong); border-radius: var(--radius-md);
   background: var(--surface-raised); color: var(--ink); font: 400 16px var(--font-sans);
 }
+textarea { padding: var(--space-2) var(--space-3); width: 100%; min-width: min(30rem, 100%); }
 fieldset { border: 1px solid var(--line); border-radius: var(--radius-md); margin: 0 0 var(--space-3); padding: var(--space-3); }
 legend { font-weight: 700; padding: 0 var(--space-1); }
 .check { display: flex; gap: var(--space-3); align-items: flex-start; min-height: 44px; padding: var(--space-2) 0; cursor: pointer; }
@@ -180,6 +181,6 @@ dialog::backdrop { background: color-mix(in srgb, var(--surface-sunken) 75%, tra
 }
 @media (max-width: 40rem) {
   .card { padding: var(--space-4); }
-  select, input[type="text"] { min-width: 0; width: 100%; }
+  select, input[type="text"], textarea { min-width: 0; width: 100%; }
   .field { width: 100%; }
 }

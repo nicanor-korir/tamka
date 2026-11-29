@@ -13,6 +13,11 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# R-13: GlotLID (models.lock → text_tools) ranks the USIU corpus lines by P(Nandi) on the Mac
+# (`studio build-corpus-script`). fasttext-wheel (MIT) has wheels for macOS x86_64 and Linux.
+corpus = [
+    "fasttext-wheel==0.9.2",
+]
 # Every model these load has a licence-register row (docs/06 §2) and a pin in models.lock.
 gpu = [
     "accelerate>=1.0",
@@ -72,6 +77,6 @@ packages = ["tamka_voices", "tests"]
 module = [
     "torch", "torch.*", "torchaudio", "torchaudio.*", "transformers", "transformers.*",
     "huggingface_hub", "huggingface_hub.*", "numpy", "numpy.*", "soundfile", "onnxruntime",
-    "dia_infer", "dia_infer.*", "dia", "dia.*", "dac", "dac.*", "kakara",
+    "dia_infer", "dia_infer.*", "dia", "dia.*", "dac", "dac.*", "kakara", "fasttext",
 ]
 ignore_missing_imports = true

@@ -169,7 +169,10 @@ function renderConsent() {
 
 function updateConsentButton() {
   const required = [...$("consent-boxes").querySelectorAll("input[data-required='1']")];
-  $("consent-submit").disabled = !required.every((i) => i.checked);
+  const credit = $("consent-boxes").querySelector("input[name='credit']");
+  $("credit-name-field").hidden = !credit?.checked;
+  const needsName = Boolean(credit?.checked) && !$("credit-name").value.trim();
+  $("consent-submit").disabled = !required.every((i) => i.checked) || needsName;
 }
 
 async function submitConsent(event) {
@@ -177,7 +180,9 @@ async function submitConsent(event) {
   const answers = {};
   for (const input of $("consent-boxes").querySelectorAll("input")) answers[input.name] = input.checked;
   try {
-    await postJson("/api/consent", { speaker: state.speaker, answers });
+    await postJson("/api/consent", {
+      speaker: state.speaker, answers, credit_name: answers.credit ? $("credit-name").value.trim() : null,
+    });
     say("Consent saved. You can record now.");
     await loadSpeakers(state.speaker);
     $("line").focus();
@@ -225,8 +230,21 @@ function renderLine() {
   }[status];
   text.lang = langMeta(state.lang)?.html_lang || state.lang;
   text.textContent = line.text;
-  set("line-gloss", line.gloss_en ? `“${line.gloss_en}”` : "");
-  set("line-source", `Source: ${line.source || "-"} · ${line.file}`);
+  const gloss = $("line-gloss");
+  gloss.replaceChildren();
+  if (line.corpus && line.gloss_sw) {
+    const sw = document.createElement("span");
+    sw.lang = "sw";
+    sw.textContent = line.gloss_sw;
+    gloss.append("Kiswahili: ", sw);
+  } else if (line.gloss_en) {
+    gloss.textContent = `“${line.gloss_en}”`;
+  }
+  const original = $("line-original");
+  original.hidden = !line.original_text;
+  original.textContent = line.original_text ? `Your edit. Corpus text: ${line.original_text}` : "";
+  const score = line.corpus && line.score !== null ? ` · GlotLID P(Nandi) ${Number(line.score).toFixed(2)}` : "";
+  set("line-source", `Source: ${line.source || "-"} · ${line.file}${score}`);
   const notes = [];
   if (line.flags.includes("placeholder")) {
     notes.push("Placeholder: this line contains “…”. Record it as written, skip it, or add a full sentence of your own (README → Your own sentences).");
@@ -325,6 +343,8 @@ function updateButtons() {
   $("btn-prev").disabled = recording || state.index <= 0 || !line;
   $("btn-accept").disabled = recording || !line;
   $("btn-skip").disabled = recording || !line || !state.session?.consent_ok || Boolean(line?.excluded);
+  $("btn-edit").hidden = !line?.corpus;
+  $("btn-edit").disabled = recording || !line?.corpus || !state.session?.consent_ok || Boolean(line?.excluded);
   $("device").disabled = recording || !state.mic;
   $("speaker").disabled = recording;
   $("lang").disabled = recording;
@@ -608,7 +628,56 @@ function openSkip() {
   if (state.rec) return say("Stop recording first (Space).");
   if ($("btn-skip").disabled) return;
   $("skip-form").reset();
+  const corpus = Boolean(currentLine()?.corpus);
+  $("skip-corpus").hidden = !corpus;
+  $("skip-general").hidden = corpus;
+  $("skip-general").disabled = corpus;
+  const labels = $("skip-labels");
+  labels.replaceChildren();
+  if (corpus) {
+    Object.entries(state.config.label_reasons).forEach(([code, text], i) => {
+      const label = document.createElement("label");
+      label.className = "check";
+      const input = document.createElement("input");
+      input.type = "radio";
+      input.name = "label";
+      input.value = code;
+      input.required = i === 0;
+      label.append(input, ` ${text}`);
+      labels.append(label);
+    });
+  }
   $("skip-dialog").showModal();
+}
+
+function openEdit() {
+  if (state.rec) return say("Stop recording first (Space).");
+  const line = currentLine();
+  if (!line?.corpus || $("btn-edit").disabled) return;
+  $("edit-original").textContent = line.original_text || line.text;
+  $("edit-text").value = line.text;
+  $("edit-dialog").showModal();
+  $("edit-text").focus();
+}
+
+async function submitEdit(event) {
+  event.preventDefault();
+  const dialog = $("edit-dialog");
+  const action = event.submitter?.value;
+  if (action === "cancel") return dialog.close();
+  const line = currentLine();
+  const text = action === "reset" ? (line.original_text || line.text) : $("edit-text").value.normalize("NFC").trim();
+  if (!text) return $("edit-text").focus();
+  dialog.close();
+  try {
+    await postJson("/api/edit", { speaker: state.speaker, lang: state.lang, id: line.id, text });
+    clearTake();
+    await loadSession(true);
+    say(action === "reset" ? "Back to the corpus text." : "Text saved. Press Space to record it.");
+    $("line").focus();
+  } catch (err) {
+    say(`Text not saved: ${err.message}`);
+  }
 }
 
 async function submitSkip(event) {
@@ -617,14 +686,15 @@ async function submitSkip(event) {
   if (event.submitter?.value === "cancel") return dialog.close();
   const form = $("skip-form");
   if (!form.reportValidity()) return;
-  const reason = new FormData(form).get("reason");
+  const data = new FormData(form);
   const note = $("skip-note").value.trim();
   dialog.close();
   const line = currentLine();
+  const body = line.corpus
+    ? { speaker: state.speaker, lang: state.lang, id: line.id, label: data.get("label"), reason: note }
+    : { speaker: state.speaker, lang: state.lang, id: line.id, reason: note ? `${data.get("reason")}: ${note}` : data.get("reason") };
   try {
-    await postJson("/api/skip", {
-      speaker: state.speaker, lang: state.lang, id: line.id, reason: note ? `${reason}: ${note}` : reason,
-    });
+    await postJson("/api/skip", body);
     await loadSession(true);
     say("Skipped.");
     go(1);
@@ -649,7 +719,7 @@ function tick() {
 // --------------------------------------------------------------------------------- keyboard
 function onKey(e) {
   if (e.altKey || e.ctrlKey || e.metaKey || e.repeat) return;
-  if ($("skip-dialog").open) return;
+  if ($("skip-dialog").open || $("edit-dialog").open) return;
   const target = e.target instanceof Element ? e.target : null;
   if (target?.closest("input, select, textarea, [contenteditable='true']")) return;
   const onControl = Boolean(target?.closest("button, a, summary, audio"));
@@ -659,6 +729,7 @@ function onKey(e) {
     p: play, P: play,
     r: retake, R: retake,
     s: openSkip, S: openSkip,
+    e: openEdit, E: openEdit,
     ArrowRight: acceptNext,
     ArrowLeft: () => (state.rec ? say("Stop recording first (Space).") : go(-1)),
   };
@@ -704,6 +775,9 @@ async function init() {
   $("btn-accept").addEventListener("click", clicked(acceptNext));
   $("btn-skip").addEventListener("click", openSkip);
   $("skip-form").addEventListener("submit", submitSkip);
+  $("btn-edit").addEventListener("click", openEdit);
+  $("edit-form").addEventListener("submit", submitEdit);
+  $("credit-name").addEventListener("input", updateConsentButton);
   $("break-ok").addEventListener("click", () => { $("break").hidden = true; $("line").focus(); });
   document.addEventListener("keydown", onKey);
   setInterval(tick, 1000);

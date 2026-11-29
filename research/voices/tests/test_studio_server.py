@@ -151,9 +151,11 @@ def test_consent_record_has_date_text_and_unticked_defaults(
         "adult": True,
         "train_tts": True,
         "product_voice": False,
+        "credit": False,
         "share_recordings": False,
     }
-    assert saved["date"] and saved["version"] == "studio-consent-v1"
+    assert saved["date"] and saved["version"] == "studio-consent-v2"
+    assert saved["credit_name"] is None
     assert saved["text"] == CONSENT_TEXT
     speakers = get(app, "/api/speakers").json()["speakers"]
     assert speakers == [{"name": "owner", "consent": True}]
@@ -258,7 +260,8 @@ def test_session_progress_skip_and_report(app: StudioApp, paths: StudioPaths) ->
     assert row.accepted_seconds == pytest.approx(1.7)
     assert row.sample_rates == {48_000} and row.lines_with_warnings == 0
     text = render(totals(paths))
-    assert "accepted lines   1 / 3" in text and "accepted minutes 0.0" in text
+    assert "accepted lines   1 / 3" in text and "speech minutes   0.0" in text
+    assert "goal 20 min" in text and "goal 60 min" in text
 
 
 def test_report_cli_json(paths: StudioPaths, capsys: pytest.CaptureFixture[str]) -> None:

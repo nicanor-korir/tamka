@@ -51,6 +51,26 @@ class ComponentPin:
         return self.status == APPROVED
 
 
+@dataclass(frozen=True)
+class TextToolPin:
+    """A text model used on the Mac, not on the GPU pod (`text_tools` in models.lock; R-13:
+    GlotLID for dialect ranking). One file, pinned by revision and sha256."""
+
+    name: str
+    repo_id: str
+    revision: str
+    file: str
+    sha256: str
+    licence: str
+    status: str
+    reason: str
+
+    @property
+    def approved(self) -> bool:
+        return self.status == APPROVED
+
+
+_TOOL_KEYS = ("name", "repo_id", "revision", "file", "sha256", "licence", "status")
 _MODEL_KEYS = ("name", "repo_id", "revision", "role", "langs", "licence", "card_licence", "status")
 
 
@@ -90,6 +110,30 @@ class Lock:
                 dac_args=dict(entry.get("dac_args", {})),
                 sha256=entry.get("sha256"),
             )
+
+    def text_tool(self, name: str) -> TextToolPin:
+        """A text tool that may be used (approved, full revision, a sha256 pin)."""
+        entry = next((e for e in self.raw.get("text_tools", []) if e.get("name") == name), None)
+        if entry is None:
+            raise LockError(f"text tool {name!r} is not in {self.path.name}")
+        missing = [k for k in _TOOL_KEYS if k not in entry]
+        if missing:
+            raise LockError(f"text tool {name}: missing {missing}")
+        if len(entry["revision"]) != 40 or len(entry["sha256"]) != 64:
+            raise LockError(f"text tool {name}: needs a full revision and a sha256")
+        pin = TextToolPin(
+            name=entry["name"],
+            repo_id=entry["repo_id"],
+            revision=entry["revision"],
+            file=entry["file"],
+            sha256=entry["sha256"],
+            licence=entry["licence"],
+            status=entry["status"],
+            reason=entry.get("reason", ""),
+        )
+        if not pin.approved:
+            raise LockError(f"text tool {name} is {pin.status}: {pin.reason}")
+        return pin
 
     def model(self, name: str) -> ModelPin:
         """A model that may be used. Raises with the lock's reason if it is blocked or pending."""

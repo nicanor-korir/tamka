@@ -4,6 +4,12 @@
 `10-owner-*.tsv`). Each file: optional `#` comment lines, then the header
 `id<TAB>text<TAB>gloss_en<TAB>source`, then one line per row.
 
+**Corpus files** (R-13, `30-corpus-candidates.tsv`, written by `build-corpus-script`) have the
+header `id<TAB>text<TAB>gloss_sw<TAB>source<TAB>glotlid_niq`: the Kiswahili side of the corpus
+pair is shown as the meaning, and the last column is GlotLID's P(Nandi) (empty if unranked).
+Their lines are `corpus` lines: the page offers "Edit text, then record" and the skip reasons
+`not_nandi` / `wrong` / `unnatural` (saved as dialect labels, `store.LABEL_REASONS`).
+
 Problems (a bad id, a missing column, a duplicate) are reported, not fatal: the page and the
 report list them and the bad row is left out.
 
@@ -24,6 +30,7 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 HEADER = ("id", "text", "gloss_en", "source")
+CORPUS_HEADER = ("id", "text", "gloss_sw", "source", "glotlid_niq")
 ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 # Characters that would break metadata.csv (`id|text|normalized_text`) or the TSV itself.
 FORBIDDEN_IN_TEXT = ("|", "\t", "\n", "\r")
@@ -65,6 +72,10 @@ class ScriptLine:
     file: str  # the TSV it came from (file name only)
     flags: tuple[str, ...] = ()
     excluded: str | None = None  # why it must not be recorded, or None
+    gloss_sw: str = ""  # corpus lines: the Kiswahili side of the pair, shown as the meaning
+    score: float | None = None  # corpus lines: GlotLID P(Nandi), None if unranked
+    corpus: bool = False  # a line of a corpus file (CORPUS_HEADER)
+    original_text: str | None = None  # set when the speaker edited the text (store.edits)
 
     def to_json(self) -> dict[str, object]:
         return {
@@ -75,6 +86,10 @@ class ScriptLine:
             "file": self.file,
             "flags": list(self.flags),
             "excluded": self.excluded,
+            "gloss_sw": self.gloss_sw,
+            "score": self.score,
+            "corpus": self.corpus,
+            "original_text": self.original_text,
         }
 
 
@@ -132,25 +147,40 @@ def eval_exclusions(evals_dir: Path) -> dict[str, str]:
     return out
 
 
+def _score(raw: str) -> float | None:
+    try:
+        value = float(raw)
+    except ValueError:
+        return None
+    return value if 0.0 <= value <= 1.0 else None
+
+
 def _read_file(path: Path, lang: str) -> tuple[list[ScriptLine], list[str]]:
     lines: list[ScriptLine] = []
     problems: list[str] = []
-    header_seen = False
+    header: tuple[str, ...] | None = None
     for n, raw in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
         where = f"{lang}/{path.name}:{n}"
         if not raw.strip() or raw.startswith("#"):
             continue
         cols = raw.split("\t")
-        if not header_seen:
-            if tuple(c.strip() for c in cols) != HEADER:
+        if header is None:
+            got = tuple(c.strip() for c in cols)
+            if got not in (HEADER, CORPUS_HEADER):
                 problems.append(f"{where}: the first row must be the header {'<TAB>'.join(HEADER)}")
                 return [], problems
-            header_seen = True
+            header = got
             continue
-        if len(cols) != len(HEADER):
-            problems.append(f"{where}: {len(cols)} columns, expected {len(HEADER)} (tab-separated)")
+        if len(cols) != len(header):
+            problems.append(f"{where}: {len(cols)} columns, expected {len(header)} (tab-separated)")
             continue
-        line_id, text, gloss, source = (c.strip() for c in cols)
+        corpus = header == CORPUS_HEADER
+        if corpus:
+            line_id, text, gloss_sw, source, score = (c.strip() for c in cols)
+            gloss = ""
+        else:
+            line_id, text, gloss, source = (c.strip() for c in cols)
+            gloss_sw, score = "", ""
         if not ID_RE.match(line_id):
             problems.append(f"{where}: id {line_id!r} must be letters, digits, '.', '_' or '-'")
             continue
@@ -170,9 +200,12 @@ def _read_file(path: Path, lang: str) -> tuple[list[ScriptLine], list[str]]:
                 source=source,
                 file=path.name,
                 flags=line_flags(text),
+                gloss_sw=clean_text(gloss_sw),
+                score=_score(score) if corpus else None,
+                corpus=corpus,
             )
         )
-    if not header_seen:
+    if header is None:
         problems.append(f"{lang}/{path.name}: no header row")
     return lines, problems
 
@@ -209,3 +242,25 @@ def load_script(scripts_dir: Path, lang: str, exclusions: dict[str, str]) -> Scr
                 line = replace(line, excluded=f"in the Nandi clean eval set ({hit})")
             script.lines.append(line)
     return script
+
+
+def apply_edits(script: Script, edits: dict[str, str], exclusions: dict[str, str]) -> Script:
+    """The script as one speaker reads it: corpus lines they edited carry their text, with the
+    corpus text in `original_text` (R-13). An edited text is checked against the eval sets too."""
+    if not edits:
+        return script
+    out = Script(lang=script.lang, problems=list(script.problems))
+    for line in script.lines:
+        text = edits.get(line.id)
+        if text is not None and line.corpus and text != line.text:
+            hit = exclusions.get(match_key(text))
+            line = replace(
+                line,
+                text=text,
+                original_text=line.text,
+                flags=line_flags(text),
+                excluded=line.excluded
+                or (f"in the Nandi clean eval set ({hit})" if hit is not None else None),
+            )
+        out.lines.append(line)
+    return out

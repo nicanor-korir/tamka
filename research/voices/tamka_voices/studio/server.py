@@ -27,8 +27,21 @@ from urllib.parse import parse_qs, urlsplit
 
 from tamka_voices.studio import LANGS, StudioPaths
 from tamka_voices.studio.qc import THRESHOLDS, WARNINGS, analyse
-from tamka_voices.studio.scripts import Script, ScriptLine, eval_exclusions, load_script
-from tamka_voices.studio.store import CONSENT_TEXT, Store, StoreError, check_lang
+from tamka_voices.studio.scripts import (
+    Script,
+    ScriptLine,
+    apply_edits,
+    eval_exclusions,
+    load_script,
+)
+from tamka_voices.studio.store import (
+    CONSENT_TEXT,
+    EDIT_MAX,
+    LABEL_REASONS,
+    Store,
+    StoreError,
+    check_lang,
+)
 from tamka_voices.studio.wavcheck import (
     MAX_BYTES,
     MAX_SECONDS,
@@ -160,14 +173,22 @@ class StudioApp:
             "limits": {"max_seconds": MAX_SECONDS, "max_bytes": MAX_BYTES},
             "break_after_minutes": BREAK_AFTER_MINUTES,
             "consent": CONSENT_TEXT,
+            "label_reasons": LABEL_REASONS,
+            "edit_max": EDIT_MAX,
         }
 
     def script(self, lang: str) -> Script:
         """Re-read on every request: the owner may add lines while the server runs."""
         return load_script(self.paths.scripts, check_lang(lang), eval_exclusions(self.paths.evals))
 
+    def script_for(self, speaker: str, lang: str) -> Script:
+        """The script with this speaker's own edits of corpus lines (R-13)."""
+        exclusions = eval_exclusions(self.paths.evals)
+        script = load_script(self.paths.scripts, check_lang(lang), exclusions)
+        return apply_edits(script, self.store.edits(speaker, lang), exclusions)
+
     def session(self, speaker: str, lang: str) -> dict[str, Any]:
-        script = self.script(lang)
+        script = self.script_for(speaker, lang)
         consent = self.store.consent(speaker)
         status = self.store.line_status(speaker, lang)
         lines: list[dict[str, Any]] = []
@@ -239,9 +260,13 @@ class StudioApp:
             answers = data.get("answers")
             if not isinstance(answers, dict):
                 return error(400, "answers missing")
+            credit = data.get("credit_name")
             self.store.speaker_dir(speaker)  # validates the name before anything is written
-            return json_response({"consent": self.store.save_consent(speaker, answers)})
-        line = self._line(str(data.get("lang", "")), str(data.get("id", "")))
+            record = self.store.save_consent(
+                speaker, answers, credit if isinstance(credit, str) else None
+            )
+            return json_response({"consent": record})
+        line = self._line(speaker, str(data.get("lang", "")), str(data.get("id", "")))
         if path == "/api/accept":
             take = data.get("take")
             if not isinstance(take, int) or take < 1:
@@ -249,12 +274,31 @@ class StudioApp:
             return json_response({"accepted": self.store.accept(speaker, line, take)})
         if path == "/api/skip":
             reason = data.get("reason", "")
-            record = self.store.skip(speaker, line, reason if isinstance(reason, str) else "")
+            label = data.get("label")
+            record = self.store.skip(
+                speaker,
+                line,
+                reason if isinstance(reason, str) else "",
+                label if isinstance(label, str) else None,
+            )
             return json_response({"skipped": record})
+        if path == "/api/edit":
+            text = data.get("text")
+            if not isinstance(text, str):
+                return error(400, "text missing")
+            exclusions = eval_exclusions(self.paths.evals)
+            if (
+                apply_edits(Script(lang=line.lang, lines=[line]), {line.id: text}, exclusions)
+                .lines[0]
+                .excluded
+                and not line.excluded
+            ):
+                return error(409, "that text is in the Nandi clean eval set; it can't be recorded")
+            return json_response({"edit": self.store.edit(speaker, line, text)})
         return error(404, "not found")
 
-    def _line(self, lang: str, line_id: str) -> ScriptLine:
-        line = self.script(lang).get(line_id)
+    def _line(self, speaker: str, lang: str, line_id: str) -> ScriptLine:
+        line = self.script_for(speaker, lang).get(line_id)
         if line is None:
             raise StoreError("no such line in the script", status=404)
         return line
@@ -262,7 +306,7 @@ class StudioApp:
     def _take(self, query: Mapping[str, str], body: bytes) -> Response:
         speaker = query.get("speaker", "")
         self.store.speaker_dir(speaker)
-        line = self._line(query.get("lang", ""), query.get("id", ""))
+        line = self._line(speaker, query.get("lang", ""), query.get("id", ""))
         if not self.store.has_consent(speaker):
             return error(403, "consent_required: confirm the consent form first")
         pcm = parse_wav(body)

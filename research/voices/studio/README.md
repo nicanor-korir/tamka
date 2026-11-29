@@ -39,6 +39,7 @@ allow the microphone on a secure page, and those two count as secure. The server
 | I am 18 or over | Yes |
 | Tamka may use these recordings to train text-to-speech voices | Yes |
 | A voice trained on them may be used in the Tamka product | No |
+| Credit me by name (then type the name) | No |
 | The recordings themselves may be shared outside Tamka (e.g. an open dataset) | No (default: not shared) |
 
 Recording stays blocked until both required boxes are ticked. Your answers, the date and the exact
@@ -73,6 +74,7 @@ it came from.
 | <kbd>→</kbd> | Accept the take and go to the next line |
 | <kbd>←</kbd> | Previous line |
 | <kbd>S</kbd> | Skip the line, with a reason |
+| <kbd>E</kbd> | Corpus lines only: edit the text, then record it (section 11) |
 
 Every key has a button too. Shortcuts pause while you type in a field. On a focused button, Space
 and Enter press that button.
@@ -193,9 +195,21 @@ cd research/voices
 uv run python -m tamka_voices.studio report          # or: report --json
 ```
 
-For each language and speaker it prints: accepted lines out of the script, accepted minutes,
-skipped lines, takes recorded, sample rates (flagged if they're mixed), and QC warnings on the
-accepted takes. These are the numbers to check before anyone plans a training run.
+For each language and speaker it prints: accepted lines out of the script, **minutes of speech**
+(each accepted take with the silence before and after the speech trimmed) next to the raw
+minutes, a bar toward the **20-minute** first goal and the **60-minute** target (owner decision 8),
+corpus lines accepted (and how many with your edited text), skipped lines, takes recorded, sample
+rates (flagged if they're mixed), and QC warnings on the accepted takes. These are the numbers to
+check before anyone plans a training run.
+
+```
+Nandi (Kalenjin) (kln-nandi)
+  speaker shoman_001
+    accepted lines   112 / 3329
+    speech minutes   4.1  (silence trimmed; raw 6.0)
+    goal 20 min      [######........................]   4.1 / 20 min (21%)
+    goal 60 min      [##............................]   4.1 / 60 min (7%)
+```
 
 ## 8. Where the files are
 
@@ -208,6 +222,7 @@ recordings/<speaker>/<lang>/wav/<id>.wav           the accepted take (16-bit mon
 recordings/<speaker>/<lang>/wav/<id>.take<N>.wav   takes not accepted (yet)
 recordings/<speaker>/<lang>/metadata.csv           id|text|normalized_text (LJSpeech style)
 recordings/<speaker>/<lang>/takes.jsonl            one record per take or skip
+recordings/<speaker>/<lang>/labels.jsonl           corpus lines: your edits, skips and accepts (11)
 ```
 
 - When you accept a take it becomes `<id>.wav`, and that line's other takes are deleted. Their
@@ -261,6 +276,65 @@ Importing the same zip again changes nothing; a new take of a word replaces your
 Learners hear a clip once its word is verified. Withdrawing your voice consent (in `/settings`)
 deletes the imported clips.
 
+## 11. Corpus lines: Nandi sentences from the USIU corpus (R-13)
+
+Owner, 2026-11-25: 60 minutes each from you and your wife, 20 first. The other scripts hold about
+9 minutes, so `scripts/kln-nandi/30-corpus-candidates.tsv` adds **3,000 Kalenjin sentences** from
+the USIU-Africa et al. Kalenjin-Kiswahili Parallel Corpus v1.0.0 (CC BY 4.0; attribution and
+changes in `NOTICE-USIU-corpus.md` next to it). They are 4-15 words, without digits, deduplicated,
+and none is in an eval set, in content/ or in another script. The corpus doesn't say which
+Kalenjin dialect a line is, so **GlotLID** ranked them: likely-Nandi first (every one of the 3,000
+has Nandi as GlotLID's top label, but it is a guess: you are the real check). The page shows the
+Kiswahili side as the meaning and GlotLID's P(Nandi) after the source.
+
+Three actions per line:
+
+| Action | How | What is saved |
+| --- | --- | --- |
+| **Record** (accept) | <kbd>Space</kbd>, read, <kbd>Space</kbd>, then <kbd>→</kbd> | The take, as for any line; `labels.jsonl` gets an `accept` (a Nandi line, for the classifier) |
+| **Edit text, then record** | <kbd>E</kbd> (or **Edit text…**), change the text, **Save text**, then record | Your text (NFC) next to the corpus text in `labels.jsonl`; the page shows both. A take recorded before the edit can't be accepted any more. **Use the corpus text** undoes the edit |
+| **Skip** | <kbd>S</kbd>, then a reason: **Not Nandi**, **Wrong** (a typo, or it doesn't match the Kiswahili), **Unnatural** (nobody says it so); a note is optional | The skip, with its label, in `takes.jsonl` and `labels.jsonl` |
+
+`labels.jsonl` (git-ignored, with your recordings) is the training data for a future n-gram
+dialect classifier (docs/14 → T7): every skip is a label, every accepted line is a Nandi example,
+and every edit is a correction. Nothing in it changes the TSV.
+
+To rebuild the file (only needed if the cap or the rules change; the build is deterministic):
+
+```sh
+cd research/voices
+uv run --extra corpus python -m tamka_voices.studio build-corpus-script --lang kln-nandi
+```
+
+It downloads the pinned zip from Zenodo and GlotLID's `model_v4.ftz` (pinned in `models.lock` →
+`text_tools`) into the git-ignored `out/corpus/`, checking both sha256 pins; if the zip doesn't
+arrive within 5 minutes or a hash differs it stops and writes nothing. Without the `corpus` extra
+(or with `--no-rank`) it writes the lines unranked and says so in the file's header.
+
+**In the app.** `export-clips` (section 10) also exports your accepted corpus takes, as
+`sentences`, with the text you read, the corpus text, whether you edited it and the Kiswahili
+meaning. Sentences take room, so a big export is split into `...-1.zip`, `...-2.zip`: upload them
+one after another on `/admin/audio`. Each sentence becomes a **pending phrase** in the reviewer
+desk with your recording attached. It is never verified by the import: it needs the normal review
+(two approvals, or a lead's), and the English meaning is a reviewer's TODO.
+
+## 12. A second speaker (your wife)
+
+Her recordings need **her own** consent, not yours. On your Mac, with her at the keyboard:
+
+```sh
+cd research/voices
+uv run python -m tamka_voices.studio add-speaker --id <her id> --name-on-credit "<her name>"
+```
+
+`<her id>` is a short label (a-z, 0-9, - or _), not her name. The command asks her each consent
+question (the same as yours: 18 or over and TTS training, required; a voice in the product,
+credit by name, sharing the recordings, optional), saves `recordings/<her id>/consent.json` and
+records nothing if she says no to a required one. `--name-on-credit` is used only if she ticks
+credit (otherwise it asks). She can also give consent on the page: **Speaker → New speaker…**.
+Then pick her under **Speaker** to record; the studio refuses takes for a speaker without consent.
+`studio report` lists you separately. She withdraws with `--delete-speaker <her id>`.
+
 ## How it works
 
 | Part | File |
@@ -270,7 +344,9 @@ deletes the imported clips.
 | Quality checks (Python; `static/qc.js` gives the same numbers in the browser, and a test compares the two) | `tamka_voices/studio/qc.py` |
 | Script loading and the eval-set exclusion | `tamka_voices/studio/scripts.py` |
 | The verified-lessons script generator | `tamka_voices/studio/build_script.py` |
-| Totals | `tamka_voices/studio/report.py` |
+| Totals (speech minutes toward 20 and 60) | `tamka_voices/studio/report.py` |
+| The corpus script builder (R-13) | `tamka_voices/studio/corpus.py` |
+| `add-speaker` (a speaker's own consent in the terminal) | `tamka_voices/studio/speakers.py` |
 | The export of word takes for the app (R-11) | `tamka_voices/studio/export_clips.py` |
 | The page: HTML, CSS (design tokens from `design/tamka.css`), JS, AudioWorklet recorder with a ScriptProcessor fallback. No CDN, and the CSP blocks any external request | `studio/static/` |
 

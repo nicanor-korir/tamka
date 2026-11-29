@@ -44,6 +44,10 @@
           <legend>Tick what you agree to</legend>
           <div id="consent-boxes"></div>
         </fieldset>
+        <label class="field" id="credit-name-field" hidden>
+          <span>Name to credit</span>
+          <input id="credit-name" type="text" maxlength="64" autocomplete="off">
+        </label>
         <p id="consent-withdraw" class="muted"></p>
         <button id="consent-submit" class="btn btn-primary" type="submit" disabled>
           Agree and continue
@@ -84,6 +88,7 @@
       </div>
       <p id="line-text" class="line-text">Pick a speaker and a language.</p>
       <p id="line-gloss" class="gloss"></p>
+      <p id="line-original" class="muted small" hidden></p>
       <p id="line-source" class="muted small"></p>
       <p id="line-flag" class="note note-warn" hidden></p>
       <p id="line-excluded" class="note note-bad" hidden></p>
@@ -96,6 +101,7 @@
         <button id="btn-retake" class="btn" type="button">Re-take <kbd>R</kbd></button>
         <button id="btn-prev" class="btn" type="button"><span aria-hidden="true">←</span> Previous</button>
         <button id="btn-accept" class="btn btn-good" type="button">Accept &amp; next <kbd>→</kbd></button>
+        <button id="btn-edit" class="btn" type="button" hidden>Edit text… <kbd>E</kbd></button>
         <button id="btn-skip" class="btn btn-ghost" type="button">Skip… <kbd>S</kbd></button>
       </div>
       <audio id="player" controls preload="none" aria-label="The current take"></audio>
@@ -144,6 +150,7 @@
         <div><dt><kbd>→</kbd></dt><dd>Accept the take and go to the next line</dd></div>
         <div><dt><kbd>←</kbd></dt><dd>Previous line</dd></div>
         <div><dt><kbd>S</kbd></dt><dd>Skip the line (with a reason)</dd></div>
+        <div><dt><kbd>E</kbd></dt><dd>Corpus lines: edit the text, then record it</dd></div>
       </dl>
       <p class="muted">Shortcuts pause while you type in a field. On a focused button, Space and
         Enter press that button.</p>
@@ -155,7 +162,11 @@
   <dialog id="skip-dialog" aria-labelledby="skip-h">
     <form id="skip-form" method="dialog">
       <h2 id="skip-h">Skip this line</h2>
-      <fieldset>
+      <fieldset id="skip-corpus" hidden>
+        <legend>Why? (saved as a dialect label)</legend>
+        <div id="skip-labels"></div>
+      </fieldset>
+      <fieldset id="skip-general">
         <legend>Why?</legend>
         <label class="check"><input type="radio" name="reason" value="Not sure how to say it" required> Not sure how to say it</label>
         <label class="check"><input type="radio" name="reason" value="Placeholder, not a full sentence"> Placeholder, not a full sentence</label>
@@ -168,6 +179,24 @@
       </label>
       <div class="row">
         <button class="btn btn-primary" type="submit" value="skip">Skip line</button>
+        <button class="btn" type="submit" value="cancel" formnovalidate>Cancel</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="edit-dialog" aria-labelledby="edit-h">
+    <form id="edit-form" method="dialog">
+      <h2 id="edit-h">Edit the text, then record it</h2>
+      <p class="muted small">Write the line the way you will say it. Your text is saved with your
+        recordings, next to the corpus text, and goes to review like any new sentence.</p>
+      <p class="muted small">Corpus text: <span id="edit-original"></span></p>
+      <label class="field">
+        <span>Your text</span>
+        <textarea id="edit-text" rows="3" maxlength="300" required spellcheck="false"></textarea>
+      </label>
+      <div class="row">
+        <button class="btn btn-primary" type="submit" value="save">Save text</button>
+        <button class="btn" type="submit" value="reset" formnovalidate>Use the corpus text</button>
         <button class="btn" type="submit" value="cancel" formnovalidate>Cancel</button>
       </div>
     </form>

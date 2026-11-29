@@ -161,5 +161,26 @@
       "licence": "Apache-2.0",
       "note": "The runtime the msingiai/dia card documents. Installed by the gpu extra (pyproject.toml), pinned to this commit."
     }
+  ],
+  "text_tools": [
+    {
+      "name": "glotlid",
+      "repo_id": "cis-lmu/glotlid",
+      "revision": "e9592e0a9bc3b6f2a946de94faaa188d1dd6f522",
+      "file": "model_v4.ftz",
+      "sha256": "42039e8e9d18a1f75ce334c8aa0b47e8de4b74b887538f0bc7780ab9ae52eab3",
+      "role": "language-id",
+      "langs": [
+        "kln-nandi"
+      ],
+      "licence": "Apache-2.0",
+      "card_licence": "other",
+      "attribution": "GlotLID v4 by CIS, LMU Munich (Kargaran et al., 2023), Apache License 2.0 plus notices (the repo's LICENSE: no training data is included; rights holders may ask for exclusion). model_v4.ftz is the quantised v4 model (101 MB); labels niq_Latn (Nandi) and sgc_Latn (Kipsigis).",
+      "status": "approved",
+      "reason": "",
+      "approved": "owner decision 7, 2026-11-25",
+      "used_by": "tamka_voices.studio.corpus (build-corpus-script): ranks USIU corpus lines by P(Nandi), on the Mac; never on the GPU pod",
+      "checked_on": "2026-11-25"
+    }
   ]
 }

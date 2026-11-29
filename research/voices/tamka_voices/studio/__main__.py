@@ -6,7 +6,12 @@ uv run python -m tamka_voices.studio report [--json]     # totals per language
 uv run python -m tamka_voices.studio build-script        # regenerate 00-verified-lessons.tsv
 uv run python -m tamka_voices.studio --delete-speaker NAME   # withdraw: delete their folder
 uv run python -m tamka_voices.studio export-clips --speaker NAME --lang LANG [--out FILE.zip]
-                                                         # word takes → a zip for /admin/audio
+                                                         # word and corpus-sentence takes → zip(s)
+                                                         # for /admin/audio
+uv run --extra corpus python -m tamka_voices.studio build-corpus-script --lang kln-nandi
+                                                         # R-13: 30-corpus-candidates.tsv
+uv run python -m tamka_voices.studio add-speaker --id ID [--name-on-credit NAME]
+                                                         # a new speaker and their own consent
 """
 
 from __future__ import annotations
@@ -16,7 +21,14 @@ import json
 import sys
 from collections.abc import Callable, Sequence
 
-from tamka_voices.studio import RECORDINGS_DIR, StudioPaths, build_script, export_clips
+from tamka_voices.studio import (
+    RECORDINGS_DIR,
+    StudioPaths,
+    build_script,
+    corpus,
+    export_clips,
+    speakers,
+)
 from tamka_voices.studio.report import render, totals
 from tamka_voices.studio.server import DEFAULT_PORT, serve
 from tamka_voices.studio.store import Store, StoreError
@@ -60,6 +72,14 @@ def main(argv: Sequence[str] | None = None, paths: StudioPaths | None = None) ->
     p_report.add_argument("--json", action="store_true")
     sub.add_parser("build-script", help="regenerate scripts/<lang>/00-verified-lessons.tsv")
     sub.add_parser(
+        "build-corpus-script",
+        help="R-13: scripts/<lang>/30-corpus-candidates.tsv from the USIU corpus",
+        add_help=False,
+    )
+    sub.add_parser(
+        "add-speaker", help="a new speaker folder and their own consent.json", add_help=False
+    )
+    sub.add_parser(
         "export-clips",
         help="zip a speaker's word takes as native clips for /admin/audio",
         add_help=False,
@@ -77,6 +97,10 @@ def main(argv: Sequence[str] | None = None, paths: StudioPaths | None = None) ->
         return 0
     if args.command == "export-clips":
         return export_clips.main(rest, paths)
+    if args.command == "build-corpus-script":
+        return corpus.main(rest, paths)
+    if args.command == "add-speaker":
+        return speakers.main(rest, paths)
     if args.command == "build-script":
         return build_script.main(["--scripts", str(paths.scripts), *rest])
     if rest:

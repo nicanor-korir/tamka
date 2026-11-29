@@ -5,6 +5,8 @@
     recordings/<speaker>/<lang>/wav/<id>.take<N>.wav    takes not (yet) accepted
     recordings/<speaker>/<lang>/metadata.csv            LJSpeech style: id|text|normalized_text
     recordings/<speaker>/<lang>/takes.jsonl             one record per take or skip
+    recordings/<speaker>/<lang>/labels.jsonl            corpus lines (R-13): edits, skips with a
+                                                        dialect label, accepted lines
 
 Every path is built from a checked speaker name, a known language and a checked line id, and
 is then verified to resolve inside the recordings folder; anything else is refused.
@@ -17,6 +19,7 @@ import re
 import shutil
 import threading
 from collections.abc import Callable, Mapping
+from dataclasses import replace
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
@@ -29,7 +32,10 @@ SPEAKER_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,31}$")
 DEVICE_MAX = 200
 REASON_MAX = 300
 
-CONSENT_VERSION = "studio-consent-v1"
+# v2 (R-13, 2026-11-25) adds the optional "credit" box and name; a v1 record stays valid (the
+# required boxes are the same).
+CONSENT_VERSION = "studio-consent-v2"
+CREDIT_NAME_MAX = 64
 CONSENT_TEXT: dict[str, Any] = {
     "version": CONSENT_VERSION,
     "intro": (
@@ -53,6 +59,14 @@ CONSENT_TEXT: dict[str, Any] = {
             ),
         },
         {
+            "key": "credit",
+            "required": False,
+            "label": (
+                "Credit me by name where Tamka uses my recordings or a voice trained on them "
+                "(the name below). Leave this unticked to stay uncredited."
+            ),
+        },
+        {
             "key": "share_recordings",
             "required": False,
             "label": (
@@ -69,6 +83,16 @@ CONSENT_TEXT: dict[str, Any] = {
     ),
 }
 REQUIRED_CONSENT = tuple(b["key"] for b in CONSENT_TEXT["boxes"] if b["required"])
+
+# R-13: why a corpus line was skipped. Saved in labels.jsonl as training labels for a future
+# n-gram dialect classifier (docs/14 → T7): `not_nandi` (another Kalenjin dialect, e.g.
+# Kipsigis), `wrong` (a typo or a bad translation), `unnatural` (Nandi, but nobody says it so).
+LABEL_REASONS: dict[str, str] = {
+    "not_nandi": "Not Nandi (another dialect or language)",
+    "wrong": "Wrong (a typo, or it doesn't match the Kiswahili)",
+    "unnatural": "Unnatural (nobody would say it like that)",
+}
+EDIT_MAX = 300
 
 
 class StoreError(ValueError):
@@ -164,7 +188,9 @@ class Store:
         agreed = record.get("agreed") or {}
         return all(agreed.get(key) is True for key in REQUIRED_CONSENT)
 
-    def save_consent(self, speaker: str, answers: Mapping[str, Any]) -> dict[str, Any]:
+    def save_consent(
+        self, speaker: str, answers: Mapping[str, Any], credit_name: str | None = None
+    ) -> dict[str, Any]:
         keys = [b["key"] for b in CONSENT_TEXT["boxes"]]
         unknown = set(answers) - set(keys)
         if unknown:
@@ -173,11 +199,15 @@ class Store:
         missing = [key for key in REQUIRED_CONSENT if not agreed[key]]
         if missing:
             raise StoreError(f"required consent not given: {', '.join(missing)}")
+        name = printable(credit_name or "", CREDIT_NAME_MAX) if agreed["credit"] else ""
+        if agreed["credit"] and not name:
+            raise StoreError("credit: give the name to credit, or untick the credit box")
         record = {
             "speaker": speaker,
             "version": CONSENT_VERSION,
             "date": now(),
             "agreed": agreed,
+            "credit_name": name or None,
             "text": CONSENT_TEXT,
         }
         with self.lock:
@@ -246,6 +276,70 @@ class Store:
             self._append(speaker, line.lang, record)
         return record
 
+    # labels (R-13) -----------------------------------------------------------------------
+    def _labels_path(self, speaker: str, lang: str) -> Path:
+        return self.lang_dir(speaker, lang) / "labels.jsonl"
+
+    def labels(self, speaker: str, lang: str) -> list[dict[str, Any]]:
+        path = self._labels_path(speaker, lang)
+        if not path.exists():
+            return []
+        return [json.loads(raw) for raw in path.read_text("utf-8").splitlines() if raw.strip()]
+
+    def _label(self, speaker: str, line: ScriptLine, event: str, **extra: Any) -> dict[str, Any]:
+        record: dict[str, Any] = {
+            "event": event,
+            "id": line.id,
+            "text": line.text,
+            "corpus_text": line.original_text or line.text,
+            "gloss_sw": line.gloss_sw,
+            "source": line.source,
+            "glotlid_niq": line.score,
+            **extra,
+            "timestamp": now(),
+        }
+        path = self._labels_path(speaker, line.lang)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with path.open("a", encoding="utf-8") as f:
+            f.write(json.dumps(record, ensure_ascii=False) + "\n")
+        return record
+
+    def edits(self, speaker: str, lang: str) -> dict[str, str]:
+        """Line id → the speaker's text for it (the newest edit; an edit back to the corpus text
+        removes it)."""
+        out: dict[str, str] = {}
+        if not self.lang_dir(speaker, lang).is_dir():
+            return out
+        for r in self.labels(speaker, lang):
+            if r.get("event") != "edit" or not isinstance(r.get("id"), str):
+                continue
+            if r.get("text") == r.get("corpus_text"):
+                out.pop(r["id"], None)
+            elif isinstance(r.get("text"), str):
+                out[r["id"]] = r["text"]
+        return out
+
+    def edit(self, speaker: str, line: ScriptLine, text: str) -> dict[str, Any]:
+        """Save the speaker's own text for a corpus line (NFC, spaces collapsed), next to the
+        corpus text. Takes recorded before the edit can't be accepted any more."""
+        if not self.has_consent(speaker):
+            raise StoreError("consent_required: confirm the consent form first", status=403)
+        if not line.corpus:
+            raise StoreError("only corpus lines can be edited here", status=409)
+        new = clean_text(text if isinstance(text, str) else "")
+        if not new or len(new) > EDIT_MAX:
+            raise StoreError(f"the text must be 1-{EDIT_MAX} characters")
+        if any(ch in new for ch in ("|", "\t")) or not all(ch.isprintable() for ch in new):
+            raise StoreError("the text may not contain '|' or control characters")
+        original = line.original_text or line.text
+        with self.lock:
+            return self._label(
+                speaker,
+                replace(line, text=new, original_text=original),
+                "edit",
+                edited=new != original,
+            )
+
     def accept(self, speaker: str, line: ScriptLine, take: int) -> dict[str, Any]:
         """The take becomes `<id>.wav`; the line's other takes are deleted (their records stay,
         with `file: null`). metadata.csv is rewritten from the accepted takes."""
@@ -264,6 +358,10 @@ class Store:
             source = self.wav_path(speaker, lang, line.id, take)
             if chosen is None or not source.exists():
                 raise StoreError("no such take", status=404)
+            if chosen.get("text") != line.text:
+                raise StoreError(
+                    "the line's text changed after this take: record it again", status=409
+                )
             target = self.wav_path(speaker, lang, line.id)
             source.replace(target)
             for record in records:
@@ -282,20 +380,36 @@ class Store:
                 record["file"] = None
             self._write_records(speaker, lang, records)
             self._write_metadata(speaker, lang, records)
+            if line.corpus:
+                self._label(
+                    speaker, line, "accept", label="nandi", edited=line.original_text is not None
+                )
         return chosen
 
-    def skip(self, speaker: str, line: ScriptLine, reason: str) -> dict[str, Any]:
+    def skip(
+        self, speaker: str, line: ScriptLine, reason: str, label: str | None = None
+    ) -> dict[str, Any]:
+        """A skip. A corpus line needs a `label` (LABEL_REASONS): it is saved in labels.jsonl
+        too, as a dialect label."""
         if not self.has_consent(speaker):
             raise StoreError("consent_required: confirm the consent form first", status=403)
+        if line.corpus and label not in LABEL_REASONS:
+            raise StoreError(f"a corpus line's skip reason is one of {', '.join(LABEL_REASONS)}")
+        note = printable(reason, REASON_MAX)
         record = {
             "event": "skip",
             "id": line.id,
             "text": line.text,
-            "reason": printable(reason, REASON_MAX) or "no reason given",
+            "reason": (f"{LABEL_REASONS[label]}{': ' + note if note else ''}" if label else note)
+            or "no reason given",
             "timestamp": now(),
         }
+        if label:
+            record["label"] = label
         with self.lock:
             self._append(speaker, line.lang, record)
+            if line.corpus and label:
+                self._label(speaker, line, "skip", label=label, note=note or None)
         return record
 
     def _write_metadata(self, speaker: str, lang: str, records: list[dict[str, Any]]) -> None:
