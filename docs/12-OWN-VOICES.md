@@ -270,6 +270,26 @@ GPU, no paid service. Before any fine-tune the owner decides:
 The owner's recordings also get a row in the docs/06 licence register before they're used in
 training (CLAUDE.md rule 6).
 
+**Corpus recording flow (R-13, 2026-11-29).** Owner decision 8: 60 minutes each from the owner
+and his wife, 20 first; the existing scripts held about 9 minutes. `studio build-corpus-script
+--lang kln-nandi` fetches the pinned USIU Kalenjin-Kiswahili zip (the eval builder's pin), keeps
+sentences of 4-15 words without digits, deduplicates them (exact and normalised), drops every
+text in an eval set, content/ or another script, ranks them by GlotLID P(Nandi) and writes the
+top 3,000 to `scripts/kln-nandi/30-corpus-candidates.tsv` (with `NOTICE-USIU-corpus.md`). All
+3,000 have Nandi as GlotLID's top label (5,191 of the 22,616 candidates do; Kipsigis is the usual
+alternative). The corpus has no dialect labels, so the speaker's three actions per line are the
+real filter: **Record**, **Edit text, then record**, or **Skip** as not Nandi / wrong /
+unnatural. Skips and edits are saved in `labels.jsonl` as labels for the n-gram dialect
+classifier (docs/14 → T7). `studio report` shows speech minutes (silence trimmed) per speaker
+against 20 and 60. A recorded line reaches the app only as a `pending_review` phrase (docs/05 →
+Studio import). The wife is added with `studio add-speaker` and her own consent (docs/09).
+
+**Listening invites (R-13, decision 14).** The blind A/B page can be shared with Nandi listeners
+through `/admin/listening` on staging: `eval_voice` writes a bundle of the rendered clips (never
+weights), the owner uploads it and sends each listener an invite link; results show each pair
+with the number of listeners (n) and a 95% Wilson interval. With 5 listeners an interval is wide:
+report n with every result.
+
 (Superseded 2026-11-24 by the owner's brief for R-09, below: the Kiswahili base is the approved
 Sauti TTS, the budget is the $25 research cap, and the recordings have their licence-register row.
 Number expansion: the dataset refuses digits, so every line is written as it is said.)
