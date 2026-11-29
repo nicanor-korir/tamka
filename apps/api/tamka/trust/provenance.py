@@ -28,6 +28,11 @@ Origin = Literal["person", "ai_assisted", "ai_generated", "unknown"]
 # line shown on the page of a word that comes from one.
 PUBLISHED_SOURCES: Mapping[str, str] = {
     "hollis1909": "Source: A. C. Hollis, The Nandi (1909)",
+    # R-13: corpus sentences recorded in the studio (licence row in docs/06; CC BY 4.0 credit).
+    "usiu-kalenjin-kiswahili-v1.0.0": (
+        "Source: Kalenjin-Kiswahili Parallel Corpus v1.0.0 by USIU-Africa, Kabarak University "
+        "and Maseno University (Lacuna Fund), CC BY 4.0"
+    ),
 }
 PERSON_SOURCES = frozenset({"owner", "contributor", *PUBLISHED_SOURCES})
 AI_ASSISTED_SOURCES = frozenset({"seed-kit"})

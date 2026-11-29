@@ -178,6 +178,10 @@ export interface StudioClip {
   line_id: string;
   lexeme_id: string | null;
   text: string | null;
+  /** R-13: "sentence" = a corpus line; it becomes a pending phrase for review. */
+  kind?: "word" | "sentence";
+  /** A sentence whose pending phrase this import created. */
+  created?: boolean;
   outcome: "imported" | "replaced" | "skipped";
   reason: string | null;
   detail: string | null;
@@ -189,6 +193,8 @@ export interface StudioImportOut {
   imported: number;
   replaced: number;
   skipped: number;
+  /** R-13: pending phrases made from corpus sentences (reviewed like any new word). */
+  phrases_created?: number;
   results: StudioClip[];
 }
 
@@ -260,6 +266,8 @@ const STUDIO_REASONS: Record<string, string> = {
   recording_too_long: "longer than 15 s",
   transcoder_busy: "the transcoder was busy (import again)",
   transcoder_unavailable: "ffmpeg isn't available on the server",
+  text_in_lexicon: "the sentence is in the lexicon already",
+  sentence_text_changed: "imported earlier with other text; correct it in the reviewer desk",
 };
 
 /** One imported clip, in words. */
@@ -269,12 +277,16 @@ export function studioClipLine(c: StudioClip): string {
     const why = STUDIO_REASONS[c.reason ?? ""] ?? c.reason ?? "skipped";
     return `Skipped ${what}: ${why}${c.detail ? ` (${c.detail})` : ""}`;
   }
+  if (c.kind === "sentence") {
+    return `${c.created ? "New pending phrase" : c.outcome === "replaced" ? "Replaced the take of" : "Imported"} ${what}`;
+  }
   return `${c.outcome === "replaced" ? "Replaced" : "Imported"} ${what}`;
 }
 
 /** The summary after an import (aria-live). */
 export function studioSummary(out: StudioImportOut): string {
-  return `${out.imported} imported, ${out.replaced} replaced, ${out.skipped} skipped.`;
+  const phrases = out.phrases_created ? ` ${out.phrases_created} new phrases wait for review.` : "";
+  return `${out.imported} imported, ${out.replaced} replaced, ${out.skipped} skipped.${phrases}`;
 }
 
 /** The public repository: the nightly export, backups and deploys are GitHub Actions and docs there. */

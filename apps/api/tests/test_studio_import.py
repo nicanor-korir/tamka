@@ -22,8 +22,17 @@ from sqlalchemy.orm import Session
 
 from tamka.admin import studio
 from tamka.admin.__main__ import import_clips_cmd
-from tamka.models import AudioAsset, AudioSource, VoiceEvent
+from tamka.models import (
+    AudioAsset,
+    AudioSource,
+    Lexeme,
+    ReviewTask,
+    TaskKind,
+    TrustStatus,
+    VoiceEvent,
+)
 from tamka.storage import InMemoryObjectStore
+from tamka.trust.provenance import lexeme_origin, source_credits
 from tamka.voice import service
 from tamka.voice.api import recording_limiter
 from tamka.voice.service import VoiceError
@@ -419,3 +428,140 @@ def test_the_cli_fallback(
         "kln-nandi (owner_001): 1 imported, 0 replaced, 0 skipped",
     ]
     assert len(studio_clips(db)) == 1
+
+
+# ───────────── R-13: corpus sentences → pending phrases ─────────────
+# Placeholder sentences only ("alpha beta gamma delta"); no Nandi or Kiswahili text.
+
+LINE = "kln-nandi-usiu-0123456789"
+
+
+def sentence(text: str, wav: bytes, line_id: str = LINE, **over: Any) -> dict[str, Any]:
+    return {
+        "line_id": line_id,
+        "text": text,
+        "corpus_text": over.pop("corpus_text", text),
+        "edited": over.pop("edited", False),
+        "gloss_sw": "maana ya mfano",
+        "source": "usiu-kalenjin-kiswahili-v1.0.0 (CC BY 4.0)",
+        "glotlid_niq": 0.91,
+        "take": 1,
+        "file": f"clips/{line_id}.wav",
+        "sha256": hashlib.sha256(wav).hexdigest(),
+        "duration_s": 0.8,
+        **over,
+    }
+
+
+def sentence_zip(*entries: tuple[dict[str, Any], bytes | None]) -> bytes:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as zf:
+        zf.writestr(
+            "manifest.json",
+            json.dumps(
+                {
+                    "format": studio.FORMAT,
+                    "speaker": "owner_001",
+                    "lang": "kln-nandi",
+                    "consent": STUDIO_CONSENT,
+                    "clips": [],
+                    "sentences": [e for e, _ in entries],
+                    "skipped": [],
+                }
+            ),
+        )
+        for entry, wav in entries:
+            if wav is not None:
+                zf.writestr(entry["file"], wav)
+    return buf.getvalue()
+
+
+def test_format_1_still_reads_and_sentences_are_capped() -> None:
+    old = make_zip([], format="tamka-studio-clips/1")
+    assert studio.read_manifest(studio.open_zip(old))["sentences"] == []
+    many = sentence_zip(*[(sentence("a b c d", WAV_A, line_id=f"l{n}"), None) for n in range(401)])
+    try:
+        studio.read_manifest(studio.open_zip(many))
+    except VoiceError as exc:
+        assert exc.code == "invalid_manifest"
+    else:
+        raise AssertionError("401 sentences accepted")
+
+
+def test_the_corpus_is_a_credited_person_source() -> None:
+    assert lexeme_origin([studio.CORPUS_SOURCE]) == "person"
+    assert "CC BY 4.0" in source_credits([studio.CORPUS_SOURCE])[0]
+
+
+@db_only
+def test_a_sentence_becomes_a_pending_phrase_with_the_clip(
+    engine: Engine, db: Session, store: InMemoryObjectStore
+) -> None:
+    admin = owner(engine, db, store)
+    admin.post("/v1/reviewer/voice-consent", json=CREDITED)
+    data = sentence_zip(
+        (
+            sentence(
+                "alpha beta gamma delta", WAV_A, edited=True, corpus_text="alpha beta gamma delta x"
+            ),
+            WAV_A,
+        )
+    )
+    res = upload(admin, data)
+    assert res.status_code == 200, res.text
+    body = res.json()
+    assert body["phrases_created"] == 1 and body["imported"] == 1
+    [result] = body["results"]
+    assert (result["kind"], result["created"], result["outcome"]) == ("sentence", True, "imported")
+
+    db.expire_all()
+    phrase = db.get(Lexeme, result["lexeme_id"])
+    assert phrase is not None
+    assert phrase.trust is TrustStatus.pending_review and phrase.reviewed_by == []
+    assert (phrase.pos, phrase.text, phrase.gloss_sw) == (
+        "phrase",
+        "alpha beta gamma delta",
+        "maana ya mfano",
+    )
+    assert phrase.gloss_en == studio.GLOSS_EN_TODO and phrase.dialect == "nandi"
+    assert phrase.sources == [studio.CORPUS_SOURCE] and "owner" not in phrase.sources
+    assert phrase.provenance["corpus_line"] == LINE
+    assert phrase.provenance["edited_by_owner"] is True
+    assert phrase.provenance["corpus_text"] == "alpha beta gamma delta x"
+    task = db.scalar(select(ReviewTask).where(ReviewTask.lexeme_id == phrase.id))
+    assert task is not None and task.kind is TaskKind.new_lexeme and task.status == "open"
+    [asset] = db.scalars(select(AudioAsset).where(AudioAsset.lexeme_id == phrase.id))
+    assert asset.studio_line == LINE and asset.recorded_by is not None
+
+    # The same take again: nothing new. A new take replaces the clip, same phrase.
+    again = upload(admin, data).json()
+    assert again["phrases_created"] == 0 and again["results"][0]["reason"] == "already_imported"
+    newer = sentence_zip((sentence("alpha beta gamma delta", WAV_B), WAV_B))
+    out = upload(admin, newer).json()["results"][0]
+    assert (out["outcome"], out["lexeme_id"]) == ("replaced", phrase.id)
+    assert db.scalar(select(Lexeme).where(Lexeme.id.like("kln-nandi.alpha%_2"))) is None
+    # The line imported again with other text: skipped, the phrase is corrected in the desk.
+    other = sentence_zip((sentence("alpha beta", tone(freq=550.0)), tone(freq=550.0)))
+    assert upload(admin, other).json()["results"][0]["reason"] == "sentence_text_changed"
+
+
+@db_only
+def test_sentences_already_in_the_lexicon_or_broken_are_skipped(
+    engine: Engine, db: Session, store: InMemoryObjectStore
+) -> None:
+    admin = owner(engine, db, store)
+    admin.post("/v1/reviewer/voice-consent", json=CREDITED)
+    word = db.get(Lexeme, CHAMGEI)
+    assert word is not None
+    data = sentence_zip(
+        (sentence(word.text, WAV_A, line_id="l-word"), WAV_A),
+        (sentence("one two three four", WAV_A, line_id="l-missing"), None),
+        (sentence("a | b c d", WAV_A, line_id="l-pipe"), WAV_A),
+    )
+    results = {r["line_id"]: r for r in upload(admin, data).json()["results"]}
+    assert results["l-word"]["reason"] == "text_in_lexicon"
+    assert results["l-missing"]["reason"] == "missing_file"
+    assert results["l-pipe"]["reason"] == "bad_entry"
+    db.expire_all()
+    made = db.scalars(select(Lexeme).where(Lexeme.provenance["source"].astext == "studio-corpus"))
+    assert list(made) == []

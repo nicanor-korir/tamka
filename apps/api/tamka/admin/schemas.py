@@ -313,9 +313,12 @@ class StudioClipOut(BaseModel):
     line_id: str
     lexeme_id: str | None
     text: str | None
+    kind: Literal["word", "sentence"] = "word"  # sentence: a corpus line (R-13)
+    created: bool = False  # a sentence whose pending phrase this import created
     outcome: Literal["imported", "replaced", "skipped"]
     # skipped: bad_entry, duplicate, unknown_word, wrong_language, text_changed, missing_file,
-    # sha256_mismatch, invalid_wav, already_imported, has_native_clip, or the transcoder's code
+    # sha256_mismatch, invalid_wav, already_imported, has_native_clip, text_in_lexicon,
+    # sentence_text_changed, or the transcoder's code
     reason: str | None
     detail: str | None
 
@@ -326,4 +329,5 @@ class StudioImportOut(BaseModel):
     imported: int
     replaced: int
     skipped: int
+    phrases_created: int = 0  # R-13: pending phrases made from corpus sentences
     results: list[StudioClipOut]

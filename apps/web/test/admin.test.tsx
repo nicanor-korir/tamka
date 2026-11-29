@@ -503,5 +503,11 @@ describe("<AudioView>", () => {
     expect(studioClipLine(c)).toBe("Skipped x.y: the WAV failed the studio's checks (2 channels; expected mono)");
     expect(studioClipLine({ ...c, outcome: "replaced", reason: null, detail: null, text: "T" })).toBe("Replaced T (x.y)");
     expect(studioSummary({ speaker: "s", lang: "l", imported: 2, replaced: 1, skipped: 0, results: [] })).toBe("2 imported, 1 replaced, 0 skipped.");
+    // R-13: corpus sentences become pending phrases.
+    const s = { line_id: "c-1", lexeme_id: "kln-nandi.a_b", text: "a b", kind: "sentence" as const, created: true, outcome: "imported" as const, reason: null, detail: null };
+    expect(studioClipLine(s)).toBe("New pending phrase a b (kln-nandi.a_b)");
+    expect(studioSummary({ speaker: "s", lang: "l", imported: 1, replaced: 0, skipped: 0, phrases_created: 1, results: [s] })).toBe(
+      "1 imported, 0 replaced, 0 skipped. 1 new phrases wait for review.",
+    );
   });
 });

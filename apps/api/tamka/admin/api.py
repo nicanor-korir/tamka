@@ -221,11 +221,14 @@ def admin_studio_import(
         imported=report.count("imported"),
         replaced=report.count("replaced"),
         skipped=report.count("skipped"),
+        phrases_created=sum(1 for r in report.results if r.created),
         results=[
             StudioClipOut(
                 line_id=r.line_id,
                 lexeme_id=r.lexeme_id,
                 text=r.text,
+                kind=r.kind,
+                created=r.created,
                 outcome=r.outcome,
                 reason=r.reason,
                 detail=r.detail,
