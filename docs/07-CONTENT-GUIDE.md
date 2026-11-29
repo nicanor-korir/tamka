@@ -70,7 +70,7 @@ words:
 
 ## Owner verification file (`content/verify/kln-nandi-words.yaml`, owner 2026-11-24)
 
-The owner (Nandi lead) can verify words by editing a file instead of clicking through `/reviewer`. `content/verify/kln-nandi-words.yaml` lists the Nandi words from Hollis (1909) (276 on 2026-11-25: 249 pending, and 27 the owner verified directly in the lexicon, which say `verified: yes` and which the file leaves as they are), grouped by unit topic and A–Z by meaning, each with its id, `text`, `gloss`, `pos` and `source` (Hollis, with the short form and variants the lexicon records), plus the owner's fields:
+The owner (Nandi lead) can verify words by editing a file instead of clicking through `/reviewer`. `content/verify/kln-nandi-words.yaml` lists the Nandi words from Hollis (1909) (275 on 2026-11-29, all of them verified by the owner directly in the lexicon: 27 on 2026-11-25 and the rest on 2026-11-29, with 58 spellings or meanings corrected; they say `verified: yes` and the file leaves them as they are), grouped by unit topic and A–Z by meaning, each with its id, `text`, `gloss`, `pos` and `source` (Hollis, with the short form and variants the lexicon records), plus the owner's fields:
 
 ```yaml
   - id: kln-nandi.eut
@@ -106,6 +106,8 @@ python -m tamka.admin backfill-content-approvals --email <owner email> --lang kl
 ```
 
 which makes the account the language's lead (a `role_events` row) if it isn't one, and records one `approve` decision by it for every verified word signed `owner` with no approval at its revision, dated `--at` and marked in the decision's `correction` as `{"note": "backfilled from content signature (owner edit)", "content_commit": "513d546"}` (`tamka/trust/backfill.py`). It never changes a word (trust, signature, revision, text), and a second run changes nothing. The release step of both stacks runs it on every deploy when `OWNER_EMAIL` is set in the server's `.env`; the staging deploy writes `OWNER_EMAIL` from the repository variable of the same name (Settings → Secrets and variables → Actions → Variables), so no SSH is needed. Words signed `owner` later by hand would get the same date: use paths 1 or 2 instead.
+
+**2026-11-29: the owner signed every remaining Nandi word by hand** (commit `911632d`, 281 words, 58 with a corrected spelling or meaning). The release step's backfill now runs with `--at 2026-11-29T16:42:36Z --commit 911632d`, so those approvals carry that date (the 28 words of 2026-11-25 already have theirs on staging; a database without them would date them 2026-11-29 too). A corrected word is a new revision in a database that already holds the old text (staging, production), and `reviewed_by` alone signs revision 1, so the 58 corrected lines also carry `"reviewed_revision": 2` (what `units verify` writes for a `fix_text` / `fix_gloss`); the backfill then records the approval at revision 2. Same caveat as the verify file: a database loaded from scratch sees those 58 at revision 1, so there they stay pending (approve them in `/reviewer` if that matters, e.g. on a rebuilt database).
 
 ## Writing rules
 
@@ -205,6 +207,6 @@ On Linux, `uv run --extra tts python -m tamka_ml.tts.batch run` does all three s
 | Gĩkũyũ | `content/ki/unit-01-greetings.json` | Seeds | `verified` by the owner (2026-11-22). Unit 2 (market) is to be written with reviewers |
 | Nandi | `content/kln-nandi/unit-01-greetings.json` | Seeds | Chamgei, Iamunee and Saisere come from the owner and are proposed `verified`, with the owner as reviewer (PRD open question 3). Everything else is pending |
 | Units 3–16 (sw), 2–16 (Nandi) | `content/<lang>/unit-NN-<topic>.json` | Made by the Units workflow (P4) | Template items and sentence drafts, all `pending_review`, from verified words only; not on /learn until verified. Topics in `content/topics/<lang>.yaml` (suggestions pre-filled 2026-11-24 for the owner to review) |
-| Nandi words | `content/lexicon/kln-nandi.jsonl` | 275 words from Hollis 1909 (owner, 2026-11-24) | `pending_review`, `sources: ["hollis1909"]`, in 1909 spellings: each one waits for the Nandi lead to approve, correct (e.g. modernise a spelling) or reject, in `/reviewer` (filter "Words") or in `content/verify/kln-nandi-words.yaml` (Owner verification file). No lesson uses them yet. The owner's 5 verified words are unchanged |
+| Nandi words | `content/lexicon/kln-nandi.jsonl` | 281 words: 275 from Hollis 1909 (owner, 2026-11-24) and 6 from the owner | All `verified`, signed by the owner (Nandi lead): the Hollis words directly in the lexicon (27 on 2026-11-25, the rest on 2026-11-29, when the owner corrected 58 spellings or meanings, added keswek, kii, saramek and segetiet, and removed itokut, kaoindet, kiito, mukanget and sutek). No lesson uses the Hollis words yet; the Units workflow builds template lessons from them. A corrected word is a new revision in the database: see "Verifying words in bulk" for its signature |
 
 The MVP target is 2 units × 3 lessons × 10 items for sw and ki, and 1 unit for Nandi. Grow the content with reviewers, not ahead of them.
