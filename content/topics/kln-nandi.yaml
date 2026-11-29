@@ -59,7 +59,6 @@ words:
   kln-nandi.chereret: family  # "baby" · pending_review · gloss keyword "baby"
   kln-nandi.kiplekwet: family  # "baby" · pending_review · gloss keyword "baby"
   kln-nandi.makomyat: food  # "banana" · pending_review · gloss keyword "banana"
-  kln-nandi.itokut: home  # "bed" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.maiyat: food  # "beer" · pending_review · gloss keyword "beer"
   kln-nandi.moiet: body  # "belly, stomach" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.ngetet: family  # "boy" · pending_review · gloss keyword "boy"
@@ -68,7 +67,6 @@ words:
   kln-nandi.tamnet: body  # "chin" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.anget: home  # "cloth" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.koristo: nature  # "cold (noun)" · pending_review · by its English gloss (owner, 2026-11-24)
-  kln-nandi.kaoindet: work  # "cook (person)" · pending_review · gloss keyword "cook person"
   kln-nandi.korirunet: time  # "dawn, morning" · pending_review · gloss keyword "morning"
   kln-nandi.sigiriet: animals  # "donkey" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.poiyot: family  # "elder, old man" · pending_review · gloss keyword "elder"
@@ -145,7 +143,6 @@ words:
   kln-nandi.ruondo: body  # "sleep (noun)" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.iyeto: home  # "smoke" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.erenet: animals  # "snake" · pending_review · by its English gloss (owner, 2026-11-24)
-  kln-nandi.sutek: food  # "soup" · pending_review · gloss keyword "soup"
   kln-nandi.kecheiat: nature  # "star" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.koiita: food  # "stone, egg" · pending_review · gloss keyword "egg"
   kln-nandi.asista: nature  # "sun" · pending_review · by its English gloss (owner, 2026-11-24)
@@ -164,11 +161,9 @@ words:
   kln-nandi.mookto: body  # "throat" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.imanet: introductions  # "truth" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.kirukto: home  # "stick" · pending_review · by its English gloss (owner, 2026-11-24)
-  kln-nandi.mukanget: food  # "spoon" · pending_review · gloss keyword "spoon"
   kln-nandi.tiendo: work  # "song, dance" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.toot: introductions  # "stranger" · pending_review · gloss keyword "stranger"
   kln-nandi.chorin: introductions  # "thief" · pending_review · by its English gloss (owner, 2026-11-24)
-  kln-nandi.kiito: home  # "thing" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.melelda: body  # "thirst" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.tumatet: home  # "tobacco" · pending_review · by its English gloss (owner, 2026-11-24)
   kln-nandi.saramiat: family  # "twin" · pending_review · gloss keyword "twin"
@@ -298,3 +293,7 @@ words:
   kln-nandi.kotiek: home  # "arrows" · verified · plural of kotet "arrow" (no keyword matched)
   kln-nandi.orek: home  # "ash" · verified · gloss keyword "ash"
   kln-nandi.kowek: body  # "bones" · verified · plural of kowet "bone" (no keyword matched)
+  kln-nandi.keswek: nature  # "seeds" · verified · by its English gloss (plants; tool suggested null, 2026-11-29)
+  kln-nandi.segetiet: food  # "spoon" · verified · gloss keyword "spoon"
+  kln-nandi.kii: home  # "thing" · verified · gloss keyword "thing"
+  kln-nandi.saramek: family  # "twins" · verified · by its English gloss (tool suggested null, 2026-11-29)
