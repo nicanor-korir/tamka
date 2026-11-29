@@ -725,3 +725,55 @@ CREATE TABLE ops_heartbeats (
   finished_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX ops_heartbeats_job_time ON ops_heartbeats (job, finished_at);
+
+-- R-13 (owner decision 14, migration 0026_listening): blind A/B listening tests. Rendered clips
+-- only (never a model), stored privately; listeners use invite links (no account; only the
+-- token's sha256 is kept; the label is the admin's own note, never a name).
+CREATE TABLE listening_tests (
+  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  lang          text NOT NULL REFERENCES languages(code),
+  title         text NOT NULL,
+  status        text NOT NULL DEFAULT 'open' CONSTRAINT listening_tests_status_check CHECK (status IN ('open', 'closed')),
+  bundle_sha256 text NOT NULL UNIQUE,
+  created_by    uuid REFERENCES users(id) ON DELETE SET NULL,
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  closed_at     timestamptz
+);
+CREATE TABLE listening_clips (
+  id          uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  test_id     uuid NOT NULL REFERENCES listening_tests(id) ON DELETE CASCADE,
+  name        text NOT NULL,
+  storage_key text NOT NULL,
+  sha256      text NOT NULL,
+  duration_ms integer NOT NULL,
+  UNIQUE (test_id, name)
+);
+CREATE TABLE listening_pairs (
+  id       uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  test_id  uuid NOT NULL REFERENCES listening_tests(id) ON DELETE CASCADE,
+  pair_key text NOT NULL,
+  position integer NOT NULL,
+  text     text NOT NULL,
+  system   text NOT NULL,
+  clip_a   uuid NOT NULL REFERENCES listening_clips(id) ON DELETE CASCADE,
+  clip_b   uuid NOT NULL REFERENCES listening_clips(id) ON DELETE CASCADE,
+  real     text NOT NULL CONSTRAINT listening_pairs_real_check CHECK (real IN ('A', 'B')),
+  UNIQUE (test_id, pair_key)
+);
+CREATE TABLE listening_invites (
+  id            uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  test_id       uuid NOT NULL REFERENCES listening_tests(id) ON DELETE CASCADE,
+  label         text NOT NULL CONSTRAINT listening_invites_label_check CHECK (char_length(label) <= 40),
+  token_sha256  text NOT NULL UNIQUE,
+  created_at    timestamptz NOT NULL DEFAULT now(),
+  expires_at    timestamptz NOT NULL,
+  revoked_at    timestamptz,
+  first_seen_at timestamptz
+);
+CREATE TABLE listening_answers (
+  invite_id   uuid NOT NULL REFERENCES listening_invites(id) ON DELETE CASCADE,
+  pair_id     uuid NOT NULL REFERENCES listening_pairs(id) ON DELETE CASCADE,
+  picked      text NOT NULL CONSTRAINT listening_answers_picked_check CHECK (picked IN ('A', 'B', 'unsure')),
+  answered_at timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (invite_id, pair_id)
+);

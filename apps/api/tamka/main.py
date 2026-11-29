@@ -23,6 +23,8 @@ from tamka.evals.api import router as evals_router
 from tamka.lessons.api import router as lessons_router
 from tamka.lessons.demo import router as demo_router
 from tamka.lexicon.api import router as lexicon_router
+from tamka.listening.api import admin_router as listening_admin_router
+from tamka.listening.api import listen_router
 from tamka.observability.api import router as observability_router
 from tamka.progress.api import router as progress_router
 from tamka.reviews.api import router as reviews_router
@@ -87,6 +89,8 @@ def create_app() -> FastAPI:
     app.include_router(evals_router)
     app.include_router(admin_router)
     app.include_router(admin_observability_router)
+    app.include_router(listening_admin_router)  # R-13: blind A/B listening tests
+    app.include_router(listen_router)  # R-13: listener invite links (no account)
     app.include_router(observability_router)  # M7-03: /metrics (internal), /v1/client-errors
 
     return app

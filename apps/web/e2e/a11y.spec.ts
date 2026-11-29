@@ -96,6 +96,9 @@ const PAGES: AuditPage[] = [
   { name: "admin-audit", url: "/admin/audit", admin: true, ready: h1 },
   { name: "admin-reviewers", url: "/admin/reviewers", admin: true, ready: h1 },
   { name: "admin-audio", url: "/admin/audio", admin: true, ready: h1 },
+  // R-13: listening tests (e2e/listening.spec.ts checks a test with pairs and a listener's page).
+  { name: "admin-listening", url: "/admin/listening", admin: true, ready: h1 },
+  { name: "listen-expired", url: "/listen/not-a-valid-invite-token-at-all-xxxxxxxxxx", ready: h1 },
 ];
 
 const LESSON_RESULT = {

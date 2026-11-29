@@ -10,7 +10,9 @@ received go over the cap:
   cap and error (`413 recording_too_large`, tamka.voice.api.raw_audio); this one only bounds what
   is read before that check;
 - `STUDIO_IMPORT_MAX` for the admin's studio-clips zip (R-11, `/v1/admin/audio/studio-import`),
-  which keeps its own cap and error (`413 zip_too_large`, tamka.admin.studio).
+  which keeps its own cap and error (`413 zip_too_large`, tamka.admin.studio);
+- `LISTENING_UPLOAD_MAX` for a listening-test bundle (R-13, `POST /v1/admin/listening`), which
+  keeps its own cap and error (`413 bundle_too_large`, tamka.listening.service).
 """
 
 from __future__ import annotations
@@ -24,6 +26,8 @@ JSON_BODY_MAX = 64 * 1024
 UPLOAD_BODY_MAX = 1024 * 1024
 STUDIO_IMPORT_MAX = 64 * 1024 * 1024 + 1024
 STUDIO_IMPORT_PATH = "/v1/admin/audio/studio-import"
+LISTENING_UPLOAD_MAX = 96 * 1024 * 1024 + 1024
+LISTENING_UPLOAD_PATH = "/v1/admin/listening"
 _UPLOAD_SUFFIX = "/recording"
 _NO_BODY = frozenset({"GET", "HEAD", "OPTIONS"})
 _MESSAGE = "The request body is too large."
@@ -41,6 +45,8 @@ class _TooLarge(HTTPException):
 def body_limit_for(path: str) -> int:
     if path == STUDIO_IMPORT_PATH:
         return STUDIO_IMPORT_MAX
+    if path == LISTENING_UPLOAD_PATH:
+        return LISTENING_UPLOAD_MAX
     return UPLOAD_BODY_MAX if path.endswith(_UPLOAD_SUFFIX) else JSON_BODY_MAX
 
 

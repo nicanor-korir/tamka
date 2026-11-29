@@ -87,6 +87,11 @@ PUBLIC: frozenset[tuple[str, str]] = frozenset(
         # C-01: what /privacy and /terms show (the contact address and the deletion policy);
         # public by nature, no database.
         ("GET", "/v1/legal"),
+        # R-13: a listener's invite link (no account): the 256-bit token in the path is the
+        # credential (only its hash is stored); unknown, expired, revoked: the same 404.
+        # Rate-limited per IP (tests/test_listening.py).
+        ("GET", "/v1/listen/{token}"),
+        ("POST", "/v1/listen/{token}/answers"),
     }
 )
 # State-changing routes without the CSRF header (docs/05 → Session and auth).
@@ -95,6 +100,9 @@ CSRF_EXEMPT: frozenset[tuple[str, str]] = frozenset(
         ("POST", "/v1/session/guest"),
         ("POST", "/v1/auth/verify"),
         ("POST", "/v1/client-errors"),  # M7-03: sendBeacon can't send the header
+        # R-13: no session, so no CSRF cookie; the token is the credential (as /auth/verify),
+        # and the JSON body needs a CORS preflight cross-site.
+        ("POST", "/v1/listen/{token}/answers"),
     }
 )
 SAFE_METHODS = frozenset({"GET", "HEAD", "OPTIONS"})

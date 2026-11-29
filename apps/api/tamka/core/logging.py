@@ -106,7 +106,12 @@ async def request_context_middleware(
             extra={
                 "request_id": rid,
                 "method": request.method,
-                "path": request.url.path,
+                # R-13: a listener's invite token is in the path; log the template instead.
+                "path": (
+                    route or "/v1/listen/{token}"
+                    if request.url.path.startswith("/v1/listen/")
+                    else request.url.path
+                ),
                 "status": status,
                 "duration_ms": round(elapsed * 1000, 1),
             },

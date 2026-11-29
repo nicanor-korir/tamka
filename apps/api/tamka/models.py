@@ -1211,3 +1211,111 @@ class OpsHeartbeat(Base):
     finished_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=NOW
     )
+
+
+# ───────────── Listening tests (R-13, owner decision 14) ─────────────
+
+LISTENING_PICKS = ("A", "B", "unsure")
+
+
+class ListeningTest(Base):
+    """A blind A/B listening test (R-13, migration 0026; tamka.listening): the rendered clips of
+    `python -m tamka_voices.eval_voice --bundle`, one real take and one synthetic clip per pair.
+    Only clips are uploaded, never a model. Listeners answer through invite links."""
+
+    __tablename__ = "listening_tests"
+    __table_args__ = (
+        CheckConstraint("status IN ('open', 'closed')", name="listening_tests_status_check"),
+    )
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    lang: Mapped[str] = mapped_column(ForeignKey("languages.code"), nullable=False)
+    title: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[str] = mapped_column(Text, nullable=False, server_default=sql("'open'"))
+    bundle_sha256: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    created_by: Mapped[uuid.UUID | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL")
+    )
+    created_at: Mapped[datetime] = _created()
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ListeningClip(Base):
+    """One rendered clip of a test, stored privately (`listening/<test>/<sha>.wav`); listeners
+    get it only through a short-lived signed URL."""
+
+    __tablename__ = "listening_clips"
+    __table_args__ = (UniqueConstraint("test_id", "name"),)
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    test_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("listening_tests.id", ondelete="CASCADE"), nullable=False
+    )
+    name: Mapped[str] = mapped_column(Text, nullable=False)  # its path in the bundle
+    storage_key: Mapped[str] = mapped_column(Text, nullable=False)
+    sha256: Mapped[str] = mapped_column(Text, nullable=False)
+    duration_ms: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class ListeningPair(Base):
+    """One blind pair: clip A and clip B, one of them the real take (`real`, never sent to a
+    listener)."""
+
+    __tablename__ = "listening_pairs"
+    __table_args__ = (
+        UniqueConstraint("test_id", "pair_key"),
+        CheckConstraint("real IN ('A', 'B')", name="listening_pairs_real_check"),
+    )
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    test_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("listening_tests.id", ondelete="CASCADE"), nullable=False
+    )
+    pair_key: Mapped[str] = mapped_column(Text, nullable=False)
+    position: Mapped[int] = mapped_column(Integer, nullable=False)
+    text: Mapped[str] = mapped_column(Text, nullable=False)
+    system: Mapped[str] = mapped_column(Text, nullable=False)
+    clip_a: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("listening_clips.id", ondelete="CASCADE"), nullable=False
+    )
+    clip_b: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("listening_clips.id", ondelete="CASCADE"), nullable=False
+    )
+    real: Mapped[str] = mapped_column(Text, nullable=False)
+
+
+class ListeningInvite(Base):
+    """An invite link for one listener: no account. Only the token's sha256 is stored; the link
+    is shown once. `label` is the admin's own note (e.g. "Listener 1"), never a name or email."""
+
+    __tablename__ = "listening_invites"
+    __table_args__ = (
+        CheckConstraint("char_length(label) <= 40", name="listening_invites_label_check"),
+    )
+    id: Mapped[uuid.UUID] = _uuid_pk()
+    test_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("listening_tests.id", ondelete="CASCADE"), nullable=False
+    )
+    label: Mapped[str] = mapped_column(Text, nullable=False)
+    token_sha256: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    created_at: Mapped[datetime] = _created()
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    first_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ListeningAnswer(Base):
+    """A listener's answer to one pair: which clip is a real person (A, B) or "unsure". Answering
+    again replaces it."""
+
+    __tablename__ = "listening_answers"
+    __table_args__ = (
+        CheckConstraint("picked IN ('A', 'B', 'unsure')", name="listening_answers_picked_check"),
+    )
+    invite_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("listening_invites.id", ondelete="CASCADE"), primary_key=True
+    )
+    pair_id: Mapped[uuid.UUID] = mapped_column(
+        ForeignKey("listening_pairs.id", ondelete="CASCADE"), primary_key=True
+    )
+    picked: Mapped[str] = mapped_column(Text, nullable=False)
+    answered_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=NOW
+    )

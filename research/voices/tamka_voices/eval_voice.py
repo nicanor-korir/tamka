@@ -24,7 +24,9 @@ Outputs:
   synthetic, in a seeded random order): "Which one is your real recording?" and "Sounds right?"
   for each; then texts with no real take. Hints stay hidden until "Show answers and hints".
   "Save notes" downloads listen-notes.csv; "Save A/B" downloads ab-notes.csv;
-- `eval.jsonl` (one row per clip) and `summary.json` (hints per system).
+- `eval.jsonl` (one row per clip) and `summary.json` (hints per system);
+- with `--bundle` (R-13): `listening-bundle.zip`, the same pairs for other listeners on Tamka's
+  `/admin/listening` (rendered clips only, never a model; `tamka_voices.listening_bundle`).
 
 The numbers are **hints only**: Whisper CER (Kiswahili; Nandi gets a transcript and "not reliable",
 never a number) and the duration ratio against the real take. Speaker similarity is not measured:
@@ -59,6 +61,7 @@ from tamka_voices.content import verified_targets
 from tamka_voices.dataset import DatasetError, clean_for_listening, load_dataset
 from tamka_voices.finetune import dataset_dir_for, run_dir_for
 from tamka_voices.ftconfig import ConfigError, FinetuneConfig, load_config
+from tamka_voices.listening_bundle import write_bundle
 from tamka_voices.lock import Lock, LockError, load_lock
 from tamka_voices.studio.qc import letters_in
 from tamka_voices.synth_stock import clip_seed, read_jsonl, write_jsonl
@@ -725,6 +728,12 @@ def main(
     ap.add_argument("--score", type=Path, help="a saved listen-notes.csv to count")
     ap.add_argument("--ab", type=Path, help="with --score: the saved ab-notes.csv")
     ap.add_argument("--limit", type=int, help="render only the first N texts (smoke test)")
+    ap.add_argument(
+        "--bundle",
+        action="store_true",
+        help="also write listen/listening-bundle.zip for /admin/listening (clips only, R-13)",
+    )
+    ap.add_argument("--title", help="with --bundle: the test's title, as listeners see it")
     args = ap.parse_args(argv)
     try:
         cfg = load_config(args.config).with_speaker(args.speaker)
@@ -749,10 +758,22 @@ def main(
             asr=asr,
             resample=resample,
         )
+        bundle = None
+        if args.bundle:
+            bundle = write_bundle(
+                rows,
+                make_pairs(rows, cfg.train.seed),
+                listen_dir,
+                lang=cfg.lang,
+                title=args.title or f"{LANG_NAMES.get(cfg.lang, cfg.lang)} voice listening test",
+                seed=cfg.train.seed,
+            )
     except (ConfigError, LockError, DatasetError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 2
     print(f"wrote {listen_dir / 'listen.html'} ({len(rows)} clips) and listen-sheet.csv")
+    if bundle is not None:
+        print(f"wrote {bundle}: upload it on /admin/listening (rendered clips only, no model)")
     return 0
 
 

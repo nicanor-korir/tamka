@@ -1,0 +1,113 @@
+/* /listen/[token] (R-13): the blind A/B listening page. Tokens only. */
+.page {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: var(--space-6) var(--space-4) var(--space-12);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+}
+.title {
+  font: var(--text-display-l);
+  color: var(--ink);
+}
+.lead {
+  font: var(--text-body-l);
+  color: var(--ink-muted);
+}
+.progress {
+  font-weight: 600;
+  color: var(--ink);
+}
+.pair {
+  padding: var(--space-4);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.fieldset {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.legend {
+  font-weight: 700;
+  color: var(--ink);
+  padding: 0;
+  margin-bottom: var(--space-2);
+}
+.text {
+  font: var(--text-body-l);
+  color: var(--ink);
+}
+.clips {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: var(--space-3);
+}
+.clip {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  color: var(--ink);
+  font-weight: 600;
+}
+.clip audio {
+  width: 100%;
+  min-height: 44px;
+}
+.clip audio:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.question {
+  font-weight: 600;
+  color: var(--ink);
+}
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 44px;
+  min-width: 44px;
+  padding: var(--space-2) var(--space-4);
+  border: 2px solid var(--line-strong);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  color: var(--ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+.choice:has(input:checked) {
+  border-color: var(--jacaranda);
+  background: var(--jacaranda-soft);
+}
+.choice:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.choice input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.choice input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--jacaranda);
+}
+.saved {
+  min-height: 1.5em;
+  color: var(--ink-muted);
+}
+.muted {
+  color: var(--ink-muted);
+}
