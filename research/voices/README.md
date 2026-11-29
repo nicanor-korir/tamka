@@ -62,6 +62,37 @@ Then copy back `out/listen.html`, `out/manifest.jsonl`, `out/asr.jsonl`, `out/cl
 so `HF_TOKEN` isn't needed; if it is set, huggingface_hub reads it from the environment and it is
 never written to a file.
 
+## Encrypted backup of recordings and voice weights
+
+Owner decision 12 (2026-11-25, [docs/14](../../docs/14-ML-PIPELINE-PLAN.md#owner-decisions-2026-11-25)): recordings and trained weights stay local. They never go to Hugging Face, git or any cloud. There is **one encrypted copy on an external drive**. It holds two git-ignored folders:
+- `research/voices/studio/recordings/`: takes, `metadata.csv`, `takes.jsonl`, `consent.json`
+- `research/voices/out/finetune/`: trained weights, adapters, model cards, run logs
+
+The copy is a macOS encrypted sparse bundle (AES-256; macOS asks for the password and can keep it in your Keychain). Replace `EXTERNAL` with the drive's name as it appears in `/Volumes/`. Run the commands from the repository root on your Mac. They were not run by the agent: the sandbox can't reach your drive.
+
+**Once:** create the encrypted bundle (20 GB maximum; it only takes the space it uses). Choose a password and keep it in your password manager. Without it the backup can't be opened.
+
+```sh
+hdiutil create -size 20g -type SPARSEBUNDLE -fs APFS -encryption AES-256 \
+  -volname TamkaVoices /Volumes/EXTERNAL/tamka-voices.sparsebundle
+```
+
+**Each time** (after a recording session, and after every training run is copied back from the pod):
+
+```sh
+hdiutil attach /Volumes/EXTERNAL/tamka-voices.sparsebundle          # asks for the password; mounts /Volumes/TamkaVoices
+mkdir -p /Volumes/TamkaVoices/recordings /Volumes/TamkaVoices/finetune
+rsync -a --delete research/voices/studio/recordings/ /Volumes/TamkaVoices/recordings/
+rsync -a --delete research/voices/out/finetune/ /Volumes/TamkaVoices/finetune/
+rsync -an --delete --itemize-changes research/voices/studio/recordings/ /Volumes/TamkaVoices/recordings/   # check: prints nothing
+hdiutil detach /Volumes/TamkaVoices
+```
+
+- `--delete` makes the backup an exact mirror. That is deliberate: when a speaker withdraws consent (`studio --delete-speaker`), the next backup run deletes their recordings and voices from the drive too. Run a backup straight after any withdrawal.
+- The trailing `/` on each source folder matters: it copies the folder's contents, not the folder itself.
+- Restore: attach the bundle, then the same `rsync -a` with source and destination swapped.
+- If `out/finetune/` doesn't exist yet (no training run so far), skip that `rsync` line.
+
 ## Listening ratings
 
 `ratings/<date>-<who>.csv`: what a listener said about each clip of `listen.html` (`clip_id`,

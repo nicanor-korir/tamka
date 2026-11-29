@@ -15,6 +15,10 @@ nothing here is served until a winner moves into `ml/` as a normal task.
 | The checker | **Whisper large-v3** (`openai/whisper-large-v3`) | Apache-2.0; transcribes each clip so a character error rate (CER) flags the clips worth listening to first |
 | Second Kiswahili checker | **Sauti ASR** (`msingiai/sauti-asr`) | **Blocked**: no licence text (below) |
 
+Next steps for text and audio, Nandi first (Kakara speaker adaptation for the owner's and his
+wife's voices, audio clean-up, Kalenjin ASR, replacing NLLB): [docs/14 → ML pipeline
+plan](14-ML-PIPELINE-PLAN.md) (R-12, 2026-11-25).
+
 Steps: (1) check licences, (2) register them and credit the authors, (3) scripts and tests on the
 Mac, (4) one run on a rented GPU to make stock audio for every verified word and sentence, then
 the owner listens and notes. **No fine-tuning yet.** The Mac/GPU split is
@@ -211,8 +215,10 @@ The owner listened to all 38 stock clips with `out/listen.html` and marked each 
    (a real person's recording with unpublished consent terms).
 2. Done: Step 4 on the rented GPU; the owner listened and the ratings are committed (above).
 3. ~~If Sauti TTS sounds right: plan its move into `ml/tamka_ml/tts`.~~ It didn't (2 of 23).
-4. Nandi: a real Kalenjin recogniser to score Kakara (candidates, each needs a licence check and
-   approval: `Rekody/whisper-large-v3-turbo-kalenjin`, Microsoft Paza Whisper); the Nandi listening
+4. Nandi: a real Kalenjin recogniser to score Kakara (since 2026-11-25 the owner has approved
+   `Rekody/whisper-large-v3-turbo-kalenjin` and `Tonykip/whisper-kalenjin-v3-turbo`, both MIT,
+   for research evaluation only; Microsoft Paza Whisper's card advises against commercial use;
+   docs/14); the Nandi listening
    set (docs/06 §8.2); then the Kakara fine-tune on consenting Nandi voices (§8.4).
 5. Gĩkũyũ has no replacement candidate yet (MMS-TTS kik is NC; ki is `coming_soon`).
 6. NLLB: replace the back-translation check and the eval baseline with a commercially licensed
@@ -234,9 +240,10 @@ then Nandi**, on a USB microphone, as training data for a future fine-tuned Tamk
 - **Script.** `scripts/<lang>/00-verified-lessons.tsv` is generated from verified, signed content
   only: 23 Kiswahili and 5 Nandi lines, with "Jina langu ni …" flagged as a placeholder. The owner
   adds `10-owner-*.tsv` files (`source` = `owner`, or `<content id>,<origin>`); tools write no
-  Kenyan-language text. The owner's Nandi `10-owner-candidates.tsv` (2026-11-24) has 329 lines:
-  274 words and 53 sentences from Hollis 1909 (docs/06 licence register) in their **1909
-  spellings**, and 2 of the owner's own sentences. Recording them as written is fine for voice
+  Kenyan-language text. The owner's Nandi `10-owner-candidates.tsv` (2026-11-24) has 55 lines:
+  53 sentences from Hollis 1909 (docs/06 licence register) in their **1909 spellings**, and 2 of
+  the owner's own sentences. The 274 Hollis *words* that were in it at first moved, with the same
+  ids, to the generated `20-verify-words.tsv` (P4, `59221a5`). Recording them as written is fine for voice
   training; if the owner modernises a word's spelling in `/reviewer`, the studio line can be
   updated (same id) and re-recorded. Lines that
   match the Nandi clean eval set (`evals/sets/*kln-nandi*/clean*`, P6) are refused, so eval text
@@ -386,6 +393,12 @@ its weights are deleted too.
 | Still to record | about 19.4 min: about 290 sentences of 6-10 words | about 17.7 min: about 265 sentences |
 | Aim | 60 min | 60 min |
 | Planned GPU cost (the guard's estimate) | $2.23 (1.5 h training cap + 1 h overhead at $0.89/h) | $2.67 (2 h + 1 h) |
+
+The "usable now" row is a snapshot from 2026-11-24. For current numbers, run `uv run python -m
+tamka_voices.studio report` and `dataset build --check`. On 2026-11-25 the studio held 107
+accepted Nandi takes (3.3 min of audio) and 22 Kiswahili takes ([docs/14](14-ML-PIPELINE-PLAN.md#audio-recorded-so-far)).
+The owner's plan since 2026-11-25 is 60 minutes each from him and his wife in Nandi, 20 first;
+Kiswahili stays native-only.
 
 Both runs and their smoke runs: about **$5.30 planned, $3-5 likely**, of the $24.15 left.
 
