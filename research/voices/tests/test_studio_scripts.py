@@ -210,13 +210,20 @@ def test_the_same_line_in_two_files_is_one_line_and_no_problem(tmp_path: Path) -
 def test_verify_words_script_loads_whole() -> None:
     """`20-verify-words.tsv` (written by `python -m tamka_ml.units verify`): every line loads, its
     id is the text's id (recordings made from 10-owner-candidates.tsv stay tied to it), and every
-    line names a lexicon word, its sources and `verified` or `pending`."""
+    line names a lexicon word, its sources and `verified` or `pending`. A verified word is also in
+    00-verified-lessons.tsv with the same id and text, where the studio shows it (once)."""
     path = SCRIPTS_DIR / "kln-nandi" / "20-verify-words.tsv"
     script = load_script(SCRIPTS_DIR, "kln-nandi", {})
     assert script.problems == []
-    lines = [line for line in script.lines if line.file == path.name]
-    assert lines
-    for line in lines:
-        assert line.id == TextTarget(lang="kln-nandi", text=line.text).id
-        word, *sources, status = line.source.split(",")
+    loaded = {line.id: line.text for line in script.lines}
+    rows = [
+        row.split("\t")
+        for row in path.read_text("utf-8").splitlines()
+        if row and not row.startswith("#") and row.split("\t")[0] != "id"
+    ]
+    assert rows
+    for line_id, text, _gloss, source in rows:
+        assert line_id == TextTarget(lang="kln-nandi", text=text).id
+        assert loaded.get(line_id) == text
+        word, *sources, status = source.split(",")
         assert word.startswith("kln-nandi.") and sources and status in {"verified", "pending"}
