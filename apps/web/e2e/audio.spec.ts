@@ -53,7 +53,8 @@ test.describe("P2 Needs audio", () => {
     await expect(card.getByRole("heading", { name: "Record this Nandi word" })).toBeFocused();
     const recorder = card.locator("[data-recorder]");
     await expect(recorder.getByText("Kongoi missing", { exact: true })).toHaveAttribute("lang", "kln");
-    await expect(recorder).toContainText("also plays in 1 lesson item");
+    // The count grows as the Units builder adds lessons that use this word.
+    await expect(recorder).toContainText(/also plays in \d+ lesson items?/);
 
     // One-time consent, as on a task card.
     await recorder.getByRole("button", { name: "Record", exact: true }).click();
