@@ -35,6 +35,15 @@ docker compose run --rm release
 docker compose up -d --wait --no-deps api
 
 step "review export: one decision in the database reaches content/"
+# Baseline: what an export writes before any decision. A database loaded from scratch can differ
+# from content/ on purpose (e.g. words signed `reviewed_revision: 2` for staging/production, which
+# a fresh load sees at revision 1 and keeps pending; docs/07 → Verifying words in bulk), so the
+# decision's export is compared with this baseline, not with content/ itself.
+sh -s < export-reviews.sh > "$TMP/baseline.tar"
+mkdir "$TMP/baseline-export" && tar -C "$TMP/baseline-export" -xf "$TMP/baseline.tar"
+cp -r "$REPO/content" "$TMP/baseline"
+python3 "$REPO/scripts/merge_review_export.py" \
+  --base "$TMP/baseline-export/base" --exported "$TMP/baseline-export/exported" "$TMP/baseline"
 WORD=$(sql "SELECT id FROM lexemes WHERE trust = 'pending_review' ORDER BY id LIMIT 1")
 [ -n "$WORD" ] || fail "no pending lexeme to decide on"
 sql "UPDATE lexemes SET trust = 'verified',
@@ -44,7 +53,7 @@ mkdir "$TMP/export" && tar -C "$TMP/export" -xf "$TMP/export.tar"
 cp -r "$REPO/content" "$TMP/main"
 python3 "$REPO/scripts/merge_review_export.py" \
   --base "$TMP/export/base" --exported "$TMP/export/exported" "$TMP/main"
-changed=$(diff -rq "$REPO/content" "$TMP/main" || true)
+changed=$(diff -rq "$TMP/baseline" "$TMP/main" || true)
 echo "$changed"
 [ "$(echo "$changed" | grep -c .)" = 1 ] || fail "expected exactly one changed file"
 LANG_OF=${WORD%%.*}

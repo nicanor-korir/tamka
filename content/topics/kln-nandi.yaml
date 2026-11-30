@@ -18,7 +18,7 @@ lang: kln-nandi
 words:
   kln-nandi.chamgei: greetings  # "hello" · verified · taught in an existing unit
   kln-nandi.iamunee: greetings  # "How are you doing?" · verified · taught in an existing unit
-  kln-nandi.saisere: greetings  # "bye bye, goodbye" · verified · taught in an existing unit
+  kln-nandi.saisere: greetings  # "bye bye, goodbye" · pending_review · taught in an existing unit
   kln-nandi.kongoi: greetings  # "thank you" · verified · taught in an existing unit
   kln-nandi.kongoi_missing: greetings  # "thank you very much" · verified · taught in an existing unit
   kln-nandi.toiyat: animals  # "white ant" · pending_review · by its English gloss (owner, 2026-11-24)
