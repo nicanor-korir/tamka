@@ -70,6 +70,8 @@ export const PRIVATE_PATHS = [
   "/save",
   "/start",
   "/styleguide",
+  // R-13: an invited listener's token link.
+  "/listen/",
 ] as const;
 
 export const OPEN_GRAPH_BASE = { type: "website", siteName: SITE_NAME, locale: "en_KE" } as const;

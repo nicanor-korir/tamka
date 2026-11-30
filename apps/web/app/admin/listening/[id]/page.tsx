@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { privateMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { day } from "@/lib/admin/api";
@@ -8,7 +9,7 @@ import { AdminProblem, AdminShell, LOGIN } from "../../AdminShell";
 import styles from "../../admin.module.css";
 import { InvitesPanel } from "./InvitesPanel";
 
-export const metadata: Metadata = { title: "Listening test · Admin · Tamka" };
+export const metadata: Metadata = privateMetadata("Listening test · Admin");
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
