@@ -291,6 +291,25 @@ describe("WordReview", () => {
     expect(decisions()[0]!.body).toMatchObject({ decision: "skip" });
   });
 
+  it("Escape returns focus to the button that opened the reason picker or the correction (M7-01)", async () => {
+    render(<WordReview initial={page([wordTask(1), wordTask(2)])} query={QUERY} />);
+    const button = (name: RegExp) => screen.getByRole("button", { name });
+    button(/^Reject/).focus();
+    act(() => void fireEvent.click(button(/^Reject/)));
+    expect(screen.getByRole("group", { name: "Why reject it? Press 1 to 4" })).toBeTruthy();
+    key("Escape");
+    await waitFor(() => expect(document.activeElement).toBe(button(/^Reject/)));
+    button(/^Correct/).focus();
+    act(() => void fireEvent.click(button(/^Correct/)));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByLabelText("Word or phrase")));
+    act(() => void fireEvent.keyDown(screen.getByLabelText("Word or phrase"), { key: "Escape" }));
+    await waitFor(() => expect(document.activeElement).toBe(button(/^Correct/)));
+    // Opened with a key: Escape goes back to the word's heading.
+    key("r");
+    key("Escape");
+    await waitFor(() => expect(document.activeElement).toBe(heading()));
+  });
+
   it("an already-decided word moves on; other errors stay on the word", async () => {
     render(<WordReview initial={page([wordTask(1), wordTask(2)])} query={QUERY} />);
     vi.mocked(fetch).mockImplementationOnce(async () => new Response(JSON.stringify({ error: { code: "already_decided", message: "You've already decided this task." } }), { status: 409 }));

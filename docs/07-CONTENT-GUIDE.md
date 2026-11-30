@@ -122,7 +122,7 @@ which makes the account the language's lead (a `role_events` row) if it isn't on
    - Exception: Nandi beta lessons have no `listen_type` until native recordings exist, and may be shorter (the seed has 7 items).
 6. **Accepted answers** in `listen_type`: list common valid variants (with or without the question mark is handled by the grader; real alternatives must be listed).
 7. **Explanations** are one sentence, friendly, in English, and give the meaning or the rule. No grammar jargon in units 1–3.
-8. **Culture notes** go in `guidebook_md`, never in items.
+8. **Culture notes** go in `guidebook_md`, never in items. In `guidebook_md`, `*italic*` is only for target-language words and phrases, and a table column headed with the language's name ("Kiswahili") holds target-language text: the guidebook page marks both with the language's `lang`, so screen readers switch voice (M7-01). Quote English letters and words instead ('e' in 'bed').
 9. **Register:** mark anything informal or rude. Rude content is never used in lessons.
 
 ## Loading into the database

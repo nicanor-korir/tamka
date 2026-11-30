@@ -309,6 +309,7 @@ Each lettered step ends with CI green on main and a report to the owner.
 
 - [ ] **M7-01 Accessibility audit.** Axe in e2e on every page. Manual screen-reader pass (VoiceOver, TalkBack) of the lesson flow. Focus order. Reduced motion.
   - AC: 0 critical or serious violations. A checklist is recorded in `docs/10-TESTING-QA.md`.
+  - Note (2026-11-25): **automated sweep done; manual pass pending.** axe on 43 pages and states (desktop and phone, light and dark: 0 critical or serious), keyboard journeys (onboarding → every lesson item type → done, Speak, review, settings, the delete dialog, word review), focus rings ≥ 3:1, Tab order, no traps, skip link, one main and h1, heading levels, `lang` on target-language words, reduced motion, 44 px targets; 5 findings fixed (`docs/accessibility/2026-11-25-audit.md`). Stays unticked until the owner's VoiceOver and TalkBack pass (script in that file) is in docs/10's audit log.
 - [x] **M7-02 Performance.** Lesson route JS ≤ 150 KB gzipped. Audio preloaded per item. Images optimised. Service worker caches the current lesson for offline use.
   - AC: Lighthouse mobile ≥ 90. Offline e2e can finish a cached lesson.
   - Note (owner, 2026-11-22): for offline, port grading to TypeScript with a shared test table (one JSON table run by both pytest and Vitest), grade provisionally on the client, and re-grade every queued attempt on the server when it syncs (CLAUDE.md rule 8).

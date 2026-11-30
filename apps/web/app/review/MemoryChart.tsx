@@ -83,7 +83,9 @@ export function MemoryChart({ memory, now, timeZone, lang }: MemoryChartProps) {
       <details className={styles.data}>
         <summary>Chart data</summary>
         <table>
-          <caption className="visually-hidden">Chance you&apos;d recall {memory.lexeme.text} over time</caption>
+          <caption className="visually-hidden">
+            Chance you&apos;d recall <span lang={lang}>{memory.lexeme.text}</span> over time
+          </caption>
           <thead>
             <tr>
               <th scope="col">Date</th>

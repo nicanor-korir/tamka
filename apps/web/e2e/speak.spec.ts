@@ -9,58 +9,12 @@
  * for every learner. Only that setup uploads audio; the learner part watches every request.
  */
 import path from "node:path";
-import { expect, test, type Browser, type BrowserContext, type Page, type Request, type TestInfo } from "@playwright/test";
-import { SW, answerByKeyboard, current, enrolGuest, expectNoAxeViolations, grantReviewer, optionTexts, signIn } from "./helpers";
+import { expect, test, type BrowserContext, type Page, type Request } from "@playwright/test";
+import { SPEAK_ITEM, SPEAK_LESSON, SW, answerByKeyboard, current, enrolGuest, expectFocusVisible, expectNoAxeViolations, optionTexts, recordNativeClip } from "./helpers";
 
-const LESSON = "sw.u01.l02";
-const ITEM = "sw.u01.l02.i01"; // choose_meaning "Unaitwa nani?"
+const LESSON = SPEAK_LESSON;
+const ITEM = SPEAK_ITEM;
 const OUT = path.resolve(__dirname, "../screenshots");
-
-const csrfOf = async (context: BrowserContext) => (await context.cookies()).find((c) => c.name === "tamka_csrf")?.value ?? "";
-
-/** Gives a native clip to ITEM, recorded from the fake microphone by a consenting sw reviewer. */
-async function recordNativeClip(browser: Browser, testInfo: TestInfo): Promise<void> {
-  const email = `e2e-speak-${Date.now()}-${testInfo.workerIndex}-${testInfo.retry}@example.com`;
-  grantReviewer(email, "sw");
-  const context = await signIn(browser, email, testInfo);
-  try {
-    const page = await context.newPage();
-    const served = (await (await page.request.get(`/api/v1/lessons/${LESSON}`)).json()) as { items: Array<{ id: string; audio_url?: string | null }> };
-    if (served.items.find((i) => i.id === ITEM)?.audio_url) return; // a retry: already recorded
-    await context.grantPermissions(["microphone"]);
-    const csrf = await csrfOf(context);
-    const consent = await page.request.post("/api/v1/reviewer/voice-consent", { headers: { "X-CSRF-Token": csrf }, data: { adult: true, training: true } });
-    expect(consent.ok(), await consent.text()).toBe(true);
-    await page.goto("/");
-    const status = await page.evaluate(
-      async ({ item, token }) => {
-        const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-        const type = MediaRecorder.isTypeSupported("audio/webm;codecs=opus") ? "audio/webm;codecs=opus" : "audio/webm";
-        const rec = new MediaRecorder(stream, { mimeType: type });
-        const chunks: Blob[] = [];
-        rec.ondataavailable = (e) => chunks.push(e.data);
-        rec.start();
-        await new Promise((r) => setTimeout(r, 1500));
-        await new Promise((r) => {
-          rec.onstop = r;
-          rec.stop();
-        });
-        for (const t of stream.getTracks()) t.stop();
-        const res = await fetch(`/api/v1/reviewer/items/${encodeURIComponent(item)}/recording`, {
-          method: "POST",
-          credentials: "same-origin",
-          headers: { "Content-Type": type, "X-CSRF-Token": token },
-          body: new Blob(chunks, { type }),
-        });
-        return res.status;
-      },
-      { item: ITEM, token: csrf },
-    );
-    expect(status).toBe(201);
-  } finally {
-    await context.close();
-  }
-}
 
 /** Every request from the context (pages and service worker); fails on anything carrying audio. */
 function watchRequests(context: BrowserContext): Request[] {
@@ -137,6 +91,7 @@ test.describe("M7-06 Speak", () => {
     await expect(panel).toContainText("Your recording stays on this device. Tamka never uploads or keeps it.");
     const record = panel.getByRole("button", { name: "Record", exact: true });
     await expect(record).toBeFocused();
+    await expectFocusVisible(page); // M7-01: a visible ring with 3:1 contrast
     await expectNoAxeViolations(page, "[data-speak]");
 
     await page.keyboard.press("Enter");
@@ -144,15 +99,18 @@ test.describe("M7-06 Speak", () => {
     await expect(panel.getByRole("status")).toContainText("Recording");
     await page.waitForTimeout(1_500);
     await expect(panel.getByRole("button", { name: "Stop", exact: true })).toBeFocused();
+    await expectFocusVisible(page); // M7-01: a visible ring with 3:1 contrast
     await page.keyboard.press("Enter");
     await expect(panel).toHaveAttribute("data-phase", "recorded");
     await expect(panel.getByRole("status")).toHaveText("Stopped. Play your take, then the clip, to compare.");
 
     const take = panel.getByRole("button", { name: "Play your take", exact: true });
     await expect(take).toBeFocused();
+    await expectFocusVisible(page); // M7-01: a visible ring with 3:1 contrast
     await page.keyboard.press("Enter");
     await page.keyboard.press("Tab");
     await expect(panel.getByRole("button", { name: "Play the native clip", exact: true })).toBeFocused();
+    await expectFocusVisible(page); // M7-01: a visible ring with 3:1 contrast
     await page.keyboard.press("Enter");
     await expect(panel.getByRole("alert")).toHaveCount(0);
     await expectNoAxeViolations(page, "[data-speak]");

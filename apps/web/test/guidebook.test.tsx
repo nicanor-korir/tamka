@@ -38,6 +38,13 @@ describe("guidebook markdown", () => {
     expect(container.textContent).not.toMatch(/\*|\|/);
   });
 
+  it("marks italics and the language's table column with lang (M7-01)", () => {
+    const { container } = render(<GuidebookMarkdown markdown={guidebook("sw/unit-01-greetings.json")} lang="sw" languageName="Kiswahili" />);
+    expect(Array.from(container.querySelectorAll("em")).map((e) => e.getAttribute("lang"))).toEqual(["sw", "sw"]);
+    expect(screen.getByRole("cell", { name: "Kwaheri" }).getAttribute("lang")).toBe("sw");
+    expect(screen.getByRole("cell", { name: "Goodbye" }).hasAttribute("lang")).toBe(false);
+  });
+
   it("keeps Gĩkũyũ text NFC, tildes intact", () => {
     const { container } = render(<GuidebookMarkdown markdown={guidebook("ki/unit-01-greetings.json").normalize("NFD")} />);
     const text = container.textContent ?? "";

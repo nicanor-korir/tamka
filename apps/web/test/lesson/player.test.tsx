@@ -306,6 +306,21 @@ describe("LessonPlayer: match_pairs", () => {
     await waitFor(() => expect(status().textContent).toContain("Wega mũno!"));
   });
 
+  it("keeps keyboard focus when a pair is matched (M7-01): next open tile, then Check", async () => {
+    play([matchPairs]);
+    const tap = (text: string) => {
+      tile(text).focus();
+      act(() => void fireEvent.click(tile(text)));
+    };
+    tap("Nĩ wega");
+    tap("thank you");
+    expect(tile("thank you").hasAttribute("disabled")).toBe(true);
+    expect(document.activeElement).toBe(tile("Wĩ mwega?"));
+    tap("Wĩ mwega?");
+    tap("Are you well?");
+    expect(document.activeElement).toBe(check());
+  });
+
   it("trusts the server: an incorrect verdict shows the sheet and re-queues the item", async () => {
     play([matchPairs, chooseTarget]);
     key("1");

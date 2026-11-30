@@ -23,12 +23,16 @@ test.describe("C-01 privacy and terms", () => {
     await expect(page.getByText(/^Draft: last updated \d{1,2} [A-Z][a-z]+ \d{4}$/)).toBeVisible();
     await expect(page.getByRole("heading", { level: 2, name: "Your rights" })).toBeVisible();
     await expect(page.getByText(/Data Protection Act, 2019/).first()).toBeVisible();
+    // After a client-side navigation Next.js streams the new <title> in; axe's document-title rule
+    // must not run before it lands (M7-01: it did once in CI).
+    await expect(page).toHaveTitle("Privacy notice · Tamka");
     await axeBothThemes(page);
 
     await page.getByRole("link", { name: "terms of use" }).click();
     await page.waitForURL((url) => url.pathname === "/terms");
     await expect(page.getByRole("heading", { level: 1, name: "Terms of use" })).toBeVisible();
     await expect(page.getByText(/^Draft: last updated /)).toBeVisible();
+    await expect(page).toHaveTitle("Terms of use · Tamka");
     await axeBothThemes(page);
   });
 

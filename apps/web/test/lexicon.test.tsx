@@ -184,7 +184,7 @@ describe("LexiconResults", () => {
     const cards = screen.getAllByRole("article");
     expect(cards).toHaveLength(2);
     const card = cards[0]!;
-    expect(within(card).getByText("Nĩ wega").getAttribute("lang")).toBe("ki");
+    expect(within(card).getByRole("link", { name: "Nĩ wega" }).getAttribute("lang")).toBe("ki");
     expect(within(card).getByText("thank you")).toBeTruthy();
     expect([...card.querySelectorAll(".tk-tag")].map((t) => t.textContent)).toEqual(["Gĩkũyũ"]);
     expect(within(card).queryByText(/^(standard|neutral)$/)).toBeNull();
@@ -267,7 +267,7 @@ describe("LexiconResults", () => {
     await waitFor(() => expect(screen.getAllByRole("article")).toHaveLength(3));
     expect(fetched).toEqual(["/api/v1/lexicon?limit=24&verified=true&q=thank&cursor=c2"]);
     expect(screen.queryByRole("link", { name: "Load more" })).toBeNull();
-    expect(within(screen.getAllByRole("article")[2]!).getByText("Kongoi").getAttribute("lang")).toBe("kln");
+    expect(within(screen.getAllByRole("article")[2]!).getByRole("link", { name: "Kongoi" }).getAttribute("lang")).toBe("kln");
   });
 
   it("says when nothing matches", () => {

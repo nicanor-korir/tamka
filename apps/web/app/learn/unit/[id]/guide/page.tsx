@@ -58,7 +58,7 @@ export default async function GuidebookPage({ params }: { params: Promise<{ id: 
           </header>
 
           <div className={styles.prose}>
-            <GuidebookMarkdown markdown={markdown} omitTitle={unit.title} tableClassName={styles.tableWrap} />
+            <GuidebookMarkdown markdown={markdown} omitTitle={unit.title} tableClassName={styles.tableWrap} lang={tag} languageName={name} />
           </div>
 
           {phrases.length > 0 ? (
