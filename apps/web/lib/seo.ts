@@ -7,8 +7,8 @@
  * - `SITE_URL`: the public origin. Makes og:image, canonical links, robots.txt and sitemap.xml
  *   absolute. Falls back to WEB_BASE_URL, then https://tamka.nicanor.xyz (staging).
  * - `SITE_INDEXING`: `on` (default) or `off`. `off` adds `noindex, nofollow` to every page and drops
- *   the sitemap from robots.txt. Staging also sends `X-Robots-Tag: noindex` from Caddy, so it stays
- *   out of search results either way. Link previews (og:*, twitter:*) work in both modes: robots.txt
+ *   the sitemap from robots.txt. Staging and production run with `on` (A75: staging is the public
+ *   site for now). Link previews (og:*, twitter:*) work in both modes: robots.txt
  *   never blocks the public pages or the image routes, so preview bots can fetch them.
  */
 import type { Metadata, MetadataRoute } from "next";

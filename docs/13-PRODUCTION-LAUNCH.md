@@ -43,7 +43,7 @@ Files: `deploy/production/compose.yml`, `Caddyfile`, `init-env.sh`, `preflight.s
 | Third-party images | Version tags | Pinned by digest |
 | Limits | Only the batch jobs | Memory and CPU limits on every service, healthchecks on every long-running one, `no-new-privileges` |
 | Who sees secrets | Every service reads `.env` | Only the API and the release step; Caddy, web, Postgres and storage get just their own settings |
-| Search engines | `X-Robots-Tag: noindex` | Indexable |
+| Search engines | Indexable since A75 (it's the public site for now; `X-Robots-Tag: noindex` only on `/api/*` and media) | Indexable |
 | Media host (S-01) | Only `GET`/`HEAD` of `/<bucket>/audio/*` reach storage; anything else `403` | The same, and writes `405` at the edge |
 | Release step | Migrations, every trust level, eval results, analytics purge (M7-03) | Migrations, `--only-verified`, eval results, analytics purge (M7-03: events past 400 days, errors past 30) |
 | Caddyfile change | Deploy staging recreates the edge proxy when a Caddyfile changed | `caddy reload` on every deploy |

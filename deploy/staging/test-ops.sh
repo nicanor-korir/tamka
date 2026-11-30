@@ -28,6 +28,19 @@ sql() { docker compose exec -T db psql -U tamka -d tamka -v ON_ERROR_STOP=1 -At 
 [ -f init.sql ] || cp "$REPO/infra/postgres/init.sql" init.sql
 BUCKET=$(sed -n 's/^S3_BUCKET=//p' .env)
 
+step "indexing (A75): staging is the indexable public site"
+ENV_FILE="$TMP/fresh.env" sh init-env.sh staging.example.com media.staging.example.com ops@example.com >/dev/null
+grep -qx 'SITE_INDEXING=on' "$TMP/fresh.env" || fail "init-env.sh must write SITE_INDEXING=on"
+for f in Caddyfile Caddyfile.shared-proxy; do
+  # Only the API (no robots meta of its own) and the media host say noindex; the pages don't.
+  site=$(awk '/^(http:\/\/)?[{][$]SITE_HOST[}]/ { p = 1 } p { print } p && /^}/ { exit }' "$f")
+  [ -n "$site" ] || fail "$f: no SITE_HOST block"
+  printf '%s\n' "$site" | grep 'X-Robots-Tag' | grep -qv 'header /api/\*' \
+    && fail "$f: X-Robots-Tag on the public pages (only /api/* may say noindex)"
+  printf '%s\n' "$site" | grep -q 'header /api/\* X-Robots-Tag' || fail "$f: /api/* lost its noindex"
+done
+echo "ok: init-env writes SITE_INDEXING=on; pages carry no X-Robots-Tag"
+
 step "stack: db + storage, release, api"
 docker compose up -d --wait db storage
 docker compose run --rm storage-init

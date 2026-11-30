@@ -116,9 +116,10 @@ S3_REGION=auto
 
 # ── Web ─────────────────────────────────────────────────────
 API_ORIGIN=http://api:8000
-# L-02: staging stays out of search results (Caddy also sends X-Robots-Tag: noindex); link
-# previews (og:image) still work. The public origin comes from WEB_BASE_URL.
-SITE_INDEXING=off
+# A75: staging (tamka.nicanor.xyz) is the public site for now, so search engines may index it:
+# public pages say index, robots.txt lists the sitemap. The public origin comes from WEB_BASE_URL.
+# The deploy also writes this line on every run (deploy-staging.yml), so an older .env follows.
+SITE_INDEXING=on
 
 # ── Backups (restic; docs/11 → Backups) ────────────────────
 # Where the encrypted backups go. /backups/restic is /opt/tamka/backups/restic: THIS server's disk,

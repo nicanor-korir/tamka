@@ -19,9 +19,12 @@ http://{$SITE_HOST}:80 {
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "strict-origin-when-cross-origin"
 		Permissions-Policy "camera=(), geolocation=(), microphone=(self)"
-		X-Robots-Tag "noindex, nofollow"
 		-Server
 	}
+	# A75: the public site is indexable (the owner wants it found in Google). The pages say
+	# index/noindex themselves (robots meta; robots.txt disallows the app and desks); API responses
+	# carry no meta tag, so they say noindex here.
+	header /api/* X-Robots-Tag "noindex, nofollow"
 	# M7-03: the API's Prometheus metrics are internal only (docs/11 → Observability). The API
 	# refuses proxied requests for them too; this keeps them off the public site twice over.
 	@metrics path /api/metrics /api/metrics/* /metrics /metrics/*
@@ -34,6 +37,7 @@ http://{$SITE_HOST}:80 {
 http://{$MEDIA_HOST}:80 {
 	header {
 		X-Content-Type-Options "nosniff"
+		X-Robots-Tag "noindex, nofollow"
 		-Server
 	}
 	@audio {

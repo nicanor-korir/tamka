@@ -57,11 +57,17 @@ landing copy still say only what is live (from `GET /v1/languages`). The default
 | `SITE_URL` | `WEB_BASE_URL`, else `https://tamka.nicanor.xyz` | Origin for og:image, canonical links, robots.txt, sitemap.xml |
 | `SITE_INDEXING` | `on` | `off`: every page says `noindex, nofollow` and robots.txt has no sitemap line |
 
-- **Staging** stays out of search results: Caddy sends `X-Robots-Tag: noindex, nofollow` on every
-  response (unchanged), and `deploy/staging/init-env.sh` writes `SITE_INDEXING=off` for new servers.
-  An existing staging `.env` without the line is still covered by the Caddy header.
+- **Staging is indexable** (A75, owner 2026-11-30: tamka.nicanor.xyz is the public site for now).
+  Caddy sends `X-Robots-Tag: noindex, nofollow` only on `/api/*` and the media host, not on pages;
+  `deploy/staging/init-env.sh` writes `SITE_INDEXING=on` and the staging deploy rewrites that line
+  into the server's `.env` on every run. The deploy's smoke test checks there's no `X-Robots-Tag` on
+  `/`, robots.txt says `Sitemap: https://tamka.nicanor.xyz/sitemap.xml`, and the sitemap lists the
+  public pages. To be found faster: Google Search Console → add the property
+  `https://tamka.nicanor.xyz` (or the `nicanor.xyz` domain, DNS TXT verification) → Sitemaps →
+  submit `https://tamka.nicanor.xyz/sitemap.xml` → URL inspection → Request indexing for `/`.
 - **Production** is indexable (`deploy/production/compose.yml` sets `SITE_URL` from `SITE_HOST` and
-  `SITE_INDEXING=on`; `preflight.sh` already fails if an `X-Robots-Tag` is sent).
+  `SITE_INDEXING=on`; `preflight.sh` fails if an `X-Robots-Tag` is sent, or if robots.txt or the
+  sitemap don't carry absolute `https://<site>` URLs).
 - **Link previews work in both modes.** Preview bots (Slack, WhatsApp, LinkedIn, X, a portfolio's
   unfurler) read og:/twitter: tags whatever `noindex` says. Some honour robots.txt, so robots.txt never
   disallows the public pages or the image routes; it only disallows the learner app, the desks,

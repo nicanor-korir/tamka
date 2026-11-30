@@ -184,6 +184,13 @@ check_https() {
   done
   printf '%s\n' "$headers" | grep -q '^server:' && fail "a Server header is sent (Caddyfile: -Server)" || pass "no Server header"
   printf '%s\n' "$headers" | grep -q '^x-robots-tag:' && fail "X-Robots-Tag is set: production must be indexable" || pass "indexable (no X-Robots-Tag)"
+  robots=$(curl -fsS -m 15 "https://$SITE/robots.txt" 2>/dev/null | tr -d '\r')
+  printf '%s\n' "$robots" | grep -qx "Sitemap: https://$SITE/sitemap.xml" \
+    && pass "robots.txt lists https://$SITE/sitemap.xml" \
+    || fail "robots.txt has no 'Sitemap: https://$SITE/sitemap.xml' line (SITE_INDEXING=on, SITE_URL=https://$SITE?)"
+  curl -fsS -m 15 "https://$SITE/sitemap.xml" 2>/dev/null | grep -q "<loc>https://$SITE/quality</loc>" \
+    && pass "sitemap.xml lists the public pages with https://$SITE URLs" \
+    || fail "sitemap.xml doesn't list https://$SITE/quality (SITE_URL?)"
   for path in /metrics /api/metrics; do
     code=$(status "https://$SITE$path")
     [ "$code" = 404 ] && pass "$path blocked (404)" || fail "$path answered $code: it must stay internal (Caddyfile)"

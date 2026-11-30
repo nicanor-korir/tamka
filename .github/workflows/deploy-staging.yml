@@ -125,6 +125,9 @@ jobs:
           fi
           # TAG and IMAGE_PREFIX are also written to .env so `docker compose …` run by hand on the
           # server (admin grants, logs) uses the deployed images.
+          # A75: SITE_INDEXING=on is written on every deploy too, so a server whose .env was made
+          # before staging became the indexable public site (init-env.sh wrote off) follows; the
+          # changed env recreates web on `up -d`.
           # The job's token (valid only while this job runs) logs the server in to GHCR over
           # stdin, never on a command line; it's logged out again right after the pull.
           printf '%s' "$GHCR_TOKEN" | ssh -i ~/.ssh/id_deploy "$TARGET" \
@@ -138,8 +141,8 @@ jobs:
           fi
           ssh -i ~/.ssh/id_deploy "$TARGET" \
             "cd /opt/tamka && test -f .env \
-             && sed -i '/^TAG=/d; /^IMAGE_PREFIX=/d' .env \
-             && printf 'TAG=%s\nIMAGE_PREFIX=%s\n' '$TAG' '$IMAGE_PREFIX' >> .env \
+             && sed -i '/^TAG=/d; /^IMAGE_PREFIX=/d; /^SITE_INDEXING=/d' .env \
+             && printf 'TAG=%s\nIMAGE_PREFIX=%s\nSITE_INDEXING=on\n' '$TAG' '$IMAGE_PREFIX' >> .env \
              && $owner \
              && export TAG=$TAG IMAGE_PREFIX=$IMAGE_PREFIX \
              && { docker compose pull --quiet; rc=\$?; docker logout ghcr.io >/dev/null; [ \$rc -eq 0 ]; } \
@@ -161,6 +164,16 @@ jobs:
           # M7-03: the API's metrics are internal only; the public site must answer 404.
           metrics=$(curl -s -o /dev/null -w "%{http_code}" "https://$SITE/api/metrics")
           echo "metrics (must be 404): $metrics"; [ "$metrics" = 404 ]
+          # A75: staging is the indexable public site. No X-Robots-Tag on the pages; robots.txt
+          # lists the absolute sitemap; the sitemap lists the public pages.
+          if curl -fsSI "https://$SITE/" | tr -d '\r' | grep -qi '^x-robots-tag:'; then
+            echo "::error::https://$SITE/ sends X-Robots-Tag: the public pages must be indexable"; exit 1
+          fi
+          curl -fsS "https://$SITE/robots.txt" | grep -qx "Sitemap: https://$SITE/sitemap.xml" \
+            || { echo "::error::robots.txt has no Sitemap: https://$SITE/sitemap.xml line (SITE_INDEXING=on in .env?)"; exit 1; }
+          curl -fsS "https://$SITE/sitemap.xml" | grep -q "<loc>https://$SITE/quality</loc>" \
+            || { echo "::error::sitemap.xml doesn't list https://$SITE/quality"; exit 1; }
+          echo "indexable: no X-Robots-Tag, robots.txt lists the sitemap"
           {
             echo "### Staging deployed"
             echo ""
