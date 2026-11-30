@@ -35,7 +35,10 @@
           "reviewed_by": [
             "owner"
           ],
-          "reviewed_revision": [1, 2]
+          "reviewed_revision": [
+            1,
+            2
+          ]
         },
         {
           "id": "kln-nandi.u01.l01.i02",
@@ -59,7 +62,10 @@
           "reviewed_by": [
             "owner"
           ],
-          "reviewed_revision": [1, 2]
+          "reviewed_revision": [
+            1,
+            2
+          ]
         },
         {
           "id": "kln-nandi.u01.l01.i03",
@@ -83,7 +89,10 @@
           "reviewed_by": [
             "owner"
           ],
-          "reviewed_revision": [1, 2]
+          "reviewed_revision": [
+            1,
+            2
+          ]
         },
         {
           "id": "kln-nandi.u01.l01.i04",
@@ -150,7 +159,10 @@
           "reviewed_by": [
             "owner"
           ],
-          "reviewed_revision": [1, 2]
+          "reviewed_revision": [
+            1,
+            2
+          ]
         },
         {
           "id": "kln-nandi.u01.l01.i07",
@@ -183,39 +195,159 @@
           "reviewed_by": [
             "owner"
           ],
-          "reviewed_revision": [1, 2]
+          "reviewed_revision": [
+            1,
+            2
+          ]
         }
       ]
     },
     {
-      "id": "kln-nandi.u01.l02", 
+      "id": "kln-nandi.u01.l02",
       "position": 2,
       "title": "Saying thank you",
       "est_minutes": 3,
       "items": [
-        { "id": "kln-nandi.u01.l02.i01", "type": "choose_meaning", "lexemes": ["kln-nandi.kongoi"],
-          "prompt": { "text": "Kongoi", "audio": true },
-          "answer": { "options": ["Thank you", "Hello", "Goodbye"], "correct": 0 },
+        {
+          "id": "kln-nandi.u01.l02.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kongoi"
+          ],
+          "prompt": {
+            "text": "Kongoi",
+            "audio": true
+          },
+          "answer": {
+            "options": [
+              "Thank you",
+              "Hello",
+              "Goodbye"
+            ],
+            "correct": 0
+          },
           "explanation": "Kongoi means 'thank you'.",
-          "trust": "verified", "reviewed_by": ["owner"], "reviewed_revision": [1, 2] },
-        { "id": "kln-nandi.u01.l02.i02", "type": "choose_meaning", "lexemes": ["kln-nandi.kongoi_missing"],
-          "prompt": { "text": "Kongoi missing", "audio": true },
-          "answer": { "options": ["Thank you very much", "How are you doing?", "Thank you"], "correct": 0 },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ],
+          "reviewed_revision": [
+            1,
+            2
+          ]
+        },
+        {
+          "id": "kln-nandi.u01.l02.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kongoi_missing"
+          ],
+          "prompt": {
+            "text": "Kongoi missing",
+            "audio": true
+          },
+          "answer": {
+            "options": [
+              "Thank you very much",
+              "How are you doing?",
+              "Thank you"
+            ],
+            "correct": 0
+          },
           "explanation": "Here 'missing' is Nandi for 'very much'.",
-          "trust": "verified", "reviewed_by": ["owner"], "reviewed_revision": 1 },
-        { "id": "kln-nandi.u01.l02.i03", "type": "choose_target", "lexemes": ["kln-nandi.kongoi"],
-          "prompt": { "text_en": "Thank you" },
-          "answer": { "options": ["Saisere", "Kongoi", "Chamgei"], "correct": 1 },
-          "trust": "verified", "reviewed_by": ["owner"], "reviewed_revision": 1 },
-        { "id": "kln-nandi.u01.l02.i04", "type": "choose_target", "lexemes": ["kln-nandi.kongoi_missing"],
-          "prompt": { "text_en": "Thank you very much" },
-          "answer": { "options": ["Kongoi", "Iamunee?", "Kongoi missing"], "correct": 2 },
-          "trust": "verified", "reviewed_by": ["owner"], "reviewed_revision": 1 },
-        { "id": "kln-nandi.u01.l02.i05", "type": "match_pairs",
-          "lexemes": ["kln-nandi.chamgei", "kln-nandi.iamunee", "kln-nandi.kongoi", "kln-nandi.saisere"],
-          "prompt": { "instruction": "Match the pairs" },
-          "answer": { "pairs": [["Chamgei", "hello"], ["Iamunee?", "how are you doing?"], ["Kongoi", "thank you"], ["Saisere", "goodbye"]] },
-          "trust": "verified", "reviewed_by": ["owner"], "reviewed_revision": [1, 2] }
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ],
+          "reviewed_revision": 1
+        },
+        {
+          "id": "kln-nandi.u01.l02.i03",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kongoi"
+          ],
+          "prompt": {
+            "text_en": "Thank you"
+          },
+          "answer": {
+            "options": [
+              "Saisere",
+              "Kongoi",
+              "Chamgei"
+            ],
+            "correct": 1
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ],
+          "reviewed_revision": 1
+        },
+        {
+          "id": "kln-nandi.u01.l02.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kongoi_missing"
+          ],
+          "prompt": {
+            "text_en": "Thank you very much"
+          },
+          "answer": {
+            "options": [
+              "Kongoi",
+              "Iamunee?",
+              "Kongoi missing"
+            ],
+            "correct": 2
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ],
+          "reviewed_revision": 1
+        },
+        {
+          "id": "kln-nandi.u01.l02.i05",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.chamgei",
+            "kln-nandi.iamunee",
+            "kln-nandi.kongoi",
+            "kln-nandi.saisere"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "Chamgei",
+                "hello"
+              ],
+              [
+                "Iamunee?",
+                "how are you doing?"
+              ],
+              [
+                "Kongoi",
+                "thank you"
+              ],
+              [
+                "Saisere",
+                "goodbye"
+              ]
+            ]
+          },
+          "trust": "verified",
+          "reviewed_by": [
+            "owner"
+          ],
+          "reviewed_revision": [
+            1,
+            2
+          ]
+        }
       ]
     },
     {
@@ -243,7 +375,7 @@
             "correct": 3
           },
           "explanation": "achamegei means 'I am doing good'.",
-          "trust": "pending_review",
+          "trust": "verified",
           "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
           "provenance": {
             "source": "template",
@@ -257,7 +389,10 @@
               "kln-nandi.kongoi_missing"
             ],
             "run_id": "2026-11-30T0336Z-37d960"
-          }
+          },
+          "reviewed_by": [
+            "user:c85170b9-d41f-4b9b-9d92-1a91ab2f5b56"
+          ]
         },
         {
           "id": "kln-nandi.u01.l03.i02",
@@ -278,7 +413,7 @@
             "correct": 3
           },
           "explanation": "Sopai means 'greeting said to a man (1909 usage; reply: Epa)'.",
-          "trust": "pending_review",
+          "trust": "rejected",
           "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
           "provenance": {
             "source": "template",
@@ -313,7 +448,7 @@
             "correct": 0
           },
           "explanation": "Takwenya means 'greeting said to a woman (1909 usage; reply: Igo)'.",
-          "trust": "pending_review",
+          "trust": "rejected",
           "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
           "provenance": {
             "source": "template",
@@ -348,7 +483,7 @@
             "correct": 2
           },
           "explanation": "achamegei means 'I am doing good'.",
-          "trust": "pending_review",
+          "trust": "verified",
           "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
           "provenance": {
             "source": "template",
@@ -362,7 +497,10 @@
               "kln-nandi.kongoi_missing"
             ],
             "run_id": "2026-11-30T0336Z-37d960"
-          }
+          },
+          "reviewed_by": [
+            "user:c85170b9-d41f-4b9b-9d92-1a91ab2f5b56"
+          ]
         },
         {
           "id": "kln-nandi.u01.l03.i05",
@@ -383,7 +521,7 @@
             "correct": 1
           },
           "explanation": "Sopai means 'greeting said to a man (1909 usage; reply: Epa)'.",
-          "trust": "pending_review",
+          "trust": "verified",
           "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
           "provenance": {
             "source": "template",
@@ -397,7 +535,10 @@
               "kln-nandi.iamunee"
             ],
             "run_id": "2026-11-30T0336Z-37d960"
-          }
+          },
+          "reviewed_by": [
+            "user:c85170b9-d41f-4b9b-9d92-1a91ab2f5b56"
+          ]
         },
         {
           "id": "kln-nandi.u01.l03.i06",
@@ -418,7 +559,7 @@
             "correct": 2
           },
           "explanation": "Takwenya means 'greeting said to a woman (1909 usage; reply: Igo)'.",
-          "trust": "pending_review",
+          "trust": "rejected",
           "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
           "provenance": {
             "source": "template",
@@ -471,7 +612,7 @@
               ]
             ]
           },
-          "trust": "pending_review",
+          "trust": "verified",
           "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
           "provenance": {
             "source": "template",
@@ -484,7 +625,10 @@
               "kln-nandi.chamgei"
             ],
             "run_id": "2026-11-30T0336Z-37d960"
-          }
+          },
+          "reviewed_by": [
+            "user:c85170b9-d41f-4b9b-9d92-1a91ab2f5b56"
+          ]
         }
       ]
     },
@@ -511,7 +655,7 @@
             "strict_diacritics": false
           },
           "explanation": "Chamgei means 'hello'.",
-          "trust": "pending_review",
+          "trust": "verified",
           "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
           "provenance": {
             "source": "template",
@@ -520,7 +664,10 @@
               "kln-nandi.chamgei"
             ],
             "run_id": "2026-11-30T0336Z-37d960"
-          }
+          },
+          "reviewed_by": [
+            "user:c85170b9-d41f-4b9b-9d92-1a91ab2f5b56"
+          ]
         },
         {
           "id": "kln-nandi.u01.l04.i02",
@@ -539,7 +686,7 @@
             "strict_diacritics": false
           },
           "explanation": "Iamunee? means 'How are you doing?'.",
-          "trust": "pending_review",
+          "trust": "verified",
           "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
           "provenance": {
             "source": "template",
@@ -548,7 +695,10 @@
               "kln-nandi.iamunee"
             ],
             "run_id": "2026-11-30T0336Z-37d960"
-          }
+          },
+          "reviewed_by": [
+            "user:c85170b9-d41f-4b9b-9d92-1a91ab2f5b56"
+          ]
         },
         {
           "id": "kln-nandi.u01.l04.i03",
@@ -567,7 +717,7 @@
             "strict_diacritics": false
           },
           "explanation": "Kongoi means 'thank you'.",
-          "trust": "pending_review",
+          "trust": "verified",
           "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
           "provenance": {
             "source": "template",
@@ -576,7 +726,10 @@
               "kln-nandi.kongoi"
             ],
             "run_id": "2026-11-30T0336Z-37d960"
-          }
+          },
+          "reviewed_by": [
+            "user:c85170b9-d41f-4b9b-9d92-1a91ab2f5b56"
+          ]
         },
         {
           "id": "kln-nandi.u01.l04.i04",
@@ -595,7 +748,7 @@
             "strict_diacritics": false
           },
           "explanation": "Kongoi missing means 'thank you very much'.",
-          "trust": "pending_review",
+          "trust": "verified",
           "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
           "provenance": {
             "source": "template",
@@ -604,7 +757,10 @@
               "kln-nandi.kongoi_missing"
             ],
             "run_id": "2026-11-30T0336Z-37d960"
-          }
+          },
+          "reviewed_by": [
+            "user:c85170b9-d41f-4b9b-9d92-1a91ab2f5b56"
+          ]
         },
         {
           "id": "kln-nandi.u01.l04.i05",
@@ -643,7 +799,7 @@
               ]
             ]
           },
-          "trust": "pending_review",
+          "trust": "verified",
           "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
           "provenance": {
             "source": "template",
@@ -656,7 +812,10 @@
               "kln-nandi.achamegei"
             ],
             "run_id": "2026-11-30T0336Z-37d960"
-          }
+          },
+          "reviewed_by": [
+            "user:c85170b9-d41f-4b9b-9d92-1a91ab2f5b56"
+          ]
         }
       ]
     }
