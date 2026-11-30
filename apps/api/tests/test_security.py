@@ -493,6 +493,10 @@ def test_a_reviewer_of_one_language_cannot_touch_another(engine: Engine) -> None
         ("GET", "/v1/reviewer/applications?lang=sw", {}),
         ("POST", f"/v1/reviewer/applications/{signup_id}/invite", {"json": {}}),
         ("POST", f"/v1/reviewer/applications/{signup_id}/decline", {"json": {}}),
+        # R-14: lesson sign-off (lead-only; a lead of another language gets nothing either).
+        ("GET", "/v1/reviewer/lessons?lang=sw", {}),
+        ("GET", "/v1/reviewer/lessons/sw.u02.l02", {}),
+        ("POST", "/v1/reviewer/lessons/sw.u02.l02/signoff", {"json": {"etag": "x"}}),
     ]
     seen = {}
     for method, url, kw in calls:

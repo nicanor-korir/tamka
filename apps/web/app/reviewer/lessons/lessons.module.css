@@ -1,0 +1,232 @@
+/* Lead lesson sign-off (R-14): the lesson list and the one-screen sign-off. Tokens only. */
+
+.title {
+  font: var(--text-heading);
+  margin: 0;
+}
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-block: 24px 48px;
+}
+.lede {
+  max-width: 70ch;
+  color: var(--ink);
+  font: var(--text-body);
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 24px;
+}
+.filterList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.filterList a[aria-current="page"] {
+  border-color: var(--jacaranda);
+  background: var(--jacaranda-soft);
+  color: var(--ink);
+}
+.empty {
+  color: var(--ink-muted);
+  font: var(--text-body-l);
+}
+
+/* The list */
+.unit {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.unitTitle {
+  font: var(--text-title);
+  margin: 0;
+}
+.lessonList {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.lessonRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+}
+.lessonText {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+}
+.lessonName {
+  font: 700 16px/24px var(--font-sans);
+  color: var(--ink);
+}
+
+/* The sign-off */
+.head {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.crumbs {
+  font: var(--text-label);
+  color: var(--ink-muted);
+}
+.items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.itemHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+}
+.itemTitle {
+  font: var(--text-title);
+  margin: 0;
+}
+.itemTitle:focus {
+  outline: none;
+}
+.dropped {
+  border-color: var(--clay);
+}
+.words {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+}
+.words li {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+}
+.wordLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.choices {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.choices legend {
+  font: var(--text-label);
+  color: var(--ink-muted);
+  margin-bottom: 6px;
+}
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 16px;
+  border: 2px solid var(--line);
+  border-radius: var(--radius-pill);
+  font: 700 15px/20px var(--font-sans);
+  color: var(--ink);
+  cursor: pointer;
+}
+.choice input {
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--jacaranda);
+}
+.choice:has(input:checked) {
+  border-color: var(--jacaranda);
+  background: var(--jacaranda-soft);
+}
+.choice:has(input[value="drop"]:checked) {
+  border-color: var(--clay);
+  background: var(--clay-soft);
+}
+.choice:has(input:focus-visible) {
+  outline: 3px solid var(--focus);
+  outline-offset: 2px;
+}
+.fixLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+.dropForm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+.state {
+  font: 700 15px/20px var(--font-sans);
+  color: var(--ink);
+}
+.result {
+  margin: 0;
+  font: 700 15px/22px var(--font-sans);
+  color: var(--ink);
+}
+.footer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius-lg);
+  background: var(--surface-raised);
+}
+.confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.confirm h2 {
+  font: var(--text-title);
+  margin: 0;
+}
+.confirm h2:focus {
+  outline: none;
+}
+.confirm h2:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .choice {
+    transition:
+      background-color 120ms ease,
+      border-color 120ms ease;
+  }
+}

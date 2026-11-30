@@ -2,7 +2,9 @@
 
 `GET /v1/reviewer/queue?kind=lexeme&topic=&source=&sort=&offset=` (docs/05 → Trust loop). The
 decisions themselves go through the usual endpoint, one task at a time, with the usual rules
-(tamka.trust.lexemes): there is no "approve all".
+(tamka.trust.lexemes): there is no "approve all" for words. (Lesson items have one batch path, the
+lead-only lesson sign-off, R-14, tamka.trust.signoff: one lesson at a time, every item shown, and
+still one decision per item; it never decides a word.)
 
 - **topic**: `tamka.content.meta.topic_of` (the topics file, else an AI candidate's batch topic);
   `none` = no topic.

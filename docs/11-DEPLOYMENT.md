@@ -253,6 +253,7 @@ docker compose exec api python -m tamka.admin interest --lang ki     # people wh
 
 3. 🌐 Open `https://SITE_HOST/reviewer`. The pending items (including the four generated Kiswahili drafts) and pending words are in the queue.
 4. 🌐 From then on, new reviewers come through the sign-up: see *Reviewer sign-ups (P7)* below. Everything else (roles, the audit log, content health, audio) is in `https://SITE_HOST/admin`. No terminal needed.
+5. 🌐 **Signing off template lessons (R-14, leads).** After a Units build, a lead opens `https://SITE_HOST/reviewer/lessons?lang=<code>` (or **Sign off lessons** on the desk), opens each waiting lesson, drops anything wrong and approves the rest in one step (docs/07 → Signing off a lesson). Each item is still its own decision by the lead, so the nightly export writes the signatures back to content/ as usual.
 
 ### When something fails
 

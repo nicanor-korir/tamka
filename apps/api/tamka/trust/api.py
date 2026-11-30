@@ -10,7 +10,7 @@ from collections.abc import Sequence
 from datetime import UTC, datetime
 from typing import Annotated, Any, Literal
 
-from fastapi import APIRouter, Depends, Query, Request, Response
+from fastapi import APIRouter, Depends, Path, Query, Request, Response
 from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import ColumnElement, case, func, or_, select, update
 from sqlalchemy.orm import Session
@@ -30,15 +30,18 @@ from tamka.models import (
     Item,
     ItemLexeme,
     Language,
+    Lesson,
     Lexeme,
     Report,
     ReviewDecision,
     ReviewTask,
     TrustStatus,
+    Unit,
 )
 from tamka.storage import ObjectStore, get_object_store
 from tamka.trust import lexemes as lexeme_review
 from tamka.trust import service
+from tamka.trust import signoff as lesson_signoff
 from tamka.trust import words as word_review
 from tamka.trust.provenance import (
     CheckedBy,
@@ -60,6 +63,8 @@ report_limiter = RateLimiter(limit=20, window_s=24 * 3600)
 # S-01: per IP too (REPORTS_PER_DAY_PER_IP), so fresh guests can't multiply the per-learner cap.
 report_ip_limiter = RateLimiter(limit=60, window_s=24 * 3600)
 suggest_limiter = RateLimiter(limit=30, window_s=24 * 3600)
+# R-14: lesson sign-offs per lead and hour (a language has about 100 lessons).
+signoff_limiter = RateLimiter(limit=120, window_s=3600)
 
 
 def _decision_error(exc: DecisionError) -> ApiError:
@@ -807,6 +812,320 @@ def reviewer_decision(
         approvals=result.approvals,
         approvals_needed=result.approvals_needed,
         new_task_id=result.new_task_id,
+    )
+
+
+# ───────────── lead lesson sign-off (R-14) ─────────────
+
+
+class SignoffLessonSummary(BaseModel):
+    id: str
+    position: int
+    title: str
+    items: int
+    pending: int  # neither verified nor rejected
+    verified: int
+    rejected: int
+    signed: bool  # nothing pending
+
+
+class SignoffUnit(BaseModel):
+    id: str
+    position: int
+    title: str
+    lessons: list[SignoffLessonSummary]
+
+
+class SignoffList(BaseModel):
+    lang: str
+    leads: list[str]  # the languages you lead (the page's language links)
+    units: list[SignoffUnit]
+    lessons: int
+    signed: int
+
+
+class SignoffWord(BaseModel):
+    id: str
+    text: str
+    gloss_en: str
+    trust: str
+    task_id: uuid.UUID | None  # the word's open review task, if any
+
+
+class SignoffItem(BaseModel):
+    item: ItemFull
+    position: int
+    task_id: uuid.UUID | None  # the open task (null: nothing to decide)
+    task_kind: TaskKindName | None
+    decided_by_you: bool  # you decided the open task before (e.g. skipped it)
+    approvals: int
+    approvals_needed: int
+    reports: int
+    words: list[SignoffWord]
+
+
+class SignoffLesson(BaseModel):
+    id: str
+    title: str
+    position: int
+    unit_id: str
+    unit_title: str
+    unit_position: int
+    lang: str
+    title_lang: str
+    etag: str
+    items: list[SignoffItem]
+
+
+class SignoffReject(BaseModel):
+    item_id: str = Field(max_length=64)
+    reasons: list[str] = Field(min_length=1, max_length=len(REASONS))
+    note: str | None = Field(default=None, max_length=lesson_signoff.NOTE_MAX)
+
+    @field_validator("reasons")
+    @classmethod
+    def _reasons(cls, v: list[str]) -> list[str]:
+        bad = [r for r in v if r not in REASONS]
+        if bad:
+            raise ValueError(f"unknown reasons {bad}; use {list(REASONS)}")
+        return v
+
+
+class SignoffIn(BaseModel):
+    etag: str = Field(min_length=1, max_length=64)
+    approve: list[str] = Field(default_factory=list, max_length=lesson_signoff.MAX_ITEMS)
+    reject: list[SignoffReject] = Field(default_factory=list, max_length=lesson_signoff.MAX_ITEMS)
+    dialect: str | None = Field(default=None, max_length=32)
+
+
+class SignoffBlocker(BaseModel):
+    lexeme_id: str
+    text: str
+    trust: str
+
+
+class SignoffItemResult(BaseModel):
+    item_id: str
+    outcome: lesson_signoff.Outcome
+    trust: str
+    approvals: int
+    approvals_needed: int
+    blocked_by: list[SignoffBlocker]  # unverified words: the item stays out of lessons until then
+
+
+class SignoffOut(BaseModel):
+    lesson_id: str
+    etag: str
+    verified: int
+    approved: int
+    rejected: int
+    unchanged: int
+    blocked: int  # approved items still out of lessons because of a word
+    results: list[SignoffItemResult]
+
+
+def _check_lead(reviewer: Reviewer, lang: str) -> None:
+    """Sign-off is for a lead of the language (an admin too only if they lead it)."""
+    reviewer.check(lang)
+    if lang not in reviewer.leads:
+        raise ApiError(
+            403, "lead_only", "Signing off a lesson is for lead reviewers of its language."
+        )
+
+
+@router.get("/reviewer/lessons", response_model=SignoffList)
+def signoff_lessons(
+    reviewer: CurrentReviewer,
+    db: DbSession,
+    lang: Annotated[str | None, Query(max_length=16)] = None,
+) -> SignoffList:
+    """The lessons of a language you lead (default: the first), unit by unit, with item counts."""
+    if not reviewer.leads:
+        raise ApiError(403, "lead_only", "Signing off a lesson is for lead reviewers.")
+    chosen = lang or sorted(reviewer.leads)[0]
+    _check_lead(reviewer, chosen)
+    units = lesson_signoff.lesson_rows(db, chosen)
+    rows = [lsn for u in units for lsn in u.lessons]
+    return SignoffList(
+        lang=chosen,
+        leads=sorted(reviewer.leads),
+        units=[
+            SignoffUnit(
+                id=u.id,
+                position=u.position,
+                title=u.title,
+                lessons=[
+                    SignoffLessonSummary(
+                        id=lsn.id,
+                        position=lsn.position,
+                        title=lsn.title,
+                        items=lsn.items,
+                        pending=lsn.pending,
+                        verified=lsn.verified,
+                        rejected=lsn.rejected,
+                        signed=lsn.signed,
+                    )
+                    for lsn in u.lessons
+                ],
+            )
+            for u in units
+        ],
+        lessons=len(rows),
+        signed=sum(1 for lsn in rows if lsn.signed),
+    )
+
+
+def _lesson_for_lead(db: Session, reviewer: Reviewer, lesson_id: str) -> tuple[Lesson, Unit]:
+    try:
+        lesson, unit = lesson_signoff.lesson_lang(db, lesson_id)
+    except DecisionError as exc:
+        raise _decision_error(exc) from exc
+    _check_lead(reviewer, unit.lang)
+    return lesson, unit
+
+
+@router.get("/reviewer/lessons/{lesson_id}", response_model=SignoffLesson)
+def signoff_lesson(
+    lesson_id: Annotated[str, Path(max_length=64)],
+    reviewer: CurrentReviewer,
+    db: DbSession,
+    store: Store,
+) -> SignoffLesson:
+    """Every item of the lesson, with its words, clip and open task, and the lesson's etag."""
+    lesson, unit = _lesson_for_lead(db, reviewer, lesson_id)
+    items = lesson_signoff.lesson_items(db, lesson.id)
+    ids = [i.id for i in items]
+    words = lesson_signoff.item_words(db, ids)
+    tasks = lesson_signoff.open_tasks(db, ids)
+    mine = lesson_signoff.decided_by(db, reviewer.user_id, [t.id for t in tasks.values()])
+    word_tasks = lesson_signoff.open_word_tasks(
+        db, sorted({w.id for ws in words.values() for w in ws})
+    )
+    audio = lessons.best_audio_by_item(db, ids, native_only=False)  # reviewers hear every clip
+    origins = item_origins(db, ids)
+    names = language_names(db)
+    reports: dict[uuid.UUID, int] = {}
+    if tasks:
+        reports = {
+            task_id: int(n)
+            for task_id, n in db.execute(
+                select(Report.task_id, func.count())
+                .where(Report.task_id.in_([t.id for t in tasks.values()]))
+                .group_by(Report.task_id)
+            )
+            if task_id is not None
+        }
+    out: list[SignoffItem] = []
+    for item in items:
+        task = tasks.get(item.id)
+        clip = audio.get(item.id)
+        got = service.approvals(db, task, item.revision)[0] if task is not None else 0
+        out.append(
+            SignoffItem(
+                item=ItemFull(
+                    id=item.id,
+                    revision=item.revision,
+                    type=item.type.value,
+                    prompt=item.prompt,
+                    answer=item.answer,
+                    explanation=item.explanation,
+                    trust=item.trust.value,
+                    origin=origins[item.id],
+                    checked_by=checked_by(
+                        item.trust, item.reviewed_by, unit.lang, names.get(unit.lang, unit.lang)
+                    ),
+                    audio_url=store.presigned_get_url(clip.storage_key) if clip else None,
+                    audio_source=clip.source.value if clip else None,
+                ),
+                position=item.position,
+                task_id=task.id if task else None,
+                task_kind=task.kind.value if task else None,
+                decided_by_you=task is not None and task.id in mine,
+                approvals=got,
+                approvals_needed=service.required_approvals(db, item.id),
+                reports=reports.get(task.id, 0) if task else 0,
+                words=[
+                    SignoffWord(
+                        id=w.id,
+                        text=w.text,
+                        gloss_en=w.gloss_en,
+                        trust=w.trust.value,
+                        task_id=word_tasks.get(w.id),
+                    )
+                    for w in words.get(item.id, [])
+                ],
+            )
+        )
+    return SignoffLesson(
+        id=lesson.id,
+        title=lesson.title,
+        position=lesson.position,
+        unit_id=unit.id,
+        unit_title=unit.title,
+        unit_position=unit.position,
+        lang=unit.lang,
+        title_lang=LANG_TAGS.get(unit.lang, unit.lang),
+        etag=lesson_signoff.lesson_etag(items, words),
+        items=out,
+    )
+
+
+@router.post("/reviewer/lessons/{lesson_id}/signoff", response_model=SignoffOut)
+def signoff_post(
+    lesson_id: Annotated[str, Path(max_length=64)],
+    body: SignoffIn,
+    reviewer: CurrentReviewer,
+    _csrf: Annotated[None, Csrf],
+    db: DbSession,
+) -> SignoffOut:
+    """A lead signs off one lesson; each named item is its own decision (tamka.trust.signoff)."""
+    lesson, unit = _lesson_for_lead(db, reviewer, lesson_id)
+    dialects = reviewer.languages.get(unit.lang, set())
+    if body.dialect is not None and not reviewer.is_admin and body.dialect not in dialects:
+        raise ApiError(
+            403, "language_not_assigned", f"You don't review {unit.lang}/{body.dialect}."
+        )
+    if not signoff_limiter.allow(f"user:{reviewer.user_id}"):
+        raise ApiError(429, "rate_limited", "That's a lot of lessons in an hour. Take a break!")
+    try:
+        result = lesson_signoff.sign_off(
+            db,
+            lesson.id,
+            reviewer.user_id,
+            etag=body.etag,
+            approve=body.approve,
+            reject=[
+                lesson_signoff.Reject(r.item_id, r.reasons, (r.note or "").strip() or None)
+                for r in body.reject
+            ],
+            dialect=body.dialect,
+        )
+    except DecisionError as exc:
+        db.rollback()
+        raise _decision_error(exc) from exc
+    db.commit()
+    return SignoffOut(
+        lesson_id=lesson.id,
+        etag=result.etag,
+        verified=result.count("verified"),
+        approved=result.count("approved"),
+        rejected=result.count("rejected"),
+        unchanged=result.count("already_verified", "already_rejected", "already_decided"),
+        blocked=sum(1 for r in result.results if r.blocked_by),
+        results=[
+            SignoffItemResult(
+                item_id=r.item_id,
+                outcome=r.outcome,
+                trust=r.trust,
+                approvals=r.approvals,
+                approvals_needed=r.approvals_needed,
+                blocked_by=[
+                    SignoffBlocker(lexeme_id=b.lexeme_id, text=b.text, trust=b.trust)
+                    for b in r.blocked_by
+                ],
+            )
+            for r in result.results
+        ],
     )
 
 

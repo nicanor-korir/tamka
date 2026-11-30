@@ -146,6 +146,9 @@ const PAGES: AuditPage[] = [
   { name: "reviewer-applications", url: "/reviewer/applications?lang=sw", staff: true, prepare: application, ready: (p) => expect(p.locator("article[data-application-id]").first()).toBeVisible() },
   { name: "reviewer-audio", url: "/reviewer/audio?lang=sw", staff: true, ready: h1 },
   { name: "reviewer-suggest", url: "/reviewer/suggest?lang=sw", staff: true, ready: h1 },
+  // R-14: lead lesson sign-off (the staff account leads Kiswahili). Viewing decides nothing.
+  { name: "reviewer-lessons", url: "/reviewer/lessons?lang=sw", staff: true, ready: h1 },
+  { name: "reviewer-lesson-signoff", url: "/reviewer/lessons/sw.u02.l02", staff: true, ready: (p) => expect(p.getByRole("article").first()).toBeVisible() },
   // A-01: the admin console, with the e2e database's real data.
   { name: "admin", url: "/admin", staff: true, ready: h1 },
   { name: "admin-people", url: "/admin/people", staff: true, ready: h1 },

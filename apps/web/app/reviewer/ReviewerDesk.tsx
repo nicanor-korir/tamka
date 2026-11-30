@@ -88,6 +88,13 @@ export function myAreas(areas: Record<string, string>, lang: string): string {
   return `Your area: ${shown.map(([code, area]) => `${area} (${languageName(code)})`).join(", ")}`;
 }
 
+/** R-14: the language "Sign off lessons" opens: the one shown if you lead it, else your first lead
+ * language when all are shown; null (no link) when you lead none of them. */
+export function signoffLang(leads: string[], lang: string): string | null {
+  if (lang) return leads.includes(lang) ? lang : null;
+  return leads[0] ?? null;
+}
+
 /** "3 of 10 reviewed this session": decided here / (decided + still in the queue). */
 export function sessionProgress(decided: number, left: number): { value: number; max: number; label: string } {
   const max = decided + left;
@@ -228,6 +235,12 @@ export function ReviewerDesk({
           <Link className="tk-btn" href={lang ? `/reviewer/words?lang=${encodeURIComponent(lang)}` : "/reviewer/words"} data-words-waiting={queue.counts?.words}>
             {queue.counts ? `Review words (${queue.counts.words})` : "Review words"}
           </Link>
+          {/* R-14: leads sign off a whole lesson on one screen (the page is lead-only too). */}
+          {signoffLang(leads, lang) ? (
+            <Link className="tk-btn" href={`/reviewer/lessons?lang=${encodeURIComponent(signoffLang(leads, lang)!)}`}>
+              Sign off lessons
+            </Link>
+          ) : null}
           <Link className="tk-btn" href={lang ? `/reviewer/suggest?lang=${encodeURIComponent(lang)}` : "/reviewer/suggest"}>
             Suggest a word
           </Link>

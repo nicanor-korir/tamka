@@ -312,6 +312,49 @@ test.describe("screenshots: word review", () => {
   }
 });
 
+// R-14: lead lesson sign-off. A Nandi lead's lesson list (lessons waiting) and one lesson on one
+// screen with its first item dropped (the reasons open) and the confirm summary. Nothing is sent.
+test.describe("screenshots: lesson sign-off", () => {
+  test.describe.configure({ mode: "serial" });
+  let nandi: BrowserContext;
+
+  test.beforeAll(async ({ browser }, testInfo) => {
+    const run = `${Date.now()}-${testInfo.workerIndex}-${testInfo.retry}`;
+    grantReviewer(`e2e-shots-signoff-${run}@example.com`, "kln-nandi", { lead: true });
+    nandi = await signIn(browser, `e2e-shots-signoff-${run}@example.com`, testInfo);
+  });
+  test.afterAll(async () => {
+    await nandi.close();
+  });
+
+  for (const colorScheme of ["light", "dark"] as const) {
+    for (const viewport of VIEWPORTS) {
+      test(`lesson sign-off (${viewport.name}, ${colorScheme})`, async () => {
+        const name = (part: string) => path.join(OUT, `reviewer-lessons${part}-${viewport.name}-${colorScheme}.png`);
+        const page = await nandi.newPage();
+        await page.setViewportSize(viewport.size);
+        await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+        await page.goto("/reviewer/lessons?lang=kln-nandi&show=pending");
+        await expect(page.getByRole("heading", { level: 1, name: "Lesson sign-off" })).toBeVisible();
+        await page.screenshot({ path: name(""), fullPage: true });
+        await page.goto("/reviewer/lessons/kln-nandi.u16.l01");
+        const first = page.getByRole("article").first();
+        await expect(first).toBeVisible();
+        await expect(async () => {
+          await first.getByRole("radio", { name: "Drop" }).check();
+          await expect(first.getByRole("checkbox", { name: "Unnatural" })).toBeVisible({ timeout: 1_000 });
+        }).toPass({ timeout: 20_000 });
+        await first.getByRole("checkbox", { name: "Unnatural" }).check();
+        await page.screenshot({ path: name("-signoff"), fullPage: true });
+        await page.getByRole("button", { name: /^Approve lesson \(/ }).click();
+        await expect(page.getByRole("heading", { name: "Sign off this lesson?" })).toBeVisible();
+        await page.screenshot({ path: name("-confirm") });
+        await page.close();
+      });
+    }
+  }
+});
+
 // A-01: the owner's admin console (overview, people and roles, audit log, reviewer quality, audio)
 // for an admin, after a Kiswahili sign-up and a Nandi lead grant so the tables have real rows.
 test.describe("screenshots: admin console", () => {
