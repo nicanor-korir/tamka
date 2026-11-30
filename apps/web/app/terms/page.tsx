@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Contact, LegalPage, LegalSection, loadLegal } from "@/components/legal/LegalPage";
+import { publicMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Terms of use · Tamka",
-  description: "The rules for using Tamka, for learners and for native-speaker reviewers.",
-};
+export const metadata: Metadata = publicMetadata(
+  "/terms",
+  "Terms of use",
+  "The rules for using Tamka, for learners and for native-speaker reviewers.",
+);
 
 /**
  * /terms (C-01): the terms of use in plain English, describing only what the app does (docs/09 and

@@ -4,8 +4,9 @@ import { apiGet, hasSessionCookie } from "@/lib/api-server";
 import type { Overview, Status } from "@/lib/admin/api";
 import { AdminProblem, AdminShell, LOGIN } from "./AdminShell";
 import { OverviewView } from "./OverviewView";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Admin · Tamka" };
+export const metadata: Metadata = privateMetadata("Admin");
 
 /**
  * /admin (A-01): the owner's console. Admins only: the API answers 403 to anyone else (checked on

@@ -9,8 +9,13 @@ import { apiPath, pageHref, parseQuery, type LexiconPage, type LexiconQuery } fr
 import { LexiconResults } from "./LexiconResults";
 import { LexiconSearch } from "./LexiconSearch";
 import styles from "./lexicon.module.css";
+import { publicMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Lexicon · Tamka" };
+export const metadata: Metadata = publicMetadata(
+  "/lexicon",
+  "Lexicon",
+  "Search Tamka's words and phrases in Kenya's languages, each marked with who checked it.",
+);
 
 type SearchParams = Record<string, string | string[] | undefined>;
 

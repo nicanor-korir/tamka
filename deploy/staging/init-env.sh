@@ -116,6 +116,9 @@ S3_REGION=auto
 
 # ── Web ─────────────────────────────────────────────────────
 API_ORIGIN=http://api:8000
+# L-02: staging stays out of search results (Caddy also sends X-Robots-Tag: noindex); link
+# previews (og:image) still work. The public origin comes from WEB_BASE_URL.
+SITE_INDEXING=off
 
 # ── Backups (restic; docs/11 → Backups) ────────────────────
 # Where the encrypted backups go. /backups/restic is /opt/tamka/backups/restic: THIS server's disk,

@@ -3,11 +3,9 @@ import { notFound } from "next/navigation";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { Showcase } from "./Showcase";
 import styles from "./styleguide.module.css";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Styleguide · Tamka",
-  robots: { index: false },
-};
+export const metadata: Metadata = privateMetadata("Styleguide");
 
 /** Dev-only catalogue of every @tamka/ui component in light and dark. */
 export default function StyleguidePage() {

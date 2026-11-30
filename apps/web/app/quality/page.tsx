@@ -4,11 +4,13 @@ import { apiGet } from "@/lib/api-server";
 import type { FullRun, Quality } from "@/lib/quality/types";
 import { QualityView } from "./QualityView";
 import styles from "./quality.module.css";
+import { publicMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Model quality · Tamka",
-  description: "How well each model translates Kenyan languages, measured on frozen test sets.",
-};
+export const metadata: Metadata = publicMetadata(
+  "/quality",
+  "Model quality",
+  "How well each model translates Kenyan languages, measured on frozen test sets, and how Tamka checks AI output before learners see it.",
+);
 
 /** /quality (M6-03): public, server-rendered from GET /v1/quality (+ the latest run's config). */
 export default async function QualityPage() {

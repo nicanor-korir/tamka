@@ -6,8 +6,9 @@ import { apiGet, hasSessionCookie } from "@/lib/api-server";
 import type { ApplicationsPage } from "@/lib/trust/applications";
 import styles from "../reviewer.module.css";
 import { ApplicationsDesk } from "./ApplicationsDesk";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Reviewer applications · Tamka" };
+export const metadata: Metadata = privateMetadata("Reviewer applications");
 
 const LOGIN = "/save?intent=login";
 

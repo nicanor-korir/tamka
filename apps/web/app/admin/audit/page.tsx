@@ -5,8 +5,9 @@ import { adminLanguages } from "@/lib/admin/server";
 import { apiGet, hasSessionCookie } from "@/lib/api-server";
 import { AdminProblem, AdminShell, LOGIN } from "../AdminShell";
 import { AuditView } from "./AuditView";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Audit log · Admin · Tamka" };
+export const metadata: Metadata = privateMetadata("Audit log · Admin");
 
 type Params = Record<"lang" | "event" | "role" | "before", string | string[] | undefined>;
 

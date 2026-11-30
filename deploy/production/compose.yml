@@ -74,6 +74,9 @@ services:
     environment:
       # Server-side fetches (the /api/* rewrite is baked into the image with the same value).
       API_ORIGIN: http://api:8000
+      # L-02: og:image, canonical links, robots.txt and sitemap.xml use this origin; indexable.
+      SITE_URL: https://${SITE_HOST:?set SITE_HOST}
+      SITE_INDEXING: "on"
     depends_on:
       api: { condition: service_healthy }
     healthcheck:

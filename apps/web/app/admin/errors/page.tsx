@@ -5,8 +5,9 @@ import { periodOf, type ErrorsPage } from "@/lib/admin/usage";
 import { apiGet, hasSessionCookie } from "@/lib/api-server";
 import { AdminProblem, AdminShell, LOGIN } from "../AdminShell";
 import { ErrorsView } from "./ErrorsView";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Errors · Admin · Tamka" };
+export const metadata: Metadata = privateMetadata("Errors · Admin");
 
 type Params = Record<"days" | "source", string | string[] | undefined>;
 

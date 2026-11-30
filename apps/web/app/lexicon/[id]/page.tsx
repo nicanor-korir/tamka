@@ -13,8 +13,9 @@ import { cardTags, verifiedLine, type WordDetail } from "@/lib/lexicon/types";
 import { badgeStatus } from "@/lib/trust/types";
 import lexicon from "../lexicon.module.css";
 import styles from "./word.module.css";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Word · Tamka" };
+export const metadata: Metadata = privateMetadata("Word");
 
 const STRENGTH = {
   strong: { label: "Strong", tone: "leaf" },
