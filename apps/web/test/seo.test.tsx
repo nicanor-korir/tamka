@@ -14,6 +14,7 @@ import robots from "@/app/robots";
 import sitemap from "@/app/sitemap";
 import TwitterImage from "@/app/twitter-image";
 import { BRAND, BRAND_DARK_SURFACE, BRAND_TOKENS } from "@/lib/brand";
+import { CARD_LANGUAGES } from "@/lib/brand-images";
 import { jsonLdScript, landingJsonLd } from "@/lib/jsonld";
 import { DEFAULT_SITE_URL, PRIVATE_PATHS, PUBLIC_PAGES, indexingAllowed, privateMetadata, publicMetadata, siteUrl } from "@/lib/seo";
 
@@ -197,6 +198,12 @@ describe("manifest and icons", () => {
 });
 
 describe("social cards", () => {
+  it("list the marketing languages (owner, 2026-11-30) in NFC, without (beta)", () => {
+    expect(CARD_LANGUAGES).toBe("Kiswahili · Nandi · Gĩkũyũ (Kikuyu) · Luo".normalize("NFC"));
+    expect(CARD_LANGUAGES).toBe(CARD_LANGUAGES.normalize("NFC"));
+    expect(CARD_LANGUAGES).not.toContain("beta");
+  });
+
   it("are 1200×630 PNGs", async () => {
     expect(ogSize).toEqual({ width: 1200, height: 630 });
     expect(ogType).toBe("image/png");

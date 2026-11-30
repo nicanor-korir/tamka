@@ -22,14 +22,17 @@ no client JS). Colours come from `apps/web/lib/brand.ts`, the light-theme token 
 | `/apple-icon` | `app/apple-icon.tsx` | 180×180 home-screen icon (full bleed; iOS rounds it) |
 | `/manifest.webmanifest` | `app/manifest.ts` | Name, short name, `surface` background/theme colour, start URL `/learn` |
 | `/icons/icon-192.png`, `/icons/icon-512.png`, `/icons/maskable-512.png` | `app/icons/[file]/route.tsx` | The manifest's PNG icons (maskable keeps the mark in the central safe zone) |
-| `/opengraph-image`, `/twitter-image` | `app/opengraph-image.tsx`, `app/twitter-image.tsx` | 1200×630 card: mark, "Speak Kenya's languages the way people really talk.", "Kiswahili · Nandi (beta)", "Checked by native speakers" |
+| `/opengraph-image`, `/twitter-image` | `app/opengraph-image.tsx`, `app/twitter-image.tsx` | 1200×630 card: mark, "Speak Kenya's languages the way people really talk.", the languages pill, "Checked by native speakers" |
 | `/quality/opengraph-image` (+ twitter) | `app/quality/…` | Card for the model-quality page ("How the AI is checked") |
 | `/reviewers/join/opengraph-image` (+ twitter) | `app/reviewers/join/…` | Card for reviewer sign-up |
 | `/robots.txt` | `app/robots.ts` | See below |
 | `/sitemap.xml` | `app/sitemap.ts` | Public pages only (`PUBLIC_PAGES` in `lib/seo.ts`) |
 
-The cards' language line is fixed text. When a language moves out of beta or a new one opens, change
-it in `lib/brand-images.tsx` (the landing page itself reads the list from `GET /v1/languages`).
+The cards' language pill ("Kiswahili · Nandi · Gĩkũyũ (Kikuyu) · Luo", `CARD_LANGUAGES` in
+`lib/brand-images.tsx`) is **marketing copy by owner decision (2026-11-30)**: it names the languages
+Tamka is for, including ones not live yet, with no "(beta)". The site's own titles, descriptions and
+landing copy still say only what is live (from `GET /v1/languages`). The default `next/og` font
+(Geist) renders ĩ and ũ; check the PNG if the text changes.
 
 ## Page metadata
 

@@ -7,7 +7,7 @@ import { ImageResponse } from "next/og";
 import { BRAND, MARK_BARS } from "@/lib/brand";
 
 export const OG_SIZE = { width: 1200, height: 630 } as const;
-export const OG_ALT = "Tamka: speak Kenya's languages the way people really talk. Kiswahili and Nandi (beta), checked by native speakers.";
+export const OG_ALT = "Tamka: speak Kenya's languages the way people really talk. Kiswahili, Nandi, Gĩkũyũ (Kikuyu) and Luo, checked by native speakers.";
 
 /** The waveform mark as inline SVG (satori draws <svg>/<rect>). */
 function Mark({ size, color }: { size: number; color: string }) {
@@ -47,6 +47,13 @@ export function appIcon(size: number, { maskable = false }: { maskable?: boolean
   );
 }
 
+/**
+ * The languages pill. Marketing copy by owner decision (2026-11-30): it names the languages Tamka is
+ * for, including ones not live yet, and drops "(beta)". The site's own text (titles, descriptions,
+ * the landing page) still says only what is live, from GET /v1/languages. NFC, with the tildes.
+ */
+export const CARD_LANGUAGES = "Kiswahili · Nandi · Gĩkũyũ (Kikuyu) · Luo";
+
 /** Decorative sound wave on the right of the card: bar heights from a fixed pattern. */
 const WAVE = [0.3, 0.55, 0.8, 0.5, 1, 0.68, 0.88, 0.45, 0.25];
 
@@ -60,7 +67,7 @@ export function socialCard({ kicker, headline }: { kicker?: string; headline: st
           display: "flex",
           background: BRAND.surface,
           color: BRAND.ink,
-          padding: "64px 72px",
+          padding: "56px 72px 64px",
           position: "relative",
         }}
       >
@@ -73,9 +80,9 @@ export function socialCard({ kicker, headline }: { kicker?: string; headline: st
           </div>
           <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
             {kicker ? <div style={{ fontSize: 28, color: BRAND.murramDeep, letterSpacing: 0.5 }}>{kicker}</div> : null}
-            <div style={{ display: "flex", maxWidth: 760, fontSize: 64, lineHeight: 1.1, letterSpacing: -2, color: BRAND.ink }}>{headline}</div>
+            <div style={{ display: "flex", maxWidth: 760, fontSize: kicker ? 54 : 64, lineHeight: 1.1, letterSpacing: -2, color: BRAND.ink }}>{headline}</div>
           </div>
-          <div style={{ display: "flex", gap: 16, alignItems: "center" }}>
+          <div style={{ display: "flex", flexWrap: "wrap", gap: 14, alignItems: "center", maxWidth: 820 }}>
             <div
               style={{
                 display: "flex",
@@ -89,7 +96,7 @@ export function socialCard({ kicker, headline }: { kicker?: string; headline: st
                 color: BRAND.ink,
               }}
             >
-              Kiswahili · Nandi (beta)
+              {CARD_LANGUAGES}
             </div>
             <div
               style={{
