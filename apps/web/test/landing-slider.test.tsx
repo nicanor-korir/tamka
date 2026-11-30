@@ -15,7 +15,7 @@ const SW: Demo = {
   lesson: { id: "sw.u01.l01", title: "Saying hello", unit_title: "Greetings", lang: "sw", lang_name: "Kiswahili", est_minutes: 5 },
 };
 const NANDI: Demo = {
-  item: { id: "kln-nandi.u01.l01.i01", revision: 1, type: "choose_meaning", text: "Chamgei", options: ["Bye bye", "How are you doing?", "Hello"], correct: 2, trust: "verified", origin: "person" },
+  item: { id: "kln-nandi.u01.l01.i01", revision: 1, type: "choose_meaning", text: "Chamgei", options: ["Goodbye", "How are you doing?", "Hello"], correct: 2, trust: "verified", origin: "person" },
   lesson: { id: "kln-nandi.u01.l01", title: "Saying hello", unit_title: "Greetings", lang: "kln-nandi", lang_name: "Nandi", est_minutes: 3 },
 };
 const SLIDES: HeroSlide[] = [

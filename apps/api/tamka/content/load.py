@@ -9,7 +9,8 @@ Rules (see docs/07-CONTENT-GUIDE.md → Loading):
 - Change detection uses `content_hash` over the authored fields. A content change bumps
   `revision` (snapshotted in `item_revisions` / `lexeme_revisions`) and resets trust to
   `pending_review` unless the JSON entry is *signed* for the new revision: non-empty
-  `reviewed_by` and `reviewed_revision` (default 1) equal to that revision.
+  `reviewed_by` and `reviewed_revision` (default 1) equal to that revision (or, as a list,
+  containing it: the same signed text at revision 1 in a fresh database, 2 where the old text was).
 - When content is unchanged, the database's trust (set by reviewers in the app) is kept. A signed
   `verified` or a `rejected` in JSON is applied; an unsigned JSON status never downgrades it.
 - Nothing is deleted. Rows missing from JSON are reported as stale.
@@ -160,8 +161,17 @@ def content_hash(entry: dict[str, Any], fields: Sequence[str]) -> str:
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
 
+def signed_revisions(entry: dict[str, Any]) -> set[int]:
+    """The revisions `reviewed_revision` signs: one number (default 1) or a list of numbers. A list
+    signs the same text at whichever revision it lands in a database: e.g. `[1, 2]` for an owner's
+    edit of verified text, which is revision 2 where the old text was loaded (staging) and revision
+    1 in a database loaded from scratch (CI, a new production). docs/07 → Signatures."""
+    value = entry.get("reviewed_revision", 1)
+    return {int(v) for v in value} if isinstance(value, list) else {int(value)}
+
+
 def is_signed(entry: dict[str, Any], revision: int) -> bool:
-    return bool(entry.get("reviewed_by")) and int(entry.get("reviewed_revision", 1)) == revision
+    return bool(entry.get("reviewed_by")) and revision in signed_revisions(entry)
 
 
 def needs_audio(item: dict[str, Any]) -> bool:

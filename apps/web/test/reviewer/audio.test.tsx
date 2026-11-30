@@ -41,7 +41,7 @@ const PAGE: NeedsAudioPage = {
     { lang: "kln-nandi", name: "Nandi", words: 5, words_native: 1, items: 5, items_native: 1, drafts_to_check: 1 },
     { lang: "sw", name: "Kiswahili", words: 40, words_native: 0, items: 30, items_native: 2, drafts_to_check: 0 },
   ],
-  targets: [word(), word({ id: "kln-nandi.saisere", text: "Saisere", gloss_en: "bye bye, goodbye", listen: "pending" })],
+  targets: [word(), word({ id: "kln-nandi.saisere", text: "Saisere", gloss_en: "goodbye", listen: "pending" })],
   total: 2,
 };
 

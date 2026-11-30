@@ -40,7 +40,7 @@ const NANDI_DEMO: Demo = {
     revision: 1,
     type: "choose_meaning",
     text: "Chamgei",
-    options: ["Bye bye", "How are you doing?", "Hello"],
+    options: ["Goodbye", "How are you doing?", "Hello"],
     correct: 2,
     explanation: "Chamgei is the everyday hello.",
     trust: "verified",

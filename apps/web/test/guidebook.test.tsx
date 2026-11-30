@@ -54,6 +54,6 @@ describe("guidebook markdown", () => {
 
   it("renders the Nandi list", () => {
     render(<GuidebookMarkdown markdown={guidebook("kln-nandi/unit-01-greetings.json")} />);
-    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Chamgei!: hello", "Iamunee?: how are you doing?", "Saisere!: bye bye"]);
+    expect(screen.getAllByRole("listitem").map((li) => li.textContent)).toEqual(["Chamgei!: hello", "Iamunee?: how are you doing?", "Saisere!: goodbye"]);
   });
 });

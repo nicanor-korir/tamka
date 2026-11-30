@@ -183,6 +183,37 @@ def test_signed_text_change_stays_verified(db: Session, content: Path) -> None:
     assert row.reviewed_by == ["owner"]
 
 
+def test_list_signature_verifies_the_edit_at_either_revision(db: Session, content: Path) -> None:
+    """`reviewed_revision: [1, 2]`: the owner's edit of verified text is signed at revision 2 where
+    the old text was loaded (staging) and at revision 1 in a database loaded from scratch."""
+    load(db, content)
+
+    def owner_edit(u: dict[str, Any]) -> None:
+        first_item(u).update(explanation="Owner's new wording.", reviewed_revision=[1, 2])
+
+    edit_unit(content, KI_UNIT, owner_edit)
+    load(db, content)
+    row = item(db, "ki.u01.l01.i01")
+    assert (row.revision, row.trust, row.reviewed_by) == (2, TrustStatus.verified, ["owner"])
+    # A later unsigned edit is revision 3, which the list doesn't sign.
+    edit_unit(content, KI_UNIT, lambda u: first_item(u).update(explanation="Edited again."))
+    load(db, content)
+    assert item(db, "ki.u01.l01.i01").trust is TrustStatus.pending_review
+
+
+def test_list_signature_verifies_a_fresh_load(db: Session, content: Path) -> None:
+    edit_unit(
+        content,
+        KI_UNIT,
+        lambda u: first_item(u).update(
+            explanation="Owner's new wording.", reviewed_revision=[1, 2]
+        ),
+    )
+    load(db, content)
+    row = item(db, "ki.u01.l01.i01")
+    assert (row.revision, row.trust) == (1, TrustStatus.verified)
+
+
 def test_stale_signature_does_not_verify_an_edit(db: Session, content: Path) -> None:
     """reviewed_by left over from revision 1 doesn't sign revision 2."""
     load(db, content)

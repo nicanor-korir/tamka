@@ -35,6 +35,7 @@ from tamka.content.load import (
     lexeme_entry,
     read_json,
     read_jsonl,
+    signed_revisions,
 )
 from tamka.core.db import get_engine
 from tamka.models import Item, Lexeme, TrustStatus
@@ -92,6 +93,16 @@ def _trust_fields(trust: TrustStatus, reviewed_by: list[str], revision: int) -> 
 
 
 def _apply(entry: dict[str, Any], updates: dict[str, Any]) -> bool:
+    kept = entry.get("reviewed_revision")
+    if (
+        isinstance(kept, list)
+        and updates.get("trust") == TrustStatus.verified.value
+        and updates.get("reviewed_by") == entry.get("reviewed_by")
+        and int(updates.get("reviewed_revision", 1)) in signed_revisions(entry)
+    ):
+        # A list signature (e.g. [1, 2]) already signs the database's revision with the same
+        # reviewers: keep it, so a fresh database still sees the text as signed.
+        updates = {**updates, "reviewed_revision": kept}
     changed = False
     for key, value in updates.items():
         if entry.get(key) != value:

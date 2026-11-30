@@ -108,6 +108,25 @@ def test_approvals_round_trip(db: Session, content: Path) -> None:
     assert stored is not None and stored.trust is TrustStatus.verified
 
 
+def test_list_signature_is_kept(db: Session, content: Path) -> None:
+    """An entry signed `reviewed_revision: [1, 2]` keeps its list when the database's revision is in
+    it, so the nightly export doesn't turn it back into a number a fresh load wouldn't sign."""
+    verified = db.scalars(
+        select(Item).where(Item.trust == TrustStatus.verified).order_by(Item.id)
+    ).first()
+    assert verified is not None
+    path = next(p for p in content.glob("*/unit-*.json") if verified.id in p.read_text("utf-8"))
+    unit = json.loads(path.read_text(encoding="utf-8"))
+    for lesson in unit["lessons"]:
+        for entry in lesson["items"]:
+            if entry["id"] == verified.id:
+                entry["reviewed_revision"] = [1, 2]
+    path.write_text(json.dumps(unit, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    report = export_content(db, content)
+    assert verified.id not in report.items
+    assert unit_entry(content, verified.id)["reviewed_revision"] == [1, 2]
+
+
 def test_correction_round_trip(db: Session, content: Path) -> None:
     item = pending_item(db)
     a, b = reviewers(db, 2)
