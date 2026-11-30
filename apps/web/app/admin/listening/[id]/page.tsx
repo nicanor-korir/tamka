@@ -127,7 +127,7 @@ export default async function ListeningTestRoute({ params }: { params: Promise<{
         </div>
         <div className={styles.scroll} role="region" aria-labelledby="pairs-caption" tabIndex={0}>
           <table className={styles.table}>
-            <caption id="pairs-caption">Results by pair</caption>
+            <caption id="pairs-caption">Results by pair (text and voice)</caption>
             <thead>
               <tr>
                 <th scope="col">Text</th>
