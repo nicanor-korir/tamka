@@ -3,6 +3,7 @@ id	text	gloss_en	source
 kln-nandi-86fbab03f0	Chamgei	hello	kln-nandi.chamgei,kln-nandi.u01.l01.i01,kln-nandi.u01.l01.i04,kln-nandi.u01.l01.i05,kln-nandi.u01.l01.i06,kln-nandi.u01.l01.i07,kln-nandi.u01.l02.i03,kln-nandi.u01.l02.i05
 kln-nandi-6424ada2ae	Iamunee?	How are you doing?	kln-nandi.iamunee,kln-nandi.u01.l01.i02,kln-nandi.u01.l01.i04,kln-nandi.u01.l01.i05,kln-nandi.u01.l01.i06,kln-nandi.u01.l01.i07,kln-nandi.u01.l02.i04,kln-nandi.u01.l02.i05
 kln-nandi-f84c36274d	achamegei	I am doing good	kln-nandi.achamegei
+kln-nandi-933025ddd8	Saisere	goodbye	kln-nandi.saisere,kln-nandi.u01.l01.i03,kln-nandi.u01.l01.i04,kln-nandi.u01.l01.i05,kln-nandi.u01.l01.i06,kln-nandi.u01.l01.i07,kln-nandi.u01.l02.i03,kln-nandi.u01.l02.i05
 kln-nandi-548f6ccccc	Kongoi	thank you	kln-nandi.kongoi,kln-nandi.u01.l02.i01,kln-nandi.u01.l02.i03,kln-nandi.u01.l02.i04,kln-nandi.u01.l02.i05
 kln-nandi-a060e597ac	Kongoi missing	thank you very much	kln-nandi.kongoi_missing,kln-nandi.u01.l02.i02,kln-nandi.u01.l02.i04
 kln-nandi-2fc6502194	toiyat	white ant	kln-nandi.toiyat
@@ -15,6 +16,7 @@ kln-nandi-b3d45920ea	lolet	small bag	kln-nandi.lolet
 kln-nandi-666f62fc5a	segemyat	bee	kln-nandi.segemyat
 kln-nandi-f09fbac80a	tarityet	bird	kln-nandi.tarityet
 kln-nandi-1b2566aa3c	korotik	blood	kln-nandi.korotik
+kln-nandi-8ba191a2de	kowot	bone	kln-nandi.kowet
 kln-nandi-e0b1a0e283	kowek	bones	kln-nandi.kowek
 kln-nandi-30f4878d07	soet	buffalo	kln-nandi.soet
 kln-nandi-85684aefee	kirkit	bull	kln-nandi.kirkit
@@ -30,6 +32,7 @@ kln-nandi-2d6d808e4f	kwanda	father	kln-nandi.kwanda
 kln-nandi-c3b26c6bb7	kororiet	feather	kln-nandi.kororiet
 kln-nandi-05a5b332d9	imbaret	field	kln-nandi.imbaret
 kln-nandi-96c4a8c966	mat	fire	kln-nandi.mat
+kln-nandi-0ede6c5d21	kwenik	firewood	kln-nandi.kwendet
 kln-nandi-2ac5326e04	injiriot	fish	kln-nandi.injiriot
 kln-nandi-8a7c201fdd	lukutiet	fist	kln-nandi.lukutiet
 kln-nandi-b460a21277	kimitiat	flea	kln-nandi.kimitiat
@@ -273,4 +276,3 @@ kln-nandi-25d7732066	loo missing	far, far off	kln-nandi.loo
 kln-nandi-747c07e4b8	tugul	all, together	kln-nandi.tukul
 kln-nandi-3afc9c202e	Sopai	greeting said to a man (1909 usage; reply: Epa)	kln-nandi.sopai
 kln-nandi-ac612fd7bb	Takwenya	greeting said to a woman (1909 usage; reply: Igo)	kln-nandi.takwenya
-kln-nandi-933025ddd8	Saisere	Bye bye	kln-nandi.u01.l01.i03,kln-nandi.u01.l01.i04,kln-nandi.u01.l01.i05,kln-nandi.u01.l01.i06,kln-nandi.u01.l01.i07,kln-nandi.u01.l02.i03,kln-nandi.u01.l02.i05

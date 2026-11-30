@@ -3,8 +3,8 @@
 # changed them. The owner verified all of them directly in content/lexicon/kln-nandi.jsonl
 # (27 on 2026-11-25, the rest on 2026-11-29, correcting 58 spellings or meanings): they say
 # `verified: yes` here and the file changes nothing about them. Two (kln-nandi.kowet, .kwendet)
-# came back as pending_review in the staging export of 2026-11-30, so they say `verified: no`
-# until they are checked again (a `yes` here would re-verify them).
+# came back as pending_review in the staging export of 2026-11-30; the owner re-approved them on
+# 2026-11-30 (kowot, kwenik), signed for revision 2 in the lexicon.
 # Learners never see a word until it is verified. Grouped by unit topic, A–Z by meaning.
 #
 # For each word, change `verified:`
@@ -1124,7 +1124,7 @@ words:
     gloss: "bone"
     pos: noun
     source: "Hollis 1909"
-    verified: no  # back to pending_review by the staging export (2026-11-30): re-check
+    verified: yes
     fix_text:
     fix_gloss:
 
@@ -1922,7 +1922,7 @@ words:
     gloss: "firewood"
     pos: noun
     source: "Hollis 1909; short form kwendo"
-    verified: no  # back to pending_review by the staging export (2026-11-30): re-check
+    verified: yes
     fix_text:
     fix_gloss:
 
