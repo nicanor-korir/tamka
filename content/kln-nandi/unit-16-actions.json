@@ -1,0 +1,3379 @@
+{
+  "id": "kln-nandi.u16",
+  "lang": "kln-nandi",
+  "position": 16,
+  "title": "Action words",
+  "subtitle": "Things you do",
+  "lessons": [
+    {
+      "id": "kln-nandi.u16.l01",
+      "position": 1,
+      "title": "Bite, cut, get",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u16.l01.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.sus"
+          ],
+          "prompt": {
+            "text": "sus"
+          },
+          "answer": {
+            "options": [
+              "bite",
+              "cut",
+              "wait",
+              "get, find"
+            ],
+            "correct": 0
+          },
+          "explanation": "sus means 'bite'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.sus"
+            ],
+            "distractor_ids": [
+              "kln-nandi.til",
+              "kln-nandi.sich",
+              "kln-nandi.kany"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l01.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.til"
+          ],
+          "prompt": {
+            "text": "til"
+          },
+          "answer": {
+            "options": [
+              "get, find",
+              "touch",
+              "cut",
+              "bite"
+            ],
+            "correct": 2
+          },
+          "explanation": "til means 'cut'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.til"
+            ],
+            "distractor_ids": [
+              "kln-nandi.sus",
+              "kln-nandi.sich",
+              "kln-nandi.tua"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l01.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.sich"
+          ],
+          "prompt": {
+            "text": "nyoru"
+          },
+          "answer": {
+            "options": [
+              "get, find",
+              "bite",
+              "tie",
+              "cut"
+            ],
+            "correct": 0
+          },
+          "explanation": "nyoru means 'get, find'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.sich"
+            ],
+            "distractor_ids": [
+              "kln-nandi.til",
+              "kln-nandi.sus",
+              "kln-nandi.rat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l01.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.sus"
+          ],
+          "prompt": {
+            "text_en": "bite"
+          },
+          "answer": {
+            "options": [
+              "tebi",
+              "til",
+              "sus",
+              "nyoru"
+            ],
+            "correct": 2
+          },
+          "explanation": "sus means 'bite'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.sus"
+            ],
+            "distractor_ids": [
+              "kln-nandi.sich",
+              "kln-nandi.til",
+              "kln-nandi.tepi"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l01.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.til"
+          ],
+          "prompt": {
+            "text_en": "cut"
+          },
+          "answer": {
+            "options": [
+              "sus",
+              "nyoru",
+              "tua",
+              "til"
+            ],
+            "correct": 3
+          },
+          "explanation": "til means 'cut'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.til"
+            ],
+            "distractor_ids": [
+              "kln-nandi.sich",
+              "kln-nandi.sus",
+              "kln-nandi.tua"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l01.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.sich"
+          ],
+          "prompt": {
+            "text_en": "get, find"
+          },
+          "answer": {
+            "options": [
+              "nai",
+              "sus",
+              "til",
+              "nyoru"
+            ],
+            "correct": 3
+          },
+          "explanation": "nyoru means 'get, find'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.sich"
+            ],
+            "distractor_ids": [
+              "kln-nandi.sus",
+              "kln-nandi.til",
+              "kln-nandi.nai"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l01.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.sus",
+            "kln-nandi.til",
+            "kln-nandi.sich",
+            "kln-nandi.chamgei",
+            "kln-nandi.saisere"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "sus",
+                "bite"
+              ],
+              [
+                "til",
+                "cut"
+              ],
+              [
+                "nyoru",
+                "get, find"
+              ],
+              [
+                "Chamgei",
+                "hello"
+              ],
+              [
+                "Saisere",
+                "goodbye"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.sus",
+              "kln-nandi.til",
+              "kln-nandi.sich",
+              "kln-nandi.chamgei",
+              "kln-nandi.saisere"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u16.l02",
+      "position": 2,
+      "title": "Hear, say, run",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u16.l02.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kas"
+          ],
+          "prompt": {
+            "text": "kas"
+          },
+          "answer": {
+            "options": [
+              "want, wish",
+              "run",
+              "say, speak",
+              "hear, listen, understand"
+            ],
+            "correct": 3
+          },
+          "explanation": "kas means 'hear, listen, understand'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kas"
+            ],
+            "distractor_ids": [
+              "kln-nandi.lapat",
+              "kln-nandi.mwa",
+              "kln-nandi.mach"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l02.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.mwa"
+          ],
+          "prompt": {
+            "text": "mwa"
+          },
+          "answer": {
+            "options": [
+              "want, wish",
+              "run",
+              "say, speak",
+              "hear, listen, understand"
+            ],
+            "correct": 2
+          },
+          "explanation": "mwa means 'say, speak'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mwa"
+            ],
+            "distractor_ids": [
+              "kln-nandi.lapat",
+              "kln-nandi.kas",
+              "kln-nandi.mach"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l02.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.lapat"
+          ],
+          "prompt": {
+            "text": "lapat"
+          },
+          "answer": {
+            "options": [
+              "cut",
+              "say, speak",
+              "run",
+              "hear, listen, understand"
+            ],
+            "correct": 2
+          },
+          "explanation": "lapat means 'run'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.lapat"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mwa",
+              "kln-nandi.kas",
+              "kln-nandi.til"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l02.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kas"
+          ],
+          "prompt": {
+            "text_en": "hear, listen, understand"
+          },
+          "answer": {
+            "options": [
+              "lugui",
+              "lapat",
+              "mwa",
+              "kas"
+            ],
+            "correct": 3
+          },
+          "explanation": "kas means 'hear, listen, understand'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kas"
+            ],
+            "distractor_ids": [
+              "kln-nandi.lapat",
+              "kln-nandi.mwa",
+              "kln-nandi.lukui"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l02.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.mwa"
+          ],
+          "prompt": {
+            "text_en": "say, speak"
+          },
+          "answer": {
+            "options": [
+              "mwa",
+              "lapat",
+              "kas",
+              "til"
+            ],
+            "correct": 0
+          },
+          "explanation": "mwa means 'say, speak'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mwa"
+            ],
+            "distractor_ids": [
+              "kln-nandi.lapat",
+              "kln-nandi.kas",
+              "kln-nandi.til"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l02.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.lapat"
+          ],
+          "prompt": {
+            "text_en": "run"
+          },
+          "answer": {
+            "options": [
+              "lapat",
+              "tebi",
+              "kas",
+              "mwa"
+            ],
+            "correct": 0
+          },
+          "explanation": "lapat means 'run'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.lapat"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mwa",
+              "kln-nandi.kas",
+              "kln-nandi.tepi"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l02.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.kas",
+            "kln-nandi.mwa",
+            "kln-nandi.lapat",
+            "kln-nandi.sich",
+            "kln-nandi.til"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "kas",
+                "hear, listen, understand"
+              ],
+              [
+                "mwa",
+                "say, speak"
+              ],
+              [
+                "lapat",
+                "run"
+              ],
+              [
+                "nyoru",
+                "get, find"
+              ],
+              [
+                "til",
+                "cut"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kas",
+              "kln-nandi.mwa",
+              "kln-nandi.lapat",
+              "kln-nandi.sich",
+              "kln-nandi.til"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u16.l03",
+      "position": 3,
+      "title": "Sit, stand, take",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u16.l03.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.tepi"
+          ],
+          "prompt": {
+            "text": "tebi"
+          },
+          "answer": {
+            "options": [
+              "bite",
+              "sit, live, stay",
+              "stand",
+              "take"
+            ],
+            "correct": 1
+          },
+          "explanation": "tebi means 'sit, live, stay'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tepi"
+            ],
+            "distractor_ids": [
+              "kln-nandi.nam",
+              "kln-nandi.tonon",
+              "kln-nandi.sus"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l03.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.tonon"
+          ],
+          "prompt": {
+            "text": "tonon"
+          },
+          "answer": {
+            "options": [
+              "sit, live, stay",
+              "stand",
+              "take",
+              "jump"
+            ],
+            "correct": 1
+          },
+          "explanation": "tonon means 'stand'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tonon"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tepi",
+              "kln-nandi.nam",
+              "kln-nandi.toromben"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l03.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.nam"
+          ],
+          "prompt": {
+            "text": "nam"
+          },
+          "answer": {
+            "options": [
+              "open",
+              "sit, live, stay",
+              "take",
+              "stand"
+            ],
+            "correct": 2
+          },
+          "explanation": "nam means 'take'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.nam"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tonon",
+              "kln-nandi.tepi",
+              "kln-nandi.ngany"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l03.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.tepi"
+          ],
+          "prompt": {
+            "text_en": "sit, live, stay"
+          },
+          "answer": {
+            "options": [
+              "tebi",
+              "tonon",
+              "nam",
+              "imut"
+            ],
+            "correct": 0
+          },
+          "explanation": "tebi means 'sit, live, stay'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tepi"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tonon",
+              "kln-nandi.nam",
+              "kln-nandi.imut"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l03.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.tonon"
+          ],
+          "prompt": {
+            "text_en": "stand"
+          },
+          "answer": {
+            "options": [
+              "tonon",
+              "ker",
+              "tebi",
+              "nam"
+            ],
+            "correct": 0
+          },
+          "explanation": "tonon means 'stand'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tonon"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tepi",
+              "kln-nandi.nam",
+              "kln-nandi.ker"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l03.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.nam"
+          ],
+          "prompt": {
+            "text_en": "take"
+          },
+          "answer": {
+            "options": [
+              "tebi",
+              "tonon",
+              "nam",
+              "yamat"
+            ],
+            "correct": 2
+          },
+          "explanation": "nam means 'take'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.nam"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tonon",
+              "kln-nandi.tepi",
+              "kln-nandi.yam"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l03.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.tepi",
+            "kln-nandi.tonon",
+            "kln-nandi.nam",
+            "kln-nandi.mwa",
+            "kln-nandi.lapat"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "tebi",
+                "sit, live, stay"
+              ],
+              [
+                "tonon",
+                "stand"
+              ],
+              [
+                "nam",
+                "take"
+              ],
+              [
+                "mwa",
+                "say, speak"
+              ],
+              [
+                "lapat",
+                "run"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tepi",
+              "kln-nandi.tonon",
+              "kln-nandi.nam",
+              "kln-nandi.mwa",
+              "kln-nandi.lapat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u16.l04",
+      "position": 4,
+      "title": "Tie, want, wash",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u16.l04.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.rat"
+          ],
+          "prompt": {
+            "text": "rat"
+          },
+          "answer": {
+            "options": [
+              "tie",
+              "want, wish",
+              "push",
+              "wash, clean"
+            ],
+            "correct": 0
+          },
+          "explanation": "rat means 'tie'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.rat"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mach",
+              "kln-nandi.iun",
+              "kln-nandi.riep"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l04.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.mach"
+          ],
+          "prompt": {
+            "text": "mach"
+          },
+          "answer": {
+            "options": [
+              "want, wish",
+              "tie",
+              "stop",
+              "wash, clean"
+            ],
+            "correct": 0
+          },
+          "explanation": "mach means 'want, wish'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mach"
+            ],
+            "distractor_ids": [
+              "kln-nandi.rat",
+              "kln-nandi.iun",
+              "kln-nandi.rany"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l04.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.iun"
+          ],
+          "prompt": {
+            "text": "iun"
+          },
+          "answer": {
+            "options": [
+              "want, wish",
+              "tie",
+              "it's dry",
+              "wash, clean"
+            ],
+            "correct": 3
+          },
+          "explanation": "iun means 'wash, clean'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.iun"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mach",
+              "kln-nandi.rat",
+              "kln-nandi.yam"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l04.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.rat"
+          ],
+          "prompt": {
+            "text_en": "tie"
+          },
+          "answer": {
+            "options": [
+              "mach",
+              "rat",
+              "iun",
+              "yamat"
+            ],
+            "correct": 1
+          },
+          "explanation": "rat means 'tie'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.rat"
+            ],
+            "distractor_ids": [
+              "kln-nandi.iun",
+              "kln-nandi.mach",
+              "kln-nandi.yam"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l04.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.mach"
+          ],
+          "prompt": {
+            "text_en": "want, wish"
+          },
+          "answer": {
+            "options": [
+              "iun",
+              "rat",
+              "konor",
+              "mach"
+            ],
+            "correct": 3
+          },
+          "explanation": "mach means 'want, wish'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mach"
+            ],
+            "distractor_ids": [
+              "kln-nandi.rat",
+              "kln-nandi.iun",
+              "kln-nandi.konor"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l04.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.iun"
+          ],
+          "prompt": {
+            "text_en": "wash, clean"
+          },
+          "answer": {
+            "options": [
+              "som",
+              "mach",
+              "rat",
+              "iun"
+            ],
+            "correct": 3
+          },
+          "explanation": "iun means 'wash, clean'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.iun"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mach",
+              "kln-nandi.rat",
+              "kln-nandi.som"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l04.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.rat",
+            "kln-nandi.mach",
+            "kln-nandi.iun",
+            "kln-nandi.mwa",
+            "kln-nandi.lapat"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "rat",
+                "tie"
+              ],
+              [
+                "mach",
+                "want, wish"
+              ],
+              [
+                "iun",
+                "wash, clean"
+              ],
+              [
+                "mwa",
+                "say, speak"
+              ],
+              [
+                "lapat",
+                "run"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.rat",
+              "kln-nandi.mach",
+              "kln-nandi.iun",
+              "kln-nandi.mwa",
+              "kln-nandi.lapat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u16.l05",
+      "position": 5,
+      "title": "Abuse, ask, call",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u16.l05.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.chup"
+          ],
+          "prompt": {
+            "text": "chup"
+          },
+          "answer": {
+            "options": [
+              "know",
+              "ask",
+              "call",
+              "abuse"
+            ],
+            "correct": 3
+          },
+          "explanation": "chup means 'abuse'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.chup"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kur",
+              "kln-nandi.tep",
+              "kln-nandi.nai"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l05.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.tep"
+          ],
+          "prompt": {
+            "text": "tep"
+          },
+          "answer": {
+            "options": [
+              "ask",
+              "abuse",
+              "want, wish",
+              "call"
+            ],
+            "correct": 0
+          },
+          "explanation": "tep means 'ask'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tep"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kur",
+              "kln-nandi.chup",
+              "kln-nandi.mach"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l05.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kur"
+          ],
+          "prompt": {
+            "text": "kur"
+          },
+          "answer": {
+            "options": [
+              "ask",
+              "wait",
+              "call",
+              "abuse"
+            ],
+            "correct": 2
+          },
+          "explanation": "kur means 'call'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kur"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tep",
+              "kln-nandi.chup",
+              "kln-nandi.kany"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l05.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.chup"
+          ],
+          "prompt": {
+            "text_en": "abuse"
+          },
+          "answer": {
+            "options": [
+              "tep",
+              "kur",
+              "chup",
+              "mwa"
+            ],
+            "correct": 2
+          },
+          "explanation": "chup means 'abuse'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.chup"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tep",
+              "kln-nandi.kur",
+              "kln-nandi.mwa"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l05.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.tep"
+          ],
+          "prompt": {
+            "text_en": "ask"
+          },
+          "answer": {
+            "options": [
+              "okte",
+              "chup",
+              "tep",
+              "kur"
+            ],
+            "correct": 2
+          },
+          "explanation": "tep means 'ask'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tep"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kur",
+              "kln-nandi.chup",
+              "kln-nandi.riep"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l05.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kur"
+          ],
+          "prompt": {
+            "text_en": "call"
+          },
+          "answer": {
+            "options": [
+              "tep",
+              "kur",
+              "iun",
+              "chup"
+            ],
+            "correct": 1
+          },
+          "explanation": "kur means 'call'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kur"
+            ],
+            "distractor_ids": [
+              "kln-nandi.chup",
+              "kln-nandi.tep",
+              "kln-nandi.iun"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l05.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.chup",
+            "kln-nandi.tep",
+            "kln-nandi.kur",
+            "kln-nandi.nam",
+            "kln-nandi.sus"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "chup",
+                "abuse"
+              ],
+              [
+                "tep",
+                "ask"
+              ],
+              [
+                "kur",
+                "call"
+              ],
+              [
+                "nam",
+                "take"
+              ],
+              [
+                "sus",
+                "bite"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.chup",
+              "kln-nandi.tep",
+              "kln-nandi.kur",
+              "kln-nandi.nam",
+              "kln-nandi.sus"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u16.l06",
+      "position": 6,
+      "title": "Hit, kill, open",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u16.l06.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.pir"
+          ],
+          "prompt": {
+            "text": "pir"
+          },
+          "answer": {
+            "options": [
+              "kill",
+              "hit, strike",
+              "say, speak",
+              "open"
+            ],
+            "correct": 1
+          },
+          "explanation": "pir means 'hit, strike'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.pir"
+            ],
+            "distractor_ids": [
+              "kln-nandi.par",
+              "kln-nandi.ngany",
+              "kln-nandi.mwa"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l06.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.par"
+          ],
+          "prompt": {
+            "text": "bar"
+          },
+          "answer": {
+            "options": [
+              "hit, strike",
+              "kill",
+              "hear, listen, understand",
+              "open"
+            ],
+            "correct": 1
+          },
+          "explanation": "bar means 'kill'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.par"
+            ],
+            "distractor_ids": [
+              "kln-nandi.pir",
+              "kln-nandi.ngany",
+              "kln-nandi.kas"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l06.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.ngany"
+          ],
+          "prompt": {
+            "text": "ngany"
+          },
+          "answer": {
+            "options": [
+              "open",
+              "hit, strike",
+              "sit, live, stay",
+              "kill"
+            ],
+            "correct": 0
+          },
+          "explanation": "ngany means 'open'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ngany"
+            ],
+            "distractor_ids": [
+              "kln-nandi.par",
+              "kln-nandi.pir",
+              "kln-nandi.tepi"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l06.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.pir"
+          ],
+          "prompt": {
+            "text_en": "hit, strike"
+          },
+          "answer": {
+            "options": [
+              "bar",
+              "ngany",
+              "mach",
+              "pir"
+            ],
+            "correct": 3
+          },
+          "explanation": "pir means 'hit, strike'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.pir"
+            ],
+            "distractor_ids": [
+              "kln-nandi.par",
+              "kln-nandi.ngany",
+              "kln-nandi.mach"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l06.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.par"
+          ],
+          "prompt": {
+            "text_en": "kill"
+          },
+          "answer": {
+            "options": [
+              "tar",
+              "ngany",
+              "pir",
+              "bar"
+            ],
+            "correct": 3
+          },
+          "explanation": "bar means 'kill'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.par"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ngany",
+              "kln-nandi.pir",
+              "kln-nandi.poroch"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l06.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.ngany"
+          ],
+          "prompt": {
+            "text_en": "open"
+          },
+          "answer": {
+            "options": [
+              "pir",
+              "ipwat",
+              "bar",
+              "ngany"
+            ],
+            "correct": 3
+          },
+          "explanation": "ngany means 'open'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ngany"
+            ],
+            "distractor_ids": [
+              "kln-nandi.par",
+              "kln-nandi.pir",
+              "kln-nandi.ipwat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l06.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.pir",
+            "kln-nandi.par",
+            "kln-nandi.ngany",
+            "kln-nandi.iun",
+            "kln-nandi.til"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "pir",
+                "hit, strike"
+              ],
+              [
+                "bar",
+                "kill"
+              ],
+              [
+                "ngany",
+                "open"
+              ],
+              [
+                "iun",
+                "wash, clean"
+              ],
+              [
+                "til",
+                "cut"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.pir",
+              "kln-nandi.par",
+              "kln-nandi.ngany",
+              "kln-nandi.iun",
+              "kln-nandi.til"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u16.l07",
+      "position": 7,
+      "title": "Ask, push, put",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u16.l07.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.som"
+          ],
+          "prompt": {
+            "text": "som"
+          },
+          "answer": {
+            "options": [
+              "push",
+              "ask",
+              "say, speak",
+              "put"
+            ],
+            "correct": 1
+          },
+          "explanation": "som means 'ask'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.som"
+            ],
+            "distractor_ids": [
+              "kln-nandi.konor",
+              "kln-nandi.riep",
+              "kln-nandi.mwa"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l07.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.riep"
+          ],
+          "prompt": {
+            "text": "okte"
+          },
+          "answer": {
+            "options": [
+              "push",
+              "ask",
+              "put",
+              "hear, listen, understand"
+            ],
+            "correct": 0
+          },
+          "explanation": "okte means 'push'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.riep"
+            ],
+            "distractor_ids": [
+              "kln-nandi.konor",
+              "kln-nandi.som",
+              "kln-nandi.kas"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l07.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.konor"
+          ],
+          "prompt": {
+            "text": "konor"
+          },
+          "answer": {
+            "options": [
+              "put",
+              "hear, listen, understand",
+              "push",
+              "ask"
+            ],
+            "correct": 0
+          },
+          "explanation": "konor means 'put'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.konor"
+            ],
+            "distractor_ids": [
+              "kln-nandi.riep",
+              "kln-nandi.som",
+              "kln-nandi.kas"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l07.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.som"
+          ],
+          "prompt": {
+            "text_en": "ask"
+          },
+          "answer": {
+            "options": [
+              "konor",
+              "okte",
+              "som",
+              "lapat"
+            ],
+            "correct": 2
+          },
+          "explanation": "som means 'ask'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.som"
+            ],
+            "distractor_ids": [
+              "kln-nandi.riep",
+              "kln-nandi.konor",
+              "kln-nandi.lapat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l07.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.riep"
+          ],
+          "prompt": {
+            "text_en": "push"
+          },
+          "answer": {
+            "options": [
+              "okte",
+              "tonon",
+              "som",
+              "konor"
+            ],
+            "correct": 0
+          },
+          "explanation": "okte means 'push'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.riep"
+            ],
+            "distractor_ids": [
+              "kln-nandi.konor",
+              "kln-nandi.som",
+              "kln-nandi.rany"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l07.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.konor"
+          ],
+          "prompt": {
+            "text_en": "put"
+          },
+          "answer": {
+            "options": [
+              "som",
+              "okte",
+              "mach",
+              "konor"
+            ],
+            "correct": 3
+          },
+          "explanation": "konor means 'put'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.konor"
+            ],
+            "distractor_ids": [
+              "kln-nandi.riep",
+              "kln-nandi.som",
+              "kln-nandi.mach"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l07.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.som",
+            "kln-nandi.riep",
+            "kln-nandi.konor",
+            "kln-nandi.pir",
+            "kln-nandi.ngany"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "som",
+                "ask"
+              ],
+              [
+                "okte",
+                "push"
+              ],
+              [
+                "konor",
+                "put"
+              ],
+              [
+                "pir",
+                "hit, strike"
+              ],
+              [
+                "ngany",
+                "open"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.som",
+              "kln-nandi.riep",
+              "kln-nandi.konor",
+              "kln-nandi.pir",
+              "kln-nandi.ngany"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u16.l08",
+      "position": 8,
+      "title": "Shut, steal, stop",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u16.l08.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.ker"
+          ],
+          "prompt": {
+            "text": "ker"
+          },
+          "answer": {
+            "options": [
+              "shut",
+              "steal",
+              "remember, think",
+              "stop"
+            ],
+            "correct": 0
+          },
+          "explanation": "ker means 'shut'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ker"
+            ],
+            "distractor_ids": [
+              "kln-nandi.rany",
+              "kln-nandi.chor",
+              "kln-nandi.ipwat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l08.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.chor"
+          ],
+          "prompt": {
+            "text": "chor"
+          },
+          "answer": {
+            "options": [
+              "put",
+              "stop",
+              "shut",
+              "steal"
+            ],
+            "correct": 3
+          },
+          "explanation": "chor means 'steal'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.chor"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ker",
+              "kln-nandi.rany",
+              "kln-nandi.konor"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l08.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.rany"
+          ],
+          "prompt": {
+            "text": "tonon"
+          },
+          "answer": {
+            "options": [
+              "steal",
+              "stop",
+              "tie",
+              "shut"
+            ],
+            "correct": 1
+          },
+          "explanation": "tonon means 'stop'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.rany"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ker",
+              "kln-nandi.chor",
+              "kln-nandi.rat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l08.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.ker"
+          ],
+          "prompt": {
+            "text_en": "shut"
+          },
+          "answer": {
+            "options": [
+              "chor",
+              "ker",
+              "tonon",
+              "bar"
+            ],
+            "correct": 1
+          },
+          "explanation": "ker means 'shut'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ker"
+            ],
+            "distractor_ids": [
+              "kln-nandi.chor",
+              "kln-nandi.rany",
+              "kln-nandi.par"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l08.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.chor"
+          ],
+          "prompt": {
+            "text_en": "steal"
+          },
+          "answer": {
+            "options": [
+              "iun",
+              "ker",
+              "tonon",
+              "chor"
+            ],
+            "correct": 3
+          },
+          "explanation": "chor means 'steal'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.chor"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ker",
+              "kln-nandi.rany",
+              "kln-nandi.iun"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l08.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.rany"
+          ],
+          "prompt": {
+            "text_en": "stop"
+          },
+          "answer": {
+            "options": [
+              "ker",
+              "chor",
+              "pir",
+              "tonon"
+            ],
+            "correct": 3
+          },
+          "explanation": "tonon means 'stop'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.rany"
+            ],
+            "distractor_ids": [
+              "kln-nandi.chor",
+              "kln-nandi.ker",
+              "kln-nandi.pir"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l08.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.ker",
+            "kln-nandi.chor",
+            "kln-nandi.rany",
+            "kln-nandi.som",
+            "kln-nandi.par"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "ker",
+                "shut"
+              ],
+              [
+                "chor",
+                "steal"
+              ],
+              [
+                "tonon",
+                "stop"
+              ],
+              [
+                "som",
+                "ask"
+              ],
+              [
+                "bar",
+                "kill"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ker",
+              "kln-nandi.chor",
+              "kln-nandi.rany",
+              "kln-nandi.som",
+              "kln-nandi.par"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u16.l09",
+      "position": 9,
+      "title": "Wait, touch, look",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u16.l09.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kany"
+          ],
+          "prompt": {
+            "text": "kany"
+          },
+          "answer": {
+            "options": [
+              "look",
+              "touch",
+              "wait",
+              "play"
+            ],
+            "correct": 2
+          },
+          "explanation": "kany means 'wait'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kany"
+            ],
+            "distractor_ids": [
+              "kln-nandi.iro",
+              "kln-nandi.tua",
+              "kln-nandi.ureren"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l09.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.tua"
+          ],
+          "prompt": {
+            "text": "tua"
+          },
+          "answer": {
+            "options": [
+              "look",
+              "wait",
+              "touch",
+              "abuse"
+            ],
+            "correct": 2
+          },
+          "explanation": "tua means 'touch'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tua"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kany",
+              "kln-nandi.iro",
+              "kln-nandi.chup"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l09.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.iro"
+          ],
+          "prompt": {
+            "text": "iro"
+          },
+          "answer": {
+            "options": [
+              "look",
+              "wait",
+              "kill",
+              "touch"
+            ],
+            "correct": 0
+          },
+          "explanation": "iro means 'look'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.iro"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kany",
+              "kln-nandi.tua",
+              "kln-nandi.par"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l09.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kany"
+          ],
+          "prompt": {
+            "text_en": "wait"
+          },
+          "answer": {
+            "options": [
+              "imut",
+              "kany",
+              "iro",
+              "tua"
+            ],
+            "correct": 1
+          },
+          "explanation": "kany means 'wait'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kany"
+            ],
+            "distractor_ids": [
+              "kln-nandi.iro",
+              "kln-nandi.tua",
+              "kln-nandi.imut"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l09.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.tua"
+          ],
+          "prompt": {
+            "text_en": "touch"
+          },
+          "answer": {
+            "options": [
+              "kany",
+              "pir",
+              "tua",
+              "iro"
+            ],
+            "correct": 2
+          },
+          "explanation": "tua means 'touch'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tua"
+            ],
+            "distractor_ids": [
+              "kln-nandi.iro",
+              "kln-nandi.kany",
+              "kln-nandi.pir"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l09.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.iro"
+          ],
+          "prompt": {
+            "text_en": "look"
+          },
+          "answer": {
+            "options": [
+              "konor",
+              "iro",
+              "kany",
+              "tua"
+            ],
+            "correct": 1
+          },
+          "explanation": "iro means 'look'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.iro"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kany",
+              "kln-nandi.tua",
+              "kln-nandi.konor"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l09.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.kany",
+            "kln-nandi.tua",
+            "kln-nandi.iro",
+            "kln-nandi.kas",
+            "kln-nandi.mwa"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "kany",
+                "wait"
+              ],
+              [
+                "tua",
+                "touch"
+              ],
+              [
+                "iro",
+                "look"
+              ],
+              [
+                "kas",
+                "hear, listen, understand"
+              ],
+              [
+                "mwa",
+                "say, speak"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kany",
+              "kln-nandi.tua",
+              "kln-nandi.iro",
+              "kln-nandi.kas",
+              "kln-nandi.mwa"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u16.l10",
+      "position": 10,
+      "title": "Know, sing, remember",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u16.l10.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.nai"
+          ],
+          "prompt": {
+            "text": "nai"
+          },
+          "answer": {
+            "options": [
+              "know",
+              "remember, think",
+              "hear, listen, understand",
+              "sing"
+            ],
+            "correct": 0
+          },
+          "explanation": "nai means 'know'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.nai"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tien",
+              "kln-nandi.ipwat",
+              "kln-nandi.kas"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l10.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.tien"
+          ],
+          "prompt": {
+            "text": "tien"
+          },
+          "answer": {
+            "options": [
+              "remember, think",
+              "know",
+              "sing",
+              "stand"
+            ],
+            "correct": 2
+          },
+          "explanation": "tien means 'sing'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tien"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ipwat",
+              "kln-nandi.nai",
+              "kln-nandi.tonon"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l10.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.ipwat"
+          ],
+          "prompt": {
+            "text": "ipwat"
+          },
+          "answer": {
+            "options": [
+              "remember, think",
+              "know",
+              "play",
+              "sing"
+            ],
+            "correct": 0
+          },
+          "explanation": "ipwat means 'remember, think'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ipwat"
+            ],
+            "distractor_ids": [
+              "kln-nandi.nai",
+              "kln-nandi.tien",
+              "kln-nandi.ureren"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l10.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.nai"
+          ],
+          "prompt": {
+            "text_en": "know"
+          },
+          "answer": {
+            "options": [
+              "iun",
+              "tien",
+              "ipwat",
+              "nai"
+            ],
+            "correct": 3
+          },
+          "explanation": "nai means 'know'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.nai"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tien",
+              "kln-nandi.ipwat",
+              "kln-nandi.iun"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l10.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.tien"
+          ],
+          "prompt": {
+            "text_en": "sing"
+          },
+          "answer": {
+            "options": [
+              "tien",
+              "rat",
+              "nai",
+              "ipwat"
+            ],
+            "correct": 0
+          },
+          "explanation": "tien means 'sing'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tien"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ipwat",
+              "kln-nandi.nai",
+              "kln-nandi.rat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l10.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.ipwat"
+          ],
+          "prompt": {
+            "text_en": "remember, think"
+          },
+          "answer": {
+            "options": [
+              "rat",
+              "ipwat",
+              "nai",
+              "tien"
+            ],
+            "correct": 1
+          },
+          "explanation": "ipwat means 'remember, think'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ipwat"
+            ],
+            "distractor_ids": [
+              "kln-nandi.nai",
+              "kln-nandi.tien",
+              "kln-nandi.rat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l10.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.nai",
+            "kln-nandi.tien",
+            "kln-nandi.ipwat",
+            "kln-nandi.chor",
+            "kln-nandi.riep"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "nai",
+                "know"
+              ],
+              [
+                "tien",
+                "sing"
+              ],
+              [
+                "ipwat",
+                "remember, think"
+              ],
+              [
+                "chor",
+                "steal"
+              ],
+              [
+                "okte",
+                "push"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.nai",
+              "kln-nandi.tien",
+              "kln-nandi.ipwat",
+              "kln-nandi.chor",
+              "kln-nandi.riep"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u16.l11",
+      "position": 11,
+      "title": "Send, pull, play",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u16.l11.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.imut"
+          ],
+          "prompt": {
+            "text": "imut"
+          },
+          "answer": {
+            "options": [
+              "take",
+              "play",
+              "pull",
+              "send"
+            ],
+            "correct": 3
+          },
+          "explanation": "imut means 'send'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.imut"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ureren",
+              "kln-nandi.ichut",
+              "kln-nandi.nam"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l11.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.ichut"
+          ],
+          "prompt": {
+            "text": "ichut"
+          },
+          "answer": {
+            "options": [
+              "pull",
+              "play",
+              "send",
+              "touch"
+            ],
+            "correct": 0
+          },
+          "explanation": "ichut means 'pull'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ichut"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ureren",
+              "kln-nandi.imut",
+              "kln-nandi.tua"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l11.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.ureren"
+          ],
+          "prompt": {
+            "text": "ureren"
+          },
+          "answer": {
+            "options": [
+              "play",
+              "pull",
+              "send",
+              "touch"
+            ],
+            "correct": 0
+          },
+          "explanation": "ureren means 'play'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ureren"
+            ],
+            "distractor_ids": [
+              "kln-nandi.imut",
+              "kln-nandi.ichut",
+              "kln-nandi.tua"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l11.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.imut"
+          ],
+          "prompt": {
+            "text_en": "send"
+          },
+          "answer": {
+            "options": [
+              "chup",
+              "imut",
+              "ichut",
+              "ureren"
+            ],
+            "correct": 1
+          },
+          "explanation": "imut means 'send'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.imut"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ichut",
+              "kln-nandi.ureren",
+              "kln-nandi.chup"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l11.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.ichut"
+          ],
+          "prompt": {
+            "text_en": "pull"
+          },
+          "answer": {
+            "options": [
+              "imut",
+              "ureren",
+              "ichut",
+              "sus"
+            ],
+            "correct": 2
+          },
+          "explanation": "ichut means 'pull'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ichut"
+            ],
+            "distractor_ids": [
+              "kln-nandi.imut",
+              "kln-nandi.ureren",
+              "kln-nandi.sus"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l11.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.ureren"
+          ],
+          "prompt": {
+            "text_en": "play"
+          },
+          "answer": {
+            "options": [
+              "imut",
+              "ureren",
+              "yamat",
+              "ichut"
+            ],
+            "correct": 1
+          },
+          "explanation": "ureren means 'play'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ureren"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ichut",
+              "kln-nandi.imut",
+              "kln-nandi.yam"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l11.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.imut",
+            "kln-nandi.ichut",
+            "kln-nandi.ureren",
+            "kln-nandi.mwa",
+            "kln-nandi.iun"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "imut",
+                "send"
+              ],
+              [
+                "ichut",
+                "pull"
+              ],
+              [
+                "ureren",
+                "play"
+              ],
+              [
+                "mwa",
+                "say, speak"
+              ],
+              [
+                "iun",
+                "wash, clean"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.imut",
+              "kln-nandi.ichut",
+              "kln-nandi.ureren",
+              "kln-nandi.mwa",
+              "kln-nandi.iun"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u16.l12",
+      "position": 12,
+      "title": "Jump, finish",
+      "est_minutes": 2,
+      "items": [
+        {
+          "id": "kln-nandi.u16.l12.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.toromben"
+          ],
+          "prompt": {
+            "text": "tilndee"
+          },
+          "answer": {
+            "options": [
+              "touch",
+              "jump",
+              "get, find",
+              "finish"
+            ],
+            "correct": 1
+          },
+          "explanation": "tilndee means 'jump'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.toromben"
+            ],
+            "distractor_ids": [
+              "kln-nandi.poroch",
+              "kln-nandi.tua",
+              "kln-nandi.sich"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l12.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.poroch"
+          ],
+          "prompt": {
+            "text": "tar"
+          },
+          "answer": {
+            "options": [
+              "get, find",
+              "jump",
+              "finish",
+              "hear, listen, understand"
+            ],
+            "correct": 2
+          },
+          "explanation": "tar means 'finish'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.poroch"
+            ],
+            "distractor_ids": [
+              "kln-nandi.toromben",
+              "kln-nandi.kas",
+              "kln-nandi.sich"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l12.i03",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.toromben"
+          ],
+          "prompt": {
+            "text_en": "jump"
+          },
+          "answer": {
+            "options": [
+              "tien",
+              "tar",
+              "ichut",
+              "tilndee"
+            ],
+            "correct": 3
+          },
+          "explanation": "tilndee means 'jump'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.toromben"
+            ],
+            "distractor_ids": [
+              "kln-nandi.poroch",
+              "kln-nandi.tien",
+              "kln-nandi.ichut"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l12.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.poroch"
+          ],
+          "prompt": {
+            "text_en": "finish"
+          },
+          "answer": {
+            "options": [
+              "ngany",
+              "nam",
+              "tilndee",
+              "tar"
+            ],
+            "correct": 3
+          },
+          "explanation": "tar means 'finish'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.poroch"
+            ],
+            "distractor_ids": [
+              "kln-nandi.toromben",
+              "kln-nandi.ngany",
+              "kln-nandi.nam"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l12.i05",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.toromben",
+            "kln-nandi.poroch",
+            "kln-nandi.tua",
+            "kln-nandi.kas",
+            "kln-nandi.mwa"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "tilndee",
+                "jump"
+              ],
+              [
+                "tar",
+                "finish"
+              ],
+              [
+                "tua",
+                "touch"
+              ],
+              [
+                "kas",
+                "hear, listen, understand"
+              ],
+              [
+                "mwa",
+                "say, speak"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.toromben",
+              "kln-nandi.poroch",
+              "kln-nandi.tua",
+              "kln-nandi.kas",
+              "kln-nandi.mwa"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u16.l13",
+      "position": 13,
+      "title": "Swallow, it's dry",
+      "est_minutes": 2,
+      "items": [
+        {
+          "id": "kln-nandi.u16.l13.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.lukui"
+          ],
+          "prompt": {
+            "text": "lugui"
+          },
+          "answer": {
+            "options": [
+              "want, wish",
+              "it's dry",
+              "play",
+              "swallow"
+            ],
+            "correct": 3
+          },
+          "explanation": "lugui means 'swallow'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.lukui"
+            ],
+            "distractor_ids": [
+              "kln-nandi.yam",
+              "kln-nandi.mach",
+              "kln-nandi.ureren"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l13.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.yam"
+          ],
+          "prompt": {
+            "text": "yamat"
+          },
+          "answer": {
+            "options": [
+              "swallow",
+              "cut",
+              "play",
+              "it's dry"
+            ],
+            "correct": 3
+          },
+          "explanation": "yamat means 'it's dry'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.yam"
+            ],
+            "distractor_ids": [
+              "kln-nandi.lukui",
+              "kln-nandi.til",
+              "kln-nandi.ureren"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l13.i03",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.lukui"
+          ],
+          "prompt": {
+            "text_en": "swallow"
+          },
+          "answer": {
+            "options": [
+              "sus",
+              "lugui",
+              "mach",
+              "yamat"
+            ],
+            "correct": 1
+          },
+          "explanation": "lugui means 'swallow'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.lukui"
+            ],
+            "distractor_ids": [
+              "kln-nandi.yam",
+              "kln-nandi.mach",
+              "kln-nandi.sus"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l13.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.yam"
+          ],
+          "prompt": {
+            "text_en": "it's dry"
+          },
+          "answer": {
+            "options": [
+              "yamat",
+              "imut",
+              "tar",
+              "lugui"
+            ],
+            "correct": 0
+          },
+          "explanation": "yamat means 'it's dry'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.yam"
+            ],
+            "distractor_ids": [
+              "kln-nandi.lukui",
+              "kln-nandi.imut",
+              "kln-nandi.poroch"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u16.l13.i05",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.lukui",
+            "kln-nandi.yam",
+            "kln-nandi.kany",
+            "kln-nandi.ichut",
+            "kln-nandi.chup"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "lugui",
+                "swallow"
+              ],
+              [
+                "yamat",
+                "it's dry"
+              ],
+              [
+                "kany",
+                "wait"
+              ],
+              [
+                "ichut",
+                "pull"
+              ],
+              [
+                "chup",
+                "abuse"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.lukui",
+              "kln-nandi.yam",
+              "kln-nandi.kany",
+              "kln-nandi.ichut",
+              "kln-nandi.chup"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    }
+  ]
+}

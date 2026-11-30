@@ -1,0 +1,2302 @@
+{
+  "run_id": "2026-11-30T0336Z-37d960",
+  "created_at": "2026-11-30T03:36:40+00:00",
+  "git_sha": "77c554ea3fbb33d1049edbaa2c052a34dec55547",
+  "git_dirty": true,
+  "config": "units.v1.yaml",
+  "config_sha256": "f024946a02ca60917500fa90d0cb4dbb67171cd16ef83d0a0fed6559003da80a",
+  "lang": "kln-nandi",
+  "units": "1-16",
+  "audio": {
+    "source": "api",
+    "known": true
+  },
+  "auto_verify_templates": false,
+  "template_version": "units-template.v1",
+  "verified_words": 281,
+  "template_items": 655,
+  "files": [
+    "kln-nandi/unit-01-greetings.json",
+    "kln-nandi/unit-02-introductions.json",
+    "kln-nandi/unit-03-numbers.json",
+    "kln-nandi/unit-04-market.json",
+    "kln-nandi/unit-05-food.json",
+    "kln-nandi/unit-06-family.json",
+    "kln-nandi/unit-07-directions.json",
+    "kln-nandi/unit-08-time.json",
+    "kln-nandi/unit-09-work.json",
+    "kln-nandi/unit-10-feelings.json",
+    "kln-nandi/unit-11-body.json",
+    "kln-nandi/unit-12-animals.json",
+    "kln-nandi/unit-13-nature.json",
+    "kln-nandi/unit-14-home.json",
+    "kln-nandi/unit-15-describing.json",
+    "kln-nandi/unit-16-actions.json"
+  ],
+  "unit_plans": [
+    {
+      "unit": "kln-nandi.u01",
+      "topic": "greetings",
+      "file": "unit-01-greetings.json",
+      "created": false,
+      "taught": [
+        "kln-nandi.chamgei",
+        "kln-nandi.iamunee",
+        "kln-nandi.saisere",
+        "kln-nandi.kongoi",
+        "kln-nandi.kongoi_missing"
+      ],
+      "new": [
+        "kln-nandi.achamegei",
+        "kln-nandi.sopai",
+        "kln-nandi.takwenya"
+      ],
+      "waiting": [],
+      "skipped": [],
+      "listen_waiting": [],
+      "pending_with_topic": 0,
+      "lessons": [
+        {
+          "id": "kln-nandi.u01.l03",
+          "kind": "new",
+          "words": [
+            "kln-nandi.achamegei",
+            "kln-nandi.sopai",
+            "kln-nandi.takwenya"
+          ],
+          "items": [
+            "kln-nandi.u01.l03.i01",
+            "kln-nandi.u01.l03.i02",
+            "kln-nandi.u01.l03.i03",
+            "kln-nandi.u01.l03.i04",
+            "kln-nandi.u01.l03.i05",
+            "kln-nandi.u01.l03.i06",
+            "kln-nandi.u01.l03.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u01.l04",
+          "kind": "listen",
+          "words": [
+            "kln-nandi.chamgei",
+            "kln-nandi.iamunee",
+            "kln-nandi.kongoi",
+            "kln-nandi.kongoi_missing"
+          ],
+          "items": [
+            "kln-nandi.u01.l04.i01",
+            "kln-nandi.u01.l04.i02",
+            "kln-nandi.u01.l04.i03",
+            "kln-nandi.u01.l04.i04",
+            "kln-nandi.u01.l04.i05"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "kln-nandi.u02",
+      "topic": "introductions",
+      "file": "unit-02-introductions.json",
+      "created": true,
+      "taught": [],
+      "new": [
+        "kln-nandi.lokoiyot",
+        "kln-nandi.punyot",
+        "kln-nandi.choruet",
+        "kln-nandi.chiito",
+        "kln-nandi.piik",
+        "kln-nandi.kainet",
+        "kln-nandi.lembechet",
+        "kln-nandi.makoriot",
+        "kln-nandi.korket",
+        "kln-nandi.ngoliot",
+        "kln-nandi.imanet",
+        "kln-nandi.toot",
+        "kln-nandi.chorin",
+        "kln-nandi.kapchemosin",
+        "kln-nandi.ane",
+        "kln-nandi.inye",
+        "kln-nandi.inendet",
+        "kln-nandi.achek",
+        "kln-nandi.okwek",
+        "kln-nandi.ichek",
+        "kln-nandi.ngo",
+        "kln-nandi.ne",
+        "kln-nandi.wei",
+        "kln-nandi.achecha"
+      ],
+      "waiting": [],
+      "skipped": [],
+      "listen_waiting": [],
+      "pending_with_topic": 0,
+      "lessons": [
+        {
+          "id": "kln-nandi.u02.l01",
+          "kind": "new",
+          "words": [
+            "kln-nandi.lokoiyot",
+            "kln-nandi.punyot",
+            "kln-nandi.choruet"
+          ],
+          "items": [
+            "kln-nandi.u02.l01.i01",
+            "kln-nandi.u02.l01.i02",
+            "kln-nandi.u02.l01.i03",
+            "kln-nandi.u02.l01.i04",
+            "kln-nandi.u02.l01.i05",
+            "kln-nandi.u02.l01.i06",
+            "kln-nandi.u02.l01.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u02.l02",
+          "kind": "new",
+          "words": [
+            "kln-nandi.chiito",
+            "kln-nandi.piik",
+            "kln-nandi.kainet"
+          ],
+          "items": [
+            "kln-nandi.u02.l02.i01",
+            "kln-nandi.u02.l02.i02",
+            "kln-nandi.u02.l02.i03",
+            "kln-nandi.u02.l02.i04",
+            "kln-nandi.u02.l02.i05",
+            "kln-nandi.u02.l02.i06",
+            "kln-nandi.u02.l02.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u02.l03",
+          "kind": "new",
+          "words": [
+            "kln-nandi.lembechet",
+            "kln-nandi.makoriot",
+            "kln-nandi.korket"
+          ],
+          "items": [
+            "kln-nandi.u02.l03.i01",
+            "kln-nandi.u02.l03.i02",
+            "kln-nandi.u02.l03.i03",
+            "kln-nandi.u02.l03.i04",
+            "kln-nandi.u02.l03.i05",
+            "kln-nandi.u02.l03.i06",
+            "kln-nandi.u02.l03.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u02.l04",
+          "kind": "new",
+          "words": [
+            "kln-nandi.ngoliot",
+            "kln-nandi.imanet",
+            "kln-nandi.toot"
+          ],
+          "items": [
+            "kln-nandi.u02.l04.i01",
+            "kln-nandi.u02.l04.i02",
+            "kln-nandi.u02.l04.i03",
+            "kln-nandi.u02.l04.i04",
+            "kln-nandi.u02.l04.i05",
+            "kln-nandi.u02.l04.i06",
+            "kln-nandi.u02.l04.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u02.l05",
+          "kind": "new",
+          "words": [
+            "kln-nandi.chorin",
+            "kln-nandi.kapchemosin",
+            "kln-nandi.ane"
+          ],
+          "items": [
+            "kln-nandi.u02.l05.i01",
+            "kln-nandi.u02.l05.i02",
+            "kln-nandi.u02.l05.i03",
+            "kln-nandi.u02.l05.i04",
+            "kln-nandi.u02.l05.i05",
+            "kln-nandi.u02.l05.i06",
+            "kln-nandi.u02.l05.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u02.l06",
+          "kind": "new",
+          "words": [
+            "kln-nandi.inye",
+            "kln-nandi.inendet",
+            "kln-nandi.achek"
+          ],
+          "items": [
+            "kln-nandi.u02.l06.i01",
+            "kln-nandi.u02.l06.i02",
+            "kln-nandi.u02.l06.i03",
+            "kln-nandi.u02.l06.i04",
+            "kln-nandi.u02.l06.i05",
+            "kln-nandi.u02.l06.i06",
+            "kln-nandi.u02.l06.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u02.l07",
+          "kind": "new",
+          "words": [
+            "kln-nandi.okwek",
+            "kln-nandi.ichek",
+            "kln-nandi.ngo"
+          ],
+          "items": [
+            "kln-nandi.u02.l07.i01",
+            "kln-nandi.u02.l07.i02",
+            "kln-nandi.u02.l07.i03",
+            "kln-nandi.u02.l07.i04",
+            "kln-nandi.u02.l07.i05",
+            "kln-nandi.u02.l07.i06",
+            "kln-nandi.u02.l07.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u02.l08",
+          "kind": "new",
+          "words": [
+            "kln-nandi.ne",
+            "kln-nandi.wei",
+            "kln-nandi.achecha"
+          ],
+          "items": [
+            "kln-nandi.u02.l08.i01",
+            "kln-nandi.u02.l08.i02",
+            "kln-nandi.u02.l08.i03",
+            "kln-nandi.u02.l08.i04",
+            "kln-nandi.u02.l08.i05",
+            "kln-nandi.u02.l08.i06",
+            "kln-nandi.u02.l08.i07"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "kln-nandi.u03",
+      "topic": "numbers",
+      "file": "unit-03-numbers.json",
+      "created": true,
+      "taught": [],
+      "new": [
+        "kln-nandi.akenge",
+        "kln-nandi.aeng",
+        "kln-nandi.somok",
+        "kln-nandi.angwan",
+        "kln-nandi.mut",
+        "kln-nandi.illo",
+        "kln-nandi.tisap",
+        "kln-nandi.sisiit",
+        "kln-nandi.sokol",
+        "kln-nandi.taman",
+        "kln-nandi.tiptem",
+        "kln-nandi.sosom",
+        "kln-nandi.artam",
+        "kln-nandi.konom",
+        "kln-nandi.pokol",
+        "kln-nandi.ata"
+      ],
+      "waiting": [],
+      "skipped": [],
+      "listen_waiting": [],
+      "pending_with_topic": 0,
+      "lessons": [
+        {
+          "id": "kln-nandi.u03.l01",
+          "kind": "new",
+          "words": [
+            "kln-nandi.akenge",
+            "kln-nandi.aeng",
+            "kln-nandi.somok"
+          ],
+          "items": [
+            "kln-nandi.u03.l01.i01",
+            "kln-nandi.u03.l01.i02",
+            "kln-nandi.u03.l01.i03",
+            "kln-nandi.u03.l01.i04",
+            "kln-nandi.u03.l01.i05",
+            "kln-nandi.u03.l01.i06",
+            "kln-nandi.u03.l01.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u03.l02",
+          "kind": "new",
+          "words": [
+            "kln-nandi.angwan",
+            "kln-nandi.mut",
+            "kln-nandi.illo"
+          ],
+          "items": [
+            "kln-nandi.u03.l02.i01",
+            "kln-nandi.u03.l02.i02",
+            "kln-nandi.u03.l02.i03",
+            "kln-nandi.u03.l02.i04",
+            "kln-nandi.u03.l02.i05",
+            "kln-nandi.u03.l02.i06",
+            "kln-nandi.u03.l02.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u03.l03",
+          "kind": "new",
+          "words": [
+            "kln-nandi.tisap",
+            "kln-nandi.sisiit",
+            "kln-nandi.sokol"
+          ],
+          "items": [
+            "kln-nandi.u03.l03.i01",
+            "kln-nandi.u03.l03.i02",
+            "kln-nandi.u03.l03.i03",
+            "kln-nandi.u03.l03.i04",
+            "kln-nandi.u03.l03.i05",
+            "kln-nandi.u03.l03.i06",
+            "kln-nandi.u03.l03.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u03.l04",
+          "kind": "new",
+          "words": [
+            "kln-nandi.taman",
+            "kln-nandi.tiptem",
+            "kln-nandi.sosom"
+          ],
+          "items": [
+            "kln-nandi.u03.l04.i01",
+            "kln-nandi.u03.l04.i02",
+            "kln-nandi.u03.l04.i03",
+            "kln-nandi.u03.l04.i04",
+            "kln-nandi.u03.l04.i05",
+            "kln-nandi.u03.l04.i06",
+            "kln-nandi.u03.l04.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u03.l05",
+          "kind": "new",
+          "words": [
+            "kln-nandi.artam",
+            "kln-nandi.konom"
+          ],
+          "items": [
+            "kln-nandi.u03.l05.i01",
+            "kln-nandi.u03.l05.i02",
+            "kln-nandi.u03.l05.i03",
+            "kln-nandi.u03.l05.i04",
+            "kln-nandi.u03.l05.i05"
+          ]
+        },
+        {
+          "id": "kln-nandi.u03.l06",
+          "kind": "new",
+          "words": [
+            "kln-nandi.pokol",
+            "kln-nandi.ata"
+          ],
+          "items": [
+            "kln-nandi.u03.l06.i01",
+            "kln-nandi.u03.l06.i02",
+            "kln-nandi.u03.l06.i03",
+            "kln-nandi.u03.l06.i04",
+            "kln-nandi.u03.l06.i05"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "kln-nandi.u04",
+      "topic": "market",
+      "file": "unit-04-market.json",
+      "created": true,
+      "taught": [],
+      "new": [
+        "kln-nandi.lolet",
+        "kln-nandi.kapwaliot",
+        "kln-nandi.al"
+      ],
+      "waiting": [],
+      "skipped": [],
+      "listen_waiting": [],
+      "pending_with_topic": 0,
+      "lessons": [
+        {
+          "id": "kln-nandi.u04.l01",
+          "kind": "new",
+          "words": [
+            "kln-nandi.lolet",
+            "kln-nandi.kapwaliot",
+            "kln-nandi.al"
+          ],
+          "items": [
+            "kln-nandi.u04.l01.i01",
+            "kln-nandi.u04.l01.i02",
+            "kln-nandi.u04.l01.i03",
+            "kln-nandi.u04.l01.i04",
+            "kln-nandi.u04.l01.i05",
+            "kln-nandi.u04.l01.i06",
+            "kln-nandi.u04.l01.i07"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "kln-nandi.u05",
+      "topic": "food",
+      "file": "unit-05-food.json",
+      "created": true,
+      "taught": [],
+      "new": [
+        "kln-nandi.injiriot",
+        "kln-nandi.omdit",
+        "kln-nandi.makomyat",
+        "kln-nandi.maiyat",
+        "kln-nandi.ipandiat",
+        "kln-nandi.cheko",
+        "kln-nandi.kumiat",
+        "kln-nandi.chepkeswet",
+        "kln-nandi.pendo",
+        "kln-nandi.teret",
+        "kln-nandi.munyuk",
+        "kln-nandi.koiita",
+        "kln-nandi.pek",
+        "kln-nandi.segetiet",
+        "kln-nandi.inguot",
+        "kln-nandi.am"
+      ],
+      "waiting": [],
+      "skipped": [],
+      "listen_waiting": [],
+      "pending_with_topic": 0,
+      "lessons": [
+        {
+          "id": "kln-nandi.u05.l01",
+          "kind": "new",
+          "words": [
+            "kln-nandi.injiriot",
+            "kln-nandi.omdit",
+            "kln-nandi.makomyat"
+          ],
+          "items": [
+            "kln-nandi.u05.l01.i01",
+            "kln-nandi.u05.l01.i02",
+            "kln-nandi.u05.l01.i03",
+            "kln-nandi.u05.l01.i04",
+            "kln-nandi.u05.l01.i05",
+            "kln-nandi.u05.l01.i06",
+            "kln-nandi.u05.l01.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u05.l02",
+          "kind": "new",
+          "words": [
+            "kln-nandi.maiyat",
+            "kln-nandi.ipandiat",
+            "kln-nandi.cheko"
+          ],
+          "items": [
+            "kln-nandi.u05.l02.i01",
+            "kln-nandi.u05.l02.i02",
+            "kln-nandi.u05.l02.i03",
+            "kln-nandi.u05.l02.i04",
+            "kln-nandi.u05.l02.i05",
+            "kln-nandi.u05.l02.i06",
+            "kln-nandi.u05.l02.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u05.l03",
+          "kind": "new",
+          "words": [
+            "kln-nandi.kumiat",
+            "kln-nandi.chepkeswet",
+            "kln-nandi.pendo"
+          ],
+          "items": [
+            "kln-nandi.u05.l03.i01",
+            "kln-nandi.u05.l03.i02",
+            "kln-nandi.u05.l03.i03",
+            "kln-nandi.u05.l03.i04",
+            "kln-nandi.u05.l03.i05",
+            "kln-nandi.u05.l03.i06",
+            "kln-nandi.u05.l03.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u05.l04",
+          "kind": "new",
+          "words": [
+            "kln-nandi.teret",
+            "kln-nandi.munyuk",
+            "kln-nandi.koiita"
+          ],
+          "items": [
+            "kln-nandi.u05.l04.i01",
+            "kln-nandi.u05.l04.i02",
+            "kln-nandi.u05.l04.i03",
+            "kln-nandi.u05.l04.i04",
+            "kln-nandi.u05.l04.i05",
+            "kln-nandi.u05.l04.i06",
+            "kln-nandi.u05.l04.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u05.l05",
+          "kind": "new",
+          "words": [
+            "kln-nandi.pek",
+            "kln-nandi.segetiet"
+          ],
+          "items": [
+            "kln-nandi.u05.l05.i01",
+            "kln-nandi.u05.l05.i02",
+            "kln-nandi.u05.l05.i03",
+            "kln-nandi.u05.l05.i04",
+            "kln-nandi.u05.l05.i05"
+          ]
+        },
+        {
+          "id": "kln-nandi.u05.l06",
+          "kind": "new",
+          "words": [
+            "kln-nandi.inguot",
+            "kln-nandi.am"
+          ],
+          "items": [
+            "kln-nandi.u05.l06.i01",
+            "kln-nandi.u05.l06.i02",
+            "kln-nandi.u05.l06.i03",
+            "kln-nandi.u05.l06.i04",
+            "kln-nandi.u05.l06.i05"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "kln-nandi.u06",
+      "topic": "family",
+      "file": "unit-06-family.json",
+      "created": true,
+      "taught": [],
+      "new": [
+        "kln-nandi.lakwet",
+        "kln-nandi.kwanda",
+        "kln-nandi.chereret",
+        "kln-nandi.kiplekwet",
+        "kln-nandi.ngetet",
+        "kln-nandi.poiyot",
+        "kln-nandi.chepto",
+        "kln-nandi.inguget",
+        "kln-nandi.ingogiet",
+        "kln-nandi.kametit",
+        "kln-nandi.manongotiot",
+        "kln-nandi.kwando",
+        "kln-nandi.saramiat",
+        "kln-nandi.saramek",
+        "kln-nandi.imamet",
+        "kln-nandi.itun"
+      ],
+      "waiting": [],
+      "skipped": [],
+      "listen_waiting": [],
+      "pending_with_topic": 0,
+      "lessons": [
+        {
+          "id": "kln-nandi.u06.l01",
+          "kind": "new",
+          "words": [
+            "kln-nandi.lakwet",
+            "kln-nandi.kwanda",
+            "kln-nandi.chereret"
+          ],
+          "items": [
+            "kln-nandi.u06.l01.i01",
+            "kln-nandi.u06.l01.i02",
+            "kln-nandi.u06.l01.i03",
+            "kln-nandi.u06.l01.i04",
+            "kln-nandi.u06.l01.i05",
+            "kln-nandi.u06.l01.i06",
+            "kln-nandi.u06.l01.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u06.l02",
+          "kind": "new",
+          "words": [
+            "kln-nandi.kiplekwet",
+            "kln-nandi.ngetet",
+            "kln-nandi.poiyot"
+          ],
+          "items": [
+            "kln-nandi.u06.l02.i01",
+            "kln-nandi.u06.l02.i02",
+            "kln-nandi.u06.l02.i03",
+            "kln-nandi.u06.l02.i04",
+            "kln-nandi.u06.l02.i05",
+            "kln-nandi.u06.l02.i06",
+            "kln-nandi.u06.l02.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u06.l03",
+          "kind": "new",
+          "words": [
+            "kln-nandi.chepto",
+            "kln-nandi.inguget",
+            "kln-nandi.ingogiet"
+          ],
+          "items": [
+            "kln-nandi.u06.l03.i01",
+            "kln-nandi.u06.l03.i02",
+            "kln-nandi.u06.l03.i03",
+            "kln-nandi.u06.l03.i04",
+            "kln-nandi.u06.l03.i05",
+            "kln-nandi.u06.l03.i06",
+            "kln-nandi.u06.l03.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u06.l04",
+          "kind": "new",
+          "words": [
+            "kln-nandi.kametit",
+            "kln-nandi.manongotiot",
+            "kln-nandi.kwando"
+          ],
+          "items": [
+            "kln-nandi.u06.l04.i01",
+            "kln-nandi.u06.l04.i02",
+            "kln-nandi.u06.l04.i03",
+            "kln-nandi.u06.l04.i04",
+            "kln-nandi.u06.l04.i05",
+            "kln-nandi.u06.l04.i06",
+            "kln-nandi.u06.l04.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u06.l05",
+          "kind": "new",
+          "words": [
+            "kln-nandi.saramiat",
+            "kln-nandi.saramek"
+          ],
+          "items": [
+            "kln-nandi.u06.l05.i01",
+            "kln-nandi.u06.l05.i02",
+            "kln-nandi.u06.l05.i03",
+            "kln-nandi.u06.l05.i04",
+            "kln-nandi.u06.l05.i05"
+          ]
+        },
+        {
+          "id": "kln-nandi.u06.l06",
+          "kind": "new",
+          "words": [
+            "kln-nandi.imamet",
+            "kln-nandi.itun"
+          ],
+          "items": [
+            "kln-nandi.u06.l06.i01",
+            "kln-nandi.u06.l06.i02",
+            "kln-nandi.u06.l06.i03",
+            "kln-nandi.u06.l06.i04",
+            "kln-nandi.u06.l06.i05"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "kln-nandi.u07",
+      "topic": "directions",
+      "file": "unit-07-directions.json",
+      "created": true,
+      "taught": [],
+      "new": [
+        "kln-nandi.oret",
+        "kln-nandi.rutoito",
+        "kln-nandi.nyo",
+        "kln-nandi.ui_go",
+        "kln-nandi.yu",
+        "kln-nandi.yun",
+        "kln-nandi.loo"
+      ],
+      "waiting": [],
+      "skipped": [],
+      "listen_waiting": [],
+      "pending_with_topic": 0,
+      "lessons": [
+        {
+          "id": "kln-nandi.u07.l01",
+          "kind": "new",
+          "words": [
+            "kln-nandi.oret",
+            "kln-nandi.rutoito",
+            "kln-nandi.nyo"
+          ],
+          "items": [
+            "kln-nandi.u07.l01.i01",
+            "kln-nandi.u07.l01.i02",
+            "kln-nandi.u07.l01.i03",
+            "kln-nandi.u07.l01.i04",
+            "kln-nandi.u07.l01.i05",
+            "kln-nandi.u07.l01.i06",
+            "kln-nandi.u07.l01.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u07.l02",
+          "kind": "new",
+          "words": [
+            "kln-nandi.ui_go",
+            "kln-nandi.yu"
+          ],
+          "items": [
+            "kln-nandi.u07.l02.i01",
+            "kln-nandi.u07.l02.i02",
+            "kln-nandi.u07.l02.i03",
+            "kln-nandi.u07.l02.i04",
+            "kln-nandi.u07.l02.i05"
+          ]
+        },
+        {
+          "id": "kln-nandi.u07.l03",
+          "kind": "new",
+          "words": [
+            "kln-nandi.yun",
+            "kln-nandi.loo"
+          ],
+          "items": [
+            "kln-nandi.u07.l03.i01",
+            "kln-nandi.u07.l03.i02",
+            "kln-nandi.u07.l03.i03",
+            "kln-nandi.u07.l03.i04",
+            "kln-nandi.u07.l03.i05"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "kln-nandi.u08",
+      "topic": "time",
+      "file": "unit-08-time.json",
+      "created": true,
+      "taught": [],
+      "new": [
+        "kln-nandi.korirunet",
+        "kln-nandi.imenet",
+        "kln-nandi.koskolingut",
+        "kln-nandi.arawet",
+        "kln-nandi.nguno",
+        "kln-nandi.rani",
+        "kln-nandi.mutai",
+        "kln-nandi.amut"
+      ],
+      "waiting": [],
+      "skipped": [],
+      "listen_waiting": [],
+      "pending_with_topic": 0,
+      "lessons": [
+        {
+          "id": "kln-nandi.u08.l01",
+          "kind": "new",
+          "words": [
+            "kln-nandi.korirunet",
+            "kln-nandi.imenet",
+            "kln-nandi.arawet"
+          ],
+          "items": [
+            "kln-nandi.u08.l01.i01",
+            "kln-nandi.u08.l01.i02",
+            "kln-nandi.u08.l01.i03",
+            "kln-nandi.u08.l01.i04",
+            "kln-nandi.u08.l01.i05",
+            "kln-nandi.u08.l01.i06",
+            "kln-nandi.u08.l01.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u08.l02",
+          "kind": "new",
+          "words": [
+            "kln-nandi.koskolingut",
+            "kln-nandi.nguno",
+            "kln-nandi.rani"
+          ],
+          "items": [
+            "kln-nandi.u08.l02.i01",
+            "kln-nandi.u08.l02.i02",
+            "kln-nandi.u08.l02.i03",
+            "kln-nandi.u08.l02.i04",
+            "kln-nandi.u08.l02.i05",
+            "kln-nandi.u08.l02.i06",
+            "kln-nandi.u08.l02.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u08.l03",
+          "kind": "new",
+          "words": [
+            "kln-nandi.mutai",
+            "kln-nandi.amut"
+          ],
+          "items": [
+            "kln-nandi.u08.l03.i01",
+            "kln-nandi.u08.l03.i02",
+            "kln-nandi.u08.l03.i03",
+            "kln-nandi.u08.l03.i04",
+            "kln-nandi.u08.l03.i05"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "kln-nandi.u09",
+      "topic": "work",
+      "file": "unit-09-work.json",
+      "created": true,
+      "taught": [],
+      "new": [
+        "kln-nandi.imbaret",
+        "kln-nandi.ureriet",
+        "kln-nandi.akwet",
+        "kln-nandi.mokombet",
+        "kln-nandi.mistoat",
+        "kln-nandi.poiisiet",
+        "kln-nandi.tiendo",
+        "kln-nandi.murenet",
+        "kln-nandi.kiruogindet",
+        "kln-nandi.pal",
+        "kln-nandi.tech",
+        "kln-nandi.nap",
+        "kln-nandi.sir",
+        "kln-nandi.imuny",
+        "kln-nandi.ipuch",
+        "kln-nandi.inet"
+      ],
+      "waiting": [],
+      "skipped": [],
+      "listen_waiting": [],
+      "pending_with_topic": 0,
+      "lessons": [
+        {
+          "id": "kln-nandi.u09.l01",
+          "kind": "new",
+          "words": [
+            "kln-nandi.imbaret",
+            "kln-nandi.ureriet",
+            "kln-nandi.akwet"
+          ],
+          "items": [
+            "kln-nandi.u09.l01.i01",
+            "kln-nandi.u09.l01.i02",
+            "kln-nandi.u09.l01.i03",
+            "kln-nandi.u09.l01.i04",
+            "kln-nandi.u09.l01.i05",
+            "kln-nandi.u09.l01.i06",
+            "kln-nandi.u09.l01.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u09.l02",
+          "kind": "new",
+          "words": [
+            "kln-nandi.mokombet",
+            "kln-nandi.mistoat",
+            "kln-nandi.poiisiet"
+          ],
+          "items": [
+            "kln-nandi.u09.l02.i01",
+            "kln-nandi.u09.l02.i02",
+            "kln-nandi.u09.l02.i03",
+            "kln-nandi.u09.l02.i04",
+            "kln-nandi.u09.l02.i05",
+            "kln-nandi.u09.l02.i06",
+            "kln-nandi.u09.l02.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u09.l03",
+          "kind": "new",
+          "words": [
+            "kln-nandi.tiendo",
+            "kln-nandi.murenet",
+            "kln-nandi.kiruogindet"
+          ],
+          "items": [
+            "kln-nandi.u09.l03.i01",
+            "kln-nandi.u09.l03.i02",
+            "kln-nandi.u09.l03.i03",
+            "kln-nandi.u09.l03.i04",
+            "kln-nandi.u09.l03.i05",
+            "kln-nandi.u09.l03.i06",
+            "kln-nandi.u09.l03.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u09.l04",
+          "kind": "new",
+          "words": [
+            "kln-nandi.pal",
+            "kln-nandi.tech",
+            "kln-nandi.nap"
+          ],
+          "items": [
+            "kln-nandi.u09.l04.i01",
+            "kln-nandi.u09.l04.i02",
+            "kln-nandi.u09.l04.i03",
+            "kln-nandi.u09.l04.i04",
+            "kln-nandi.u09.l04.i05",
+            "kln-nandi.u09.l04.i06",
+            "kln-nandi.u09.l04.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u09.l05",
+          "kind": "new",
+          "words": [
+            "kln-nandi.sir",
+            "kln-nandi.imuny"
+          ],
+          "items": [
+            "kln-nandi.u09.l05.i01",
+            "kln-nandi.u09.l05.i02",
+            "kln-nandi.u09.l05.i03",
+            "kln-nandi.u09.l05.i04",
+            "kln-nandi.u09.l05.i05"
+          ]
+        },
+        {
+          "id": "kln-nandi.u09.l06",
+          "kind": "new",
+          "words": [
+            "kln-nandi.ipuch",
+            "kln-nandi.inet"
+          ],
+          "items": [
+            "kln-nandi.u09.l06.i01",
+            "kln-nandi.u09.l06.i02",
+            "kln-nandi.u09.l06.i03",
+            "kln-nandi.u09.l06.i04",
+            "kln-nandi.u09.l06.i05"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "kln-nandi.u10",
+      "topic": "feelings",
+      "file": "unit-10-feelings.json",
+      "created": true,
+      "taught": [],
+      "new": [
+        "kln-nandi.nyokoriet",
+        "kln-nandi.poriet",
+        "kln-nandi.cham",
+        "kln-nandi.rir",
+        "kln-nandi.wech"
+      ],
+      "waiting": [],
+      "skipped": [],
+      "listen_waiting": [],
+      "pending_with_topic": 0,
+      "lessons": [
+        {
+          "id": "kln-nandi.u10.l01",
+          "kind": "new",
+          "words": [
+            "kln-nandi.nyokoriet",
+            "kln-nandi.poriet",
+            "kln-nandi.cham"
+          ],
+          "items": [
+            "kln-nandi.u10.l01.i01",
+            "kln-nandi.u10.l01.i02",
+            "kln-nandi.u10.l01.i03",
+            "kln-nandi.u10.l01.i04",
+            "kln-nandi.u10.l01.i05",
+            "kln-nandi.u10.l01.i06",
+            "kln-nandi.u10.l01.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u10.l02",
+          "kind": "new",
+          "words": [
+            "kln-nandi.rir",
+            "kln-nandi.wech"
+          ],
+          "items": [
+            "kln-nandi.u10.l02.i01",
+            "kln-nandi.u10.l02.i02",
+            "kln-nandi.u10.l02.i03",
+            "kln-nandi.u10.l02.i04",
+            "kln-nandi.u10.l02.i05"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "kln-nandi.u11",
+      "topic": "body",
+      "file": "unit-11-body.json",
+      "created": true,
+      "taught": [],
+      "new": [
+        "kln-nandi.eut",
+        "kln-nandi.patet",
+        "kln-nandi.korotik",
+        "kln-nandi.kowet",
+        "kln-nandi.kowek",
+        "kln-nandi.konda",
+        "kln-nandi.lukutiet",
+        "kln-nandi.keldo",
+        "kln-nandi.mornet",
+        "kln-nandi.moiet",
+        "kln-nandi.teget",
+        "kln-nandi.tamnet",
+        "kln-nandi.toket",
+        "kln-nandi.mwaita",
+        "kln-nandi.sumeyot",
+        "kln-nandi.metit",
+        "kln-nandi.rubet",
+        "kln-nandi.koito",
+        "kln-nandi.kutit",
+        "kln-nandi.katit",
+        "kln-nandi.serut",
+        "kln-nandi.tikikiet",
+        "kln-nandi.mukuleldo",
+        "kln-nandi.kutunda",
+        "kln-nandi.kerichot",
+        "kln-nandi.ruondo",
+        "kln-nandi.keldet",
+        "kln-nandi.kupesto",
+        "kln-nandi.mookto",
+        "kln-nandi.melelda",
+        "kln-nandi.mioni",
+        "kln-nandi.mukul",
+        "kln-nandi.mian"
+      ],
+      "waiting": [],
+      "skipped": [],
+      "listen_waiting": [],
+      "pending_with_topic": 0,
+      "lessons": [
+        {
+          "id": "kln-nandi.u11.l01",
+          "kind": "new",
+          "words": [
+            "kln-nandi.eut",
+            "kln-nandi.patet",
+            "kln-nandi.korotik"
+          ],
+          "items": [
+            "kln-nandi.u11.l01.i01",
+            "kln-nandi.u11.l01.i02",
+            "kln-nandi.u11.l01.i03",
+            "kln-nandi.u11.l01.i04",
+            "kln-nandi.u11.l01.i05",
+            "kln-nandi.u11.l01.i06",
+            "kln-nandi.u11.l01.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u11.l02",
+          "kind": "new",
+          "words": [
+            "kln-nandi.kowet",
+            "kln-nandi.kowek",
+            "kln-nandi.konda"
+          ],
+          "items": [
+            "kln-nandi.u11.l02.i01",
+            "kln-nandi.u11.l02.i02",
+            "kln-nandi.u11.l02.i03",
+            "kln-nandi.u11.l02.i04",
+            "kln-nandi.u11.l02.i05",
+            "kln-nandi.u11.l02.i06",
+            "kln-nandi.u11.l02.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u11.l03",
+          "kind": "new",
+          "words": [
+            "kln-nandi.lukutiet",
+            "kln-nandi.keldo",
+            "kln-nandi.mornet"
+          ],
+          "items": [
+            "kln-nandi.u11.l03.i01",
+            "kln-nandi.u11.l03.i02",
+            "kln-nandi.u11.l03.i03",
+            "kln-nandi.u11.l03.i04",
+            "kln-nandi.u11.l03.i05",
+            "kln-nandi.u11.l03.i06",
+            "kln-nandi.u11.l03.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u11.l04",
+          "kind": "new",
+          "words": [
+            "kln-nandi.moiet",
+            "kln-nandi.teget",
+            "kln-nandi.tamnet"
+          ],
+          "items": [
+            "kln-nandi.u11.l04.i01",
+            "kln-nandi.u11.l04.i02",
+            "kln-nandi.u11.l04.i03",
+            "kln-nandi.u11.l04.i04",
+            "kln-nandi.u11.l04.i05",
+            "kln-nandi.u11.l04.i06",
+            "kln-nandi.u11.l04.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u11.l05",
+          "kind": "new",
+          "words": [
+            "kln-nandi.toket",
+            "kln-nandi.mwaita",
+            "kln-nandi.sumeyot"
+          ],
+          "items": [
+            "kln-nandi.u11.l05.i01",
+            "kln-nandi.u11.l05.i02",
+            "kln-nandi.u11.l05.i03",
+            "kln-nandi.u11.l05.i04",
+            "kln-nandi.u11.l05.i05",
+            "kln-nandi.u11.l05.i06",
+            "kln-nandi.u11.l05.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u11.l06",
+          "kind": "new",
+          "words": [
+            "kln-nandi.metit",
+            "kln-nandi.rubet",
+            "kln-nandi.koito"
+          ],
+          "items": [
+            "kln-nandi.u11.l06.i01",
+            "kln-nandi.u11.l06.i02",
+            "kln-nandi.u11.l06.i03",
+            "kln-nandi.u11.l06.i04",
+            "kln-nandi.u11.l06.i05",
+            "kln-nandi.u11.l06.i06",
+            "kln-nandi.u11.l06.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u11.l07",
+          "kind": "new",
+          "words": [
+            "kln-nandi.kutit",
+            "kln-nandi.katit",
+            "kln-nandi.serut"
+          ],
+          "items": [
+            "kln-nandi.u11.l07.i01",
+            "kln-nandi.u11.l07.i02",
+            "kln-nandi.u11.l07.i03",
+            "kln-nandi.u11.l07.i04",
+            "kln-nandi.u11.l07.i05",
+            "kln-nandi.u11.l07.i06",
+            "kln-nandi.u11.l07.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u11.l08",
+          "kind": "new",
+          "words": [
+            "kln-nandi.tikikiet",
+            "kln-nandi.mukuleldo",
+            "kln-nandi.kutunda"
+          ],
+          "items": [
+            "kln-nandi.u11.l08.i01",
+            "kln-nandi.u11.l08.i02",
+            "kln-nandi.u11.l08.i03",
+            "kln-nandi.u11.l08.i04",
+            "kln-nandi.u11.l08.i05",
+            "kln-nandi.u11.l08.i06",
+            "kln-nandi.u11.l08.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u11.l09",
+          "kind": "new",
+          "words": [
+            "kln-nandi.kerichot",
+            "kln-nandi.ruondo",
+            "kln-nandi.keldet"
+          ],
+          "items": [
+            "kln-nandi.u11.l09.i01",
+            "kln-nandi.u11.l09.i02",
+            "kln-nandi.u11.l09.i03",
+            "kln-nandi.u11.l09.i04",
+            "kln-nandi.u11.l09.i05",
+            "kln-nandi.u11.l09.i06",
+            "kln-nandi.u11.l09.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u11.l10",
+          "kind": "new",
+          "words": [
+            "kln-nandi.kupesto",
+            "kln-nandi.mookto",
+            "kln-nandi.melelda"
+          ],
+          "items": [
+            "kln-nandi.u11.l10.i01",
+            "kln-nandi.u11.l10.i02",
+            "kln-nandi.u11.l10.i03",
+            "kln-nandi.u11.l10.i04",
+            "kln-nandi.u11.l10.i05",
+            "kln-nandi.u11.l10.i06",
+            "kln-nandi.u11.l10.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u11.l11",
+          "kind": "new",
+          "words": [
+            "kln-nandi.mioni",
+            "kln-nandi.mukul",
+            "kln-nandi.mian"
+          ],
+          "items": [
+            "kln-nandi.u11.l11.i01",
+            "kln-nandi.u11.l11.i02",
+            "kln-nandi.u11.l11.i03",
+            "kln-nandi.u11.l11.i04",
+            "kln-nandi.u11.l11.i05",
+            "kln-nandi.u11.l11.i06",
+            "kln-nandi.u11.l11.i07"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "kln-nandi.u12",
+      "topic": "animals",
+      "file": "unit-12-animals.json",
+      "created": true,
+      "taught": [],
+      "new": [
+        "kln-nandi.toiyat",
+        "kln-nandi.segemyat",
+        "kln-nandi.tarityet",
+        "kln-nandi.soet",
+        "kln-nandi.kirkit",
+        "kln-nandi.tapurpuriet",
+        "kln-nandi.seset",
+        "kln-nandi.kororiet",
+        "kln-nandi.kimitiat",
+        "kln-nandi.mororochet",
+        "kln-nandi.tiondo",
+        "kln-nandi.moita",
+        "kln-nandi.sigiriet",
+        "kln-nandi.peliot",
+        "kln-nandi.ingokiet",
+        "kln-nandi.kuinet",
+        "kln-nandi.kutiet",
+        "kln-nandi.ngetundo",
+        "kln-nandi.toret",
+        "kln-nandi.muriat",
+        "kln-nandi.kechiriet",
+        "kln-nandi.kimaketyet",
+        "kln-nandi.cheplanget",
+        "kln-nandi.teta",
+        "kln-nandi.erenet",
+        "kln-nandi.katutiet",
+        "kln-nandi.kepepchet",
+        "kln-nandi.oloitiget"
+      ],
+      "waiting": [],
+      "skipped": [],
+      "listen_waiting": [],
+      "pending_with_topic": 0,
+      "lessons": [
+        {
+          "id": "kln-nandi.u12.l01",
+          "kind": "new",
+          "words": [
+            "kln-nandi.toiyat",
+            "kln-nandi.segemyat",
+            "kln-nandi.tarityet"
+          ],
+          "items": [
+            "kln-nandi.u12.l01.i01",
+            "kln-nandi.u12.l01.i02",
+            "kln-nandi.u12.l01.i03",
+            "kln-nandi.u12.l01.i04",
+            "kln-nandi.u12.l01.i05",
+            "kln-nandi.u12.l01.i06",
+            "kln-nandi.u12.l01.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u12.l02",
+          "kind": "new",
+          "words": [
+            "kln-nandi.soet",
+            "kln-nandi.kirkit",
+            "kln-nandi.tapurpuriet"
+          ],
+          "items": [
+            "kln-nandi.u12.l02.i01",
+            "kln-nandi.u12.l02.i02",
+            "kln-nandi.u12.l02.i03",
+            "kln-nandi.u12.l02.i04",
+            "kln-nandi.u12.l02.i05",
+            "kln-nandi.u12.l02.i06",
+            "kln-nandi.u12.l02.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u12.l03",
+          "kind": "new",
+          "words": [
+            "kln-nandi.seset",
+            "kln-nandi.kororiet",
+            "kln-nandi.kimitiat"
+          ],
+          "items": [
+            "kln-nandi.u12.l03.i01",
+            "kln-nandi.u12.l03.i02",
+            "kln-nandi.u12.l03.i03",
+            "kln-nandi.u12.l03.i04",
+            "kln-nandi.u12.l03.i05",
+            "kln-nandi.u12.l03.i06",
+            "kln-nandi.u12.l03.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u12.l04",
+          "kind": "new",
+          "words": [
+            "kln-nandi.mororochet",
+            "kln-nandi.tiondo",
+            "kln-nandi.moita"
+          ],
+          "items": [
+            "kln-nandi.u12.l04.i01",
+            "kln-nandi.u12.l04.i02",
+            "kln-nandi.u12.l04.i03",
+            "kln-nandi.u12.l04.i04",
+            "kln-nandi.u12.l04.i05",
+            "kln-nandi.u12.l04.i06",
+            "kln-nandi.u12.l04.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u12.l05",
+          "kind": "new",
+          "words": [
+            "kln-nandi.sigiriet",
+            "kln-nandi.peliot",
+            "kln-nandi.ingokiet"
+          ],
+          "items": [
+            "kln-nandi.u12.l05.i01",
+            "kln-nandi.u12.l05.i02",
+            "kln-nandi.u12.l05.i03",
+            "kln-nandi.u12.l05.i04",
+            "kln-nandi.u12.l05.i05",
+            "kln-nandi.u12.l05.i06",
+            "kln-nandi.u12.l05.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u12.l06",
+          "kind": "new",
+          "words": [
+            "kln-nandi.kuinet",
+            "kln-nandi.kutiet",
+            "kln-nandi.ngetundo"
+          ],
+          "items": [
+            "kln-nandi.u12.l06.i01",
+            "kln-nandi.u12.l06.i02",
+            "kln-nandi.u12.l06.i03",
+            "kln-nandi.u12.l06.i04",
+            "kln-nandi.u12.l06.i05",
+            "kln-nandi.u12.l06.i06",
+            "kln-nandi.u12.l06.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u12.l07",
+          "kind": "new",
+          "words": [
+            "kln-nandi.toret",
+            "kln-nandi.muriat",
+            "kln-nandi.kechiriet"
+          ],
+          "items": [
+            "kln-nandi.u12.l07.i01",
+            "kln-nandi.u12.l07.i02",
+            "kln-nandi.u12.l07.i03",
+            "kln-nandi.u12.l07.i04",
+            "kln-nandi.u12.l07.i05",
+            "kln-nandi.u12.l07.i06",
+            "kln-nandi.u12.l07.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u12.l08",
+          "kind": "new",
+          "words": [
+            "kln-nandi.kimaketyet",
+            "kln-nandi.cheplanget",
+            "kln-nandi.teta"
+          ],
+          "items": [
+            "kln-nandi.u12.l08.i01",
+            "kln-nandi.u12.l08.i02",
+            "kln-nandi.u12.l08.i03",
+            "kln-nandi.u12.l08.i04",
+            "kln-nandi.u12.l08.i05",
+            "kln-nandi.u12.l08.i06",
+            "kln-nandi.u12.l08.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u12.l09",
+          "kind": "new",
+          "words": [
+            "kln-nandi.erenet",
+            "kln-nandi.katutiet"
+          ],
+          "items": [
+            "kln-nandi.u12.l09.i01",
+            "kln-nandi.u12.l09.i02",
+            "kln-nandi.u12.l09.i03",
+            "kln-nandi.u12.l09.i04",
+            "kln-nandi.u12.l09.i05"
+          ]
+        },
+        {
+          "id": "kln-nandi.u12.l10",
+          "kind": "new",
+          "words": [
+            "kln-nandi.kepepchet",
+            "kln-nandi.oloitiget"
+          ],
+          "items": [
+            "kln-nandi.u12.l10.i01",
+            "kln-nandi.u12.l10.i02",
+            "kln-nandi.u12.l10.i03",
+            "kln-nandi.u12.l10.i04",
+            "kln-nandi.u12.l10.i05"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "kln-nandi.u13",
+      "topic": "nature",
+      "file": "unit-13-nature.json",
+      "created": true,
+      "taught": [],
+      "new": [
+        "kln-nandi.poldet",
+        "kln-nandi.rewot",
+        "kln-nandi.emet",
+        "kln-nandi.taptet",
+        "kln-nandi.kipurienget",
+        "kln-nandi.koristo",
+        "kln-nandi.timdo",
+        "kln-nandi.susuot",
+        "kln-nandi.koret",
+        "kln-nandi.legemet",
+        "kln-nandi.tuluet",
+        "kln-nandi.robta",
+        "kln-nandi.ainet",
+        "kln-nandi.parakut",
+        "kln-nandi.nianjet",
+        "kln-nandi.sokot",
+        "kln-nandi.tikitiot",
+        "kln-nandi.kesuot",
+        "kln-nandi.keswek",
+        "kln-nandi.uruet",
+        "kln-nandi.kecheiat",
+        "kln-nandi.asista",
+        "kln-nandi.ketit",
+        "kln-nandi.usoonet",
+        "kln-nandi.kiet",
+        "kln-nandi.katet",
+        "kln-nandi.otepwet"
+      ],
+      "waiting": [],
+      "skipped": [],
+      "listen_waiting": [],
+      "pending_with_topic": 0,
+      "lessons": [
+        {
+          "id": "kln-nandi.u13.l01",
+          "kind": "new",
+          "words": [
+            "kln-nandi.poldet",
+            "kln-nandi.rewot",
+            "kln-nandi.emet"
+          ],
+          "items": [
+            "kln-nandi.u13.l01.i01",
+            "kln-nandi.u13.l01.i02",
+            "kln-nandi.u13.l01.i03",
+            "kln-nandi.u13.l01.i04",
+            "kln-nandi.u13.l01.i05",
+            "kln-nandi.u13.l01.i06",
+            "kln-nandi.u13.l01.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u13.l02",
+          "kind": "new",
+          "words": [
+            "kln-nandi.taptet",
+            "kln-nandi.kipurienget",
+            "kln-nandi.koristo"
+          ],
+          "items": [
+            "kln-nandi.u13.l02.i01",
+            "kln-nandi.u13.l02.i02",
+            "kln-nandi.u13.l02.i03",
+            "kln-nandi.u13.l02.i04",
+            "kln-nandi.u13.l02.i05",
+            "kln-nandi.u13.l02.i06",
+            "kln-nandi.u13.l02.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u13.l03",
+          "kind": "new",
+          "words": [
+            "kln-nandi.timdo",
+            "kln-nandi.susuot",
+            "kln-nandi.koret"
+          ],
+          "items": [
+            "kln-nandi.u13.l03.i01",
+            "kln-nandi.u13.l03.i02",
+            "kln-nandi.u13.l03.i03",
+            "kln-nandi.u13.l03.i04",
+            "kln-nandi.u13.l03.i05",
+            "kln-nandi.u13.l03.i06",
+            "kln-nandi.u13.l03.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u13.l04",
+          "kind": "new",
+          "words": [
+            "kln-nandi.legemet",
+            "kln-nandi.tuluet",
+            "kln-nandi.robta"
+          ],
+          "items": [
+            "kln-nandi.u13.l04.i01",
+            "kln-nandi.u13.l04.i02",
+            "kln-nandi.u13.l04.i03",
+            "kln-nandi.u13.l04.i04",
+            "kln-nandi.u13.l04.i05",
+            "kln-nandi.u13.l04.i06",
+            "kln-nandi.u13.l04.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u13.l05",
+          "kind": "new",
+          "words": [
+            "kln-nandi.ainet",
+            "kln-nandi.parakut",
+            "kln-nandi.nianjet"
+          ],
+          "items": [
+            "kln-nandi.u13.l05.i01",
+            "kln-nandi.u13.l05.i02",
+            "kln-nandi.u13.l05.i03",
+            "kln-nandi.u13.l05.i04",
+            "kln-nandi.u13.l05.i05",
+            "kln-nandi.u13.l05.i06",
+            "kln-nandi.u13.l05.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u13.l06",
+          "kind": "new",
+          "words": [
+            "kln-nandi.sokot",
+            "kln-nandi.tikitiot",
+            "kln-nandi.kesuot"
+          ],
+          "items": [
+            "kln-nandi.u13.l06.i01",
+            "kln-nandi.u13.l06.i02",
+            "kln-nandi.u13.l06.i03",
+            "kln-nandi.u13.l06.i04",
+            "kln-nandi.u13.l06.i05",
+            "kln-nandi.u13.l06.i06",
+            "kln-nandi.u13.l06.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u13.l07",
+          "kind": "new",
+          "words": [
+            "kln-nandi.keswek",
+            "kln-nandi.uruet",
+            "kln-nandi.kecheiat"
+          ],
+          "items": [
+            "kln-nandi.u13.l07.i01",
+            "kln-nandi.u13.l07.i02",
+            "kln-nandi.u13.l07.i03",
+            "kln-nandi.u13.l07.i04",
+            "kln-nandi.u13.l07.i05",
+            "kln-nandi.u13.l07.i06",
+            "kln-nandi.u13.l07.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u13.l08",
+          "kind": "new",
+          "words": [
+            "kln-nandi.asista",
+            "kln-nandi.ketit",
+            "kln-nandi.usoonet"
+          ],
+          "items": [
+            "kln-nandi.u13.l08.i01",
+            "kln-nandi.u13.l08.i02",
+            "kln-nandi.u13.l08.i03",
+            "kln-nandi.u13.l08.i04",
+            "kln-nandi.u13.l08.i05",
+            "kln-nandi.u13.l08.i06",
+            "kln-nandi.u13.l08.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u13.l09",
+          "kind": "new",
+          "words": [
+            "kln-nandi.kiet",
+            "kln-nandi.katet",
+            "kln-nandi.otepwet"
+          ],
+          "items": [
+            "kln-nandi.u13.l09.i01",
+            "kln-nandi.u13.l09.i02",
+            "kln-nandi.u13.l09.i03",
+            "kln-nandi.u13.l09.i04",
+            "kln-nandi.u13.l09.i05",
+            "kln-nandi.u13.l09.i06",
+            "kln-nandi.u13.l09.i07"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "kln-nandi.u14",
+      "topic": "home",
+      "file": "unit-14-home.json",
+      "created": true,
+      "taught": [],
+      "new": [
+        "kln-nandi.kotet",
+        "kln-nandi.kotiek",
+        "kln-nandi.orek",
+        "kln-nandi.kurket",
+        "kln-nandi.mat",
+        "kln-nandi.kwendet",
+        "kln-nandi.anget",
+        "kln-nandi.porowet",
+        "kln-nandi.polet",
+        "kln-nandi.kesiokut",
+        "kln-nandi.iyeto",
+        "kln-nandi.kirukto",
+        "kln-nandi.kii",
+        "kln-nandi.tumatet",
+        "kln-nandi.ngecheret"
+      ],
+      "waiting": [],
+      "skipped": [],
+      "listen_waiting": [],
+      "pending_with_topic": 0,
+      "lessons": [
+        {
+          "id": "kln-nandi.u14.l01",
+          "kind": "new",
+          "words": [
+            "kln-nandi.kotet",
+            "kln-nandi.kotiek",
+            "kln-nandi.orek"
+          ],
+          "items": [
+            "kln-nandi.u14.l01.i01",
+            "kln-nandi.u14.l01.i02",
+            "kln-nandi.u14.l01.i03",
+            "kln-nandi.u14.l01.i04",
+            "kln-nandi.u14.l01.i05",
+            "kln-nandi.u14.l01.i06",
+            "kln-nandi.u14.l01.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u14.l02",
+          "kind": "new",
+          "words": [
+            "kln-nandi.kurket",
+            "kln-nandi.mat",
+            "kln-nandi.kwendet"
+          ],
+          "items": [
+            "kln-nandi.u14.l02.i01",
+            "kln-nandi.u14.l02.i02",
+            "kln-nandi.u14.l02.i03",
+            "kln-nandi.u14.l02.i04",
+            "kln-nandi.u14.l02.i05",
+            "kln-nandi.u14.l02.i06",
+            "kln-nandi.u14.l02.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u14.l03",
+          "kind": "new",
+          "words": [
+            "kln-nandi.anget",
+            "kln-nandi.porowet",
+            "kln-nandi.polet"
+          ],
+          "items": [
+            "kln-nandi.u14.l03.i01",
+            "kln-nandi.u14.l03.i02",
+            "kln-nandi.u14.l03.i03",
+            "kln-nandi.u14.l03.i04",
+            "kln-nandi.u14.l03.i05",
+            "kln-nandi.u14.l03.i06",
+            "kln-nandi.u14.l03.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u14.l04",
+          "kind": "new",
+          "words": [
+            "kln-nandi.kesiokut",
+            "kln-nandi.iyeto",
+            "kln-nandi.kirukto"
+          ],
+          "items": [
+            "kln-nandi.u14.l04.i01",
+            "kln-nandi.u14.l04.i02",
+            "kln-nandi.u14.l04.i03",
+            "kln-nandi.u14.l04.i04",
+            "kln-nandi.u14.l04.i05",
+            "kln-nandi.u14.l04.i06",
+            "kln-nandi.u14.l04.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u14.l05",
+          "kind": "new",
+          "words": [
+            "kln-nandi.kii",
+            "kln-nandi.tumatet",
+            "kln-nandi.ngecheret"
+          ],
+          "items": [
+            "kln-nandi.u14.l05.i01",
+            "kln-nandi.u14.l05.i02",
+            "kln-nandi.u14.l05.i03",
+            "kln-nandi.u14.l05.i04",
+            "kln-nandi.u14.l05.i05",
+            "kln-nandi.u14.l05.i06",
+            "kln-nandi.u14.l05.i07"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "kln-nandi.u15",
+      "topic": "describing",
+      "file": "unit-15-describing.json",
+      "created": true,
+      "taught": [],
+      "new": [
+        "kln-nandi.ya",
+        "kln-nandi.tui",
+        "kln-nandi.mie",
+        "kln-nandi.kararan",
+        "kln-nandi.oo",
+        "kln-nandi.mining",
+        "kln-nandi.koi",
+        "kln-nandi.os",
+        "kln-nandi.nyikis",
+        "kln-nandi.kim",
+        "kln-nandi.tangus",
+        "kln-nandi.lei",
+        "kln-nandi.lel",
+        "kln-nandi.tepes",
+        "kln-nandi.rurot",
+        "kln-nandi.ngatip",
+        "kln-nandi.nuach",
+        "kln-nandi.chang",
+        "kln-nandi.ui",
+        "kln-nandi.kaitit",
+        "kln-nandi.mutio",
+        "kln-nandi.tukul"
+      ],
+      "waiting": [],
+      "skipped": [],
+      "listen_waiting": [],
+      "pending_with_topic": 0,
+      "lessons": [
+        {
+          "id": "kln-nandi.u15.l01",
+          "kind": "new",
+          "words": [
+            "kln-nandi.ya",
+            "kln-nandi.tui",
+            "kln-nandi.mie"
+          ],
+          "items": [
+            "kln-nandi.u15.l01.i01",
+            "kln-nandi.u15.l01.i02",
+            "kln-nandi.u15.l01.i03",
+            "kln-nandi.u15.l01.i04",
+            "kln-nandi.u15.l01.i05",
+            "kln-nandi.u15.l01.i06",
+            "kln-nandi.u15.l01.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u15.l02",
+          "kind": "new",
+          "words": [
+            "kln-nandi.kararan",
+            "kln-nandi.oo",
+            "kln-nandi.mining"
+          ],
+          "items": [
+            "kln-nandi.u15.l02.i01",
+            "kln-nandi.u15.l02.i02",
+            "kln-nandi.u15.l02.i03",
+            "kln-nandi.u15.l02.i04",
+            "kln-nandi.u15.l02.i05",
+            "kln-nandi.u15.l02.i06",
+            "kln-nandi.u15.l02.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u15.l03",
+          "kind": "new",
+          "words": [
+            "kln-nandi.koi",
+            "kln-nandi.os",
+            "kln-nandi.nyikis"
+          ],
+          "items": [
+            "kln-nandi.u15.l03.i01",
+            "kln-nandi.u15.l03.i02",
+            "kln-nandi.u15.l03.i03",
+            "kln-nandi.u15.l03.i04",
+            "kln-nandi.u15.l03.i05",
+            "kln-nandi.u15.l03.i06",
+            "kln-nandi.u15.l03.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u15.l04",
+          "kind": "new",
+          "words": [
+            "kln-nandi.kim",
+            "kln-nandi.tangus",
+            "kln-nandi.lei"
+          ],
+          "items": [
+            "kln-nandi.u15.l04.i01",
+            "kln-nandi.u15.l04.i02",
+            "kln-nandi.u15.l04.i03",
+            "kln-nandi.u15.l04.i04",
+            "kln-nandi.u15.l04.i05",
+            "kln-nandi.u15.l04.i06",
+            "kln-nandi.u15.l04.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u15.l05",
+          "kind": "new",
+          "words": [
+            "kln-nandi.lel",
+            "kln-nandi.tepes",
+            "kln-nandi.rurot"
+          ],
+          "items": [
+            "kln-nandi.u15.l05.i01",
+            "kln-nandi.u15.l05.i02",
+            "kln-nandi.u15.l05.i03",
+            "kln-nandi.u15.l05.i04",
+            "kln-nandi.u15.l05.i05",
+            "kln-nandi.u15.l05.i06",
+            "kln-nandi.u15.l05.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u15.l06",
+          "kind": "new",
+          "words": [
+            "kln-nandi.ngatip",
+            "kln-nandi.nuach",
+            "kln-nandi.chang"
+          ],
+          "items": [
+            "kln-nandi.u15.l06.i01",
+            "kln-nandi.u15.l06.i02",
+            "kln-nandi.u15.l06.i03",
+            "kln-nandi.u15.l06.i04",
+            "kln-nandi.u15.l06.i05",
+            "kln-nandi.u15.l06.i06",
+            "kln-nandi.u15.l06.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u15.l07",
+          "kind": "new",
+          "words": [
+            "kln-nandi.ui",
+            "kln-nandi.kaitit"
+          ],
+          "items": [
+            "kln-nandi.u15.l07.i01",
+            "kln-nandi.u15.l07.i02",
+            "kln-nandi.u15.l07.i03",
+            "kln-nandi.u15.l07.i04",
+            "kln-nandi.u15.l07.i05"
+          ]
+        },
+        {
+          "id": "kln-nandi.u15.l08",
+          "kind": "new",
+          "words": [
+            "kln-nandi.mutio",
+            "kln-nandi.tukul"
+          ],
+          "items": [
+            "kln-nandi.u15.l08.i01",
+            "kln-nandi.u15.l08.i02",
+            "kln-nandi.u15.l08.i03",
+            "kln-nandi.u15.l08.i04",
+            "kln-nandi.u15.l08.i05"
+          ]
+        }
+      ]
+    },
+    {
+      "unit": "kln-nandi.u16",
+      "topic": "actions",
+      "file": "unit-16-actions.json",
+      "created": true,
+      "taught": [],
+      "new": [
+        "kln-nandi.sus",
+        "kln-nandi.til",
+        "kln-nandi.sich",
+        "kln-nandi.kas",
+        "kln-nandi.mwa",
+        "kln-nandi.lapat",
+        "kln-nandi.tepi",
+        "kln-nandi.tonon",
+        "kln-nandi.nam",
+        "kln-nandi.rat",
+        "kln-nandi.mach",
+        "kln-nandi.iun",
+        "kln-nandi.chup",
+        "kln-nandi.tep",
+        "kln-nandi.kur",
+        "kln-nandi.pir",
+        "kln-nandi.par",
+        "kln-nandi.ngany",
+        "kln-nandi.som",
+        "kln-nandi.riep",
+        "kln-nandi.konor",
+        "kln-nandi.ker",
+        "kln-nandi.chor",
+        "kln-nandi.rany",
+        "kln-nandi.kany",
+        "kln-nandi.tua",
+        "kln-nandi.iro",
+        "kln-nandi.nai",
+        "kln-nandi.tien",
+        "kln-nandi.ipwat",
+        "kln-nandi.imut",
+        "kln-nandi.ichut",
+        "kln-nandi.ureren",
+        "kln-nandi.toromben",
+        "kln-nandi.poroch",
+        "kln-nandi.lukui",
+        "kln-nandi.yam"
+      ],
+      "waiting": [],
+      "skipped": [],
+      "listen_waiting": [],
+      "pending_with_topic": 0,
+      "lessons": [
+        {
+          "id": "kln-nandi.u16.l01",
+          "kind": "new",
+          "words": [
+            "kln-nandi.sus",
+            "kln-nandi.til",
+            "kln-nandi.sich"
+          ],
+          "items": [
+            "kln-nandi.u16.l01.i01",
+            "kln-nandi.u16.l01.i02",
+            "kln-nandi.u16.l01.i03",
+            "kln-nandi.u16.l01.i04",
+            "kln-nandi.u16.l01.i05",
+            "kln-nandi.u16.l01.i06",
+            "kln-nandi.u16.l01.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u16.l02",
+          "kind": "new",
+          "words": [
+            "kln-nandi.kas",
+            "kln-nandi.mwa",
+            "kln-nandi.lapat"
+          ],
+          "items": [
+            "kln-nandi.u16.l02.i01",
+            "kln-nandi.u16.l02.i02",
+            "kln-nandi.u16.l02.i03",
+            "kln-nandi.u16.l02.i04",
+            "kln-nandi.u16.l02.i05",
+            "kln-nandi.u16.l02.i06",
+            "kln-nandi.u16.l02.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u16.l03",
+          "kind": "new",
+          "words": [
+            "kln-nandi.tepi",
+            "kln-nandi.tonon",
+            "kln-nandi.nam"
+          ],
+          "items": [
+            "kln-nandi.u16.l03.i01",
+            "kln-nandi.u16.l03.i02",
+            "kln-nandi.u16.l03.i03",
+            "kln-nandi.u16.l03.i04",
+            "kln-nandi.u16.l03.i05",
+            "kln-nandi.u16.l03.i06",
+            "kln-nandi.u16.l03.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u16.l04",
+          "kind": "new",
+          "words": [
+            "kln-nandi.rat",
+            "kln-nandi.mach",
+            "kln-nandi.iun"
+          ],
+          "items": [
+            "kln-nandi.u16.l04.i01",
+            "kln-nandi.u16.l04.i02",
+            "kln-nandi.u16.l04.i03",
+            "kln-nandi.u16.l04.i04",
+            "kln-nandi.u16.l04.i05",
+            "kln-nandi.u16.l04.i06",
+            "kln-nandi.u16.l04.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u16.l05",
+          "kind": "new",
+          "words": [
+            "kln-nandi.chup",
+            "kln-nandi.tep",
+            "kln-nandi.kur"
+          ],
+          "items": [
+            "kln-nandi.u16.l05.i01",
+            "kln-nandi.u16.l05.i02",
+            "kln-nandi.u16.l05.i03",
+            "kln-nandi.u16.l05.i04",
+            "kln-nandi.u16.l05.i05",
+            "kln-nandi.u16.l05.i06",
+            "kln-nandi.u16.l05.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u16.l06",
+          "kind": "new",
+          "words": [
+            "kln-nandi.pir",
+            "kln-nandi.par",
+            "kln-nandi.ngany"
+          ],
+          "items": [
+            "kln-nandi.u16.l06.i01",
+            "kln-nandi.u16.l06.i02",
+            "kln-nandi.u16.l06.i03",
+            "kln-nandi.u16.l06.i04",
+            "kln-nandi.u16.l06.i05",
+            "kln-nandi.u16.l06.i06",
+            "kln-nandi.u16.l06.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u16.l07",
+          "kind": "new",
+          "words": [
+            "kln-nandi.som",
+            "kln-nandi.riep",
+            "kln-nandi.konor"
+          ],
+          "items": [
+            "kln-nandi.u16.l07.i01",
+            "kln-nandi.u16.l07.i02",
+            "kln-nandi.u16.l07.i03",
+            "kln-nandi.u16.l07.i04",
+            "kln-nandi.u16.l07.i05",
+            "kln-nandi.u16.l07.i06",
+            "kln-nandi.u16.l07.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u16.l08",
+          "kind": "new",
+          "words": [
+            "kln-nandi.ker",
+            "kln-nandi.chor",
+            "kln-nandi.rany"
+          ],
+          "items": [
+            "kln-nandi.u16.l08.i01",
+            "kln-nandi.u16.l08.i02",
+            "kln-nandi.u16.l08.i03",
+            "kln-nandi.u16.l08.i04",
+            "kln-nandi.u16.l08.i05",
+            "kln-nandi.u16.l08.i06",
+            "kln-nandi.u16.l08.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u16.l09",
+          "kind": "new",
+          "words": [
+            "kln-nandi.kany",
+            "kln-nandi.tua",
+            "kln-nandi.iro"
+          ],
+          "items": [
+            "kln-nandi.u16.l09.i01",
+            "kln-nandi.u16.l09.i02",
+            "kln-nandi.u16.l09.i03",
+            "kln-nandi.u16.l09.i04",
+            "kln-nandi.u16.l09.i05",
+            "kln-nandi.u16.l09.i06",
+            "kln-nandi.u16.l09.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u16.l10",
+          "kind": "new",
+          "words": [
+            "kln-nandi.nai",
+            "kln-nandi.tien",
+            "kln-nandi.ipwat"
+          ],
+          "items": [
+            "kln-nandi.u16.l10.i01",
+            "kln-nandi.u16.l10.i02",
+            "kln-nandi.u16.l10.i03",
+            "kln-nandi.u16.l10.i04",
+            "kln-nandi.u16.l10.i05",
+            "kln-nandi.u16.l10.i06",
+            "kln-nandi.u16.l10.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u16.l11",
+          "kind": "new",
+          "words": [
+            "kln-nandi.imut",
+            "kln-nandi.ichut",
+            "kln-nandi.ureren"
+          ],
+          "items": [
+            "kln-nandi.u16.l11.i01",
+            "kln-nandi.u16.l11.i02",
+            "kln-nandi.u16.l11.i03",
+            "kln-nandi.u16.l11.i04",
+            "kln-nandi.u16.l11.i05",
+            "kln-nandi.u16.l11.i06",
+            "kln-nandi.u16.l11.i07"
+          ]
+        },
+        {
+          "id": "kln-nandi.u16.l12",
+          "kind": "new",
+          "words": [
+            "kln-nandi.toromben",
+            "kln-nandi.poroch"
+          ],
+          "items": [
+            "kln-nandi.u16.l12.i01",
+            "kln-nandi.u16.l12.i02",
+            "kln-nandi.u16.l12.i03",
+            "kln-nandi.u16.l12.i04",
+            "kln-nandi.u16.l12.i05"
+          ]
+        },
+        {
+          "id": "kln-nandi.u16.l13",
+          "kind": "new",
+          "words": [
+            "kln-nandi.lukui",
+            "kln-nandi.yam"
+          ],
+          "items": [
+            "kln-nandi.u16.l13.i01",
+            "kln-nandi.u16.l13.i02",
+            "kln-nandi.u16.l13.i03",
+            "kln-nandi.u16.l13.i04",
+            "kln-nandi.u16.l13.i05"
+          ]
+        }
+      ]
+    }
+  ],
+  "unassigned": [],
+  "sentences": {
+    "enabled": false,
+    "calls_planned": 0,
+    "skipped_units": [],
+    "runs": [],
+    "stopped": null,
+    "cost": {
+      "cap_usd": 0.5,
+      "spent_usd": 0.0,
+      "api_calls": 0,
+      "cache_hits": 0,
+      "usage": {}
+    }
+  }
+}

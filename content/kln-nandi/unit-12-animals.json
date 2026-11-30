@@ -1,0 +1,2569 @@
+{
+  "id": "kln-nandi.u12",
+  "lang": "kln-nandi",
+  "position": 12,
+  "title": "Animals",
+  "subtitle": "Animals, birds and insects",
+  "lessons": [
+    {
+      "id": "kln-nandi.u12.l01",
+      "position": 1,
+      "title": "White ant, bee, bird",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u12.l01.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.toiyat"
+          ],
+          "prompt": {
+            "text": "toiyat"
+          },
+          "answer": {
+            "options": [
+              "bird",
+              "bee",
+              "rat",
+              "white ant"
+            ],
+            "correct": 3
+          },
+          "explanation": "toiyat means 'white ant'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.toiyat"
+            ],
+            "distractor_ids": [
+              "kln-nandi.segemyat",
+              "kln-nandi.tarityet",
+              "kln-nandi.muriat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l01.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.segemyat"
+          ],
+          "prompt": {
+            "text": "segemyat"
+          },
+          "answer": {
+            "options": [
+              "bee",
+              "pig",
+              "white ant",
+              "bird"
+            ],
+            "correct": 0
+          },
+          "explanation": "segemyat means 'bee'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.segemyat"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tarityet",
+              "kln-nandi.toiyat",
+              "kln-nandi.toret"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l01.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.tarityet"
+          ],
+          "prompt": {
+            "text": "tarityet"
+          },
+          "answer": {
+            "options": [
+              "white ant",
+              "bee",
+              "ox, cow",
+              "bird"
+            ],
+            "correct": 3
+          },
+          "explanation": "tarityet means 'bird'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tarityet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.segemyat",
+              "kln-nandi.toiyat",
+              "kln-nandi.teta"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l01.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.toiyat"
+          ],
+          "prompt": {
+            "text_en": "white ant"
+          },
+          "answer": {
+            "options": [
+              "segemyat",
+              "tarityet",
+              "peliot",
+              "toiyat"
+            ],
+            "correct": 3
+          },
+          "explanation": "toiyat means 'white ant'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.toiyat"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tarityet",
+              "kln-nandi.segemyat",
+              "kln-nandi.peliot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l01.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.segemyat"
+          ],
+          "prompt": {
+            "text_en": "bee"
+          },
+          "answer": {
+            "options": [
+              "muriat",
+              "segemyat",
+              "tarityet",
+              "toiyat"
+            ],
+            "correct": 1
+          },
+          "explanation": "segemyat means 'bee'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.segemyat"
+            ],
+            "distractor_ids": [
+              "kln-nandi.toiyat",
+              "kln-nandi.tarityet",
+              "kln-nandi.muriat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l01.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.tarityet"
+          ],
+          "prompt": {
+            "text_en": "bird"
+          },
+          "answer": {
+            "options": [
+              "toiyat",
+              "segemyat",
+              "sigiriet",
+              "tarityet"
+            ],
+            "correct": 3
+          },
+          "explanation": "tarityet means 'bird'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tarityet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.segemyat",
+              "kln-nandi.toiyat",
+              "kln-nandi.sigiriet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l01.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.toiyat",
+            "kln-nandi.segemyat",
+            "kln-nandi.tarityet",
+            "kln-nandi.kongoi",
+            "kln-nandi.kongoi_missing"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "toiyat",
+                "white ant"
+              ],
+              [
+                "segemyat",
+                "bee"
+              ],
+              [
+                "tarityet",
+                "bird"
+              ],
+              [
+                "Kongoi",
+                "thank you"
+              ],
+              [
+                "Kongoi missing",
+                "thank you very much"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.toiyat",
+              "kln-nandi.segemyat",
+              "kln-nandi.tarityet",
+              "kln-nandi.kongoi",
+              "kln-nandi.kongoi_missing"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u12.l02",
+      "position": 2,
+      "title": "Buffalo, bull, butterfly",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u12.l02.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.soet"
+          ],
+          "prompt": {
+            "text": "soet"
+          },
+          "answer": {
+            "options": [
+              "bull",
+              "buffalo",
+              "leopard",
+              "butterfly, moth"
+            ],
+            "correct": 1
+          },
+          "explanation": "soet means 'buffalo'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.soet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tapurpuriet",
+              "kln-nandi.kirkit",
+              "kln-nandi.cheplanget"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l02.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kirkit"
+          ],
+          "prompt": {
+            "text": "kirkit"
+          },
+          "answer": {
+            "options": [
+              "insect",
+              "buffalo",
+              "bull",
+              "butterfly, moth"
+            ],
+            "correct": 2
+          },
+          "explanation": "kirkit means 'bull'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kirkit"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tapurpuriet",
+              "kln-nandi.soet",
+              "kln-nandi.kutiet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l02.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.tapurpuriet"
+          ],
+          "prompt": {
+            "text": "tapurpuriet"
+          },
+          "answer": {
+            "options": [
+              "buffalo",
+              "wing",
+              "butterfly, moth",
+              "bull"
+            ],
+            "correct": 2
+          },
+          "explanation": "tapurpuriet means 'butterfly, moth'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tapurpuriet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kirkit",
+              "kln-nandi.soet",
+              "kln-nandi.kepepchet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l02.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.soet"
+          ],
+          "prompt": {
+            "text_en": "buffalo"
+          },
+          "answer": {
+            "options": [
+              "tapurpuriet",
+              "soet",
+              "toiyat",
+              "kirkit"
+            ],
+            "correct": 1
+          },
+          "explanation": "soet means 'buffalo'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.soet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kirkit",
+              "kln-nandi.tapurpuriet",
+              "kln-nandi.toiyat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l02.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kirkit"
+          ],
+          "prompt": {
+            "text_en": "bull"
+          },
+          "answer": {
+            "options": [
+              "kirkit",
+              "soet",
+              "tapurpuriet",
+              "kororiet"
+            ],
+            "correct": 0
+          },
+          "explanation": "kirkit means 'bull'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kirkit"
+            ],
+            "distractor_ids": [
+              "kln-nandi.soet",
+              "kln-nandi.tapurpuriet",
+              "kln-nandi.kororiet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l02.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.tapurpuriet"
+          ],
+          "prompt": {
+            "text_en": "butterfly, moth"
+          },
+          "answer": {
+            "options": [
+              "soet",
+              "tapurpuriet",
+              "seset",
+              "kirkit"
+            ],
+            "correct": 1
+          },
+          "explanation": "tapurpuriet means 'butterfly, moth'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tapurpuriet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.soet",
+              "kln-nandi.kirkit",
+              "kln-nandi.seset"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l02.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.soet",
+            "kln-nandi.kirkit",
+            "kln-nandi.tapurpuriet",
+            "kln-nandi.tarityet",
+            "kln-nandi.toiyat"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "soet",
+                "buffalo"
+              ],
+              [
+                "kirkit",
+                "bull"
+              ],
+              [
+                "tapurpuriet",
+                "butterfly, moth"
+              ],
+              [
+                "tarityet",
+                "bird"
+              ],
+              [
+                "toiyat",
+                "white ant"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.soet",
+              "kln-nandi.kirkit",
+              "kln-nandi.tapurpuriet",
+              "kln-nandi.tarityet",
+              "kln-nandi.toiyat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u12.l03",
+      "position": 3,
+      "title": "Dog, feather, flea",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u12.l03.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.seset"
+          ],
+          "prompt": {
+            "text": "seset"
+          },
+          "answer": {
+            "options": [
+              "feather",
+              "dog",
+              "flea",
+              "bull"
+            ],
+            "correct": 1
+          },
+          "explanation": "seset means 'dog'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.seset"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kimitiat",
+              "kln-nandi.kororiet",
+              "kln-nandi.kirkit"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l03.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kororiet"
+          ],
+          "prompt": {
+            "text": "kororiet"
+          },
+          "answer": {
+            "options": [
+              "feather",
+              "frog",
+              "dog",
+              "flea"
+            ],
+            "correct": 0
+          },
+          "explanation": "kororiet means 'feather'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kororiet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kimitiat",
+              "kln-nandi.seset",
+              "kln-nandi.mororochet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l03.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kimitiat"
+          ],
+          "prompt": {
+            "text": "kimitiat"
+          },
+          "answer": {
+            "options": [
+              "dog",
+              "feather",
+              "flea",
+              "bull"
+            ],
+            "correct": 2
+          },
+          "explanation": "kimitiat means 'flea'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kimitiat"
+            ],
+            "distractor_ids": [
+              "kln-nandi.seset",
+              "kln-nandi.kororiet",
+              "kln-nandi.kirkit"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l03.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.seset"
+          ],
+          "prompt": {
+            "text_en": "dog"
+          },
+          "answer": {
+            "options": [
+              "kimitiat",
+              "kimaketyet",
+              "kororiet",
+              "seset"
+            ],
+            "correct": 3
+          },
+          "explanation": "seset means 'dog'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.seset"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kimitiat",
+              "kln-nandi.kororiet",
+              "kln-nandi.kimaketyet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l03.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kororiet"
+          ],
+          "prompt": {
+            "text_en": "feather"
+          },
+          "answer": {
+            "options": [
+              "kimitiat",
+              "peliot",
+              "kororiet",
+              "seset"
+            ],
+            "correct": 2
+          },
+          "explanation": "kororiet means 'feather'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kororiet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kimitiat",
+              "kln-nandi.seset",
+              "kln-nandi.peliot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l03.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kimitiat"
+          ],
+          "prompt": {
+            "text_en": "flea"
+          },
+          "answer": {
+            "options": [
+              "kororiet",
+              "kimitiat",
+              "seset",
+              "tapurpuriet"
+            ],
+            "correct": 1
+          },
+          "explanation": "kimitiat means 'flea'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kimitiat"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kororiet",
+              "kln-nandi.seset",
+              "kln-nandi.tapurpuriet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l03.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.seset",
+            "kln-nandi.kororiet",
+            "kln-nandi.kimitiat",
+            "kln-nandi.toiyat",
+            "kln-nandi.kirkit"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "seset",
+                "dog"
+              ],
+              [
+                "kororiet",
+                "feather"
+              ],
+              [
+                "kimitiat",
+                "flea"
+              ],
+              [
+                "toiyat",
+                "white ant"
+              ],
+              [
+                "kirkit",
+                "bull"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.seset",
+              "kln-nandi.kororiet",
+              "kln-nandi.kimitiat",
+              "kln-nandi.toiyat",
+              "kln-nandi.kirkit"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u12.l04",
+      "position": 4,
+      "title": "Frog, animal, calf",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u12.l04.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.mororochet"
+          ],
+          "prompt": {
+            "text": "mororochet"
+          },
+          "answer": {
+            "options": [
+              "pig",
+              "animal",
+              "calf",
+              "frog"
+            ],
+            "correct": 3
+          },
+          "explanation": "mororochet means 'frog'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mororochet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tiondo",
+              "kln-nandi.moita",
+              "kln-nandi.toret"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l04.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.tiondo"
+          ],
+          "prompt": {
+            "text": "tiondo"
+          },
+          "answer": {
+            "options": [
+              "calf",
+              "hyena",
+              "animal",
+              "frog"
+            ],
+            "correct": 2
+          },
+          "explanation": "tiondo means 'animal'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tiondo"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mororochet",
+              "kln-nandi.moita",
+              "kln-nandi.kimaketyet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l04.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.moita"
+          ],
+          "prompt": {
+            "text": "moita"
+          },
+          "answer": {
+            "options": [
+              "frog",
+              "calf",
+              "animal",
+              "zebra"
+            ],
+            "correct": 1
+          },
+          "explanation": "moita means 'calf'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.moita"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tiondo",
+              "kln-nandi.mororochet",
+              "kln-nandi.oloitiget"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l04.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.mororochet"
+          ],
+          "prompt": {
+            "text_en": "frog"
+          },
+          "answer": {
+            "options": [
+              "mororochet",
+              "moita",
+              "ngetundo",
+              "tiondo"
+            ],
+            "correct": 0
+          },
+          "explanation": "mororochet means 'frog'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mororochet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tiondo",
+              "kln-nandi.moita",
+              "kln-nandi.ngetundo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l04.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.tiondo"
+          ],
+          "prompt": {
+            "text_en": "animal"
+          },
+          "answer": {
+            "options": [
+              "mororochet",
+              "moita",
+              "ngetundo",
+              "tiondo"
+            ],
+            "correct": 3
+          },
+          "explanation": "tiondo means 'animal'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tiondo"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mororochet",
+              "kln-nandi.moita",
+              "kln-nandi.ngetundo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l04.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.moita"
+          ],
+          "prompt": {
+            "text_en": "calf"
+          },
+          "answer": {
+            "options": [
+              "cheplanget",
+              "mororochet",
+              "tiondo",
+              "moita"
+            ],
+            "correct": 3
+          },
+          "explanation": "moita means 'calf'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.moita"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mororochet",
+              "kln-nandi.tiondo",
+              "kln-nandi.cheplanget"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l04.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.mororochet",
+            "kln-nandi.tiondo",
+            "kln-nandi.moita",
+            "kln-nandi.kirkit",
+            "kln-nandi.segemyat"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "mororochet",
+                "frog"
+              ],
+              [
+                "tiondo",
+                "animal"
+              ],
+              [
+                "moita",
+                "calf"
+              ],
+              [
+                "kirkit",
+                "bull"
+              ],
+              [
+                "segemyat",
+                "bee"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mororochet",
+              "kln-nandi.tiondo",
+              "kln-nandi.moita",
+              "kln-nandi.kirkit",
+              "kln-nandi.segemyat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u12.l05",
+      "position": 5,
+      "title": "Donkey, elephant, hen",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u12.l05.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.sigiriet"
+          ],
+          "prompt": {
+            "text": "sigiriet"
+          },
+          "answer": {
+            "options": [
+              "hen",
+              "donkey",
+              "elephant",
+              "calf"
+            ],
+            "correct": 1
+          },
+          "explanation": "sigiriet means 'donkey'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.sigiriet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ingokiet",
+              "kln-nandi.peliot",
+              "kln-nandi.moita"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l05.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.peliot"
+          ],
+          "prompt": {
+            "text": "peliot"
+          },
+          "answer": {
+            "options": [
+              "donkey",
+              "hyena",
+              "hen",
+              "elephant"
+            ],
+            "correct": 3
+          },
+          "explanation": "peliot means 'elephant'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.peliot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.sigiriet",
+              "kln-nandi.ingokiet",
+              "kln-nandi.kimaketyet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l05.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.ingokiet"
+          ],
+          "prompt": {
+            "text": "ingokiet"
+          },
+          "answer": {
+            "options": [
+              "bee",
+              "elephant",
+              "hen",
+              "donkey"
+            ],
+            "correct": 2
+          },
+          "explanation": "ingokiet means 'hen'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ingokiet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.sigiriet",
+              "kln-nandi.peliot",
+              "kln-nandi.segemyat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l05.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.sigiriet"
+          ],
+          "prompt": {
+            "text_en": "donkey"
+          },
+          "answer": {
+            "options": [
+              "ingokiet",
+              "kechiriet",
+              "sigiriet",
+              "peliot"
+            ],
+            "correct": 2
+          },
+          "explanation": "sigiriet means 'donkey'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.sigiriet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ingokiet",
+              "kln-nandi.peliot",
+              "kln-nandi.kechiriet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l05.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.peliot"
+          ],
+          "prompt": {
+            "text_en": "elephant"
+          },
+          "answer": {
+            "options": [
+              "sigiriet",
+              "peliot",
+              "ngetundo",
+              "ingokiet"
+            ],
+            "correct": 1
+          },
+          "explanation": "peliot means 'elephant'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.peliot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ingokiet",
+              "kln-nandi.sigiriet",
+              "kln-nandi.ngetundo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l05.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.ingokiet"
+          ],
+          "prompt": {
+            "text_en": "hen"
+          },
+          "answer": {
+            "options": [
+              "toiyat",
+              "sigiriet",
+              "peliot",
+              "ingokiet"
+            ],
+            "correct": 3
+          },
+          "explanation": "ingokiet means 'hen'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ingokiet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.peliot",
+              "kln-nandi.sigiriet",
+              "kln-nandi.toiyat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l05.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.sigiriet",
+            "kln-nandi.peliot",
+            "kln-nandi.ingokiet",
+            "kln-nandi.moita",
+            "kln-nandi.tapurpuriet"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "sigiriet",
+                "donkey"
+              ],
+              [
+                "peliot",
+                "elephant"
+              ],
+              [
+                "ingokiet",
+                "hen"
+              ],
+              [
+                "moita",
+                "calf"
+              ],
+              [
+                "tapurpuriet",
+                "butterfly, moth"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.sigiriet",
+              "kln-nandi.peliot",
+              "kln-nandi.ingokiet",
+              "kln-nandi.moita",
+              "kln-nandi.tapurpuriet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u12.l06",
+      "position": 6,
+      "title": "Horn, insect, lion",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u12.l06.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kuinet"
+          ],
+          "prompt": {
+            "text": "kuinet"
+          },
+          "answer": {
+            "options": [
+              "flea",
+              "lion",
+              "horn",
+              "insect"
+            ],
+            "correct": 2
+          },
+          "explanation": "kuinet means 'horn'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kuinet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kutiet",
+              "kln-nandi.ngetundo",
+              "kln-nandi.kimitiat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l06.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kutiet"
+          ],
+          "prompt": {
+            "text": "kutiet"
+          },
+          "answer": {
+            "options": [
+              "horn",
+              "calf",
+              "insect",
+              "lion"
+            ],
+            "correct": 2
+          },
+          "explanation": "kutiet means 'insect'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kutiet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kuinet",
+              "kln-nandi.ngetundo",
+              "kln-nandi.moita"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l06.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.ngetundo"
+          ],
+          "prompt": {
+            "text": "ngetundo"
+          },
+          "answer": {
+            "options": [
+              "bird",
+              "insect",
+              "lion",
+              "horn"
+            ],
+            "correct": 2
+          },
+          "explanation": "ngetundo means 'lion'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ngetundo"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kutiet",
+              "kln-nandi.kuinet",
+              "kln-nandi.tarityet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l06.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kuinet"
+          ],
+          "prompt": {
+            "text_en": "horn"
+          },
+          "answer": {
+            "options": [
+              "ngetundo",
+              "kuinet",
+              "kutiet",
+              "tapurpuriet"
+            ],
+            "correct": 1
+          },
+          "explanation": "kuinet means 'horn'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kuinet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ngetundo",
+              "kln-nandi.kutiet",
+              "kln-nandi.tapurpuriet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l06.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kutiet"
+          ],
+          "prompt": {
+            "text_en": "insect"
+          },
+          "answer": {
+            "options": [
+              "ngetundo",
+              "kuinet",
+              "toret",
+              "kutiet"
+            ],
+            "correct": 3
+          },
+          "explanation": "kutiet means 'insect'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kutiet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ngetundo",
+              "kln-nandi.kuinet",
+              "kln-nandi.toret"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l06.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.ngetundo"
+          ],
+          "prompt": {
+            "text_en": "lion"
+          },
+          "answer": {
+            "options": [
+              "kutiet",
+              "kuinet",
+              "kepepchet",
+              "ngetundo"
+            ],
+            "correct": 3
+          },
+          "explanation": "ngetundo means 'lion'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ngetundo"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kutiet",
+              "kln-nandi.kuinet",
+              "kln-nandi.kepepchet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l06.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.kuinet",
+            "kln-nandi.kutiet",
+            "kln-nandi.ngetundo",
+            "kln-nandi.peliot",
+            "kln-nandi.seset"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "kuinet",
+                "horn"
+              ],
+              [
+                "kutiet",
+                "insect"
+              ],
+              [
+                "ngetundo",
+                "lion"
+              ],
+              [
+                "peliot",
+                "elephant"
+              ],
+              [
+                "seset",
+                "dog"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kuinet",
+              "kln-nandi.kutiet",
+              "kln-nandi.ngetundo",
+              "kln-nandi.peliot",
+              "kln-nandi.seset"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u12.l07",
+      "position": 7,
+      "title": "Pig, rat, sheep",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u12.l07.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.toret"
+          ],
+          "prompt": {
+            "text": "toret"
+          },
+          "answer": {
+            "options": [
+              "pig",
+              "insect",
+              "rat",
+              "sheep"
+            ],
+            "correct": 0
+          },
+          "explanation": "toret means 'pig'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.toret"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kechiriet",
+              "kln-nandi.muriat",
+              "kln-nandi.kutiet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l07.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.muriat"
+          ],
+          "prompt": {
+            "text": "muriat"
+          },
+          "answer": {
+            "options": [
+              "rat",
+              "wing",
+              "pig",
+              "sheep"
+            ],
+            "correct": 0
+          },
+          "explanation": "muriat means 'rat'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.muriat"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kechiriet",
+              "kln-nandi.toret",
+              "kln-nandi.kepepchet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l07.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kechiriet"
+          ],
+          "prompt": {
+            "text": "kechiriet"
+          },
+          "answer": {
+            "options": [
+              "sheep",
+              "tail",
+              "rat",
+              "pig"
+            ],
+            "correct": 0
+          },
+          "explanation": "kechiriet means 'sheep'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kechiriet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.toret",
+              "kln-nandi.muriat",
+              "kln-nandi.katutiet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l07.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.toret"
+          ],
+          "prompt": {
+            "text_en": "pig"
+          },
+          "answer": {
+            "options": [
+              "toret",
+              "muriat",
+              "kechiriet",
+              "kimitiat"
+            ],
+            "correct": 0
+          },
+          "explanation": "toret means 'pig'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.toret"
+            ],
+            "distractor_ids": [
+              "kln-nandi.muriat",
+              "kln-nandi.kechiriet",
+              "kln-nandi.kimitiat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l07.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.muriat"
+          ],
+          "prompt": {
+            "text_en": "rat"
+          },
+          "answer": {
+            "options": [
+              "kechiriet",
+              "kimitiat",
+              "muriat",
+              "toret"
+            ],
+            "correct": 2
+          },
+          "explanation": "muriat means 'rat'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.muriat"
+            ],
+            "distractor_ids": [
+              "kln-nandi.toret",
+              "kln-nandi.kechiriet",
+              "kln-nandi.kimitiat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l07.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kechiriet"
+          ],
+          "prompt": {
+            "text_en": "sheep"
+          },
+          "answer": {
+            "options": [
+              "muriat",
+              "kirkit",
+              "toret",
+              "kechiriet"
+            ],
+            "correct": 3
+          },
+          "explanation": "kechiriet means 'sheep'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kechiriet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.toret",
+              "kln-nandi.muriat",
+              "kln-nandi.kirkit"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l07.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.toret",
+            "kln-nandi.muriat",
+            "kln-nandi.kechiriet",
+            "kln-nandi.segemyat",
+            "kln-nandi.kuinet"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "toret",
+                "pig"
+              ],
+              [
+                "muriat",
+                "rat"
+              ],
+              [
+                "kechiriet",
+                "sheep"
+              ],
+              [
+                "segemyat",
+                "bee"
+              ],
+              [
+                "kuinet",
+                "horn"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.toret",
+              "kln-nandi.muriat",
+              "kln-nandi.kechiriet",
+              "kln-nandi.segemyat",
+              "kln-nandi.kuinet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u12.l08",
+      "position": 8,
+      "title": "Hyena, leopard, ox",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u12.l08.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kimaketyet"
+          ],
+          "prompt": {
+            "text": "kimaketyet"
+          },
+          "answer": {
+            "options": [
+              "ox, cow",
+              "hen",
+              "hyena",
+              "leopard"
+            ],
+            "correct": 2
+          },
+          "explanation": "kimaketyet means 'hyena'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kimaketyet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.cheplanget",
+              "kln-nandi.teta",
+              "kln-nandi.ingokiet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l08.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.cheplanget"
+          ],
+          "prompt": {
+            "text": "cheplanget"
+          },
+          "answer": {
+            "options": [
+              "horn",
+              "leopard",
+              "ox, cow",
+              "hyena"
+            ],
+            "correct": 1
+          },
+          "explanation": "cheplanget means 'leopard'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.cheplanget"
+            ],
+            "distractor_ids": [
+              "kln-nandi.teta",
+              "kln-nandi.kimaketyet",
+              "kln-nandi.kuinet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l08.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.teta"
+          ],
+          "prompt": {
+            "text": "teta"
+          },
+          "answer": {
+            "options": [
+              "snake",
+              "ox, cow",
+              "hyena",
+              "leopard"
+            ],
+            "correct": 1
+          },
+          "explanation": "teta means 'ox, cow'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.teta"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kimaketyet",
+              "kln-nandi.cheplanget",
+              "kln-nandi.erenet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l08.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kimaketyet"
+          ],
+          "prompt": {
+            "text_en": "hyena"
+          },
+          "answer": {
+            "options": [
+              "kororiet",
+              "teta",
+              "kimaketyet",
+              "cheplanget"
+            ],
+            "correct": 2
+          },
+          "explanation": "kimaketyet means 'hyena'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kimaketyet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.cheplanget",
+              "kln-nandi.teta",
+              "kln-nandi.kororiet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l08.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.cheplanget"
+          ],
+          "prompt": {
+            "text_en": "leopard"
+          },
+          "answer": {
+            "options": [
+              "sigiriet",
+              "cheplanget",
+              "kimaketyet",
+              "teta"
+            ],
+            "correct": 1
+          },
+          "explanation": "cheplanget means 'leopard'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.cheplanget"
+            ],
+            "distractor_ids": [
+              "kln-nandi.teta",
+              "kln-nandi.kimaketyet",
+              "kln-nandi.sigiriet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l08.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.teta"
+          ],
+          "prompt": {
+            "text_en": "ox, cow"
+          },
+          "answer": {
+            "options": [
+              "kimaketyet",
+              "teta",
+              "ingokiet",
+              "cheplanget"
+            ],
+            "correct": 1
+          },
+          "explanation": "teta means 'ox, cow'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.teta"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kimaketyet",
+              "kln-nandi.cheplanget",
+              "kln-nandi.ingokiet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l08.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.kimaketyet",
+            "kln-nandi.cheplanget",
+            "kln-nandi.teta",
+            "kln-nandi.tapurpuriet",
+            "kln-nandi.kutiet"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "kimaketyet",
+                "hyena"
+              ],
+              [
+                "cheplanget",
+                "leopard"
+              ],
+              [
+                "teta",
+                "ox, cow"
+              ],
+              [
+                "tapurpuriet",
+                "butterfly, moth"
+              ],
+              [
+                "kutiet",
+                "insect"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kimaketyet",
+              "kln-nandi.cheplanget",
+              "kln-nandi.teta",
+              "kln-nandi.tapurpuriet",
+              "kln-nandi.kutiet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u12.l09",
+      "position": 9,
+      "title": "Snake, tail",
+      "est_minutes": 2,
+      "items": [
+        {
+          "id": "kln-nandi.u12.l09.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.erenet"
+          ],
+          "prompt": {
+            "text": "erenet"
+          },
+          "answer": {
+            "options": [
+              "dog",
+              "tail",
+              "snake",
+              "bird"
+            ],
+            "correct": 2
+          },
+          "explanation": "erenet means 'snake'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.erenet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.katutiet",
+              "kln-nandi.tarityet",
+              "kln-nandi.seset"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l09.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.katutiet"
+          ],
+          "prompt": {
+            "text": "katutiet"
+          },
+          "answer": {
+            "options": [
+              "elephant",
+              "tail",
+              "buffalo",
+              "snake"
+            ],
+            "correct": 1
+          },
+          "explanation": "katutiet means 'tail'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.katutiet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.erenet",
+              "kln-nandi.soet",
+              "kln-nandi.peliot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l09.i03",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.erenet"
+          ],
+          "prompt": {
+            "text_en": "snake"
+          },
+          "answer": {
+            "options": [
+              "erenet",
+              "tarityet",
+              "ingokiet",
+              "katutiet"
+            ],
+            "correct": 0
+          },
+          "explanation": "erenet means 'snake'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.erenet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.katutiet",
+              "kln-nandi.tarityet",
+              "kln-nandi.ingokiet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l09.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.katutiet"
+          ],
+          "prompt": {
+            "text_en": "tail"
+          },
+          "answer": {
+            "options": [
+              "kutiet",
+              "erenet",
+              "katutiet",
+              "ingokiet"
+            ],
+            "correct": 2
+          },
+          "explanation": "katutiet means 'tail'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.katutiet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.erenet",
+              "kln-nandi.ingokiet",
+              "kln-nandi.kutiet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l09.i05",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.erenet",
+            "kln-nandi.katutiet",
+            "kln-nandi.muriat",
+            "kln-nandi.ngetundo",
+            "kln-nandi.segemyat"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "erenet",
+                "snake"
+              ],
+              [
+                "katutiet",
+                "tail"
+              ],
+              [
+                "muriat",
+                "rat"
+              ],
+              [
+                "ngetundo",
+                "lion"
+              ],
+              [
+                "segemyat",
+                "bee"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.erenet",
+              "kln-nandi.katutiet",
+              "kln-nandi.muriat",
+              "kln-nandi.ngetundo",
+              "kln-nandi.segemyat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u12.l10",
+      "position": 10,
+      "title": "Wing, zebra",
+      "est_minutes": 2,
+      "items": [
+        {
+          "id": "kln-nandi.u12.l10.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kepepchet"
+          ],
+          "prompt": {
+            "text": "kepepchet"
+          },
+          "answer": {
+            "options": [
+              "zebra",
+              "wing",
+              "sheep",
+              "bird"
+            ],
+            "correct": 1
+          },
+          "explanation": "kepepchet means 'wing'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kepepchet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.oloitiget",
+              "kln-nandi.kechiriet",
+              "kln-nandi.tarityet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l10.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.oloitiget"
+          ],
+          "prompt": {
+            "text": "oloitiget"
+          },
+          "answer": {
+            "options": [
+              "zebra",
+              "elephant",
+              "wing",
+              "butterfly, moth"
+            ],
+            "correct": 0
+          },
+          "explanation": "oloitiget means 'zebra'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.oloitiget"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kepepchet",
+              "kln-nandi.tapurpuriet",
+              "kln-nandi.peliot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l10.i03",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kepepchet"
+          ],
+          "prompt": {
+            "text_en": "wing"
+          },
+          "answer": {
+            "options": [
+              "kirkit",
+              "oloitiget",
+              "kepepchet",
+              "moita"
+            ],
+            "correct": 2
+          },
+          "explanation": "kepepchet means 'wing'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kepepchet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.oloitiget",
+              "kln-nandi.moita",
+              "kln-nandi.kirkit"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l10.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.oloitiget"
+          ],
+          "prompt": {
+            "text_en": "zebra"
+          },
+          "answer": {
+            "options": [
+              "katutiet",
+              "oloitiget",
+              "muriat",
+              "kepepchet"
+            ],
+            "correct": 1
+          },
+          "explanation": "oloitiget means 'zebra'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.oloitiget"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kepepchet",
+              "kln-nandi.katutiet",
+              "kln-nandi.muriat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u12.l10.i05",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.kepepchet",
+            "kln-nandi.oloitiget",
+            "kln-nandi.seset",
+            "kln-nandi.kimaketyet",
+            "kln-nandi.muriat"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "kepepchet",
+                "wing"
+              ],
+              [
+                "oloitiget",
+                "zebra"
+              ],
+              [
+                "seset",
+                "dog"
+              ],
+              [
+                "kimaketyet",
+                "hyena"
+              ],
+              [
+                "muriat",
+                "rat"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kepepchet",
+              "kln-nandi.oloitiget",
+              "kln-nandi.seset",
+              "kln-nandi.kimaketyet",
+              "kln-nandi.muriat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    }
+  ]
+}

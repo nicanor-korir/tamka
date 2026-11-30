@@ -1,0 +1,1489 @@
+{
+  "id": "kln-nandi.u06",
+  "lang": "kln-nandi",
+  "position": 6,
+  "title": "Family",
+  "subtitle": "Family members and people",
+  "lessons": [
+    {
+      "id": "kln-nandi.u06.l01",
+      "position": 1,
+      "title": "Child, father, baby",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u06.l01.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.lakwet"
+          ],
+          "prompt": {
+            "text": "lakwet"
+          },
+          "answer": {
+            "options": [
+              "child",
+              "baby",
+              "wife",
+              "father"
+            ],
+            "correct": 0
+          },
+          "explanation": "lakwet means 'child'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.lakwet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.chereret",
+              "kln-nandi.kwanda",
+              "kln-nandi.kwando"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u06.l01.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kwanda"
+          ],
+          "prompt": {
+            "text": "kwanda"
+          },
+          "answer": {
+            "options": [
+              "twin",
+              "father",
+              "child",
+              "baby"
+            ],
+            "correct": 1
+          },
+          "explanation": "kwanda means 'father'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kwanda"
+            ],
+            "distractor_ids": [
+              "kln-nandi.chereret",
+              "kln-nandi.lakwet",
+              "kln-nandi.saramiat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u06.l01.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.chereret"
+          ],
+          "prompt": {
+            "text": "chereret"
+          },
+          "answer": {
+            "options": [
+              "father",
+              "mother",
+              "child",
+              "baby"
+            ],
+            "correct": 3
+          },
+          "explanation": "chereret means 'baby'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.chereret"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kwanda",
+              "kln-nandi.lakwet",
+              "kln-nandi.kametit"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u06.l01.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.lakwet"
+          ],
+          "prompt": {
+            "text_en": "child"
+          },
+          "answer": {
+            "options": [
+              "lakwet",
+              "kwanda",
+              "chereret",
+              "manongotiot"
+            ],
+            "correct": 0
+          },
+          "explanation": "lakwet means 'child'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.lakwet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kwanda",
+              "kln-nandi.chereret",
+              "kln-nandi.manongotiot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u06.l01.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kwanda"
+          ],
+          "prompt": {
+            "text_en": "father"
+          },
+          "answer": {
+            "options": [
+              "kwando",
+              "lakwet",
+              "kwanda",
+              "chereret"
+            ],
+            "correct": 2
+          },
+          "explanation": "kwanda means 'father'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kwanda"
+            ],
+            "distractor_ids": [
+              "kln-nandi.chereret",
+              "kln-nandi.lakwet",
+              "kln-nandi.kwando"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u06.l01.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.chereret"
+          ],
+          "prompt": {
+            "text_en": "baby"
+          },
+          "answer": {
+            "options": [
+              "saramiat",
+              "lakwet",
+              "chereret",
+              "kwanda"
+            ],
+            "correct": 2
+          },
+          "explanation": "chereret means 'baby'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.chereret"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kwanda",
+              "kln-nandi.lakwet",
+              "kln-nandi.saramiat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u06.l01.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.lakwet",
+            "kln-nandi.kwanda",
+            "kln-nandi.chereret",
+            "kln-nandi.kongoi",
+            "kln-nandi.chamgei"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "lakwet",
+                "child"
+              ],
+              [
+                "kwanda",
+                "father"
+              ],
+              [
+                "chereret",
+                "baby"
+              ],
+              [
+                "Kongoi",
+                "thank you"
+              ],
+              [
+                "Chamgei",
+                "hello"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.lakwet",
+              "kln-nandi.kwanda",
+              "kln-nandi.chereret",
+              "kln-nandi.kongoi",
+              "kln-nandi.chamgei"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u06.l02",
+      "position": 2,
+      "title": "Baby, boy, elder",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u06.l02.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kiplekwet"
+          ],
+          "prompt": {
+            "text": "lakwet"
+          },
+          "answer": {
+            "options": [
+              "boy",
+              "grandfather",
+              "elder, old man",
+              "baby"
+            ],
+            "correct": 3
+          },
+          "explanation": "lakwet means 'baby'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kiplekwet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.poiyot",
+              "kln-nandi.ngetet",
+              "kln-nandi.inguget"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u06.l02.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.ngetet"
+          ],
+          "prompt": {
+            "text": "ngetet"
+          },
+          "answer": {
+            "options": [
+              "grandmother",
+              "boy",
+              "elder, old man",
+              "baby"
+            ],
+            "correct": 1
+          },
+          "explanation": "ngetet means 'boy'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ngetet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.poiyot",
+              "kln-nandi.kiplekwet",
+              "kln-nandi.ingogiet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u06.l02.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.poiyot"
+          ],
+          "prompt": {
+            "text": "boiyot"
+          },
+          "answer": {
+            "options": [
+              "baby",
+              "mother",
+              "elder, old man",
+              "boy"
+            ],
+            "correct": 2
+          },
+          "explanation": "boiyot means 'elder, old man'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.poiyot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ngetet",
+              "kln-nandi.kiplekwet",
+              "kln-nandi.kametit"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u06.l02.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kiplekwet"
+          ],
+          "prompt": {
+            "text_en": "baby"
+          },
+          "answer": {
+            "options": [
+              "lakwet",
+              "boiyot",
+              "ngetet",
+              "manongotiot"
+            ],
+            "correct": 0
+          },
+          "explanation": "lakwet means 'baby'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kiplekwet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ngetet",
+              "kln-nandi.poiyot",
+              "kln-nandi.manongotiot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u06.l02.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.ngetet"
+          ],
+          "prompt": {
+            "text_en": "boy"
+          },
+          "answer": {
+            "options": [
+              "boiyot",
+              "saramiat",
+              "lakwet",
+              "ngetet"
+            ],
+            "correct": 3
+          },
+          "explanation": "ngetet means 'boy'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ngetet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.poiyot",
+              "kln-nandi.kiplekwet",
+              "kln-nandi.saramiat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u06.l02.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.poiyot"
+          ],
+          "prompt": {
+            "text_en": "elder, old man"
+          },
+          "answer": {
+            "options": [
+              "lakwet",
+              "boiyot",
+              "ngetet",
+              "manongotiot"
+            ],
+            "correct": 1
+          },
+          "explanation": "boiyot means 'elder, old man'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.poiyot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kiplekwet",
+              "kln-nandi.ngetet",
+              "kln-nandi.manongotiot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u06.l02.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.kiplekwet",
+            "kln-nandi.ngetet",
+            "kln-nandi.poiyot",
+            "kln-nandi.kwanda",
+            "kln-nandi.chamgei"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "lakwet",
+                "baby"
+              ],
+              [
+                "ngetet",
+                "boy"
+              ],
+              [
+                "boiyot",
+                "elder, old man"
+              ],
+              [
+                "kwanda",
+                "father"
+              ],
+              [
+                "Chamgei",
+                "hello"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kiplekwet",
+              "kln-nandi.ngetet",
+              "kln-nandi.poiyot",
+              "kln-nandi.kwanda",
+              "kln-nandi.chamgei"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u06.l03",
+      "position": 3,
+      "title": "Girl, grandfather, grandmother",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u06.l03.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.chepto"
+          ],
+          "prompt": {
+            "text": "chepto"
+          },
+          "answer": {
+            "options": [
+              "twin",
+              "grandmother",
+              "girl, daughter",
+              "grandfather"
+            ],
+            "correct": 2
+          },
+          "explanation": "chepto means 'girl, daughter'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.chepto"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ingogiet",
+              "kln-nandi.inguget",
+              "kln-nandi.saramiat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u06.l03.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.inguget"
+          ],
+          "prompt": {
+            "text": "agui"
+          },
+          "answer": {
+            "options": [
+              "grandmother",
+              "grandfather",
+              "girl, daughter",
+              "marry"
+            ],
+            "correct": 1
+          },
+          "explanation": "agui means 'grandfather'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.inguget"
+            ],
+            "distractor_ids": [
+              "kln-nandi.chepto",
+              "kln-nandi.ingogiet",
+              "kln-nandi.itun"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u06.l03.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.ingogiet"
+          ],
+          "prompt": {
+            "text": "ingogiet"
+          },
+          "answer": {
+            "options": [
+              "wife",
+              "grandmother",
+              "girl, daughter",
+              "grandfather"
+            ],
+            "correct": 1
+          },
+          "explanation": "ingogiet means 'grandmother'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ingogiet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.chepto",
+              "kln-nandi.inguget",
+              "kln-nandi.kwando"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u06.l03.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.chepto"
+          ],
+          "prompt": {
+            "text_en": "girl, daughter"
+          },
+          "answer": {
+            "options": [
+              "chepto",
+              "agui",
+              "kwando",
+              "ingogiet"
+            ],
+            "correct": 0
+          },
+          "explanation": "chepto means 'girl, daughter'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.chepto"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ingogiet",
+              "kln-nandi.inguget",
+              "kln-nandi.kwando"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u06.l03.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.inguget"
+          ],
+          "prompt": {
+            "text_en": "grandfather"
+          },
+          "answer": {
+            "options": [
+              "chepto",
+              "lakwet",
+              "agui",
+              "ingogiet"
+            ],
+            "correct": 2
+          },
+          "explanation": "agui means 'grandfather'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.inguget"
+            ],
+            "distractor_ids": [
+              "kln-nandi.chepto",
+              "kln-nandi.ingogiet",
+              "kln-nandi.lakwet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u06.l03.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.ingogiet"
+          ],
+          "prompt": {
+            "text_en": "grandmother"
+          },
+          "answer": {
+            "options": [
+              "chepto",
+              "agui",
+              "itun",
+              "ingogiet"
+            ],
+            "correct": 3
+          },
+          "explanation": "ingogiet means 'grandmother'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ingogiet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.chepto",
+              "kln-nandi.inguget",
+              "kln-nandi.itun"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u06.l03.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.chepto",
+            "kln-nandi.inguget",
+            "kln-nandi.ingogiet",
+            "kln-nandi.chereret",
+            "kln-nandi.poiyot"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "chepto",
+                "girl, daughter"
+              ],
+              [
+                "agui",
+                "grandfather"
+              ],
+              [
+                "ingogiet",
+                "grandmother"
+              ],
+              [
+                "chereret",
+                "baby"
+              ],
+              [
+                "boiyot",
+                "elder, old man"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.chepto",
+              "kln-nandi.inguget",
+              "kln-nandi.ingogiet",
+              "kln-nandi.chereret",
+              "kln-nandi.poiyot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u06.l04",
+      "position": 4,
+      "title": "Mother, husband, wife",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u06.l04.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kametit"
+          ],
+          "prompt": {
+            "text": "kamet"
+          },
+          "answer": {
+            "options": [
+              "boy",
+              "husband",
+              "wife",
+              "mother"
+            ],
+            "correct": 3
+          },
+          "explanation": "kamet means 'mother'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kametit"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kwando",
+              "kln-nandi.manongotiot",
+              "kln-nandi.ngetet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u06.l04.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.manongotiot"
+          ],
+          "prompt": {
+            "text": "manongotiot"
+          },
+          "answer": {
+            "options": [
+              "wife",
+              "mother",
+              "father",
+              "husband"
+            ],
+            "correct": 3
+          },
+          "explanation": "manongotiot means 'husband'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.manongotiot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kwando",
+              "kln-nandi.kametit",
+              "kln-nandi.kwanda"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u06.l04.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kwando"
+          ],
+          "prompt": {
+            "text": "kwando"
+          },
+          "answer": {
+            "options": [
+              "marry",
+              "wife",
+              "husband",
+              "mother"
+            ],
+            "correct": 1
+          },
+          "explanation": "kwando means 'wife'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kwando"
+            ],
+            "distractor_ids": [
+              "kln-nandi.manongotiot",
+              "kln-nandi.kametit",
+              "kln-nandi.itun"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u06.l04.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kametit"
+          ],
+          "prompt": {
+            "text_en": "mother"
+          },
+          "answer": {
+            "options": [
+              "manongotiot",
+              "lakwet",
+              "kamet",
+              "kwando"
+            ],
+            "correct": 2
+          },
+          "explanation": "kamet means 'mother'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kametit"
+            ],
+            "distractor_ids": [
+              "kln-nandi.manongotiot",
+              "kln-nandi.kwando",
+              "kln-nandi.lakwet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u06.l04.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.manongotiot"
+          ],
+          "prompt": {
+            "text_en": "husband"
+          },
+          "answer": {
+            "options": [
+              "lakwet",
+              "manongotiot",
+              "kwando",
+              "kamet"
+            ],
+            "correct": 1
+          },
+          "explanation": "manongotiot means 'husband'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.manongotiot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kwando",
+              "kln-nandi.kametit",
+              "kln-nandi.lakwet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u06.l04.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kwando"
+          ],
+          "prompt": {
+            "text_en": "wife"
+          },
+          "answer": {
+            "options": [
+              "kamet",
+              "boiyot",
+              "manongotiot",
+              "kwando"
+            ],
+            "correct": 3
+          },
+          "explanation": "kwando means 'wife'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kwando"
+            ],
+            "distractor_ids": [
+              "kln-nandi.manongotiot",
+              "kln-nandi.kametit",
+              "kln-nandi.poiyot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u06.l04.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.kametit",
+            "kln-nandi.manongotiot",
+            "kln-nandi.kwando",
+            "kln-nandi.inguget",
+            "kln-nandi.kiplekwet"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "kamet",
+                "mother"
+              ],
+              [
+                "manongotiot",
+                "husband"
+              ],
+              [
+                "kwando",
+                "wife"
+              ],
+              [
+                "agui",
+                "grandfather"
+              ],
+              [
+                "lakwet",
+                "baby"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kametit",
+              "kln-nandi.manongotiot",
+              "kln-nandi.kwando",
+              "kln-nandi.inguget",
+              "kln-nandi.kiplekwet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u06.l05",
+      "position": 5,
+      "title": "Twin, twins",
+      "est_minutes": 2,
+      "items": [
+        {
+          "id": "kln-nandi.u06.l05.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.saramiat"
+          ],
+          "prompt": {
+            "text": "saramiat"
+          },
+          "answer": {
+            "options": [
+              "grandfather",
+              "twins",
+              "twin",
+              "elder, old man"
+            ],
+            "correct": 2
+          },
+          "explanation": "saramiat means 'twin'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.saramiat"
+            ],
+            "distractor_ids": [
+              "kln-nandi.saramek",
+              "kln-nandi.poiyot",
+              "kln-nandi.inguget"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u06.l05.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.saramek"
+          ],
+          "prompt": {
+            "text": "saramek"
+          },
+          "answer": {
+            "options": [
+              "girl, daughter",
+              "twin",
+              "twins",
+              "elder, old man"
+            ],
+            "correct": 2
+          },
+          "explanation": "saramek means 'twins'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.saramek"
+            ],
+            "distractor_ids": [
+              "kln-nandi.saramiat",
+              "kln-nandi.chepto",
+              "kln-nandi.poiyot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u06.l05.i03",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.saramiat"
+          ],
+          "prompt": {
+            "text_en": "twin"
+          },
+          "answer": {
+            "options": [
+              "kamet",
+              "saramiat",
+              "saramek",
+              "kwanda"
+            ],
+            "correct": 1
+          },
+          "explanation": "saramiat means 'twin'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.saramiat"
+            ],
+            "distractor_ids": [
+              "kln-nandi.saramek",
+              "kln-nandi.kametit",
+              "kln-nandi.kwanda"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u06.l05.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.saramek"
+          ],
+          "prompt": {
+            "text_en": "twins"
+          },
+          "answer": {
+            "options": [
+              "ingogiet",
+              "kwando",
+              "saramek",
+              "saramiat"
+            ],
+            "correct": 2
+          },
+          "explanation": "saramek means 'twins'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.saramek"
+            ],
+            "distractor_ids": [
+              "kln-nandi.saramiat",
+              "kln-nandi.ingogiet",
+              "kln-nandi.kwando"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u06.l05.i05",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.saramiat",
+            "kln-nandi.saramek",
+            "kln-nandi.kametit",
+            "kln-nandi.chereret",
+            "kln-nandi.ngetet"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "saramiat",
+                "twin"
+              ],
+              [
+                "saramek",
+                "twins"
+              ],
+              [
+                "kamet",
+                "mother"
+              ],
+              [
+                "chereret",
+                "baby"
+              ],
+              [
+                "ngetet",
+                "boy"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.saramiat",
+              "kln-nandi.saramek",
+              "kln-nandi.kametit",
+              "kln-nandi.chereret",
+              "kln-nandi.ngetet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u06.l06",
+      "position": 6,
+      "title": "Uncle, marry",
+      "est_minutes": 2,
+      "items": [
+        {
+          "id": "kln-nandi.u06.l06.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.imamet"
+          ],
+          "prompt": {
+            "text": "maama"
+          },
+          "answer": {
+            "options": [
+              "mother",
+              "father",
+              "marry",
+              "uncle (mother's brother)"
+            ],
+            "correct": 3
+          },
+          "explanation": "maama means 'uncle (mother's brother)'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.imamet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.itun",
+              "kln-nandi.kwanda",
+              "kln-nandi.kametit"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u06.l06.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.itun"
+          ],
+          "prompt": {
+            "text": "itun"
+          },
+          "answer": {
+            "options": [
+              "marry",
+              "boy",
+              "husband",
+              "uncle (mother's brother)"
+            ],
+            "correct": 0
+          },
+          "explanation": "itun means 'marry'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.itun"
+            ],
+            "distractor_ids": [
+              "kln-nandi.imamet",
+              "kln-nandi.manongotiot",
+              "kln-nandi.ngetet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u06.l06.i03",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.imamet"
+          ],
+          "prompt": {
+            "text_en": "uncle (mother's brother)"
+          },
+          "answer": {
+            "options": [
+              "maama",
+              "itun",
+              "lakwet",
+              "saramek"
+            ],
+            "correct": 0
+          },
+          "explanation": "maama means 'uncle (mother's brother)'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.imamet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.itun",
+              "kln-nandi.saramek",
+              "kln-nandi.kiplekwet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u06.l06.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.itun"
+          ],
+          "prompt": {
+            "text_en": "marry"
+          },
+          "answer": {
+            "options": [
+              "saramek",
+              "maama",
+              "itun",
+              "boiyot"
+            ],
+            "correct": 2
+          },
+          "explanation": "itun means 'marry'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.itun"
+            ],
+            "distractor_ids": [
+              "kln-nandi.imamet",
+              "kln-nandi.poiyot",
+              "kln-nandi.saramek"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u06.l06.i05",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.imamet",
+            "kln-nandi.itun",
+            "kln-nandi.inguget",
+            "kln-nandi.saramiat",
+            "kln-nandi.ngetet"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "maama",
+                "uncle (mother's brother)"
+              ],
+              [
+                "itun",
+                "marry"
+              ],
+              [
+                "agui",
+                "grandfather"
+              ],
+              [
+                "saramiat",
+                "twin"
+              ],
+              [
+                "ngetet",
+                "boy"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.imamet",
+              "kln-nandi.itun",
+              "kln-nandi.inguget",
+              "kln-nandi.saramiat",
+              "kln-nandi.ngetet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    }
+  ]
+}

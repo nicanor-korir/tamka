@@ -1,0 +1,1489 @@
+{
+  "id": "kln-nandi.u09",
+  "lang": "kln-nandi",
+  "position": 9,
+  "title": "Work",
+  "subtitle": "Jobs, working and resting",
+  "lessons": [
+    {
+      "id": "kln-nandi.u09.l01",
+      "position": 1,
+      "title": "Field, game, herd of cattle",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u09.l01.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.imbaret"
+          ],
+          "prompt": {
+            "text": "imbaret"
+          },
+          "answer": {
+            "options": [
+              "game, play",
+              "herd of cattle",
+              "work",
+              "field"
+            ],
+            "correct": 3
+          },
+          "explanation": "imbaret means 'field'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.imbaret"
+            ],
+            "distractor_ids": [
+              "kln-nandi.akwet",
+              "kln-nandi.ureriet",
+              "kln-nandi.poiisiet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u09.l01.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.ureriet"
+          ],
+          "prompt": {
+            "text": "ureriet"
+          },
+          "answer": {
+            "options": [
+              "herd of cattle",
+              "field",
+              "game, play",
+              "shepherd"
+            ],
+            "correct": 2
+          },
+          "explanation": "ureriet means 'game, play'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ureriet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.imbaret",
+              "kln-nandi.akwet",
+              "kln-nandi.mistoat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u09.l01.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.akwet"
+          ],
+          "prompt": {
+            "text": "akwet"
+          },
+          "answer": {
+            "options": [
+              "game, play",
+              "herd of cattle",
+              "shepherd",
+              "field"
+            ],
+            "correct": 1
+          },
+          "explanation": "akwet means 'herd of cattle'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.akwet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ureriet",
+              "kln-nandi.imbaret",
+              "kln-nandi.mistoat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u09.l01.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.imbaret"
+          ],
+          "prompt": {
+            "text_en": "field"
+          },
+          "answer": {
+            "options": [
+              "imbaret",
+              "ureriet",
+              "akwet",
+              "pal"
+            ],
+            "correct": 0
+          },
+          "explanation": "imbaret means 'field'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.imbaret"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ureriet",
+              "kln-nandi.akwet",
+              "kln-nandi.pal"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u09.l01.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.ureriet"
+          ],
+          "prompt": {
+            "text_en": "game, play"
+          },
+          "answer": {
+            "options": [
+              "akwet",
+              "ureriet",
+              "tiendo",
+              "imbaret"
+            ],
+            "correct": 1
+          },
+          "explanation": "ureriet means 'game, play'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ureriet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.imbaret",
+              "kln-nandi.akwet",
+              "kln-nandi.tiendo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u09.l01.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.akwet"
+          ],
+          "prompt": {
+            "text_en": "herd of cattle"
+          },
+          "answer": {
+            "options": [
+              "ureriet",
+              "akwet",
+              "imbaret",
+              "inet"
+            ],
+            "correct": 1
+          },
+          "explanation": "akwet means 'herd of cattle'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.akwet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ureriet",
+              "kln-nandi.imbaret",
+              "kln-nandi.inet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u09.l01.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.imbaret",
+            "kln-nandi.ureriet",
+            "kln-nandi.akwet",
+            "kln-nandi.kongoi",
+            "kln-nandi.saisere"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "imbaret",
+                "field"
+              ],
+              [
+                "ureriet",
+                "game, play"
+              ],
+              [
+                "akwet",
+                "herd of cattle"
+              ],
+              [
+                "Kongoi",
+                "thank you"
+              ],
+              [
+                "Saisere",
+                "goodbye"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.imbaret",
+              "kln-nandi.ureriet",
+              "kln-nandi.akwet",
+              "kln-nandi.kongoi",
+              "kln-nandi.saisere"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u09.l02",
+      "position": 2,
+      "title": "Hoe, shepherd, work",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u09.l02.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.mokombet"
+          ],
+          "prompt": {
+            "text": "mokombet"
+          },
+          "answer": {
+            "options": [
+              "write",
+              "hoe",
+              "shepherd",
+              "work"
+            ],
+            "correct": 1
+          },
+          "explanation": "mokombet means 'hoe'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mokombet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.poiisiet",
+              "kln-nandi.mistoat",
+              "kln-nandi.sir"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u09.l02.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.mistoat"
+          ],
+          "prompt": {
+            "text": "mestowot"
+          },
+          "answer": {
+            "options": [
+              "chief, spokesman",
+              "work",
+              "hoe",
+              "shepherd"
+            ],
+            "correct": 3
+          },
+          "explanation": "mestowot means 'shepherd'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mistoat"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mokombet",
+              "kln-nandi.poiisiet",
+              "kln-nandi.kiruogindet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u09.l02.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.poiisiet"
+          ],
+          "prompt": {
+            "text": "boiisiet"
+          },
+          "answer": {
+            "options": [
+              "shepherd",
+              "work",
+              "hoe",
+              "dig"
+            ],
+            "correct": 1
+          },
+          "explanation": "boiisiet means 'work'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.poiisiet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mokombet",
+              "kln-nandi.mistoat",
+              "kln-nandi.pal"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u09.l02.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.mokombet"
+          ],
+          "prompt": {
+            "text_en": "hoe"
+          },
+          "answer": {
+            "options": [
+              "pal",
+              "mokombet",
+              "boiisiet",
+              "mestowot"
+            ],
+            "correct": 1
+          },
+          "explanation": "mokombet means 'hoe'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mokombet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.poiisiet",
+              "kln-nandi.mistoat",
+              "kln-nandi.pal"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u09.l02.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.mistoat"
+          ],
+          "prompt": {
+            "text_en": "shepherd"
+          },
+          "answer": {
+            "options": [
+              "boiisiet",
+              "mestowot",
+              "pal",
+              "mokombet"
+            ],
+            "correct": 1
+          },
+          "explanation": "mestowot means 'shepherd'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mistoat"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mokombet",
+              "kln-nandi.poiisiet",
+              "kln-nandi.pal"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u09.l02.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.poiisiet"
+          ],
+          "prompt": {
+            "text_en": "work"
+          },
+          "answer": {
+            "options": [
+              "boiisiet",
+              "akwet",
+              "mokombet",
+              "mestowot"
+            ],
+            "correct": 0
+          },
+          "explanation": "boiisiet means 'work'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.poiisiet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mistoat",
+              "kln-nandi.mokombet",
+              "kln-nandi.akwet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u09.l02.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.mokombet",
+            "kln-nandi.mistoat",
+            "kln-nandi.poiisiet",
+            "kln-nandi.imbaret",
+            "kln-nandi.akwet"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "mokombet",
+                "hoe"
+              ],
+              [
+                "mestowot",
+                "shepherd"
+              ],
+              [
+                "boiisiet",
+                "work"
+              ],
+              [
+                "imbaret",
+                "field"
+              ],
+              [
+                "akwet",
+                "herd of cattle"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mokombet",
+              "kln-nandi.mistoat",
+              "kln-nandi.poiisiet",
+              "kln-nandi.imbaret",
+              "kln-nandi.akwet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u09.l03",
+      "position": 3,
+      "title": "Song, warrior, chief",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u09.l03.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.tiendo"
+          ],
+          "prompt": {
+            "text": "tiendo"
+          },
+          "answer": {
+            "options": [
+              "warrior",
+              "song",
+              "chief, spokesman",
+              "write"
+            ],
+            "correct": 1
+          },
+          "explanation": "tiendo means 'song'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tiendo"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kiruogindet",
+              "kln-nandi.murenet",
+              "kln-nandi.sir"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u09.l03.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.murenet"
+          ],
+          "prompt": {
+            "text": "murenet"
+          },
+          "answer": {
+            "options": [
+              "song",
+              "write",
+              "chief, spokesman",
+              "warrior"
+            ],
+            "correct": 3
+          },
+          "explanation": "murenet means 'warrior'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.murenet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kiruogindet",
+              "kln-nandi.tiendo",
+              "kln-nandi.sir"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u09.l03.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kiruogindet"
+          ],
+          "prompt": {
+            "text": "kiruogindet"
+          },
+          "answer": {
+            "options": [
+              "warrior",
+              "chief, spokesman",
+              "song",
+              "sweep"
+            ],
+            "correct": 1
+          },
+          "explanation": "kiruogindet means 'chief, spokesman'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kiruogindet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tiendo",
+              "kln-nandi.murenet",
+              "kln-nandi.ipuch"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u09.l03.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.tiendo"
+          ],
+          "prompt": {
+            "text_en": "song"
+          },
+          "answer": {
+            "options": [
+              "murenet",
+              "nab",
+              "tiendo",
+              "kiruogindet"
+            ],
+            "correct": 2
+          },
+          "explanation": "tiendo means 'song'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tiendo"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kiruogindet",
+              "kln-nandi.murenet",
+              "kln-nandi.nap"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u09.l03.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.murenet"
+          ],
+          "prompt": {
+            "text_en": "warrior"
+          },
+          "answer": {
+            "options": [
+              "tiendo",
+              "murenet",
+              "kiruogindet",
+              "imuny"
+            ],
+            "correct": 1
+          },
+          "explanation": "murenet means 'warrior'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.murenet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tiendo",
+              "kln-nandi.kiruogindet",
+              "kln-nandi.imuny"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u09.l03.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kiruogindet"
+          ],
+          "prompt": {
+            "text_en": "chief, spokesman"
+          },
+          "answer": {
+            "options": [
+              "ipuch",
+              "murenet",
+              "tiendo",
+              "kiruogindet"
+            ],
+            "correct": 3
+          },
+          "explanation": "kiruogindet means 'chief, spokesman'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kiruogindet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.murenet",
+              "kln-nandi.tiendo",
+              "kln-nandi.ipuch"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u09.l03.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.tiendo",
+            "kln-nandi.murenet",
+            "kln-nandi.kiruogindet",
+            "kln-nandi.poiisiet",
+            "kln-nandi.ureriet"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "tiendo",
+                "song"
+              ],
+              [
+                "murenet",
+                "warrior"
+              ],
+              [
+                "kiruogindet",
+                "chief, spokesman"
+              ],
+              [
+                "boiisiet",
+                "work"
+              ],
+              [
+                "ureriet",
+                "game, play"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tiendo",
+              "kln-nandi.murenet",
+              "kln-nandi.kiruogindet",
+              "kln-nandi.poiisiet",
+              "kln-nandi.ureriet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u09.l04",
+      "position": 4,
+      "title": "Dig, build, sew",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u09.l04.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.pal"
+          ],
+          "prompt": {
+            "text": "pal"
+          },
+          "answer": {
+            "options": [
+              "sew",
+              "build",
+              "dig",
+              "warrior"
+            ],
+            "correct": 2
+          },
+          "explanation": "pal means 'dig'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.pal"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tech",
+              "kln-nandi.nap",
+              "kln-nandi.murenet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u09.l04.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.tech"
+          ],
+          "prompt": {
+            "text": "teech"
+          },
+          "answer": {
+            "options": [
+              "dig",
+              "build",
+              "sew",
+              "work"
+            ],
+            "correct": 1
+          },
+          "explanation": "teech means 'build'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tech"
+            ],
+            "distractor_ids": [
+              "kln-nandi.pal",
+              "kln-nandi.nap",
+              "kln-nandi.poiisiet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u09.l04.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.nap"
+          ],
+          "prompt": {
+            "text": "nab"
+          },
+          "answer": {
+            "options": [
+              "sew",
+              "dig",
+              "shepherd",
+              "build"
+            ],
+            "correct": 0
+          },
+          "explanation": "nab means 'sew'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.nap"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tech",
+              "kln-nandi.pal",
+              "kln-nandi.mistoat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u09.l04.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.pal"
+          ],
+          "prompt": {
+            "text_en": "dig"
+          },
+          "answer": {
+            "options": [
+              "teech",
+              "pal",
+              "ureriet",
+              "nab"
+            ],
+            "correct": 1
+          },
+          "explanation": "pal means 'dig'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.pal"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tech",
+              "kln-nandi.nap",
+              "kln-nandi.ureriet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u09.l04.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.tech"
+          ],
+          "prompt": {
+            "text_en": "build"
+          },
+          "answer": {
+            "options": [
+              "teech",
+              "nab",
+              "pal",
+              "tiendo"
+            ],
+            "correct": 0
+          },
+          "explanation": "teech means 'build'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tech"
+            ],
+            "distractor_ids": [
+              "kln-nandi.nap",
+              "kln-nandi.pal",
+              "kln-nandi.tiendo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u09.l04.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.nap"
+          ],
+          "prompt": {
+            "text_en": "sew"
+          },
+          "answer": {
+            "options": [
+              "nab",
+              "pal",
+              "kiruogindet",
+              "teech"
+            ],
+            "correct": 0
+          },
+          "explanation": "nab means 'sew'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.nap"
+            ],
+            "distractor_ids": [
+              "kln-nandi.pal",
+              "kln-nandi.tech",
+              "kln-nandi.kiruogindet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u09.l04.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.pal",
+            "kln-nandi.tech",
+            "kln-nandi.nap",
+            "kln-nandi.poiisiet",
+            "kln-nandi.ureriet"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "pal",
+                "dig"
+              ],
+              [
+                "teech",
+                "build"
+              ],
+              [
+                "nab",
+                "sew"
+              ],
+              [
+                "boiisiet",
+                "work"
+              ],
+              [
+                "ureriet",
+                "game, play"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.pal",
+              "kln-nandi.tech",
+              "kln-nandi.nap",
+              "kln-nandi.poiisiet",
+              "kln-nandi.ureriet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u09.l05",
+      "position": 5,
+      "title": "Write, rest",
+      "est_minutes": 2,
+      "items": [
+        {
+          "id": "kln-nandi.u09.l05.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.sir"
+          ],
+          "prompt": {
+            "text": "sir"
+          },
+          "answer": {
+            "options": [
+              "herd of cattle",
+              "field",
+              "write",
+              "rest"
+            ],
+            "correct": 2
+          },
+          "explanation": "sir means 'write'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.sir"
+            ],
+            "distractor_ids": [
+              "kln-nandi.imuny",
+              "kln-nandi.akwet",
+              "kln-nandi.imbaret"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u09.l05.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.imuny"
+          ],
+          "prompt": {
+            "text": "imuny"
+          },
+          "answer": {
+            "options": [
+              "rest",
+              "herd of cattle",
+              "teach",
+              "write"
+            ],
+            "correct": 0
+          },
+          "explanation": "imuny means 'rest'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.imuny"
+            ],
+            "distractor_ids": [
+              "kln-nandi.sir",
+              "kln-nandi.akwet",
+              "kln-nandi.inet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u09.l05.i03",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.sir"
+          ],
+          "prompt": {
+            "text_en": "write"
+          },
+          "answer": {
+            "options": [
+              "imuny",
+              "ureriet",
+              "sir",
+              "kiruogindet"
+            ],
+            "correct": 2
+          },
+          "explanation": "sir means 'write'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.sir"
+            ],
+            "distractor_ids": [
+              "kln-nandi.imuny",
+              "kln-nandi.kiruogindet",
+              "kln-nandi.ureriet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u09.l05.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.imuny"
+          ],
+          "prompt": {
+            "text_en": "rest"
+          },
+          "answer": {
+            "options": [
+              "sir",
+              "kiruogindet",
+              "imbaret",
+              "imuny"
+            ],
+            "correct": 3
+          },
+          "explanation": "imuny means 'rest'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.imuny"
+            ],
+            "distractor_ids": [
+              "kln-nandi.sir",
+              "kln-nandi.imbaret",
+              "kln-nandi.kiruogindet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u09.l05.i05",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.sir",
+            "kln-nandi.imuny",
+            "kln-nandi.poiisiet",
+            "kln-nandi.ureriet",
+            "kln-nandi.nap"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "sir",
+                "write"
+              ],
+              [
+                "imuny",
+                "rest"
+              ],
+              [
+                "boiisiet",
+                "work"
+              ],
+              [
+                "ureriet",
+                "game, play"
+              ],
+              [
+                "nab",
+                "sew"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.sir",
+              "kln-nandi.imuny",
+              "kln-nandi.poiisiet",
+              "kln-nandi.ureriet",
+              "kln-nandi.nap"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u09.l06",
+      "position": 6,
+      "title": "Sweep, teach",
+      "est_minutes": 2,
+      "items": [
+        {
+          "id": "kln-nandi.u09.l06.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.ipuch"
+          ],
+          "prompt": {
+            "text": "ipuch"
+          },
+          "answer": {
+            "options": [
+              "teach",
+              "sweep",
+              "write",
+              "sew"
+            ],
+            "correct": 1
+          },
+          "explanation": "ipuch means 'sweep'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ipuch"
+            ],
+            "distractor_ids": [
+              "kln-nandi.inet",
+              "kln-nandi.nap",
+              "kln-nandi.sir"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u09.l06.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.inet"
+          ],
+          "prompt": {
+            "text": "inet"
+          },
+          "answer": {
+            "options": [
+              "sweep",
+              "warrior",
+              "teach",
+              "chief, spokesman"
+            ],
+            "correct": 2
+          },
+          "explanation": "inet means 'teach'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.inet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ipuch",
+              "kln-nandi.kiruogindet",
+              "kln-nandi.murenet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u09.l06.i03",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.ipuch"
+          ],
+          "prompt": {
+            "text_en": "sweep"
+          },
+          "answer": {
+            "options": [
+              "ipuch",
+              "murenet",
+              "inet",
+              "imuny"
+            ],
+            "correct": 0
+          },
+          "explanation": "ipuch means 'sweep'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ipuch"
+            ],
+            "distractor_ids": [
+              "kln-nandi.inet",
+              "kln-nandi.murenet",
+              "kln-nandi.imuny"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u09.l06.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.inet"
+          ],
+          "prompt": {
+            "text_en": "teach"
+          },
+          "answer": {
+            "options": [
+              "imuny",
+              "inet",
+              "teech",
+              "ipuch"
+            ],
+            "correct": 1
+          },
+          "explanation": "inet means 'teach'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.inet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ipuch",
+              "kln-nandi.tech",
+              "kln-nandi.imuny"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u09.l06.i05",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.ipuch",
+            "kln-nandi.inet",
+            "kln-nandi.imuny",
+            "kln-nandi.ureriet",
+            "kln-nandi.tiendo"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "ipuch",
+                "sweep"
+              ],
+              [
+                "inet",
+                "teach"
+              ],
+              [
+                "imuny",
+                "rest"
+              ],
+              [
+                "ureriet",
+                "game, play"
+              ],
+              [
+                "tiendo",
+                "song"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ipuch",
+              "kln-nandi.inet",
+              "kln-nandi.imuny",
+              "kln-nandi.ureriet",
+              "kln-nandi.tiendo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    }
+  ]
+}

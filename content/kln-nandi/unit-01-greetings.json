@@ -212,6 +212,448 @@
           "answer": { "pairs": [["Chamgei", "hello"], ["Iamunee?", "how are you doing?"], ["Kongoi", "thank you"], ["Saisere", "bye bye"]] },
           "trust": "verified", "reviewed_by": ["owner"], "reviewed_revision": 1 }
       ]
+    },
+    {
+      "id": "kln-nandi.u01.l03",
+      "position": 3,
+      "title": "Greetings: new words",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u01.l03.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.achamegei"
+          ],
+          "prompt": {
+            "text": "achamegei"
+          },
+          "answer": {
+            "options": [
+              "thank you very much",
+              "greeting said to a woman (1909 usage; reply: Igo)",
+              "greeting said to a man (1909 usage; reply: Epa)",
+              "I am doing good"
+            ],
+            "correct": 3
+          },
+          "explanation": "achamegei means 'I am doing good'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.achamegei"
+            ],
+            "distractor_ids": [
+              "kln-nandi.takwenya",
+              "kln-nandi.sopai",
+              "kln-nandi.kongoi_missing"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u01.l03.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.sopai"
+          ],
+          "prompt": {
+            "text": "Sopai"
+          },
+          "answer": {
+            "options": [
+              "goodbye",
+              "greeting said to a woman (1909 usage; reply: Igo)",
+              "I am doing good",
+              "greeting said to a man (1909 usage; reply: Epa)"
+            ],
+            "correct": 3
+          },
+          "explanation": "Sopai means 'greeting said to a man (1909 usage; reply: Epa)'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.sopai"
+            ],
+            "distractor_ids": [
+              "kln-nandi.achamegei",
+              "kln-nandi.takwenya",
+              "kln-nandi.saisere"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u01.l03.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.takwenya"
+          ],
+          "prompt": {
+            "text": "Takwenya"
+          },
+          "answer": {
+            "options": [
+              "greeting said to a woman (1909 usage; reply: Igo)",
+              "How are you doing?",
+              "greeting said to a man (1909 usage; reply: Epa)",
+              "I am doing good"
+            ],
+            "correct": 0
+          },
+          "explanation": "Takwenya means 'greeting said to a woman (1909 usage; reply: Igo)'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.takwenya"
+            ],
+            "distractor_ids": [
+              "kln-nandi.sopai",
+              "kln-nandi.achamegei",
+              "kln-nandi.iamunee"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u01.l03.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.achamegei"
+          ],
+          "prompt": {
+            "text_en": "I am doing good"
+          },
+          "answer": {
+            "options": [
+              "Takwenya",
+              "Kongoi missing",
+              "achamegei",
+              "Sopai"
+            ],
+            "correct": 2
+          },
+          "explanation": "achamegei means 'I am doing good'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.achamegei"
+            ],
+            "distractor_ids": [
+              "kln-nandi.takwenya",
+              "kln-nandi.sopai",
+              "kln-nandi.kongoi_missing"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u01.l03.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.sopai"
+          ],
+          "prompt": {
+            "text_en": "greeting said to a man (1909 usage; reply: Epa)"
+          },
+          "answer": {
+            "options": [
+              "Iamunee?",
+              "Sopai",
+              "Takwenya",
+              "achamegei"
+            ],
+            "correct": 1
+          },
+          "explanation": "Sopai means 'greeting said to a man (1909 usage; reply: Epa)'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.sopai"
+            ],
+            "distractor_ids": [
+              "kln-nandi.takwenya",
+              "kln-nandi.achamegei",
+              "kln-nandi.iamunee"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u01.l03.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.takwenya"
+          ],
+          "prompt": {
+            "text_en": "greeting said to a woman (1909 usage; reply: Igo)"
+          },
+          "answer": {
+            "options": [
+              "Sopai",
+              "Saisere",
+              "Takwenya",
+              "achamegei"
+            ],
+            "correct": 2
+          },
+          "explanation": "Takwenya means 'greeting said to a woman (1909 usage; reply: Igo)'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.takwenya"
+            ],
+            "distractor_ids": [
+              "kln-nandi.sopai",
+              "kln-nandi.achamegei",
+              "kln-nandi.saisere"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u01.l03.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.achamegei",
+            "kln-nandi.sopai",
+            "kln-nandi.takwenya",
+            "kln-nandi.kongoi_missing",
+            "kln-nandi.chamgei"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "achamegei",
+                "I am doing good"
+              ],
+              [
+                "Sopai",
+                "greeting said to a man (1909 usage; reply: Epa)"
+              ],
+              [
+                "Takwenya",
+                "greeting said to a woman (1909 usage; reply: Igo)"
+              ],
+              [
+                "Kongoi missing",
+                "thank you very much"
+              ],
+              [
+                "Chamgei",
+                "hello"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.achamegei",
+              "kln-nandi.sopai",
+              "kln-nandi.takwenya",
+              "kln-nandi.kongoi_missing",
+              "kln-nandi.chamgei"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u01.l04",
+      "position": 4,
+      "title": "Listening practice",
+      "est_minutes": 2,
+      "items": [
+        {
+          "id": "kln-nandi.u01.l04.i01",
+          "type": "listen_type",
+          "lexemes": [
+            "kln-nandi.chamgei"
+          ],
+          "prompt": {
+            "audio": true,
+            "hint_en": "hello"
+          },
+          "answer": {
+            "accepted": [
+              "Chamgei"
+            ],
+            "strict_diacritics": false
+          },
+          "explanation": "Chamgei means 'hello'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.chamgei"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u01.l04.i02",
+          "type": "listen_type",
+          "lexemes": [
+            "kln-nandi.iamunee"
+          ],
+          "prompt": {
+            "audio": true,
+            "hint_en": "How are you doing?"
+          },
+          "answer": {
+            "accepted": [
+              "Iamunee?"
+            ],
+            "strict_diacritics": false
+          },
+          "explanation": "Iamunee? means 'How are you doing?'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.iamunee"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u01.l04.i03",
+          "type": "listen_type",
+          "lexemes": [
+            "kln-nandi.kongoi"
+          ],
+          "prompt": {
+            "audio": true,
+            "hint_en": "thank you"
+          },
+          "answer": {
+            "accepted": [
+              "Kongoi"
+            ],
+            "strict_diacritics": false
+          },
+          "explanation": "Kongoi means 'thank you'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kongoi"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u01.l04.i04",
+          "type": "listen_type",
+          "lexemes": [
+            "kln-nandi.kongoi_missing"
+          ],
+          "prompt": {
+            "audio": true,
+            "hint_en": "thank you very much"
+          },
+          "answer": {
+            "accepted": [
+              "Kongoi missing"
+            ],
+            "strict_diacritics": false
+          },
+          "explanation": "Kongoi missing means 'thank you very much'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kongoi_missing"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u01.l04.i05",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.chamgei",
+            "kln-nandi.iamunee",
+            "kln-nandi.kongoi",
+            "kln-nandi.kongoi_missing",
+            "kln-nandi.achamegei"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "Chamgei",
+                "hello"
+              ],
+              [
+                "Iamunee?",
+                "How are you doing?"
+              ],
+              [
+                "Kongoi",
+                "thank you"
+              ],
+              [
+                "Kongoi missing",
+                "thank you very much"
+              ],
+              [
+                "achamegei",
+                "I am doing good"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.chamgei",
+              "kln-nandi.iamunee",
+              "kln-nandi.kongoi",
+              "kln-nandi.kongoi_missing",
+              "kln-nandi.achamegei"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
     }
   ]
 }

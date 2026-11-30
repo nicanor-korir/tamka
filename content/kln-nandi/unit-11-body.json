@@ -1,0 +1,2979 @@
+{
+  "id": "kln-nandi.u11",
+  "lang": "kln-nandi",
+  "position": 11,
+  "title": "Body and health",
+  "subtitle": "Parts of the body, health and being ill",
+  "lessons": [
+    {
+      "id": "kln-nandi.u11.l01",
+      "position": 1,
+      "title": "Arm, back, blood",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u11.l01.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.eut"
+          ],
+          "prompt": {
+            "text": "eut"
+          },
+          "answer": {
+            "options": [
+              "sick",
+              "back (of the body)",
+              "arm, hand",
+              "blood"
+            ],
+            "correct": 2
+          },
+          "explanation": "eut means 'arm, hand'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.eut"
+            ],
+            "distractor_ids": [
+              "kln-nandi.patet",
+              "kln-nandi.korotik",
+              "kln-nandi.mioni"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l01.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.patet"
+          ],
+          "prompt": {
+            "text": "patet"
+          },
+          "answer": {
+            "options": [
+              "back (of the body)",
+              "blood",
+              "liver",
+              "arm, hand"
+            ],
+            "correct": 0
+          },
+          "explanation": "patet means 'back (of the body)'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.patet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.eut",
+              "kln-nandi.korotik",
+              "kln-nandi.koito"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l01.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.korotik"
+          ],
+          "prompt": {
+            "text": "korotik"
+          },
+          "answer": {
+            "options": [
+              "blood",
+              "back (of the body)",
+              "sleep (noun)",
+              "arm, hand"
+            ],
+            "correct": 0
+          },
+          "explanation": "korotik means 'blood'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.korotik"
+            ],
+            "distractor_ids": [
+              "kln-nandi.patet",
+              "kln-nandi.eut",
+              "kln-nandi.ruondo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l01.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.eut"
+          ],
+          "prompt": {
+            "text_en": "arm, hand"
+          },
+          "answer": {
+            "options": [
+              "eut",
+              "mwaita",
+              "korotik",
+              "patet"
+            ],
+            "correct": 0
+          },
+          "explanation": "eut means 'arm, hand'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.eut"
+            ],
+            "distractor_ids": [
+              "kln-nandi.korotik",
+              "kln-nandi.patet",
+              "kln-nandi.mwaita"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l01.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.patet"
+          ],
+          "prompt": {
+            "text_en": "back (of the body)"
+          },
+          "answer": {
+            "options": [
+              "mioni",
+              "korotik",
+              "patet",
+              "eut"
+            ],
+            "correct": 2
+          },
+          "explanation": "patet means 'back (of the body)'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.patet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.eut",
+              "kln-nandi.korotik",
+              "kln-nandi.mioni"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l01.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.korotik"
+          ],
+          "prompt": {
+            "text_en": "blood"
+          },
+          "answer": {
+            "options": [
+              "eut",
+              "korotik",
+              "patet",
+              "kutunda"
+            ],
+            "correct": 1
+          },
+          "explanation": "korotik means 'blood'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.korotik"
+            ],
+            "distractor_ids": [
+              "kln-nandi.patet",
+              "kln-nandi.eut",
+              "kln-nandi.kutunda"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l01.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.eut",
+            "kln-nandi.patet",
+            "kln-nandi.korotik",
+            "kln-nandi.iamunee",
+            "kln-nandi.saisere"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "eut",
+                "arm, hand"
+              ],
+              [
+                "patet",
+                "back (of the body)"
+              ],
+              [
+                "korotik",
+                "blood"
+              ],
+              [
+                "Iamunee?",
+                "How are you doing?"
+              ],
+              [
+                "Saisere",
+                "goodbye"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.eut",
+              "kln-nandi.patet",
+              "kln-nandi.korotik",
+              "kln-nandi.iamunee",
+              "kln-nandi.saisere"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u11.l02",
+      "position": 2,
+      "title": "Bone, bones, eye",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u11.l02.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kowet"
+          ],
+          "prompt": {
+            "text": "kowot"
+          },
+          "answer": {
+            "options": [
+              "eye",
+              "shoulder",
+              "bone",
+              "bones"
+            ],
+            "correct": 2
+          },
+          "explanation": "kowot means 'bone'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kowet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.konda",
+              "kln-nandi.kowek",
+              "kln-nandi.tikikiet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l02.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kowek"
+          ],
+          "prompt": {
+            "text": "kowek"
+          },
+          "answer": {
+            "options": [
+              "eye",
+              "bone",
+              "fist",
+              "bones"
+            ],
+            "correct": 3
+          },
+          "explanation": "kowek means 'bones'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kowek"
+            ],
+            "distractor_ids": [
+              "kln-nandi.konda",
+              "kln-nandi.kowet",
+              "kln-nandi.lukutiet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l02.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.konda"
+          ],
+          "prompt": {
+            "text": "konda"
+          },
+          "answer": {
+            "options": [
+              "bones",
+              "hunger",
+              "eye",
+              "bone"
+            ],
+            "correct": 2
+          },
+          "explanation": "konda means 'eye'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.konda"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kowek",
+              "kln-nandi.kowet",
+              "kln-nandi.rubet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l02.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kowet"
+          ],
+          "prompt": {
+            "text_en": "bone"
+          },
+          "answer": {
+            "options": [
+              "toket",
+              "kowot",
+              "kowek",
+              "konda"
+            ],
+            "correct": 1
+          },
+          "explanation": "kowot means 'bone'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kowet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.konda",
+              "kln-nandi.kowek",
+              "kln-nandi.toket"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l02.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kowek"
+          ],
+          "prompt": {
+            "text_en": "bones"
+          },
+          "answer": {
+            "options": [
+              "kowek",
+              "kutunda",
+              "konda",
+              "kowot"
+            ],
+            "correct": 0
+          },
+          "explanation": "kowek means 'bones'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kowek"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kowet",
+              "kln-nandi.konda",
+              "kln-nandi.kutunda"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l02.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.konda"
+          ],
+          "prompt": {
+            "text_en": "eye"
+          },
+          "answer": {
+            "options": [
+              "konda",
+              "kowek",
+              "kowot",
+              "keldo"
+            ],
+            "correct": 0
+          },
+          "explanation": "konda means 'eye'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.konda"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kowet",
+              "kln-nandi.kowek",
+              "kln-nandi.keldo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l02.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.kowet",
+            "kln-nandi.kowek",
+            "kln-nandi.konda",
+            "kln-nandi.korotik",
+            "kln-nandi.patet"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "kowot",
+                "bone"
+              ],
+              [
+                "kowek",
+                "bones"
+              ],
+              [
+                "konda",
+                "eye"
+              ],
+              [
+                "korotik",
+                "blood"
+              ],
+              [
+                "patet",
+                "back (of the body)"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kowet",
+              "kln-nandi.kowek",
+              "kln-nandi.konda",
+              "kln-nandi.korotik",
+              "kln-nandi.patet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u11.l03",
+      "position": 3,
+      "title": "Fist, foot, finger",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u11.l03.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.lukutiet"
+          ],
+          "prompt": {
+            "text": "lukutiet"
+          },
+          "answer": {
+            "options": [
+              "foot, leg",
+              "fist",
+              "finger",
+              "eye"
+            ],
+            "correct": 1
+          },
+          "explanation": "lukutiet means 'fist'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.lukutiet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mornet",
+              "kln-nandi.keldo",
+              "kln-nandi.konda"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l03.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.keldo"
+          ],
+          "prompt": {
+            "text": "keldo"
+          },
+          "answer": {
+            "options": [
+              "finger",
+              "fist",
+              "foot, leg",
+              "hunger"
+            ],
+            "correct": 2
+          },
+          "explanation": "keldo means 'foot, leg'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.keldo"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mornet",
+              "kln-nandi.lukutiet",
+              "kln-nandi.rubet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l03.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.mornet"
+          ],
+          "prompt": {
+            "text": "mornet"
+          },
+          "answer": {
+            "options": [
+              "foot, leg",
+              "liver",
+              "fist",
+              "finger"
+            ],
+            "correct": 3
+          },
+          "explanation": "mornet means 'finger'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mornet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.lukutiet",
+              "kln-nandi.keldo",
+              "kln-nandi.koito"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l03.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.lukutiet"
+          ],
+          "prompt": {
+            "text_en": "fist"
+          },
+          "answer": {
+            "options": [
+              "keldo",
+              "serut",
+              "lukutiet",
+              "mornet"
+            ],
+            "correct": 2
+          },
+          "explanation": "lukutiet means 'fist'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.lukutiet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.keldo",
+              "kln-nandi.mornet",
+              "kln-nandi.serut"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l03.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.keldo"
+          ],
+          "prompt": {
+            "text_en": "foot, leg"
+          },
+          "answer": {
+            "options": [
+              "lukutiet",
+              "keldo",
+              "kerichot",
+              "mornet"
+            ],
+            "correct": 1
+          },
+          "explanation": "keldo means 'foot, leg'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.keldo"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mornet",
+              "kln-nandi.lukutiet",
+              "kln-nandi.kerichot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l03.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.mornet"
+          ],
+          "prompt": {
+            "text_en": "finger"
+          },
+          "answer": {
+            "options": [
+              "keldo",
+              "mornet",
+              "lukutiet",
+              "korotik"
+            ],
+            "correct": 1
+          },
+          "explanation": "mornet means 'finger'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mornet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.keldo",
+              "kln-nandi.lukutiet",
+              "kln-nandi.korotik"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l03.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.lukutiet",
+            "kln-nandi.keldo",
+            "kln-nandi.mornet",
+            "kln-nandi.korotik",
+            "kln-nandi.eut"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "lukutiet",
+                "fist"
+              ],
+              [
+                "keldo",
+                "foot, leg"
+              ],
+              [
+                "mornet",
+                "finger"
+              ],
+              [
+                "korotik",
+                "blood"
+              ],
+              [
+                "eut",
+                "arm, hand"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.lukutiet",
+              "kln-nandi.keldo",
+              "kln-nandi.mornet",
+              "kln-nandi.korotik",
+              "kln-nandi.eut"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u11.l04",
+      "position": 4,
+      "title": "Belly, chest, beard",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u11.l04.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.moiet"
+          ],
+          "prompt": {
+            "text": "moet"
+          },
+          "answer": {
+            "options": [
+              "belly, stomach",
+              "beard",
+              "chest, breast",
+              "finger"
+            ],
+            "correct": 0
+          },
+          "explanation": "moet means 'belly, stomach'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.moiet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tamnet",
+              "kln-nandi.teget",
+              "kln-nandi.mornet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l04.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.teget"
+          ],
+          "prompt": {
+            "text": "teget"
+          },
+          "answer": {
+            "options": [
+              "beard",
+              "throat",
+              "belly, stomach",
+              "chest, breast"
+            ],
+            "correct": 3
+          },
+          "explanation": "teget means 'chest, breast'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.teget"
+            ],
+            "distractor_ids": [
+              "kln-nandi.moiet",
+              "kln-nandi.tamnet",
+              "kln-nandi.mookto"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l04.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.tamnet"
+          ],
+          "prompt": {
+            "text": "tamnet"
+          },
+          "answer": {
+            "options": [
+              "foot, leg",
+              "chest, breast",
+              "belly, stomach",
+              "beard"
+            ],
+            "correct": 3
+          },
+          "explanation": "tamnet means 'beard'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tamnet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.moiet",
+              "kln-nandi.teget",
+              "kln-nandi.keldo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l04.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.moiet"
+          ],
+          "prompt": {
+            "text_en": "belly, stomach"
+          },
+          "answer": {
+            "options": [
+              "moet",
+              "tamnet",
+              "teget",
+              "serut"
+            ],
+            "correct": 0
+          },
+          "explanation": "moet means 'belly, stomach'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.moiet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tamnet",
+              "kln-nandi.teget",
+              "kln-nandi.serut"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l04.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.teget"
+          ],
+          "prompt": {
+            "text_en": "chest, breast"
+          },
+          "answer": {
+            "options": [
+              "tamnet",
+              "mornet",
+              "moet",
+              "teget"
+            ],
+            "correct": 3
+          },
+          "explanation": "teget means 'chest, breast'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.teget"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tamnet",
+              "kln-nandi.moiet",
+              "kln-nandi.mornet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l04.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.tamnet"
+          ],
+          "prompt": {
+            "text_en": "beard"
+          },
+          "answer": {
+            "options": [
+              "patet",
+              "tamnet",
+              "moet",
+              "teget"
+            ],
+            "correct": 1
+          },
+          "explanation": "tamnet means 'beard'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tamnet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.moiet",
+              "kln-nandi.teget",
+              "kln-nandi.patet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l04.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.moiet",
+            "kln-nandi.teget",
+            "kln-nandi.tamnet",
+            "kln-nandi.korotik",
+            "kln-nandi.kowek"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "moet",
+                "belly, stomach"
+              ],
+              [
+                "teget",
+                "chest, breast"
+              ],
+              [
+                "tamnet",
+                "beard"
+              ],
+              [
+                "korotik",
+                "blood"
+              ],
+              [
+                "kowek",
+                "bones"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.moiet",
+              "kln-nandi.teget",
+              "kln-nandi.tamnet",
+              "kln-nandi.korotik",
+              "kln-nandi.kowek"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u11.l05",
+      "position": 5,
+      "title": "Face, fat, hair",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u11.l05.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.toket"
+          ],
+          "prompt": {
+            "text": "toket"
+          },
+          "answer": {
+            "options": [
+              "face",
+              "head",
+              "hair",
+              "fat (noun)"
+            ],
+            "correct": 0
+          },
+          "explanation": "toket means 'face'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.toket"
+            ],
+            "distractor_ids": [
+              "kln-nandi.sumeyot",
+              "kln-nandi.mwaita",
+              "kln-nandi.metit"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l05.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.mwaita"
+          ],
+          "prompt": {
+            "text": "mwaita"
+          },
+          "answer": {
+            "options": [
+              "knee",
+              "face",
+              "fat (noun)",
+              "hair"
+            ],
+            "correct": 2
+          },
+          "explanation": "mwaita means 'fat (noun)'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mwaita"
+            ],
+            "distractor_ids": [
+              "kln-nandi.sumeyot",
+              "kln-nandi.toket",
+              "kln-nandi.kutunda"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l05.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.sumeyot"
+          ],
+          "prompt": {
+            "text": "sumeyot"
+          },
+          "answer": {
+            "options": [
+              "face",
+              "well, healthy",
+              "fat (noun)",
+              "hair"
+            ],
+            "correct": 3
+          },
+          "explanation": "sumeyot means 'hair'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.sumeyot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mwaita",
+              "kln-nandi.toket",
+              "kln-nandi.mukul"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l05.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.toket"
+          ],
+          "prompt": {
+            "text_en": "face"
+          },
+          "answer": {
+            "options": [
+              "sumeyot",
+              "mwaita",
+              "koito",
+              "toket"
+            ],
+            "correct": 3
+          },
+          "explanation": "toket means 'face'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.toket"
+            ],
+            "distractor_ids": [
+              "kln-nandi.sumeyot",
+              "kln-nandi.mwaita",
+              "kln-nandi.koito"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l05.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.mwaita"
+          ],
+          "prompt": {
+            "text_en": "fat (noun)"
+          },
+          "answer": {
+            "options": [
+              "mwaita",
+              "koito",
+              "toket",
+              "sumeyot"
+            ],
+            "correct": 0
+          },
+          "explanation": "mwaita means 'fat (noun)'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mwaita"
+            ],
+            "distractor_ids": [
+              "kln-nandi.sumeyot",
+              "kln-nandi.toket",
+              "kln-nandi.koito"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l05.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.sumeyot"
+          ],
+          "prompt": {
+            "text_en": "hair"
+          },
+          "answer": {
+            "options": [
+              "toket",
+              "sumeyot",
+              "melelda",
+              "mwaita"
+            ],
+            "correct": 1
+          },
+          "explanation": "sumeyot means 'hair'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.sumeyot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mwaita",
+              "kln-nandi.toket",
+              "kln-nandi.melelda"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l05.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.toket",
+            "kln-nandi.mwaita",
+            "kln-nandi.sumeyot",
+            "kln-nandi.patet",
+            "kln-nandi.keldo"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "toket",
+                "face"
+              ],
+              [
+                "mwaita",
+                "fat (noun)"
+              ],
+              [
+                "sumeyot",
+                "hair"
+              ],
+              [
+                "patet",
+                "back (of the body)"
+              ],
+              [
+                "keldo",
+                "foot, leg"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.toket",
+              "kln-nandi.mwaita",
+              "kln-nandi.sumeyot",
+              "kln-nandi.patet",
+              "kln-nandi.keldo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u11.l06",
+      "position": 6,
+      "title": "Head, hunger, liver",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u11.l06.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.metit"
+          ],
+          "prompt": {
+            "text": "metit"
+          },
+          "answer": {
+            "options": [
+              "liver",
+              "nose",
+              "head",
+              "hunger"
+            ],
+            "correct": 2
+          },
+          "explanation": "metit means 'head'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.metit"
+            ],
+            "distractor_ids": [
+              "kln-nandi.koito",
+              "kln-nandi.rubet",
+              "kln-nandi.serut"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l06.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.rubet"
+          ],
+          "prompt": {
+            "text": "rubet"
+          },
+          "answer": {
+            "options": [
+              "hunger",
+              "liver",
+              "heart",
+              "head"
+            ],
+            "correct": 0
+          },
+          "explanation": "rubet means 'hunger'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.rubet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.koito",
+              "kln-nandi.metit",
+              "kln-nandi.mukuleldo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l06.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.koito"
+          ],
+          "prompt": {
+            "text": "koito"
+          },
+          "answer": {
+            "options": [
+              "head",
+              "back (of the body)",
+              "hunger",
+              "liver"
+            ],
+            "correct": 3
+          },
+          "explanation": "koito means 'liver'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.koito"
+            ],
+            "distractor_ids": [
+              "kln-nandi.metit",
+              "kln-nandi.rubet",
+              "kln-nandi.patet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l06.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.metit"
+          ],
+          "prompt": {
+            "text_en": "head"
+          },
+          "answer": {
+            "options": [
+              "metit",
+              "koito",
+              "rubet",
+              "moet"
+            ],
+            "correct": 0
+          },
+          "explanation": "metit means 'head'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.metit"
+            ],
+            "distractor_ids": [
+              "kln-nandi.koito",
+              "kln-nandi.rubet",
+              "kln-nandi.moiet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l06.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.rubet"
+          ],
+          "prompt": {
+            "text_en": "hunger"
+          },
+          "answer": {
+            "options": [
+              "koito",
+              "tigikiet",
+              "metit",
+              "rubet"
+            ],
+            "correct": 3
+          },
+          "explanation": "rubet means 'hunger'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.rubet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.metit",
+              "kln-nandi.koito",
+              "kln-nandi.tikikiet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l06.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.koito"
+          ],
+          "prompt": {
+            "text_en": "liver"
+          },
+          "answer": {
+            "options": [
+              "rubet",
+              "toket",
+              "koito",
+              "metit"
+            ],
+            "correct": 2
+          },
+          "explanation": "koito means 'liver'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.koito"
+            ],
+            "distractor_ids": [
+              "kln-nandi.metit",
+              "kln-nandi.rubet",
+              "kln-nandi.toket"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l06.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.metit",
+            "kln-nandi.rubet",
+            "kln-nandi.koito",
+            "kln-nandi.kowet",
+            "kln-nandi.lukutiet"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "metit",
+                "head"
+              ],
+              [
+                "rubet",
+                "hunger"
+              ],
+              [
+                "koito",
+                "liver"
+              ],
+              [
+                "kowot",
+                "bone"
+              ],
+              [
+                "lukutiet",
+                "fist"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.metit",
+              "kln-nandi.rubet",
+              "kln-nandi.koito",
+              "kln-nandi.kowet",
+              "kln-nandi.lukutiet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u11.l07",
+      "position": 7,
+      "title": "Mouth, neck, nose",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u11.l07.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kutit"
+          ],
+          "prompt": {
+            "text": "kutit"
+          },
+          "answer": {
+            "options": [
+              "neck",
+              "beard",
+              "mouth",
+              "nose"
+            ],
+            "correct": 2
+          },
+          "explanation": "kutit means 'mouth'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kutit"
+            ],
+            "distractor_ids": [
+              "kln-nandi.serut",
+              "kln-nandi.katit",
+              "kln-nandi.tamnet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l07.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.katit"
+          ],
+          "prompt": {
+            "text": "katit"
+          },
+          "answer": {
+            "options": [
+              "hunger",
+              "mouth",
+              "nose",
+              "neck"
+            ],
+            "correct": 3
+          },
+          "explanation": "katit means 'neck'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.katit"
+            ],
+            "distractor_ids": [
+              "kln-nandi.serut",
+              "kln-nandi.kutit",
+              "kln-nandi.rubet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l07.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.serut"
+          ],
+          "prompt": {
+            "text": "serut"
+          },
+          "answer": {
+            "options": [
+              "nose",
+              "mouth",
+              "eye",
+              "neck"
+            ],
+            "correct": 0
+          },
+          "explanation": "serut means 'nose'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.serut"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kutit",
+              "kln-nandi.katit",
+              "kln-nandi.konda"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l07.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kutit"
+          ],
+          "prompt": {
+            "text_en": "mouth"
+          },
+          "answer": {
+            "options": [
+              "serut",
+              "kowek",
+              "kutit",
+              "katit"
+            ],
+            "correct": 2
+          },
+          "explanation": "kutit means 'mouth'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kutit"
+            ],
+            "distractor_ids": [
+              "kln-nandi.katit",
+              "kln-nandi.serut",
+              "kln-nandi.kowek"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l07.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.katit"
+          ],
+          "prompt": {
+            "text_en": "neck"
+          },
+          "answer": {
+            "options": [
+              "katit",
+              "mookto",
+              "serut",
+              "kutit"
+            ],
+            "correct": 0
+          },
+          "explanation": "katit means 'neck'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.katit"
+            ],
+            "distractor_ids": [
+              "kln-nandi.serut",
+              "kln-nandi.kutit",
+              "kln-nandi.mookto"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l07.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.serut"
+          ],
+          "prompt": {
+            "text_en": "nose"
+          },
+          "answer": {
+            "options": [
+              "kutit",
+              "serut",
+              "katit",
+              "lukutiet"
+            ],
+            "correct": 1
+          },
+          "explanation": "serut means 'nose'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.serut"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kutit",
+              "kln-nandi.katit",
+              "kln-nandi.lukutiet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l07.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.kutit",
+            "kln-nandi.katit",
+            "kln-nandi.serut",
+            "kln-nandi.metit",
+            "kln-nandi.tamnet"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "kutit",
+                "mouth"
+              ],
+              [
+                "katit",
+                "neck"
+              ],
+              [
+                "serut",
+                "nose"
+              ],
+              [
+                "metit",
+                "head"
+              ],
+              [
+                "tamnet",
+                "beard"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kutit",
+              "kln-nandi.katit",
+              "kln-nandi.serut",
+              "kln-nandi.metit",
+              "kln-nandi.tamnet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u11.l08",
+      "position": 8,
+      "title": "Shoulder, heart, knee",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u11.l08.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.tikikiet"
+          ],
+          "prompt": {
+            "text": "tigikiet"
+          },
+          "answer": {
+            "options": [
+              "thirst",
+              "knee",
+              "heart",
+              "shoulder"
+            ],
+            "correct": 3
+          },
+          "explanation": "tigikiet means 'shoulder'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tikikiet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mukuleldo",
+              "kln-nandi.kutunda",
+              "kln-nandi.melelda"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l08.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.mukuleldo"
+          ],
+          "prompt": {
+            "text": "mukuleldo"
+          },
+          "answer": {
+            "options": [
+              "finger",
+              "heart",
+              "shoulder",
+              "knee"
+            ],
+            "correct": 1
+          },
+          "explanation": "mukuleldo means 'heart'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mukuleldo"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tikikiet",
+              "kln-nandi.kutunda",
+              "kln-nandi.mornet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l08.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kutunda"
+          ],
+          "prompt": {
+            "text": "kutunda"
+          },
+          "answer": {
+            "options": [
+              "shoulder",
+              "knee",
+              "heart",
+              "sick"
+            ],
+            "correct": 1
+          },
+          "explanation": "kutunda means 'knee'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kutunda"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mukuleldo",
+              "kln-nandi.tikikiet",
+              "kln-nandi.mioni"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l08.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.tikikiet"
+          ],
+          "prompt": {
+            "text_en": "shoulder"
+          },
+          "answer": {
+            "options": [
+              "tigikiet",
+              "mukuleldo",
+              "kutunda",
+              "teget"
+            ],
+            "correct": 0
+          },
+          "explanation": "tigikiet means 'shoulder'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tikikiet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mukuleldo",
+              "kln-nandi.kutunda",
+              "kln-nandi.teget"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l08.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.mukuleldo"
+          ],
+          "prompt": {
+            "text_en": "heart"
+          },
+          "answer": {
+            "options": [
+              "tigikiet",
+              "keldet",
+              "kutunda",
+              "mukuleldo"
+            ],
+            "correct": 3
+          },
+          "explanation": "mukuleldo means 'heart'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mukuleldo"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kutunda",
+              "kln-nandi.tikikiet",
+              "kln-nandi.keldet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l08.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kutunda"
+          ],
+          "prompt": {
+            "text_en": "knee"
+          },
+          "answer": {
+            "options": [
+              "kupesto",
+              "tigikiet",
+              "kutunda",
+              "mukuleldo"
+            ],
+            "correct": 2
+          },
+          "explanation": "kutunda means 'knee'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kutunda"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mukuleldo",
+              "kln-nandi.tikikiet",
+              "kln-nandi.kupesto"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l08.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.tikikiet",
+            "kln-nandi.mukuleldo",
+            "kln-nandi.kutunda",
+            "kln-nandi.teget",
+            "kln-nandi.tamnet"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "tigikiet",
+                "shoulder"
+              ],
+              [
+                "mukuleldo",
+                "heart"
+              ],
+              [
+                "kutunda",
+                "knee"
+              ],
+              [
+                "teget",
+                "chest, breast"
+              ],
+              [
+                "tamnet",
+                "beard"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tikikiet",
+              "kln-nandi.mukuleldo",
+              "kln-nandi.kutunda",
+              "kln-nandi.teget",
+              "kln-nandi.tamnet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u11.l09",
+      "position": 9,
+      "title": "Medicine, sleep, tooth",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u11.l09.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kerichot"
+          ],
+          "prompt": {
+            "text": "kerichot"
+          },
+          "answer": {
+            "options": [
+              "blood",
+              "medicine",
+              "tooth",
+              "sleep (noun)"
+            ],
+            "correct": 1
+          },
+          "explanation": "kerichot means 'medicine'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kerichot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ruondo",
+              "kln-nandi.keldet",
+              "kln-nandi.korotik"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l09.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.ruondo"
+          ],
+          "prompt": {
+            "text": "ruondo"
+          },
+          "answer": {
+            "options": [
+              "medicine",
+              "sleep (noun)",
+              "thirst",
+              "tooth"
+            ],
+            "correct": 1
+          },
+          "explanation": "ruondo means 'sleep (noun)'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ruondo"
+            ],
+            "distractor_ids": [
+              "kln-nandi.keldet",
+              "kln-nandi.kerichot",
+              "kln-nandi.melelda"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l09.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.keldet"
+          ],
+          "prompt": {
+            "text": "keldet"
+          },
+          "answer": {
+            "options": [
+              "medicine",
+              "tooth",
+              "sleep (noun)",
+              "throat"
+            ],
+            "correct": 1
+          },
+          "explanation": "keldet means 'tooth'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.keldet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kerichot",
+              "kln-nandi.ruondo",
+              "kln-nandi.mookto"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l09.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kerichot"
+          ],
+          "prompt": {
+            "text_en": "medicine"
+          },
+          "answer": {
+            "options": [
+              "keldet",
+              "keldo",
+              "kerichot",
+              "ruondo"
+            ],
+            "correct": 2
+          },
+          "explanation": "kerichot means 'medicine'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kerichot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ruondo",
+              "kln-nandi.keldet",
+              "kln-nandi.keldo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l09.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.ruondo"
+          ],
+          "prompt": {
+            "text_en": "sleep (noun)"
+          },
+          "answer": {
+            "options": [
+              "keldet",
+              "kerichot",
+              "ruondo",
+              "melelda"
+            ],
+            "correct": 2
+          },
+          "explanation": "ruondo means 'sleep (noun)'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ruondo"
+            ],
+            "distractor_ids": [
+              "kln-nandi.keldet",
+              "kln-nandi.kerichot",
+              "kln-nandi.melelda"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l09.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.keldet"
+          ],
+          "prompt": {
+            "text_en": "tooth"
+          },
+          "answer": {
+            "options": [
+              "ruondo",
+              "mookto",
+              "kerichot",
+              "keldet"
+            ],
+            "correct": 3
+          },
+          "explanation": "keldet means 'tooth'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.keldet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kerichot",
+              "kln-nandi.ruondo",
+              "kln-nandi.mookto"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l09.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.kerichot",
+            "kln-nandi.ruondo",
+            "kln-nandi.keldet",
+            "kln-nandi.katit",
+            "kln-nandi.koito"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "kerichot",
+                "medicine"
+              ],
+              [
+                "ruondo",
+                "sleep (noun)"
+              ],
+              [
+                "keldet",
+                "tooth"
+              ],
+              [
+                "katit",
+                "neck"
+              ],
+              [
+                "koito",
+                "liver"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kerichot",
+              "kln-nandi.ruondo",
+              "kln-nandi.keldet",
+              "kln-nandi.katit",
+              "kln-nandi.koito"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u11.l10",
+      "position": 10,
+      "title": "Thigh, throat, thirst",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u11.l10.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kupesto"
+          ],
+          "prompt": {
+            "text": "kupesto"
+          },
+          "answer": {
+            "options": [
+              "thigh",
+              "blood",
+              "throat",
+              "thirst"
+            ],
+            "correct": 0
+          },
+          "explanation": "kupesto means 'thigh'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kupesto"
+            ],
+            "distractor_ids": [
+              "kln-nandi.melelda",
+              "kln-nandi.mookto",
+              "kln-nandi.korotik"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l10.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.mookto"
+          ],
+          "prompt": {
+            "text": "mookto"
+          },
+          "answer": {
+            "options": [
+              "thirst",
+              "throat",
+              "back (of the body)",
+              "thigh"
+            ],
+            "correct": 1
+          },
+          "explanation": "mookto means 'throat'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mookto"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kupesto",
+              "kln-nandi.melelda",
+              "kln-nandi.patet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l10.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.melelda"
+          ],
+          "prompt": {
+            "text": "melelda"
+          },
+          "answer": {
+            "options": [
+              "thigh",
+              "throat",
+              "thirst",
+              "eye"
+            ],
+            "correct": 2
+          },
+          "explanation": "melelda means 'thirst'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.melelda"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mookto",
+              "kln-nandi.kupesto",
+              "kln-nandi.konda"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l10.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kupesto"
+          ],
+          "prompt": {
+            "text_en": "thigh"
+          },
+          "answer": {
+            "options": [
+              "melelda",
+              "mioni",
+              "mookto",
+              "kupesto"
+            ],
+            "correct": 3
+          },
+          "explanation": "kupesto means 'thigh'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kupesto"
+            ],
+            "distractor_ids": [
+              "kln-nandi.melelda",
+              "kln-nandi.mookto",
+              "kln-nandi.mioni"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l10.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.mookto"
+          ],
+          "prompt": {
+            "text_en": "throat"
+          },
+          "answer": {
+            "options": [
+              "serut",
+              "kupesto",
+              "mookto",
+              "melelda"
+            ],
+            "correct": 2
+          },
+          "explanation": "mookto means 'throat'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mookto"
+            ],
+            "distractor_ids": [
+              "kln-nandi.melelda",
+              "kln-nandi.kupesto",
+              "kln-nandi.serut"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l10.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.melelda"
+          ],
+          "prompt": {
+            "text_en": "thirst"
+          },
+          "answer": {
+            "options": [
+              "mwaita",
+              "mookto",
+              "kupesto",
+              "melelda"
+            ],
+            "correct": 3
+          },
+          "explanation": "melelda means 'thirst'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.melelda"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kupesto",
+              "kln-nandi.mookto",
+              "kln-nandi.mwaita"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l10.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.kupesto",
+            "kln-nandi.mookto",
+            "kln-nandi.melelda",
+            "kln-nandi.tamnet",
+            "kln-nandi.korotik"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "kupesto",
+                "thigh"
+              ],
+              [
+                "mookto",
+                "throat"
+              ],
+              [
+                "melelda",
+                "thirst"
+              ],
+              [
+                "tamnet",
+                "beard"
+              ],
+              [
+                "korotik",
+                "blood"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kupesto",
+              "kln-nandi.mookto",
+              "kln-nandi.melelda",
+              "kln-nandi.tamnet",
+              "kln-nandi.korotik"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u11.l11",
+      "position": 11,
+      "title": "Sick, well, be ill",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u11.l11.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.mioni"
+          ],
+          "prompt": {
+            "text": "mioni"
+          },
+          "answer": {
+            "options": [
+              "thigh",
+              "sick",
+              "head",
+              "well, healthy"
+            ],
+            "correct": 1
+          },
+          "explanation": "mioni means 'sick'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mioni"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mukul",
+              "kln-nandi.kupesto",
+              "kln-nandi.metit"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l11.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.mukul"
+          ],
+          "prompt": {
+            "text": "miee"
+          },
+          "answer": {
+            "options": [
+              "be ill",
+              "well, healthy",
+              "arm, hand",
+              "beard"
+            ],
+            "correct": 1
+          },
+          "explanation": "miee means 'well, healthy'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mukul"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mian",
+              "kln-nandi.eut",
+              "kln-nandi.tamnet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l11.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.mian"
+          ],
+          "prompt": {
+            "text": "mioni"
+          },
+          "answer": {
+            "options": [
+              "knee",
+              "fat (noun)",
+              "be ill",
+              "well, healthy"
+            ],
+            "correct": 2
+          },
+          "explanation": "mioni means 'be ill'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mian"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mukul",
+              "kln-nandi.mwaita",
+              "kln-nandi.kutunda"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l11.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.mioni"
+          ],
+          "prompt": {
+            "text_en": "sick"
+          },
+          "answer": {
+            "options": [
+              "patet",
+              "katit",
+              "mioni",
+              "miee"
+            ],
+            "correct": 2
+          },
+          "explanation": "mioni means 'sick'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mioni"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mukul",
+              "kln-nandi.patet",
+              "kln-nandi.katit"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l11.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.mukul"
+          ],
+          "prompt": {
+            "text_en": "well, healthy"
+          },
+          "answer": {
+            "options": [
+              "teget",
+              "miee",
+              "mioni",
+              "rubet"
+            ],
+            "correct": 1
+          },
+          "explanation": "miee means 'well, healthy'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mukul"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mian",
+              "kln-nandi.rubet",
+              "kln-nandi.teget"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l11.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.mian"
+          ],
+          "prompt": {
+            "text_en": "be ill"
+          },
+          "answer": {
+            "options": [
+              "metit",
+              "miee",
+              "tigikiet",
+              "mioni"
+            ],
+            "correct": 3
+          },
+          "explanation": "mioni means 'be ill'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mian"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mukul",
+              "kln-nandi.metit",
+              "kln-nandi.tikikiet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u11.l11.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.mioni",
+            "kln-nandi.mukul",
+            "kln-nandi.kutunda",
+            "kln-nandi.kupesto",
+            "kln-nandi.tikikiet"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "mioni",
+                "sick"
+              ],
+              [
+                "miee",
+                "well, healthy"
+              ],
+              [
+                "kutunda",
+                "knee"
+              ],
+              [
+                "kupesto",
+                "thigh"
+              ],
+              [
+                "tigikiet",
+                "shoulder"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mioni",
+              "kln-nandi.mukul",
+              "kln-nandi.kutunda",
+              "kln-nandi.kupesto",
+              "kln-nandi.tikikiet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    }
+  ]
+}

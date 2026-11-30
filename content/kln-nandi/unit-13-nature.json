@@ -1,0 +1,2439 @@
+{
+  "id": "kln-nandi.u13",
+  "lang": "kln-nandi",
+  "position": 13,
+  "title": "Nature",
+  "subtitle": "Land, sky, weather, plants",
+  "lessons": [
+    {
+      "id": "kln-nandi.u13.l01",
+      "position": 1,
+      "title": "Cloud, dew, earth",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u13.l01.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.poldet"
+          ],
+          "prompt": {
+            "text": "poldet"
+          },
+          "answer": {
+            "options": [
+              "wind",
+              "earth, land, country",
+              "dew",
+              "cloud"
+            ],
+            "correct": 3
+          },
+          "explanation": "poldet means 'cloud'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.poldet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.emet",
+              "kln-nandi.rewot",
+              "kln-nandi.usoonet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l01.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.rewot"
+          ],
+          "prompt": {
+            "text": "rewot"
+          },
+          "answer": {
+            "options": [
+              "lake",
+              "dew",
+              "earth, land, country",
+              "cloud"
+            ],
+            "correct": 1
+          },
+          "explanation": "rewot means 'dew'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.rewot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.poldet",
+              "kln-nandi.emet",
+              "kln-nandi.nianjet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l01.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.emet"
+          ],
+          "prompt": {
+            "text": "emet"
+          },
+          "answer": {
+            "options": [
+              "cloud",
+              "lake",
+              "dew",
+              "earth, land, country"
+            ],
+            "correct": 3
+          },
+          "explanation": "emet means 'earth, land, country'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.emet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.rewot",
+              "kln-nandi.poldet",
+              "kln-nandi.nianjet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l01.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.poldet"
+          ],
+          "prompt": {
+            "text_en": "cloud"
+          },
+          "answer": {
+            "options": [
+              "emet",
+              "poldet",
+              "rewot",
+              "ketit"
+            ],
+            "correct": 1
+          },
+          "explanation": "poldet means 'cloud'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.poldet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.emet",
+              "kln-nandi.rewot",
+              "kln-nandi.ketit"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l01.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.rewot"
+          ],
+          "prompt": {
+            "text_en": "dew"
+          },
+          "answer": {
+            "options": [
+              "poldet",
+              "emet",
+              "timdo",
+              "rewot"
+            ],
+            "correct": 3
+          },
+          "explanation": "rewot means 'dew'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.rewot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.emet",
+              "kln-nandi.poldet",
+              "kln-nandi.timdo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l01.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.emet"
+          ],
+          "prompt": {
+            "text_en": "earth, land, country"
+          },
+          "answer": {
+            "options": [
+              "poldet",
+              "tikitiot",
+              "rewot",
+              "emet"
+            ],
+            "correct": 3
+          },
+          "explanation": "emet means 'earth, land, country'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.emet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.poldet",
+              "kln-nandi.rewot",
+              "kln-nandi.tikitiot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l01.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.poldet",
+            "kln-nandi.rewot",
+            "kln-nandi.emet",
+            "kln-nandi.kongoi",
+            "kln-nandi.kongoi_missing"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "poldet",
+                "cloud"
+              ],
+              [
+                "rewot",
+                "dew"
+              ],
+              [
+                "emet",
+                "earth, land, country"
+              ],
+              [
+                "Kongoi",
+                "thank you"
+              ],
+              [
+                "Kongoi missing",
+                "thank you very much"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.poldet",
+              "kln-nandi.rewot",
+              "kln-nandi.emet",
+              "kln-nandi.kongoi",
+              "kln-nandi.kongoi_missing"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u13.l02",
+      "position": 2,
+      "title": "Flower, fog, cold",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u13.l02.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.taptet"
+          ],
+          "prompt": {
+            "text": "tapteet"
+          },
+          "answer": {
+            "options": [
+              "flower",
+              "cold (noun)",
+              "fog",
+              "earth, land, country"
+            ],
+            "correct": 0
+          },
+          "explanation": "tapteet means 'flower'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.taptet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kipurienget",
+              "kln-nandi.koristo",
+              "kln-nandi.emet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l02.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kipurienget"
+          ],
+          "prompt": {
+            "text": "kipurienget"
+          },
+          "answer": {
+            "options": [
+              "fog",
+              "cold (noun)",
+              "grass",
+              "flower"
+            ],
+            "correct": 0
+          },
+          "explanation": "kipurienget means 'fog'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kipurienget"
+            ],
+            "distractor_ids": [
+              "kln-nandi.taptet",
+              "kln-nandi.koristo",
+              "kln-nandi.susuot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l02.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.koristo"
+          ],
+          "prompt": {
+            "text": "koristo"
+          },
+          "answer": {
+            "options": [
+              "cloud",
+              "flower",
+              "fog",
+              "cold (noun)"
+            ],
+            "correct": 3
+          },
+          "explanation": "koristo means 'cold (noun)'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.koristo"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kipurienget",
+              "kln-nandi.taptet",
+              "kln-nandi.poldet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l02.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.taptet"
+          ],
+          "prompt": {
+            "text_en": "flower"
+          },
+          "answer": {
+            "options": [
+              "emet",
+              "koristo",
+              "kipurienget",
+              "tapteet"
+            ],
+            "correct": 3
+          },
+          "explanation": "tapteet means 'flower'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.taptet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.koristo",
+              "kln-nandi.kipurienget",
+              "kln-nandi.emet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l02.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kipurienget"
+          ],
+          "prompt": {
+            "text_en": "fog"
+          },
+          "answer": {
+            "options": [
+              "tapteet",
+              "koristo",
+              "legemet",
+              "kipurienget"
+            ],
+            "correct": 3
+          },
+          "explanation": "kipurienget means 'fog'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kipurienget"
+            ],
+            "distractor_ids": [
+              "kln-nandi.taptet",
+              "kln-nandi.koristo",
+              "kln-nandi.legemet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l02.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.koristo"
+          ],
+          "prompt": {
+            "text_en": "cold (noun)"
+          },
+          "answer": {
+            "options": [
+              "koristo",
+              "kipurienget",
+              "tapteet",
+              "asista"
+            ],
+            "correct": 0
+          },
+          "explanation": "koristo means 'cold (noun)'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.koristo"
+            ],
+            "distractor_ids": [
+              "kln-nandi.taptet",
+              "kln-nandi.kipurienget",
+              "kln-nandi.asista"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l02.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.taptet",
+            "kln-nandi.kipurienget",
+            "kln-nandi.koristo",
+            "kln-nandi.poldet",
+            "kln-nandi.emet"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "tapteet",
+                "flower"
+              ],
+              [
+                "kipurienget",
+                "fog"
+              ],
+              [
+                "koristo",
+                "cold (noun)"
+              ],
+              [
+                "poldet",
+                "cloud"
+              ],
+              [
+                "emet",
+                "earth, land, country"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.taptet",
+              "kln-nandi.kipurienget",
+              "kln-nandi.koristo",
+              "kln-nandi.poldet",
+              "kln-nandi.emet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u13.l03",
+      "position": 3,
+      "title": "Forest, grass, ground",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u13.l03.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.timdo"
+          ],
+          "prompt": {
+            "text": "timdo"
+          },
+          "answer": {
+            "options": [
+              "rain",
+              "forest, wood",
+              "grass",
+              "ground"
+            ],
+            "correct": 1
+          },
+          "explanation": "timdo means 'forest, wood'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.timdo"
+            ],
+            "distractor_ids": [
+              "kln-nandi.susuot",
+              "kln-nandi.koret",
+              "kln-nandi.robta"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l03.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.susuot"
+          ],
+          "prompt": {
+            "text": "susuot"
+          },
+          "answer": {
+            "options": [
+              "grass",
+              "forest, wood",
+              "ground",
+              "seed"
+            ],
+            "correct": 0
+          },
+          "explanation": "susuot means 'grass'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.susuot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.koret",
+              "kln-nandi.timdo",
+              "kln-nandi.kesuot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l03.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.koret"
+          ],
+          "prompt": {
+            "text": "koret"
+          },
+          "answer": {
+            "options": [
+              "ground",
+              "earth, land, country",
+              "forest, wood",
+              "grass"
+            ],
+            "correct": 0
+          },
+          "explanation": "koret means 'ground'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.koret"
+            ],
+            "distractor_ids": [
+              "kln-nandi.timdo",
+              "kln-nandi.susuot",
+              "kln-nandi.emet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l03.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.timdo"
+          ],
+          "prompt": {
+            "text_en": "forest, wood"
+          },
+          "answer": {
+            "options": [
+              "susuot",
+              "tikitiot",
+              "koret",
+              "timdo"
+            ],
+            "correct": 3
+          },
+          "explanation": "timdo means 'forest, wood'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.timdo"
+            ],
+            "distractor_ids": [
+              "kln-nandi.susuot",
+              "kln-nandi.koret",
+              "kln-nandi.tikitiot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l03.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.susuot"
+          ],
+          "prompt": {
+            "text_en": "grass"
+          },
+          "answer": {
+            "options": [
+              "timdo",
+              "koret",
+              "susuot",
+              "tapteet"
+            ],
+            "correct": 2
+          },
+          "explanation": "susuot means 'grass'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.susuot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.koret",
+              "kln-nandi.timdo",
+              "kln-nandi.taptet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l03.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.koret"
+          ],
+          "prompt": {
+            "text_en": "ground"
+          },
+          "answer": {
+            "options": [
+              "timdo",
+              "susuot",
+              "kipurienget",
+              "koret"
+            ],
+            "correct": 3
+          },
+          "explanation": "koret means 'ground'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.koret"
+            ],
+            "distractor_ids": [
+              "kln-nandi.timdo",
+              "kln-nandi.susuot",
+              "kln-nandi.kipurienget"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l03.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.timdo",
+            "kln-nandi.susuot",
+            "kln-nandi.koret",
+            "kln-nandi.taptet",
+            "kln-nandi.poldet"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "timdo",
+                "forest, wood"
+              ],
+              [
+                "susuot",
+                "grass"
+              ],
+              [
+                "koret",
+                "ground"
+              ],
+              [
+                "tapteet",
+                "flower"
+              ],
+              [
+                "poldet",
+                "cloud"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.timdo",
+              "kln-nandi.susuot",
+              "kln-nandi.koret",
+              "kln-nandi.taptet",
+              "kln-nandi.poldet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u13.l04",
+      "position": 4,
+      "title": "Hill, mountain, rain",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u13.l04.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.legemet"
+          ],
+          "prompt": {
+            "text": "legemet"
+          },
+          "answer": {
+            "options": [
+              "mountain",
+              "hill",
+              "rain",
+              "cold (noun)"
+            ],
+            "correct": 1
+          },
+          "explanation": "legemet means 'hill'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.legemet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.robta",
+              "kln-nandi.tuluet",
+              "kln-nandi.koristo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l04.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.tuluet"
+          ],
+          "prompt": {
+            "text": "tuluet"
+          },
+          "answer": {
+            "options": [
+              "hill",
+              "rain",
+              "mountain",
+              "thorn"
+            ],
+            "correct": 2
+          },
+          "explanation": "tuluet means 'mountain'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tuluet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.legemet",
+              "kln-nandi.robta",
+              "kln-nandi.katet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l04.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.robta"
+          ],
+          "prompt": {
+            "text": "ropta"
+          },
+          "answer": {
+            "options": [
+              "mountain",
+              "forest, wood",
+              "rain",
+              "hill"
+            ],
+            "correct": 2
+          },
+          "explanation": "ropta means 'rain'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.robta"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tuluet",
+              "kln-nandi.legemet",
+              "kln-nandi.timdo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l04.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.legemet"
+          ],
+          "prompt": {
+            "text_en": "hill"
+          },
+          "answer": {
+            "options": [
+              "ropta",
+              "legemet",
+              "kipurienget",
+              "tuluet"
+            ],
+            "correct": 1
+          },
+          "explanation": "legemet means 'hill'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.legemet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tuluet",
+              "kln-nandi.robta",
+              "kln-nandi.kipurienget"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l04.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.tuluet"
+          ],
+          "prompt": {
+            "text_en": "mountain"
+          },
+          "answer": {
+            "options": [
+              "usoonet",
+              "ropta",
+              "tuluet",
+              "legemet"
+            ],
+            "correct": 2
+          },
+          "explanation": "tuluet means 'mountain'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tuluet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.robta",
+              "kln-nandi.legemet",
+              "kln-nandi.usoonet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l04.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.robta"
+          ],
+          "prompt": {
+            "text_en": "rain"
+          },
+          "answer": {
+            "options": [
+              "ropta",
+              "tuluet",
+              "nyanychet",
+              "legemet"
+            ],
+            "correct": 0
+          },
+          "explanation": "ropta means 'rain'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.robta"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tuluet",
+              "kln-nandi.legemet",
+              "kln-nandi.nianjet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l04.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.legemet",
+            "kln-nandi.tuluet",
+            "kln-nandi.robta",
+            "kln-nandi.koret",
+            "kln-nandi.timdo"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "legemet",
+                "hill"
+              ],
+              [
+                "tuluet",
+                "mountain"
+              ],
+              [
+                "ropta",
+                "rain"
+              ],
+              [
+                "koret",
+                "ground"
+              ],
+              [
+                "timdo",
+                "forest, wood"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.legemet",
+              "kln-nandi.tuluet",
+              "kln-nandi.robta",
+              "kln-nandi.koret",
+              "kln-nandi.timdo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u13.l05",
+      "position": 5,
+      "title": "River, heaven, lake",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u13.l05.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.ainet"
+          ],
+          "prompt": {
+            "text": "ainet"
+          },
+          "answer": {
+            "options": [
+              "heaven, sky",
+              "cold (noun)",
+              "river",
+              "lake"
+            ],
+            "correct": 2
+          },
+          "explanation": "ainet means 'river'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ainet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.parakut",
+              "kln-nandi.nianjet",
+              "kln-nandi.koristo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l05.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.parakut"
+          ],
+          "prompt": {
+            "text": "barak"
+          },
+          "answer": {
+            "options": [
+              "heaven, sky",
+              "lake",
+              "world",
+              "river"
+            ],
+            "correct": 0
+          },
+          "explanation": "barak means 'heaven, sky'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.parakut"
+            ],
+            "distractor_ids": [
+              "kln-nandi.nianjet",
+              "kln-nandi.ainet",
+              "kln-nandi.kiet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l05.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.nianjet"
+          ],
+          "prompt": {
+            "text": "nyanychet"
+          },
+          "answer": {
+            "options": [
+              "forest, wood",
+              "lake",
+              "heaven, sky",
+              "river"
+            ],
+            "correct": 1
+          },
+          "explanation": "nyanychet means 'lake'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.nianjet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ainet",
+              "kln-nandi.parakut",
+              "kln-nandi.timdo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l05.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.ainet"
+          ],
+          "prompt": {
+            "text_en": "river"
+          },
+          "answer": {
+            "options": [
+              "tuluet",
+              "ainet",
+              "barak",
+              "nyanychet"
+            ],
+            "correct": 1
+          },
+          "explanation": "ainet means 'river'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ainet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.nianjet",
+              "kln-nandi.parakut",
+              "kln-nandi.tuluet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l05.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.parakut"
+          ],
+          "prompt": {
+            "text_en": "heaven, sky"
+          },
+          "answer": {
+            "options": [
+              "nyanychet",
+              "barak",
+              "ainet",
+              "timdo"
+            ],
+            "correct": 1
+          },
+          "explanation": "barak means 'heaven, sky'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.parakut"
+            ],
+            "distractor_ids": [
+              "kln-nandi.nianjet",
+              "kln-nandi.ainet",
+              "kln-nandi.timdo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l05.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.nianjet"
+          ],
+          "prompt": {
+            "text_en": "lake"
+          },
+          "answer": {
+            "options": [
+              "nyanychet",
+              "ainet",
+              "tapteet",
+              "barak"
+            ],
+            "correct": 0
+          },
+          "explanation": "nyanychet means 'lake'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.nianjet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.parakut",
+              "kln-nandi.ainet",
+              "kln-nandi.taptet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l05.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.ainet",
+            "kln-nandi.parakut",
+            "kln-nandi.nianjet",
+            "kln-nandi.robta",
+            "kln-nandi.tuluet"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "ainet",
+                "river"
+              ],
+              [
+                "barak",
+                "heaven, sky"
+              ],
+              [
+                "nyanychet",
+                "lake"
+              ],
+              [
+                "ropta",
+                "rain"
+              ],
+              [
+                "tuluet",
+                "mountain"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ainet",
+              "kln-nandi.parakut",
+              "kln-nandi.nianjet",
+              "kln-nandi.robta",
+              "kln-nandi.tuluet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u13.l06",
+      "position": 6,
+      "title": "Leaf, root, seed",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u13.l06.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.sokot"
+          ],
+          "prompt": {
+            "text": "sogot"
+          },
+          "answer": {
+            "options": [
+              "heaven, sky",
+              "root",
+              "seed",
+              "leaf"
+            ],
+            "correct": 3
+          },
+          "explanation": "sogot means 'leaf'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.sokot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kesuot",
+              "kln-nandi.tikitiot",
+              "kln-nandi.parakut"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l06.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.tikitiot"
+          ],
+          "prompt": {
+            "text": "tikitiot"
+          },
+          "answer": {
+            "options": [
+              "seed",
+              "root",
+              "valley",
+              "leaf"
+            ],
+            "correct": 1
+          },
+          "explanation": "tikitiot means 'root'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tikitiot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kesuot",
+              "kln-nandi.sokot",
+              "kln-nandi.otepwet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l06.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kesuot"
+          ],
+          "prompt": {
+            "text": "kesuot"
+          },
+          "answer": {
+            "options": [
+              "fog",
+              "root",
+              "leaf",
+              "seed"
+            ],
+            "correct": 3
+          },
+          "explanation": "kesuot means 'seed'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kesuot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.sokot",
+              "kln-nandi.tikitiot",
+              "kln-nandi.kipurienget"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l06.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.sokot"
+          ],
+          "prompt": {
+            "text_en": "leaf"
+          },
+          "answer": {
+            "options": [
+              "tikitiot",
+              "ropta",
+              "sogot",
+              "kesuot"
+            ],
+            "correct": 2
+          },
+          "explanation": "sogot means 'leaf'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.sokot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tikitiot",
+              "kln-nandi.kesuot",
+              "kln-nandi.robta"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l06.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.tikitiot"
+          ],
+          "prompt": {
+            "text_en": "root"
+          },
+          "answer": {
+            "options": [
+              "sogot",
+              "kesuot",
+              "ketit",
+              "tikitiot"
+            ],
+            "correct": 3
+          },
+          "explanation": "tikitiot means 'root'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tikitiot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.sokot",
+              "kln-nandi.kesuot",
+              "kln-nandi.ketit"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l06.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kesuot"
+          ],
+          "prompt": {
+            "text_en": "seed"
+          },
+          "answer": {
+            "options": [
+              "tikitiot",
+              "koristo",
+              "sogot",
+              "kesuot"
+            ],
+            "correct": 3
+          },
+          "explanation": "kesuot means 'seed'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kesuot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tikitiot",
+              "kln-nandi.sokot",
+              "kln-nandi.koristo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l06.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.sokot",
+            "kln-nandi.tikitiot",
+            "kln-nandi.kesuot",
+            "kln-nandi.legemet",
+            "kln-nandi.taptet"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "sogot",
+                "leaf"
+              ],
+              [
+                "tikitiot",
+                "root"
+              ],
+              [
+                "kesuot",
+                "seed"
+              ],
+              [
+                "legemet",
+                "hill"
+              ],
+              [
+                "tapteet",
+                "flower"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.sokot",
+              "kln-nandi.tikitiot",
+              "kln-nandi.kesuot",
+              "kln-nandi.legemet",
+              "kln-nandi.taptet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u13.l07",
+      "position": 7,
+      "title": "Seeds, shadow, star",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u13.l07.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.keswek"
+          ],
+          "prompt": {
+            "text": "keswek"
+          },
+          "answer": {
+            "options": [
+              "heaven, sky",
+              "shadow (of a thing)",
+              "seeds",
+              "star"
+            ],
+            "correct": 2
+          },
+          "explanation": "keswek means 'seeds'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.keswek"
+            ],
+            "distractor_ids": [
+              "kln-nandi.uruet",
+              "kln-nandi.kecheiat",
+              "kln-nandi.parakut"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l07.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.uruet"
+          ],
+          "prompt": {
+            "text": "uruet"
+          },
+          "answer": {
+            "options": [
+              "fog",
+              "star",
+              "seeds",
+              "shadow (of a thing)"
+            ],
+            "correct": 3
+          },
+          "explanation": "uruet means 'shadow (of a thing)'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.uruet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.keswek",
+              "kln-nandi.kecheiat",
+              "kln-nandi.kipurienget"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l07.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kecheiat"
+          ],
+          "prompt": {
+            "text": "kecheiat"
+          },
+          "answer": {
+            "options": [
+              "heaven, sky",
+              "star",
+              "seeds",
+              "shadow (of a thing)"
+            ],
+            "correct": 1
+          },
+          "explanation": "kecheiat means 'star'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kecheiat"
+            ],
+            "distractor_ids": [
+              "kln-nandi.keswek",
+              "kln-nandi.uruet",
+              "kln-nandi.parakut"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l07.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.keswek"
+          ],
+          "prompt": {
+            "text_en": "seeds"
+          },
+          "answer": {
+            "options": [
+              "kecheiat",
+              "keswek",
+              "uruet",
+              "koristo"
+            ],
+            "correct": 1
+          },
+          "explanation": "keswek means 'seeds'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.keswek"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kecheiat",
+              "kln-nandi.uruet",
+              "kln-nandi.koristo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l07.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.uruet"
+          ],
+          "prompt": {
+            "text_en": "shadow (of a thing)"
+          },
+          "answer": {
+            "options": [
+              "emet",
+              "keswek",
+              "kecheiat",
+              "uruet"
+            ],
+            "correct": 3
+          },
+          "explanation": "uruet means 'shadow (of a thing)'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.uruet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kecheiat",
+              "kln-nandi.keswek",
+              "kln-nandi.emet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l07.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kecheiat"
+          ],
+          "prompt": {
+            "text_en": "star"
+          },
+          "answer": {
+            "options": [
+              "atepwet",
+              "kecheiat",
+              "uruet",
+              "keswek"
+            ],
+            "correct": 1
+          },
+          "explanation": "kecheiat means 'star'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kecheiat"
+            ],
+            "distractor_ids": [
+              "kln-nandi.uruet",
+              "kln-nandi.keswek",
+              "kln-nandi.otepwet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l07.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.keswek",
+            "kln-nandi.uruet",
+            "kln-nandi.kecheiat",
+            "kln-nandi.rewot",
+            "kln-nandi.susuot"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "keswek",
+                "seeds"
+              ],
+              [
+                "uruet",
+                "shadow (of a thing)"
+              ],
+              [
+                "kecheiat",
+                "star"
+              ],
+              [
+                "rewot",
+                "dew"
+              ],
+              [
+                "susuot",
+                "grass"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.keswek",
+              "kln-nandi.uruet",
+              "kln-nandi.kecheiat",
+              "kln-nandi.rewot",
+              "kln-nandi.susuot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u13.l08",
+      "position": 8,
+      "title": "Sun, tree, wind",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u13.l08.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.asista"
+          ],
+          "prompt": {
+            "text": "asista"
+          },
+          "answer": {
+            "options": [
+              "tree",
+              "sun",
+              "wind",
+              "seed"
+            ],
+            "correct": 1
+          },
+          "explanation": "asista means 'sun'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.asista"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ketit",
+              "kln-nandi.usoonet",
+              "kln-nandi.kesuot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l08.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.ketit"
+          ],
+          "prompt": {
+            "text": "ketit"
+          },
+          "answer": {
+            "options": [
+              "wind",
+              "tree",
+              "flower",
+              "sun"
+            ],
+            "correct": 1
+          },
+          "explanation": "ketit means 'tree'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ketit"
+            ],
+            "distractor_ids": [
+              "kln-nandi.asista",
+              "kln-nandi.usoonet",
+              "kln-nandi.taptet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l08.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.usoonet"
+          ],
+          "prompt": {
+            "text": "usoonet"
+          },
+          "answer": {
+            "options": [
+              "wind",
+              "cloud",
+              "tree",
+              "sun"
+            ],
+            "correct": 0
+          },
+          "explanation": "usoonet means 'wind'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.usoonet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.asista",
+              "kln-nandi.ketit",
+              "kln-nandi.poldet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l08.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.asista"
+          ],
+          "prompt": {
+            "text_en": "sun"
+          },
+          "answer": {
+            "options": [
+              "ketit",
+              "asista",
+              "timdo",
+              "usoonet"
+            ],
+            "correct": 1
+          },
+          "explanation": "asista means 'sun'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.asista"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ketit",
+              "kln-nandi.usoonet",
+              "kln-nandi.timdo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l08.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.ketit"
+          ],
+          "prompt": {
+            "text_en": "tree"
+          },
+          "answer": {
+            "options": [
+              "kecheiat",
+              "usoonet",
+              "ketit",
+              "asista"
+            ],
+            "correct": 2
+          },
+          "explanation": "ketit means 'tree'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ketit"
+            ],
+            "distractor_ids": [
+              "kln-nandi.usoonet",
+              "kln-nandi.asista",
+              "kln-nandi.kecheiat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l08.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.usoonet"
+          ],
+          "prompt": {
+            "text_en": "wind"
+          },
+          "answer": {
+            "options": [
+              "asista",
+              "ketit",
+              "usoonet",
+              "atepwet"
+            ],
+            "correct": 2
+          },
+          "explanation": "usoonet means 'wind'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.usoonet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ketit",
+              "kln-nandi.asista",
+              "kln-nandi.otepwet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l08.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.asista",
+            "kln-nandi.ketit",
+            "kln-nandi.usoonet",
+            "kln-nandi.koristo",
+            "kln-nandi.kecheiat"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "asista",
+                "sun"
+              ],
+              [
+                "ketit",
+                "tree"
+              ],
+              [
+                "usoonet",
+                "wind"
+              ],
+              [
+                "koristo",
+                "cold (noun)"
+              ],
+              [
+                "kecheiat",
+                "star"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.asista",
+              "kln-nandi.ketit",
+              "kln-nandi.usoonet",
+              "kln-nandi.koristo",
+              "kln-nandi.kecheiat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u13.l09",
+      "position": 9,
+      "title": "World, thorn, valley",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u13.l09.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kiet"
+          ],
+          "prompt": {
+            "text": "emet"
+          },
+          "answer": {
+            "options": [
+              "hill",
+              "valley",
+              "thorn",
+              "world"
+            ],
+            "correct": 3
+          },
+          "explanation": "emet means 'world'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kiet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.otepwet",
+              "kln-nandi.katet",
+              "kln-nandi.legemet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l09.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.katet"
+          ],
+          "prompt": {
+            "text": "katet"
+          },
+          "answer": {
+            "options": [
+              "valley",
+              "world",
+              "thorn",
+              "flower"
+            ],
+            "correct": 2
+          },
+          "explanation": "katet means 'thorn'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.katet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.otepwet",
+              "kln-nandi.kiet",
+              "kln-nandi.taptet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l09.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.otepwet"
+          ],
+          "prompt": {
+            "text": "atepwet"
+          },
+          "answer": {
+            "options": [
+              "valley",
+              "thorn",
+              "world",
+              "fog"
+            ],
+            "correct": 0
+          },
+          "explanation": "atepwet means 'valley'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.otepwet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kiet",
+              "kln-nandi.katet",
+              "kln-nandi.kipurienget"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l09.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kiet"
+          ],
+          "prompt": {
+            "text_en": "world"
+          },
+          "answer": {
+            "options": [
+              "katet",
+              "emet",
+              "timdo",
+              "atepwet"
+            ],
+            "correct": 1
+          },
+          "explanation": "emet means 'world'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kiet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.otepwet",
+              "kln-nandi.katet",
+              "kln-nandi.timdo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l09.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.katet"
+          ],
+          "prompt": {
+            "text_en": "thorn"
+          },
+          "answer": {
+            "options": [
+              "emet",
+              "atepwet",
+              "ketit",
+              "katet"
+            ],
+            "correct": 3
+          },
+          "explanation": "katet means 'thorn'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.katet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.otepwet",
+              "kln-nandi.kiet",
+              "kln-nandi.ketit"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l09.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.otepwet"
+          ],
+          "prompt": {
+            "text_en": "valley"
+          },
+          "answer": {
+            "options": [
+              "emet",
+              "atepwet",
+              "barak",
+              "katet"
+            ],
+            "correct": 1
+          },
+          "explanation": "atepwet means 'valley'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.otepwet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.katet",
+              "kln-nandi.kiet",
+              "kln-nandi.parakut"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u13.l09.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.kiet",
+            "kln-nandi.katet",
+            "kln-nandi.otepwet",
+            "kln-nandi.uruet",
+            "kln-nandi.nianjet"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "emet",
+                "world"
+              ],
+              [
+                "katet",
+                "thorn"
+              ],
+              [
+                "atepwet",
+                "valley"
+              ],
+              [
+                "uruet",
+                "shadow (of a thing)"
+              ],
+              [
+                "nyanychet",
+                "lake"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kiet",
+              "kln-nandi.katet",
+              "kln-nandi.otepwet",
+              "kln-nandi.uruet",
+              "kln-nandi.nianjet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    }
+  ]
+}

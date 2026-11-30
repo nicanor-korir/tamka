@@ -1,0 +1,2169 @@
+{
+  "id": "kln-nandi.u02",
+  "lang": "kln-nandi",
+  "position": 2,
+  "title": "Introductions",
+  "subtitle": "Names, who you are, where you are from",
+  "lessons": [
+    {
+      "id": "kln-nandi.u02.l01",
+      "position": 1,
+      "title": "Answer, enemy, friend",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u02.l01.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.lokoiyot"
+          ],
+          "prompt": {
+            "text": "lokoiwek"
+          },
+          "answer": {
+            "options": [
+              "enemy",
+              "yes",
+              "friend",
+              "answer, news"
+            ],
+            "correct": 3
+          },
+          "explanation": "lokoiwek means 'answer, news'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.lokoiyot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.punyot",
+              "kln-nandi.choruet",
+              "kln-nandi.wei"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l01.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.punyot"
+          ],
+          "prompt": {
+            "text": "punyot"
+          },
+          "answer": {
+            "options": [
+              "friend",
+              "answer, news",
+              "word",
+              "enemy"
+            ],
+            "correct": 3
+          },
+          "explanation": "punyot means 'enemy'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.punyot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.lokoiyot",
+              "kln-nandi.choruet",
+              "kln-nandi.ngoliot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l01.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.choruet"
+          ],
+          "prompt": {
+            "text": "choruet"
+          },
+          "answer": {
+            "options": [
+              "enemy",
+              "friend",
+              "woman",
+              "answer, news"
+            ],
+            "correct": 1
+          },
+          "explanation": "choruet means 'friend'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.choruet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.punyot",
+              "kln-nandi.lokoiyot",
+              "kln-nandi.korket"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l01.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.lokoiyot"
+          ],
+          "prompt": {
+            "text_en": "answer, news"
+          },
+          "answer": {
+            "options": [
+              "toot",
+              "lokoiwek",
+              "choruet",
+              "punyot"
+            ],
+            "correct": 1
+          },
+          "explanation": "lokoiwek means 'answer, news'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.lokoiyot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.punyot",
+              "kln-nandi.choruet",
+              "kln-nandi.toot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l01.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.punyot"
+          ],
+          "prompt": {
+            "text_en": "enemy"
+          },
+          "answer": {
+            "options": [
+              "lembechek",
+              "punyot",
+              "choruet",
+              "lokoiwek"
+            ],
+            "correct": 1
+          },
+          "explanation": "punyot means 'enemy'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.punyot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.lokoiyot",
+              "kln-nandi.choruet",
+              "kln-nandi.lembechet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l01.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.choruet"
+          ],
+          "prompt": {
+            "text_en": "friend"
+          },
+          "answer": {
+            "options": [
+              "makoriot",
+              "punyot",
+              "choruet",
+              "lokoiwek"
+            ],
+            "correct": 2
+          },
+          "explanation": "choruet means 'friend'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.choruet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.punyot",
+              "kln-nandi.lokoiyot",
+              "kln-nandi.makoriot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l01.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.lokoiyot",
+            "kln-nandi.punyot",
+            "kln-nandi.choruet",
+            "kln-nandi.chamgei",
+            "kln-nandi.kongoi"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "lokoiwek",
+                "answer, news"
+              ],
+              [
+                "punyot",
+                "enemy"
+              ],
+              [
+                "choruet",
+                "friend"
+              ],
+              [
+                "Chamgei",
+                "hello"
+              ],
+              [
+                "Kongoi",
+                "thank you"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.lokoiyot",
+              "kln-nandi.punyot",
+              "kln-nandi.choruet",
+              "kln-nandi.chamgei",
+              "kln-nandi.kongoi"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u02.l02",
+      "position": 2,
+      "title": "Person, people, name",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u02.l02.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.chiito"
+          ],
+          "prompt": {
+            "text": "chiito"
+          },
+          "answer": {
+            "options": [
+              "people",
+              "name",
+              "person, man",
+              "rich man"
+            ],
+            "correct": 2
+          },
+          "explanation": "chiito means 'person, man'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.chiito"
+            ],
+            "distractor_ids": [
+              "kln-nandi.piik",
+              "kln-nandi.kainet",
+              "kln-nandi.makoriot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l02.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.piik"
+          ],
+          "prompt": {
+            "text": "piik"
+          },
+          "answer": {
+            "options": [
+              "name",
+              "person, man",
+              "story",
+              "people"
+            ],
+            "correct": 3
+          },
+          "explanation": "piik means 'people'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.piik"
+            ],
+            "distractor_ids": [
+              "kln-nandi.chiito",
+              "kln-nandi.kainet",
+              "kln-nandi.kapchemosin"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l02.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kainet"
+          ],
+          "prompt": {
+            "text": "kainet"
+          },
+          "answer": {
+            "options": [
+              "enemy",
+              "name",
+              "people",
+              "person, man"
+            ],
+            "correct": 1
+          },
+          "explanation": "kainet means 'name'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kainet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.chiito",
+              "kln-nandi.piik",
+              "kln-nandi.punyot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l02.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.chiito"
+          ],
+          "prompt": {
+            "text_en": "person, man"
+          },
+          "answer": {
+            "options": [
+              "kainet",
+              "piik",
+              "chiito",
+              "punyot"
+            ],
+            "correct": 2
+          },
+          "explanation": "chiito means 'person, man'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.chiito"
+            ],
+            "distractor_ids": [
+              "kln-nandi.piik",
+              "kln-nandi.kainet",
+              "kln-nandi.punyot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l02.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.piik"
+          ],
+          "prompt": {
+            "text_en": "people"
+          },
+          "answer": {
+            "options": [
+              "toot",
+              "kainet",
+              "piik",
+              "chiito"
+            ],
+            "correct": 2
+          },
+          "explanation": "piik means 'people'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.piik"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kainet",
+              "kln-nandi.chiito",
+              "kln-nandi.toot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l02.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kainet"
+          ],
+          "prompt": {
+            "text_en": "name"
+          },
+          "answer": {
+            "options": [
+              "chiito",
+              "piik",
+              "ane",
+              "kainet"
+            ],
+            "correct": 3
+          },
+          "explanation": "kainet means 'name'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kainet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.chiito",
+              "kln-nandi.piik",
+              "kln-nandi.ane"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l02.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.chiito",
+            "kln-nandi.piik",
+            "kln-nandi.kainet",
+            "kln-nandi.punyot",
+            "kln-nandi.lokoiyot"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "chiito",
+                "person, man"
+              ],
+              [
+                "piik",
+                "people"
+              ],
+              [
+                "kainet",
+                "name"
+              ],
+              [
+                "punyot",
+                "enemy"
+              ],
+              [
+                "lokoiwek",
+                "answer, news"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.chiito",
+              "kln-nandi.piik",
+              "kln-nandi.kainet",
+              "kln-nandi.punyot",
+              "kln-nandi.lokoiyot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u02.l03",
+      "position": 3,
+      "title": "Lie, rich man, woman",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u02.l03.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.lembechet"
+          ],
+          "prompt": {
+            "text": "lembechek"
+          },
+          "answer": {
+            "options": [
+              "woman",
+              "lie, falsehood",
+              "rich man",
+              "story"
+            ],
+            "correct": 1
+          },
+          "explanation": "lembechek means 'lie, falsehood'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.lembechet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.makoriot",
+              "kln-nandi.korket",
+              "kln-nandi.kapchemosin"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l03.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.makoriot"
+          ],
+          "prompt": {
+            "text": "makoriot"
+          },
+          "answer": {
+            "options": [
+              "truth",
+              "woman",
+              "rich man",
+              "lie, falsehood"
+            ],
+            "correct": 2
+          },
+          "explanation": "makoriot means 'rich man'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.makoriot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.lembechet",
+              "kln-nandi.korket",
+              "kln-nandi.imanet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l03.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.korket"
+          ],
+          "prompt": {
+            "text": "korget"
+          },
+          "answer": {
+            "options": [
+              "lie, falsehood",
+              "woman",
+              "rich man",
+              "you (one person)"
+            ],
+            "correct": 1
+          },
+          "explanation": "korget means 'woman'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.korket"
+            ],
+            "distractor_ids": [
+              "kln-nandi.makoriot",
+              "kln-nandi.lembechet",
+              "kln-nandi.inye"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l03.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.lembechet"
+          ],
+          "prompt": {
+            "text_en": "lie, falsehood"
+          },
+          "answer": {
+            "options": [
+              "ane",
+              "lembechek",
+              "korget",
+              "makoriot"
+            ],
+            "correct": 1
+          },
+          "explanation": "lembechek means 'lie, falsehood'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.lembechet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.korket",
+              "kln-nandi.makoriot",
+              "kln-nandi.ane"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l03.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.makoriot"
+          ],
+          "prompt": {
+            "text_en": "rich man"
+          },
+          "answer": {
+            "options": [
+              "lembechek",
+              "achek",
+              "korget",
+              "makoriot"
+            ],
+            "correct": 3
+          },
+          "explanation": "makoriot means 'rich man'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.makoriot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.korket",
+              "kln-nandi.lembechet",
+              "kln-nandi.achek"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l03.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.korket"
+          ],
+          "prompt": {
+            "text_en": "woman"
+          },
+          "answer": {
+            "options": [
+              "inendet",
+              "lembechek",
+              "makoriot",
+              "korget"
+            ],
+            "correct": 3
+          },
+          "explanation": "korget means 'woman'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.korket"
+            ],
+            "distractor_ids": [
+              "kln-nandi.makoriot",
+              "kln-nandi.lembechet",
+              "kln-nandi.inendet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l03.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.lembechet",
+            "kln-nandi.makoriot",
+            "kln-nandi.korket",
+            "kln-nandi.punyot",
+            "kln-nandi.lokoiyot"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "lembechek",
+                "lie, falsehood"
+              ],
+              [
+                "makoriot",
+                "rich man"
+              ],
+              [
+                "korget",
+                "woman"
+              ],
+              [
+                "punyot",
+                "enemy"
+              ],
+              [
+                "lokoiwek",
+                "answer, news"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.lembechet",
+              "kln-nandi.makoriot",
+              "kln-nandi.korket",
+              "kln-nandi.punyot",
+              "kln-nandi.lokoiyot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u02.l04",
+      "position": 4,
+      "title": "Word, truth, stranger",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u02.l04.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.ngoliot"
+          ],
+          "prompt": {
+            "text": "ngoliot"
+          },
+          "answer": {
+            "options": [
+              "truth",
+              "word",
+              "stranger",
+              "he, she, it"
+            ],
+            "correct": 1
+          },
+          "explanation": "ngoliot means 'word'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ngoliot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.toot",
+              "kln-nandi.imanet",
+              "kln-nandi.inendet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l04.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.imanet"
+          ],
+          "prompt": {
+            "text": "iman"
+          },
+          "answer": {
+            "options": [
+              "friend",
+              "truth",
+              "word",
+              "stranger"
+            ],
+            "correct": 1
+          },
+          "explanation": "iman means 'truth'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.imanet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ngoliot",
+              "kln-nandi.toot",
+              "kln-nandi.choruet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l04.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.toot"
+          ],
+          "prompt": {
+            "text": "toot"
+          },
+          "answer": {
+            "options": [
+              "stranger",
+              "word",
+              "who?",
+              "truth"
+            ],
+            "correct": 0
+          },
+          "explanation": "toot means 'stranger'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.toot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ngoliot",
+              "kln-nandi.imanet",
+              "kln-nandi.ngo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l04.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.ngoliot"
+          ],
+          "prompt": {
+            "text_en": "word"
+          },
+          "answer": {
+            "options": [
+              "iman",
+              "ngoliot",
+              "toot",
+              "achicha"
+            ],
+            "correct": 1
+          },
+          "explanation": "ngoliot means 'word'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ngoliot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.imanet",
+              "kln-nandi.toot",
+              "kln-nandi.achecha"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l04.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.imanet"
+          ],
+          "prompt": {
+            "text_en": "truth"
+          },
+          "answer": {
+            "options": [
+              "toot",
+              "iman",
+              "ne",
+              "ngoliot"
+            ],
+            "correct": 1
+          },
+          "explanation": "iman means 'truth'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.imanet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ngoliot",
+              "kln-nandi.toot",
+              "kln-nandi.ne"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l04.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.toot"
+          ],
+          "prompt": {
+            "text_en": "stranger"
+          },
+          "answer": {
+            "options": [
+              "iman",
+              "ne",
+              "toot",
+              "ngoliot"
+            ],
+            "correct": 2
+          },
+          "explanation": "toot means 'stranger'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.toot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ngoliot",
+              "kln-nandi.imanet",
+              "kln-nandi.ne"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l04.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.ngoliot",
+            "kln-nandi.imanet",
+            "kln-nandi.toot",
+            "kln-nandi.choruet",
+            "kln-nandi.makoriot"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "ngoliot",
+                "word"
+              ],
+              [
+                "iman",
+                "truth"
+              ],
+              [
+                "toot",
+                "stranger"
+              ],
+              [
+                "choruet",
+                "friend"
+              ],
+              [
+                "makoriot",
+                "rich man"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ngoliot",
+              "kln-nandi.imanet",
+              "kln-nandi.toot",
+              "kln-nandi.choruet",
+              "kln-nandi.makoriot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u02.l05",
+      "position": 5,
+      "title": "Thief, story, i",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u02.l05.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.chorin"
+          ],
+          "prompt": {
+            "text": "chorindet"
+          },
+          "answer": {
+            "options": [
+              "I",
+              "thief",
+              "he, she, it",
+              "story"
+            ],
+            "correct": 1
+          },
+          "explanation": "chorindet means 'thief'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.chorin"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kapchemosin",
+              "kln-nandi.ane",
+              "kln-nandi.inendet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l05.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kapchemosin"
+          ],
+          "prompt": {
+            "text": "kapchemosin"
+          },
+          "answer": {
+            "options": [
+              "thief",
+              "friend",
+              "I",
+              "story"
+            ],
+            "correct": 3
+          },
+          "explanation": "kapchemosin means 'story'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kapchemosin"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ane",
+              "kln-nandi.chorin",
+              "kln-nandi.choruet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l05.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.ane"
+          ],
+          "prompt": {
+            "text": "ane"
+          },
+          "answer": {
+            "options": [
+              "thief",
+              "we",
+              "story",
+              "I"
+            ],
+            "correct": 3
+          },
+          "explanation": "ane means 'I'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ane"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kapchemosin",
+              "kln-nandi.chorin",
+              "kln-nandi.achek"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l05.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.chorin"
+          ],
+          "prompt": {
+            "text_en": "thief"
+          },
+          "answer": {
+            "options": [
+              "chorindet",
+              "ane",
+              "kapchemosin",
+              "korget"
+            ],
+            "correct": 0
+          },
+          "explanation": "chorindet means 'thief'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.chorin"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kapchemosin",
+              "kln-nandi.ane",
+              "kln-nandi.korket"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l05.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kapchemosin"
+          ],
+          "prompt": {
+            "text_en": "story"
+          },
+          "answer": {
+            "options": [
+              "chorindet",
+              "kapchemosin",
+              "kainet",
+              "ane"
+            ],
+            "correct": 1
+          },
+          "explanation": "kapchemosin means 'story'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kapchemosin"
+            ],
+            "distractor_ids": [
+              "kln-nandi.chorin",
+              "kln-nandi.ane",
+              "kln-nandi.kainet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l05.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.ane"
+          ],
+          "prompt": {
+            "text_en": "I"
+          },
+          "answer": {
+            "options": [
+              "achicha",
+              "chorindet",
+              "kapchemosin",
+              "ane"
+            ],
+            "correct": 3
+          },
+          "explanation": "ane means 'I'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ane"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kapchemosin",
+              "kln-nandi.chorin",
+              "kln-nandi.achecha"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l05.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.chorin",
+            "kln-nandi.kapchemosin",
+            "kln-nandi.ane",
+            "kln-nandi.toot",
+            "kln-nandi.imanet"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "chorindet",
+                "thief"
+              ],
+              [
+                "kapchemosin",
+                "story"
+              ],
+              [
+                "ane",
+                "I"
+              ],
+              [
+                "toot",
+                "stranger"
+              ],
+              [
+                "iman",
+                "truth"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.chorin",
+              "kln-nandi.kapchemosin",
+              "kln-nandi.ane",
+              "kln-nandi.toot",
+              "kln-nandi.imanet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u02.l06",
+      "position": 6,
+      "title": "You, he, we",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u02.l06.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.inye"
+          ],
+          "prompt": {
+            "text": "inye"
+          },
+          "answer": {
+            "options": [
+              "he, she, it",
+              "you (one person)",
+              "we",
+              "woman"
+            ],
+            "correct": 1
+          },
+          "explanation": "inye means 'you (one person)'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.inye"
+            ],
+            "distractor_ids": [
+              "kln-nandi.achek",
+              "kln-nandi.inendet",
+              "kln-nandi.korket"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l06.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.inendet"
+          ],
+          "prompt": {
+            "text": "inendet"
+          },
+          "answer": {
+            "options": [
+              "you (one person)",
+              "he, she, it",
+              "stranger",
+              "we"
+            ],
+            "correct": 1
+          },
+          "explanation": "inendet means 'he, she, it'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.inendet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.inye",
+              "kln-nandi.achek",
+              "kln-nandi.toot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l06.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.achek"
+          ],
+          "prompt": {
+            "text": "achek"
+          },
+          "answer": {
+            "options": [
+              "he, she, it",
+              "you (one person)",
+              "friend",
+              "we"
+            ],
+            "correct": 3
+          },
+          "explanation": "achek means 'we'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.achek"
+            ],
+            "distractor_ids": [
+              "kln-nandi.inendet",
+              "kln-nandi.inye",
+              "kln-nandi.choruet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l06.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.inye"
+          ],
+          "prompt": {
+            "text_en": "you (one person)"
+          },
+          "answer": {
+            "options": [
+              "inye",
+              "achek",
+              "lembechek",
+              "inendet"
+            ],
+            "correct": 0
+          },
+          "explanation": "inye means 'you (one person)'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.inye"
+            ],
+            "distractor_ids": [
+              "kln-nandi.achek",
+              "kln-nandi.inendet",
+              "kln-nandi.lembechet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l06.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.inendet"
+          ],
+          "prompt": {
+            "text_en": "he, she, it"
+          },
+          "answer": {
+            "options": [
+              "inendet",
+              "achek",
+              "inye",
+              "chiito"
+            ],
+            "correct": 0
+          },
+          "explanation": "inendet means 'he, she, it'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.inendet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.achek",
+              "kln-nandi.inye",
+              "kln-nandi.chiito"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l06.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.achek"
+          ],
+          "prompt": {
+            "text_en": "we"
+          },
+          "answer": {
+            "options": [
+              "inye",
+              "inendet",
+              "achek",
+              "choruet"
+            ],
+            "correct": 2
+          },
+          "explanation": "achek means 'we'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.achek"
+            ],
+            "distractor_ids": [
+              "kln-nandi.inye",
+              "kln-nandi.inendet",
+              "kln-nandi.choruet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l06.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.inye",
+            "kln-nandi.inendet",
+            "kln-nandi.achek",
+            "kln-nandi.chiito",
+            "kln-nandi.lokoiyot"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "inye",
+                "you (one person)"
+              ],
+              [
+                "inendet",
+                "he, she, it"
+              ],
+              [
+                "achek",
+                "we"
+              ],
+              [
+                "chiito",
+                "person, man"
+              ],
+              [
+                "lokoiwek",
+                "answer, news"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.inye",
+              "kln-nandi.inendet",
+              "kln-nandi.achek",
+              "kln-nandi.chiito",
+              "kln-nandi.lokoiyot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u02.l07",
+      "position": 7,
+      "title": "You, they, who",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u02.l07.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.okwek"
+          ],
+          "prompt": {
+            "text": "okwek"
+          },
+          "answer": {
+            "options": [
+              "they",
+              "who?",
+              "rich man",
+              "you (many)"
+            ],
+            "correct": 3
+          },
+          "explanation": "okwek means 'you (many)'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.okwek"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ichek",
+              "kln-nandi.ngo",
+              "kln-nandi.makoriot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l07.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.ichek"
+          ],
+          "prompt": {
+            "text": "ichek"
+          },
+          "answer": {
+            "options": [
+              "who?",
+              "you (many)",
+              "they",
+              "answer, news"
+            ],
+            "correct": 2
+          },
+          "explanation": "ichek means 'they'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ichek"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ngo",
+              "kln-nandi.okwek",
+              "kln-nandi.lokoiyot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l07.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.ngo"
+          ],
+          "prompt": {
+            "text": "ngo"
+          },
+          "answer": {
+            "options": [
+              "who?",
+              "he, she, it",
+              "they",
+              "you (many)"
+            ],
+            "correct": 0
+          },
+          "explanation": "ngo means 'who?'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ngo"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ichek",
+              "kln-nandi.okwek",
+              "kln-nandi.inendet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l07.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.okwek"
+          ],
+          "prompt": {
+            "text_en": "you (many)"
+          },
+          "answer": {
+            "options": [
+              "ngo",
+              "okwek",
+              "korget",
+              "ichek"
+            ],
+            "correct": 1
+          },
+          "explanation": "okwek means 'you (many)'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.okwek"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ichek",
+              "kln-nandi.ngo",
+              "kln-nandi.korket"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l07.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.ichek"
+          ],
+          "prompt": {
+            "text_en": "they"
+          },
+          "answer": {
+            "options": [
+              "ngo",
+              "ichek",
+              "kainet",
+              "okwek"
+            ],
+            "correct": 1
+          },
+          "explanation": "ichek means 'they'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ichek"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ngo",
+              "kln-nandi.okwek",
+              "kln-nandi.kainet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l07.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.ngo"
+          ],
+          "prompt": {
+            "text_en": "who?"
+          },
+          "answer": {
+            "options": [
+              "okwek",
+              "ngoliot",
+              "ichek",
+              "ngo"
+            ],
+            "correct": 3
+          },
+          "explanation": "ngo means 'who?'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ngo"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ichek",
+              "kln-nandi.okwek",
+              "kln-nandi.ngoliot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l07.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.okwek",
+            "kln-nandi.ichek",
+            "kln-nandi.ngo",
+            "kln-nandi.makoriot",
+            "kln-nandi.lokoiyot"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "okwek",
+                "you (many)"
+              ],
+              [
+                "ichek",
+                "they"
+              ],
+              [
+                "ngo",
+                "who?"
+              ],
+              [
+                "makoriot",
+                "rich man"
+              ],
+              [
+                "lokoiwek",
+                "answer, news"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.okwek",
+              "kln-nandi.ichek",
+              "kln-nandi.ngo",
+              "kln-nandi.makoriot",
+              "kln-nandi.lokoiyot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u02.l08",
+      "position": 8,
+      "title": "What, yes, no",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u02.l08.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.ne"
+          ],
+          "prompt": {
+            "text": "ne"
+          },
+          "answer": {
+            "options": [
+              "yes",
+              "word",
+              "no",
+              "what?"
+            ],
+            "correct": 3
+          },
+          "explanation": "ne means 'what?'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ne"
+            ],
+            "distractor_ids": [
+              "kln-nandi.wei",
+              "kln-nandi.achecha",
+              "kln-nandi.ngoliot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l08.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.wei"
+          ],
+          "prompt": {
+            "text": "woi"
+          },
+          "answer": {
+            "options": [
+              "rich man",
+              "what?",
+              "yes",
+              "no"
+            ],
+            "correct": 2
+          },
+          "explanation": "woi means 'yes'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.wei"
+            ],
+            "distractor_ids": [
+              "kln-nandi.achecha",
+              "kln-nandi.ne",
+              "kln-nandi.makoriot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l08.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.achecha"
+          ],
+          "prompt": {
+            "text": "achicha"
+          },
+          "answer": {
+            "options": [
+              "yes",
+              "what?",
+              "no",
+              "story"
+            ],
+            "correct": 2
+          },
+          "explanation": "achicha means 'no'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.achecha"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ne",
+              "kln-nandi.wei",
+              "kln-nandi.kapchemosin"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l08.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.ne"
+          ],
+          "prompt": {
+            "text_en": "what?"
+          },
+          "answer": {
+            "options": [
+              "woi",
+              "lembechek",
+              "achicha",
+              "ne"
+            ],
+            "correct": 3
+          },
+          "explanation": "ne means 'what?'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ne"
+            ],
+            "distractor_ids": [
+              "kln-nandi.achecha",
+              "kln-nandi.wei",
+              "kln-nandi.lembechet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l08.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.wei"
+          ],
+          "prompt": {
+            "text_en": "yes"
+          },
+          "answer": {
+            "options": [
+              "okwek",
+              "woi",
+              "ne",
+              "achicha"
+            ],
+            "correct": 1
+          },
+          "explanation": "woi means 'yes'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.wei"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ne",
+              "kln-nandi.achecha",
+              "kln-nandi.okwek"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l08.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.achecha"
+          ],
+          "prompt": {
+            "text_en": "no"
+          },
+          "answer": {
+            "options": [
+              "ne",
+              "achicha",
+              "okwek",
+              "woi"
+            ],
+            "correct": 1
+          },
+          "explanation": "achicha means 'no'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.achecha"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ne",
+              "kln-nandi.wei",
+              "kln-nandi.okwek"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u02.l08.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.ne",
+            "kln-nandi.wei",
+            "kln-nandi.achecha",
+            "kln-nandi.punyot",
+            "kln-nandi.inendet"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "ne",
+                "what?"
+              ],
+              [
+                "woi",
+                "yes"
+              ],
+              [
+                "achicha",
+                "no"
+              ],
+              [
+                "punyot",
+                "enemy"
+              ],
+              [
+                "inendet",
+                "he, she, it"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ne",
+              "kln-nandi.wei",
+              "kln-nandi.achecha",
+              "kln-nandi.punyot",
+              "kln-nandi.inendet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    }
+  ]
+}

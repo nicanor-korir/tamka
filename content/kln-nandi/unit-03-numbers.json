@@ -1,0 +1,1489 @@
+{
+  "id": "kln-nandi.u03",
+  "lang": "kln-nandi",
+  "position": 3,
+  "title": "Numbers",
+  "subtitle": "Counting and how many",
+  "lessons": [
+    {
+      "id": "kln-nandi.u03.l01",
+      "position": 1,
+      "title": "One, two, three",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u03.l01.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.akenge"
+          ],
+          "prompt": {
+            "text": "agenge"
+          },
+          "answer": {
+            "options": [
+              "one",
+              "nine",
+              "three",
+              "two"
+            ],
+            "correct": 0
+          },
+          "explanation": "agenge means 'one'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.akenge"
+            ],
+            "distractor_ids": [
+              "kln-nandi.aeng",
+              "kln-nandi.somok",
+              "kln-nandi.sokol"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u03.l01.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.aeng"
+          ],
+          "prompt": {
+            "text": "aeng"
+          },
+          "answer": {
+            "options": [
+              "eight",
+              "three",
+              "two",
+              "one"
+            ],
+            "correct": 2
+          },
+          "explanation": "aeng means 'two'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.aeng"
+            ],
+            "distractor_ids": [
+              "kln-nandi.somok",
+              "kln-nandi.akenge",
+              "kln-nandi.sisiit"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u03.l01.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.somok"
+          ],
+          "prompt": {
+            "text": "somok"
+          },
+          "answer": {
+            "options": [
+              "one",
+              "six",
+              "two",
+              "three"
+            ],
+            "correct": 3
+          },
+          "explanation": "somok means 'three'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.somok"
+            ],
+            "distractor_ids": [
+              "kln-nandi.aeng",
+              "kln-nandi.akenge",
+              "kln-nandi.illo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u03.l01.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.akenge"
+          ],
+          "prompt": {
+            "text_en": "one"
+          },
+          "answer": {
+            "options": [
+              "agenge",
+              "aeng",
+              "somok",
+              "sokol"
+            ],
+            "correct": 0
+          },
+          "explanation": "agenge means 'one'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.akenge"
+            ],
+            "distractor_ids": [
+              "kln-nandi.somok",
+              "kln-nandi.aeng",
+              "kln-nandi.sokol"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u03.l01.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.aeng"
+          ],
+          "prompt": {
+            "text_en": "two"
+          },
+          "answer": {
+            "options": [
+              "ata",
+              "aeng",
+              "somok",
+              "agenge"
+            ],
+            "correct": 1
+          },
+          "explanation": "aeng means 'two'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.aeng"
+            ],
+            "distractor_ids": [
+              "kln-nandi.akenge",
+              "kln-nandi.somok",
+              "kln-nandi.ata"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u03.l01.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.somok"
+          ],
+          "prompt": {
+            "text_en": "three"
+          },
+          "answer": {
+            "options": [
+              "tisap",
+              "somok",
+              "aeng",
+              "agenge"
+            ],
+            "correct": 1
+          },
+          "explanation": "somok means 'three'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.somok"
+            ],
+            "distractor_ids": [
+              "kln-nandi.akenge",
+              "kln-nandi.aeng",
+              "kln-nandi.tisap"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u03.l01.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.akenge",
+            "kln-nandi.aeng",
+            "kln-nandi.somok",
+            "kln-nandi.saisere",
+            "kln-nandi.iamunee"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "agenge",
+                "one"
+              ],
+              [
+                "aeng",
+                "two"
+              ],
+              [
+                "somok",
+                "three"
+              ],
+              [
+                "Saisere",
+                "goodbye"
+              ],
+              [
+                "Iamunee?",
+                "How are you doing?"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.akenge",
+              "kln-nandi.aeng",
+              "kln-nandi.somok",
+              "kln-nandi.saisere",
+              "kln-nandi.iamunee"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u03.l02",
+      "position": 2,
+      "title": "Four, five, six",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u03.l02.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.angwan"
+          ],
+          "prompt": {
+            "text": "angwan"
+          },
+          "answer": {
+            "options": [
+              "six",
+              "five",
+              "four",
+              "ten"
+            ],
+            "correct": 2
+          },
+          "explanation": "angwan means 'four'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.angwan"
+            ],
+            "distractor_ids": [
+              "kln-nandi.illo",
+              "kln-nandi.mut",
+              "kln-nandi.taman"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u03.l02.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.mut"
+          ],
+          "prompt": {
+            "text": "mut"
+          },
+          "answer": {
+            "options": [
+              "four",
+              "five",
+              "six",
+              "one"
+            ],
+            "correct": 1
+          },
+          "explanation": "mut means 'five'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mut"
+            ],
+            "distractor_ids": [
+              "kln-nandi.illo",
+              "kln-nandi.angwan",
+              "kln-nandi.akenge"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u03.l02.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.illo"
+          ],
+          "prompt": {
+            "text": "lo"
+          },
+          "answer": {
+            "options": [
+              "five",
+              "twenty",
+              "six",
+              "four"
+            ],
+            "correct": 2
+          },
+          "explanation": "lo means 'six'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.illo"
+            ],
+            "distractor_ids": [
+              "kln-nandi.angwan",
+              "kln-nandi.mut",
+              "kln-nandi.tiptem"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u03.l02.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.angwan"
+          ],
+          "prompt": {
+            "text_en": "four"
+          },
+          "answer": {
+            "options": [
+              "lo",
+              "mut",
+              "pokol",
+              "angwan"
+            ],
+            "correct": 3
+          },
+          "explanation": "angwan means 'four'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.angwan"
+            ],
+            "distractor_ids": [
+              "kln-nandi.illo",
+              "kln-nandi.mut",
+              "kln-nandi.pokol"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u03.l02.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.mut"
+          ],
+          "prompt": {
+            "text_en": "five"
+          },
+          "answer": {
+            "options": [
+              "tiptem",
+              "lo",
+              "angwan",
+              "mut"
+            ],
+            "correct": 3
+          },
+          "explanation": "mut means 'five'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mut"
+            ],
+            "distractor_ids": [
+              "kln-nandi.angwan",
+              "kln-nandi.illo",
+              "kln-nandi.tiptem"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u03.l02.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.illo"
+          ],
+          "prompt": {
+            "text_en": "six"
+          },
+          "answer": {
+            "options": [
+              "angwan",
+              "taman",
+              "lo",
+              "mut"
+            ],
+            "correct": 2
+          },
+          "explanation": "lo means 'six'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.illo"
+            ],
+            "distractor_ids": [
+              "kln-nandi.angwan",
+              "kln-nandi.mut",
+              "kln-nandi.taman"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u03.l02.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.angwan",
+            "kln-nandi.mut",
+            "kln-nandi.illo",
+            "kln-nandi.akenge",
+            "kln-nandi.somok"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "angwan",
+                "four"
+              ],
+              [
+                "mut",
+                "five"
+              ],
+              [
+                "lo",
+                "six"
+              ],
+              [
+                "agenge",
+                "one"
+              ],
+              [
+                "somok",
+                "three"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.angwan",
+              "kln-nandi.mut",
+              "kln-nandi.illo",
+              "kln-nandi.akenge",
+              "kln-nandi.somok"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u03.l03",
+      "position": 3,
+      "title": "Seven, eight, nine",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u03.l03.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.tisap"
+          ],
+          "prompt": {
+            "text": "tisap"
+          },
+          "answer": {
+            "options": [
+              "seven",
+              "nine",
+              "eight",
+              "four"
+            ],
+            "correct": 0
+          },
+          "explanation": "tisap means 'seven'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tisap"
+            ],
+            "distractor_ids": [
+              "kln-nandi.sokol",
+              "kln-nandi.sisiit",
+              "kln-nandi.angwan"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u03.l03.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.sisiit"
+          ],
+          "prompt": {
+            "text": "sisiit"
+          },
+          "answer": {
+            "options": [
+              "four",
+              "nine",
+              "eight",
+              "seven"
+            ],
+            "correct": 2
+          },
+          "explanation": "sisiit means 'eight'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.sisiit"
+            ],
+            "distractor_ids": [
+              "kln-nandi.sokol",
+              "kln-nandi.tisap",
+              "kln-nandi.angwan"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u03.l03.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.sokol"
+          ],
+          "prompt": {
+            "text": "sokol"
+          },
+          "answer": {
+            "options": [
+              "ten",
+              "seven",
+              "nine",
+              "eight"
+            ],
+            "correct": 2
+          },
+          "explanation": "sokol means 'nine'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.sokol"
+            ],
+            "distractor_ids": [
+              "kln-nandi.sisiit",
+              "kln-nandi.tisap",
+              "kln-nandi.taman"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u03.l03.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.tisap"
+          ],
+          "prompt": {
+            "text_en": "seven"
+          },
+          "answer": {
+            "options": [
+              "tisap",
+              "sisiit",
+              "sokol",
+              "konom"
+            ],
+            "correct": 0
+          },
+          "explanation": "tisap means 'seven'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tisap"
+            ],
+            "distractor_ids": [
+              "kln-nandi.sokol",
+              "kln-nandi.sisiit",
+              "kln-nandi.konom"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u03.l03.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.sisiit"
+          ],
+          "prompt": {
+            "text_en": "eight"
+          },
+          "answer": {
+            "options": [
+              "sisiit",
+              "angwan",
+              "tisap",
+              "sokol"
+            ],
+            "correct": 0
+          },
+          "explanation": "sisiit means 'eight'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.sisiit"
+            ],
+            "distractor_ids": [
+              "kln-nandi.sokol",
+              "kln-nandi.tisap",
+              "kln-nandi.angwan"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u03.l03.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.sokol"
+          ],
+          "prompt": {
+            "text_en": "nine"
+          },
+          "answer": {
+            "options": [
+              "konom",
+              "sisiit",
+              "sokol",
+              "tisap"
+            ],
+            "correct": 2
+          },
+          "explanation": "sokol means 'nine'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.sokol"
+            ],
+            "distractor_ids": [
+              "kln-nandi.sisiit",
+              "kln-nandi.tisap",
+              "kln-nandi.konom"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u03.l03.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.tisap",
+            "kln-nandi.sisiit",
+            "kln-nandi.sokol",
+            "kln-nandi.akenge",
+            "kln-nandi.illo"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "tisap",
+                "seven"
+              ],
+              [
+                "sisiit",
+                "eight"
+              ],
+              [
+                "sokol",
+                "nine"
+              ],
+              [
+                "agenge",
+                "one"
+              ],
+              [
+                "lo",
+                "six"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tisap",
+              "kln-nandi.sisiit",
+              "kln-nandi.sokol",
+              "kln-nandi.akenge",
+              "kln-nandi.illo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u03.l04",
+      "position": 4,
+      "title": "Ten, twenty, thirty",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u03.l04.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.taman"
+          ],
+          "prompt": {
+            "text": "taman"
+          },
+          "answer": {
+            "options": [
+              "twenty",
+              "thirty",
+              "one",
+              "ten"
+            ],
+            "correct": 3
+          },
+          "explanation": "taman means 'ten'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.taman"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tiptem",
+              "kln-nandi.sosom",
+              "kln-nandi.akenge"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u03.l04.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.tiptem"
+          ],
+          "prompt": {
+            "text": "tiptem"
+          },
+          "answer": {
+            "options": [
+              "ten",
+              "twenty",
+              "nine",
+              "thirty"
+            ],
+            "correct": 1
+          },
+          "explanation": "tiptem means 'twenty'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tiptem"
+            ],
+            "distractor_ids": [
+              "kln-nandi.taman",
+              "kln-nandi.sosom",
+              "kln-nandi.sokol"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u03.l04.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.sosom"
+          ],
+          "prompt": {
+            "text": "sosom"
+          },
+          "answer": {
+            "options": [
+              "thirty",
+              "ten",
+              "nine",
+              "twenty"
+            ],
+            "correct": 0
+          },
+          "explanation": "sosom means 'thirty'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.sosom"
+            ],
+            "distractor_ids": [
+              "kln-nandi.taman",
+              "kln-nandi.tiptem",
+              "kln-nandi.sokol"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u03.l04.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.taman"
+          ],
+          "prompt": {
+            "text_en": "ten"
+          },
+          "answer": {
+            "options": [
+              "sosom",
+              "tiptem",
+              "somok",
+              "taman"
+            ],
+            "correct": 3
+          },
+          "explanation": "taman means 'ten'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.taman"
+            ],
+            "distractor_ids": [
+              "kln-nandi.sosom",
+              "kln-nandi.tiptem",
+              "kln-nandi.somok"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u03.l04.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.tiptem"
+          ],
+          "prompt": {
+            "text_en": "twenty"
+          },
+          "answer": {
+            "options": [
+              "taman",
+              "somok",
+              "sosom",
+              "tiptem"
+            ],
+            "correct": 3
+          },
+          "explanation": "tiptem means 'twenty'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tiptem"
+            ],
+            "distractor_ids": [
+              "kln-nandi.sosom",
+              "kln-nandi.taman",
+              "kln-nandi.somok"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u03.l04.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.sosom"
+          ],
+          "prompt": {
+            "text_en": "thirty"
+          },
+          "answer": {
+            "options": [
+              "tiptem",
+              "sosom",
+              "taman",
+              "sokol"
+            ],
+            "correct": 1
+          },
+          "explanation": "sosom means 'thirty'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.sosom"
+            ],
+            "distractor_ids": [
+              "kln-nandi.taman",
+              "kln-nandi.tiptem",
+              "kln-nandi.sokol"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u03.l04.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.taman",
+            "kln-nandi.tiptem",
+            "kln-nandi.sosom",
+            "kln-nandi.illo",
+            "kln-nandi.akenge"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "taman",
+                "ten"
+              ],
+              [
+                "tiptem",
+                "twenty"
+              ],
+              [
+                "sosom",
+                "thirty"
+              ],
+              [
+                "lo",
+                "six"
+              ],
+              [
+                "agenge",
+                "one"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.taman",
+              "kln-nandi.tiptem",
+              "kln-nandi.sosom",
+              "kln-nandi.illo",
+              "kln-nandi.akenge"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u03.l05",
+      "position": 5,
+      "title": "Forty, fifty",
+      "est_minutes": 2,
+      "items": [
+        {
+          "id": "kln-nandi.u03.l05.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.artam"
+          ],
+          "prompt": {
+            "text": "artam"
+          },
+          "answer": {
+            "options": [
+              "twenty",
+              "fifty",
+              "forty",
+              "how many?"
+            ],
+            "correct": 2
+          },
+          "explanation": "artam means 'forty'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.artam"
+            ],
+            "distractor_ids": [
+              "kln-nandi.konom",
+              "kln-nandi.ata",
+              "kln-nandi.tiptem"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u03.l05.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.konom"
+          ],
+          "prompt": {
+            "text": "konom"
+          },
+          "answer": {
+            "options": [
+              "six",
+              "eight",
+              "forty",
+              "fifty"
+            ],
+            "correct": 3
+          },
+          "explanation": "konom means 'fifty'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.konom"
+            ],
+            "distractor_ids": [
+              "kln-nandi.artam",
+              "kln-nandi.sisiit",
+              "kln-nandi.illo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u03.l05.i03",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.artam"
+          ],
+          "prompt": {
+            "text_en": "forty"
+          },
+          "answer": {
+            "options": [
+              "konom",
+              "artam",
+              "sosom",
+              "somok"
+            ],
+            "correct": 1
+          },
+          "explanation": "artam means 'forty'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.artam"
+            ],
+            "distractor_ids": [
+              "kln-nandi.konom",
+              "kln-nandi.sosom",
+              "kln-nandi.somok"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u03.l05.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.konom"
+          ],
+          "prompt": {
+            "text_en": "fifty"
+          },
+          "answer": {
+            "options": [
+              "pokol",
+              "konom",
+              "somok",
+              "artam"
+            ],
+            "correct": 1
+          },
+          "explanation": "konom means 'fifty'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.konom"
+            ],
+            "distractor_ids": [
+              "kln-nandi.artam",
+              "kln-nandi.somok",
+              "kln-nandi.pokol"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u03.l05.i05",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.artam",
+            "kln-nandi.konom",
+            "kln-nandi.taman",
+            "kln-nandi.tisap",
+            "kln-nandi.sokol"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "artam",
+                "forty"
+              ],
+              [
+                "konom",
+                "fifty"
+              ],
+              [
+                "taman",
+                "ten"
+              ],
+              [
+                "tisap",
+                "seven"
+              ],
+              [
+                "sokol",
+                "nine"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.artam",
+              "kln-nandi.konom",
+              "kln-nandi.taman",
+              "kln-nandi.tisap",
+              "kln-nandi.sokol"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u03.l06",
+      "position": 6,
+      "title": "Hundred, how many",
+      "est_minutes": 2,
+      "items": [
+        {
+          "id": "kln-nandi.u03.l06.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.pokol"
+          ],
+          "prompt": {
+            "text": "pokol"
+          },
+          "answer": {
+            "options": [
+              "hundred",
+              "eight",
+              "how many?",
+              "forty"
+            ],
+            "correct": 0
+          },
+          "explanation": "pokol means 'hundred'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.pokol"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ata",
+              "kln-nandi.sisiit",
+              "kln-nandi.artam"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u03.l06.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.ata"
+          ],
+          "prompt": {
+            "text": "ata"
+          },
+          "answer": {
+            "options": [
+              "eight",
+              "twenty",
+              "how many?",
+              "hundred"
+            ],
+            "correct": 2
+          },
+          "explanation": "ata means 'how many?'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ata"
+            ],
+            "distractor_ids": [
+              "kln-nandi.pokol",
+              "kln-nandi.tiptem",
+              "kln-nandi.sisiit"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u03.l06.i03",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.pokol"
+          ],
+          "prompt": {
+            "text_en": "hundred"
+          },
+          "answer": {
+            "options": [
+              "angwan",
+              "ata",
+              "pokol",
+              "sisiit"
+            ],
+            "correct": 2
+          },
+          "explanation": "pokol means 'hundred'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.pokol"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ata",
+              "kln-nandi.angwan",
+              "kln-nandi.sisiit"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u03.l06.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.ata"
+          ],
+          "prompt": {
+            "text_en": "how many?"
+          },
+          "answer": {
+            "options": [
+              "ata",
+              "sokol",
+              "pokol",
+              "agenge"
+            ],
+            "correct": 0
+          },
+          "explanation": "ata means 'how many?'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ata"
+            ],
+            "distractor_ids": [
+              "kln-nandi.pokol",
+              "kln-nandi.sokol",
+              "kln-nandi.akenge"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u03.l06.i05",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.pokol",
+            "kln-nandi.ata",
+            "kln-nandi.konom",
+            "kln-nandi.mut",
+            "kln-nandi.artam"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "pokol",
+                "hundred"
+              ],
+              [
+                "ata",
+                "how many?"
+              ],
+              [
+                "konom",
+                "fifty"
+              ],
+              [
+                "mut",
+                "five"
+              ],
+              [
+                "artam",
+                "forty"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.pokol",
+              "kln-nandi.ata",
+              "kln-nandi.konom",
+              "kln-nandi.mut",
+              "kln-nandi.artam"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    }
+  ]
+}

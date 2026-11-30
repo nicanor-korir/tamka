@@ -1,0 +1,1489 @@
+{
+  "id": "kln-nandi.u05",
+  "lang": "kln-nandi",
+  "position": 5,
+  "title": "Food and drink",
+  "subtitle": "Everyday foods, eating and cooking",
+  "lessons": [
+    {
+      "id": "kln-nandi.u05.l01",
+      "position": 1,
+      "title": "Fish, food, banana",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u05.l01.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.injiriot"
+          ],
+          "prompt": {
+            "text": "injiriot"
+          },
+          "answer": {
+            "options": [
+              "water",
+              "banana",
+              "fish",
+              "food"
+            ],
+            "correct": 2
+          },
+          "explanation": "injiriot means 'fish'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.injiriot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.makomyat",
+              "kln-nandi.omdit",
+              "kln-nandi.pek"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u05.l01.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.omdit"
+          ],
+          "prompt": {
+            "text": "amitwogik"
+          },
+          "answer": {
+            "options": [
+              "knife",
+              "banana",
+              "food",
+              "fish"
+            ],
+            "correct": 2
+          },
+          "explanation": "amitwogik means 'food'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.omdit"
+            ],
+            "distractor_ids": [
+              "kln-nandi.makomyat",
+              "kln-nandi.injiriot",
+              "kln-nandi.chepkeswet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u05.l01.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.makomyat"
+          ],
+          "prompt": {
+            "text": "mogomiik"
+          },
+          "answer": {
+            "options": [
+              "knife",
+              "fish",
+              "food",
+              "banana"
+            ],
+            "correct": 3
+          },
+          "explanation": "mogomiik means 'banana'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.makomyat"
+            ],
+            "distractor_ids": [
+              "kln-nandi.injiriot",
+              "kln-nandi.omdit",
+              "kln-nandi.chepkeswet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u05.l01.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.injiriot"
+          ],
+          "prompt": {
+            "text_en": "fish"
+          },
+          "answer": {
+            "options": [
+              "teret",
+              "amitwogik",
+              "injiriot",
+              "mogomiik"
+            ],
+            "correct": 2
+          },
+          "explanation": "injiriot means 'fish'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.injiriot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.omdit",
+              "kln-nandi.makomyat",
+              "kln-nandi.teret"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u05.l01.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.omdit"
+          ],
+          "prompt": {
+            "text_en": "food"
+          },
+          "answer": {
+            "options": [
+              "amitwogik",
+              "chego",
+              "injiriot",
+              "mogomiik"
+            ],
+            "correct": 0
+          },
+          "explanation": "amitwogik means 'food'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.omdit"
+            ],
+            "distractor_ids": [
+              "kln-nandi.injiriot",
+              "kln-nandi.makomyat",
+              "kln-nandi.cheko"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u05.l01.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.makomyat"
+          ],
+          "prompt": {
+            "text_en": "banana"
+          },
+          "answer": {
+            "options": [
+              "segetiet",
+              "injiriot",
+              "mogomiik",
+              "amitwogik"
+            ],
+            "correct": 2
+          },
+          "explanation": "mogomiik means 'banana'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.makomyat"
+            ],
+            "distractor_ids": [
+              "kln-nandi.injiriot",
+              "kln-nandi.omdit",
+              "kln-nandi.segetiet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u05.l01.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.injiriot",
+            "kln-nandi.omdit",
+            "kln-nandi.makomyat",
+            "kln-nandi.kongoi",
+            "kln-nandi.chamgei"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "injiriot",
+                "fish"
+              ],
+              [
+                "amitwogik",
+                "food"
+              ],
+              [
+                "mogomiik",
+                "banana"
+              ],
+              [
+                "Kongoi",
+                "thank you"
+              ],
+              [
+                "Chamgei",
+                "hello"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.injiriot",
+              "kln-nandi.omdit",
+              "kln-nandi.makomyat",
+              "kln-nandi.kongoi",
+              "kln-nandi.chamgei"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u05.l02",
+      "position": 2,
+      "title": "Beer, maize, milk",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u05.l02.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.maiyat"
+          ],
+          "prompt": {
+            "text": "maiyek"
+          },
+          "answer": {
+            "options": [
+              "beer",
+              "milk",
+              "honey",
+              "maize"
+            ],
+            "correct": 0
+          },
+          "explanation": "maiyek means 'beer'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.maiyat"
+            ],
+            "distractor_ids": [
+              "kln-nandi.cheko",
+              "kln-nandi.ipandiat",
+              "kln-nandi.kumiat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u05.l02.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.ipandiat"
+          ],
+          "prompt": {
+            "text": "pandiat"
+          },
+          "answer": {
+            "options": [
+              "beer",
+              "milk",
+              "maize",
+              "meat, flesh"
+            ],
+            "correct": 2
+          },
+          "explanation": "pandiat means 'maize'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ipandiat"
+            ],
+            "distractor_ids": [
+              "kln-nandi.cheko",
+              "kln-nandi.maiyat",
+              "kln-nandi.pendo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u05.l02.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.cheko"
+          ],
+          "prompt": {
+            "text": "chego"
+          },
+          "answer": {
+            "options": [
+              "beer",
+              "food",
+              "milk",
+              "maize"
+            ],
+            "correct": 2
+          },
+          "explanation": "chego means 'milk'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.cheko"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ipandiat",
+              "kln-nandi.maiyat",
+              "kln-nandi.omdit"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u05.l02.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.maiyat"
+          ],
+          "prompt": {
+            "text_en": "beer"
+          },
+          "answer": {
+            "options": [
+              "maiyek",
+              "chego",
+              "injiriot",
+              "pandiat"
+            ],
+            "correct": 0
+          },
+          "explanation": "maiyek means 'beer'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.maiyat"
+            ],
+            "distractor_ids": [
+              "kln-nandi.cheko",
+              "kln-nandi.ipandiat",
+              "kln-nandi.injiriot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u05.l02.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.ipandiat"
+          ],
+          "prompt": {
+            "text_en": "maize"
+          },
+          "answer": {
+            "options": [
+              "chego",
+              "maiyek",
+              "pandiat",
+              "munyuuk"
+            ],
+            "correct": 2
+          },
+          "explanation": "pandiat means 'maize'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ipandiat"
+            ],
+            "distractor_ids": [
+              "kln-nandi.maiyat",
+              "kln-nandi.cheko",
+              "kln-nandi.munyuk"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u05.l02.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.cheko"
+          ],
+          "prompt": {
+            "text_en": "milk"
+          },
+          "answer": {
+            "options": [
+              "am",
+              "maiyek",
+              "chego",
+              "pandiat"
+            ],
+            "correct": 2
+          },
+          "explanation": "chego means 'milk'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.cheko"
+            ],
+            "distractor_ids": [
+              "kln-nandi.maiyat",
+              "kln-nandi.ipandiat",
+              "kln-nandi.am"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u05.l02.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.maiyat",
+            "kln-nandi.ipandiat",
+            "kln-nandi.cheko",
+            "kln-nandi.makomyat",
+            "kln-nandi.injiriot"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "maiyek",
+                "beer"
+              ],
+              [
+                "pandiat",
+                "maize"
+              ],
+              [
+                "chego",
+                "milk"
+              ],
+              [
+                "mogomiik",
+                "banana"
+              ],
+              [
+                "injiriot",
+                "fish"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.maiyat",
+              "kln-nandi.ipandiat",
+              "kln-nandi.cheko",
+              "kln-nandi.makomyat",
+              "kln-nandi.injiriot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u05.l03",
+      "position": 3,
+      "title": "Honey, knife, meat",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u05.l03.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kumiat"
+          ],
+          "prompt": {
+            "text": "kumiat"
+          },
+          "answer": {
+            "options": [
+              "meat, flesh",
+              "milk",
+              "knife",
+              "honey"
+            ],
+            "correct": 3
+          },
+          "explanation": "kumiat means 'honey'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kumiat"
+            ],
+            "distractor_ids": [
+              "kln-nandi.chepkeswet",
+              "kln-nandi.pendo",
+              "kln-nandi.cheko"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u05.l03.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.chepkeswet"
+          ],
+          "prompt": {
+            "text": "rotwet"
+          },
+          "answer": {
+            "options": [
+              "banana",
+              "knife",
+              "honey",
+              "meat, flesh"
+            ],
+            "correct": 1
+          },
+          "explanation": "rotwet means 'knife'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.chepkeswet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.pendo",
+              "kln-nandi.kumiat",
+              "kln-nandi.makomyat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u05.l03.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.pendo"
+          ],
+          "prompt": {
+            "text": "pendo"
+          },
+          "answer": {
+            "options": [
+              "meat, flesh",
+              "stone",
+              "honey",
+              "knife"
+            ],
+            "correct": 0
+          },
+          "explanation": "pendo means 'meat, flesh'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.pendo"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kumiat",
+              "kln-nandi.chepkeswet",
+              "kln-nandi.koiita"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u05.l03.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kumiat"
+          ],
+          "prompt": {
+            "text_en": "honey"
+          },
+          "answer": {
+            "options": [
+              "rotwet",
+              "pendo",
+              "amitwogik",
+              "kumiat"
+            ],
+            "correct": 3
+          },
+          "explanation": "kumiat means 'honey'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kumiat"
+            ],
+            "distractor_ids": [
+              "kln-nandi.chepkeswet",
+              "kln-nandi.pendo",
+              "kln-nandi.omdit"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u05.l03.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.chepkeswet"
+          ],
+          "prompt": {
+            "text_en": "knife"
+          },
+          "answer": {
+            "options": [
+              "kumiat",
+              "pendo",
+              "rotwet",
+              "maiyek"
+            ],
+            "correct": 2
+          },
+          "explanation": "rotwet means 'knife'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.chepkeswet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kumiat",
+              "kln-nandi.pendo",
+              "kln-nandi.maiyat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u05.l03.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.pendo"
+          ],
+          "prompt": {
+            "text_en": "meat, flesh"
+          },
+          "answer": {
+            "options": [
+              "inguot",
+              "rotwet",
+              "pendo",
+              "kumiat"
+            ],
+            "correct": 2
+          },
+          "explanation": "pendo means 'meat, flesh'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.pendo"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kumiat",
+              "kln-nandi.chepkeswet",
+              "kln-nandi.inguot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u05.l03.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.kumiat",
+            "kln-nandi.chepkeswet",
+            "kln-nandi.pendo",
+            "kln-nandi.ipandiat",
+            "kln-nandi.omdit"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "kumiat",
+                "honey"
+              ],
+              [
+                "rotwet",
+                "knife"
+              ],
+              [
+                "pendo",
+                "meat, flesh"
+              ],
+              [
+                "pandiat",
+                "maize"
+              ],
+              [
+                "amitwogik",
+                "food"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kumiat",
+              "kln-nandi.chepkeswet",
+              "kln-nandi.pendo",
+              "kln-nandi.ipandiat",
+              "kln-nandi.omdit"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u05.l04",
+      "position": 4,
+      "title": "Pot, salt, stone",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u05.l04.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.teret"
+          ],
+          "prompt": {
+            "text": "teret"
+          },
+          "answer": {
+            "options": [
+              "stone",
+              "salt",
+              "knife",
+              "pot"
+            ],
+            "correct": 3
+          },
+          "explanation": "teret means 'pot'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.teret"
+            ],
+            "distractor_ids": [
+              "kln-nandi.munyuk",
+              "kln-nandi.koiita",
+              "kln-nandi.chepkeswet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u05.l04.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.munyuk"
+          ],
+          "prompt": {
+            "text": "munyuuk"
+          },
+          "answer": {
+            "options": [
+              "beer",
+              "pot",
+              "salt",
+              "stone"
+            ],
+            "correct": 2
+          },
+          "explanation": "munyuuk means 'salt'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.munyuk"
+            ],
+            "distractor_ids": [
+              "kln-nandi.teret",
+              "kln-nandi.koiita",
+              "kln-nandi.maiyat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u05.l04.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.koiita"
+          ],
+          "prompt": {
+            "text": "koita"
+          },
+          "answer": {
+            "options": [
+              "salt",
+              "spoon",
+              "stone",
+              "pot"
+            ],
+            "correct": 2
+          },
+          "explanation": "koita means 'stone'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.koiita"
+            ],
+            "distractor_ids": [
+              "kln-nandi.munyuk",
+              "kln-nandi.teret",
+              "kln-nandi.segetiet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u05.l04.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.teret"
+          ],
+          "prompt": {
+            "text_en": "pot"
+          },
+          "answer": {
+            "options": [
+              "munyuuk",
+              "koita",
+              "rotwet",
+              "teret"
+            ],
+            "correct": 3
+          },
+          "explanation": "teret means 'pot'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.teret"
+            ],
+            "distractor_ids": [
+              "kln-nandi.koiita",
+              "kln-nandi.munyuk",
+              "kln-nandi.chepkeswet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u05.l04.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.munyuk"
+          ],
+          "prompt": {
+            "text_en": "salt"
+          },
+          "answer": {
+            "options": [
+              "teret",
+              "koita",
+              "munyuuk",
+              "pandiat"
+            ],
+            "correct": 2
+          },
+          "explanation": "munyuuk means 'salt'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.munyuk"
+            ],
+            "distractor_ids": [
+              "kln-nandi.koiita",
+              "kln-nandi.teret",
+              "kln-nandi.ipandiat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u05.l04.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.koiita"
+          ],
+          "prompt": {
+            "text_en": "stone"
+          },
+          "answer": {
+            "options": [
+              "koita",
+              "teret",
+              "pendo",
+              "munyuuk"
+            ],
+            "correct": 0
+          },
+          "explanation": "koita means 'stone'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.koiita"
+            ],
+            "distractor_ids": [
+              "kln-nandi.teret",
+              "kln-nandi.munyuk",
+              "kln-nandi.pendo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u05.l04.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.teret",
+            "kln-nandi.munyuk",
+            "kln-nandi.koiita",
+            "kln-nandi.injiriot",
+            "kln-nandi.chepkeswet"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "teret",
+                "pot"
+              ],
+              [
+                "munyuuk",
+                "salt"
+              ],
+              [
+                "koita",
+                "stone"
+              ],
+              [
+                "injiriot",
+                "fish"
+              ],
+              [
+                "rotwet",
+                "knife"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.teret",
+              "kln-nandi.munyuk",
+              "kln-nandi.koiita",
+              "kln-nandi.injiriot",
+              "kln-nandi.chepkeswet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u05.l05",
+      "position": 5,
+      "title": "Water, spoon",
+      "est_minutes": 2,
+      "items": [
+        {
+          "id": "kln-nandi.u05.l05.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.pek"
+          ],
+          "prompt": {
+            "text": "pek"
+          },
+          "answer": {
+            "options": [
+              "water",
+              "spoon",
+              "knife",
+              "food"
+            ],
+            "correct": 0
+          },
+          "explanation": "pek means 'water'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.pek"
+            ],
+            "distractor_ids": [
+              "kln-nandi.segetiet",
+              "kln-nandi.chepkeswet",
+              "kln-nandi.omdit"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u05.l05.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.segetiet"
+          ],
+          "prompt": {
+            "text": "segetiet"
+          },
+          "answer": {
+            "options": [
+              "knife",
+              "spoon",
+              "honey",
+              "water"
+            ],
+            "correct": 1
+          },
+          "explanation": "segetiet means 'spoon'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.segetiet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.pek",
+              "kln-nandi.kumiat",
+              "kln-nandi.chepkeswet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u05.l05.i03",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.pek"
+          ],
+          "prompt": {
+            "text_en": "water"
+          },
+          "answer": {
+            "options": [
+              "pek",
+              "pendo",
+              "mogomiik",
+              "segetiet"
+            ],
+            "correct": 0
+          },
+          "explanation": "pek means 'water'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.pek"
+            ],
+            "distractor_ids": [
+              "kln-nandi.segetiet",
+              "kln-nandi.pendo",
+              "kln-nandi.makomyat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u05.l05.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.segetiet"
+          ],
+          "prompt": {
+            "text_en": "spoon"
+          },
+          "answer": {
+            "options": [
+              "am",
+              "segetiet",
+              "chego",
+              "pek"
+            ],
+            "correct": 1
+          },
+          "explanation": "segetiet means 'spoon'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.segetiet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.pek",
+              "kln-nandi.am",
+              "kln-nandi.cheko"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u05.l05.i05",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.pek",
+            "kln-nandi.segetiet",
+            "kln-nandi.omdit",
+            "kln-nandi.teret",
+            "kln-nandi.makomyat"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "pek",
+                "water"
+              ],
+              [
+                "segetiet",
+                "spoon"
+              ],
+              [
+                "amitwogik",
+                "food"
+              ],
+              [
+                "teret",
+                "pot"
+              ],
+              [
+                "mogomiik",
+                "banana"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.pek",
+              "kln-nandi.segetiet",
+              "kln-nandi.omdit",
+              "kln-nandi.teret",
+              "kln-nandi.makomyat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u05.l06",
+      "position": 6,
+      "title": "Vegetable, eat",
+      "est_minutes": 2,
+      "items": [
+        {
+          "id": "kln-nandi.u05.l06.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.inguot"
+          ],
+          "prompt": {
+            "text": "inguot"
+          },
+          "answer": {
+            "options": [
+              "fish",
+              "eat",
+              "honey",
+              "vegetable"
+            ],
+            "correct": 3
+          },
+          "explanation": "inguot means 'vegetable'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.inguot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.am",
+              "kln-nandi.injiriot",
+              "kln-nandi.kumiat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u05.l06.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.am"
+          ],
+          "prompt": {
+            "text": "am"
+          },
+          "answer": {
+            "options": [
+              "eat",
+              "fish",
+              "banana",
+              "vegetable"
+            ],
+            "correct": 0
+          },
+          "explanation": "am means 'eat'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.am"
+            ],
+            "distractor_ids": [
+              "kln-nandi.inguot",
+              "kln-nandi.makomyat",
+              "kln-nandi.injiriot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u05.l06.i03",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.inguot"
+          ],
+          "prompt": {
+            "text_en": "vegetable"
+          },
+          "answer": {
+            "options": [
+              "pandiat",
+              "am",
+              "mogomiik",
+              "inguot"
+            ],
+            "correct": 3
+          },
+          "explanation": "inguot means 'vegetable'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.inguot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.am",
+              "kln-nandi.ipandiat",
+              "kln-nandi.makomyat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u05.l06.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.am"
+          ],
+          "prompt": {
+            "text_en": "eat"
+          },
+          "answer": {
+            "options": [
+              "pendo",
+              "inguot",
+              "mogomiik",
+              "am"
+            ],
+            "correct": 3
+          },
+          "explanation": "am means 'eat'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.am"
+            ],
+            "distractor_ids": [
+              "kln-nandi.inguot",
+              "kln-nandi.pendo",
+              "kln-nandi.makomyat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u05.l06.i05",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.inguot",
+            "kln-nandi.am",
+            "kln-nandi.makomyat",
+            "kln-nandi.koiita",
+            "kln-nandi.ipandiat"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "inguot",
+                "vegetable"
+              ],
+              [
+                "am",
+                "eat"
+              ],
+              [
+                "mogomiik",
+                "banana"
+              ],
+              [
+                "koita",
+                "stone"
+              ],
+              [
+                "pandiat",
+                "maize"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.inguot",
+              "kln-nandi.am",
+              "kln-nandi.makomyat",
+              "kln-nandi.koiita",
+              "kln-nandi.ipandiat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    }
+  ]
+}

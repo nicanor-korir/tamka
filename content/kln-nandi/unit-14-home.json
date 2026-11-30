@@ -1,0 +1,1359 @@
+{
+  "id": "kln-nandi.u14",
+  "lang": "kln-nandi",
+  "position": 14,
+  "title": "Home and everyday things",
+  "subtitle": "The house, fire and the things you use",
+  "lessons": [
+    {
+      "id": "kln-nandi.u14.l01",
+      "position": 1,
+      "title": "Arrow, arrows, ash",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u14.l01.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kotet"
+          ],
+          "prompt": {
+            "text": "kotet"
+          },
+          "answer": {
+            "options": [
+              "ash",
+              "arrow",
+              "thing",
+              "arrows"
+            ],
+            "correct": 1
+          },
+          "explanation": "kotet means 'arrow'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kotet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kotiek",
+              "kln-nandi.orek",
+              "kln-nandi.kii"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u14.l01.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kotiek"
+          ],
+          "prompt": {
+            "text": "kotiek"
+          },
+          "answer": {
+            "options": [
+              "arrow",
+              "ash",
+              "arrows",
+              "tobacco"
+            ],
+            "correct": 2
+          },
+          "explanation": "kotiek means 'arrows'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kotiek"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kotet",
+              "kln-nandi.orek",
+              "kln-nandi.tumatet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u14.l01.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.orek"
+          ],
+          "prompt": {
+            "text": "orek"
+          },
+          "answer": {
+            "options": [
+              "arrows",
+              "rope, string, thread",
+              "ash",
+              "arrow"
+            ],
+            "correct": 2
+          },
+          "explanation": "orek means 'ash'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.orek"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kotiek",
+              "kln-nandi.kotet",
+              "kln-nandi.porowet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u14.l01.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kotet"
+          ],
+          "prompt": {
+            "text_en": "arrow"
+          },
+          "answer": {
+            "options": [
+              "kotiek",
+              "orek",
+              "tomotet",
+              "kotet"
+            ],
+            "correct": 3
+          },
+          "explanation": "kotet means 'arrow'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kotet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.orek",
+              "kln-nandi.kotiek",
+              "kln-nandi.tumatet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u14.l01.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kotiek"
+          ],
+          "prompt": {
+            "text_en": "arrows"
+          },
+          "answer": {
+            "options": [
+              "kotiek",
+              "orek",
+              "kotet",
+              "porowet"
+            ],
+            "correct": 0
+          },
+          "explanation": "kotiek means 'arrows'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kotiek"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kotet",
+              "kln-nandi.orek",
+              "kln-nandi.porowet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u14.l01.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.orek"
+          ],
+          "prompt": {
+            "text_en": "ash"
+          },
+          "answer": {
+            "options": [
+              "kotet",
+              "orek",
+              "kotiek",
+              "polotet"
+            ],
+            "correct": 1
+          },
+          "explanation": "orek means 'ash'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.orek"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kotiek",
+              "kln-nandi.kotet",
+              "kln-nandi.polet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u14.l01.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.kotet",
+            "kln-nandi.kotiek",
+            "kln-nandi.orek",
+            "kln-nandi.chamgei",
+            "kln-nandi.iamunee"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "kotet",
+                "arrow"
+              ],
+              [
+                "kotiek",
+                "arrows"
+              ],
+              [
+                "orek",
+                "ash"
+              ],
+              [
+                "Chamgei",
+                "hello"
+              ],
+              [
+                "Iamunee?",
+                "How are you doing?"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kotet",
+              "kln-nandi.kotiek",
+              "kln-nandi.orek",
+              "kln-nandi.chamgei",
+              "kln-nandi.iamunee"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u14.l02",
+      "position": 2,
+      "title": "Door, fire, firewood",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u14.l02.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kurket"
+          ],
+          "prompt": {
+            "text": "kurket"
+          },
+          "answer": {
+            "options": [
+              "firewood",
+              "fire",
+              "door",
+              "arrows"
+            ],
+            "correct": 2
+          },
+          "explanation": "kurket means 'door'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kurket"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mat",
+              "kln-nandi.kwendet",
+              "kln-nandi.kotiek"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u14.l02.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.mat"
+          ],
+          "prompt": {
+            "text": "mat"
+          },
+          "answer": {
+            "options": [
+              "firewood",
+              "door",
+              "fire",
+              "tobacco"
+            ],
+            "correct": 2
+          },
+          "explanation": "mat means 'fire'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mat"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kurket",
+              "kln-nandi.kwendet",
+              "kln-nandi.tumatet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u14.l02.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kwendet"
+          ],
+          "prompt": {
+            "text": "kwenik"
+          },
+          "answer": {
+            "options": [
+              "firewood",
+              "door",
+              "fire",
+              "arrow"
+            ],
+            "correct": 0
+          },
+          "explanation": "kwenik means 'firewood'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kwendet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mat",
+              "kln-nandi.kurket",
+              "kln-nandi.kotet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u14.l02.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kurket"
+          ],
+          "prompt": {
+            "text_en": "door"
+          },
+          "answer": {
+            "options": [
+              "tomotet",
+              "mat",
+              "kurket",
+              "kwenik"
+            ],
+            "correct": 2
+          },
+          "explanation": "kurket means 'door'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kurket"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mat",
+              "kln-nandi.kwendet",
+              "kln-nandi.tumatet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u14.l02.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.mat"
+          ],
+          "prompt": {
+            "text_en": "fire"
+          },
+          "answer": {
+            "options": [
+              "kwenik",
+              "mat",
+              "kurket",
+              "krokto"
+            ],
+            "correct": 1
+          },
+          "explanation": "mat means 'fire'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mat"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kurket",
+              "kln-nandi.kwendet",
+              "kln-nandi.kirukto"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u14.l02.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kwendet"
+          ],
+          "prompt": {
+            "text_en": "firewood"
+          },
+          "answer": {
+            "options": [
+              "mat",
+              "kwenik",
+              "kurket",
+              "kotiek"
+            ],
+            "correct": 1
+          },
+          "explanation": "kwenik means 'firewood'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kwendet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kurket",
+              "kln-nandi.mat",
+              "kln-nandi.kotiek"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u14.l02.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.kurket",
+            "kln-nandi.mat",
+            "kln-nandi.kwendet",
+            "kln-nandi.kotiek",
+            "kln-nandi.kotet"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "kurket",
+                "door"
+              ],
+              [
+                "mat",
+                "fire"
+              ],
+              [
+                "kwenik",
+                "firewood"
+              ],
+              [
+                "kotiek",
+                "arrows"
+              ],
+              [
+                "kotet",
+                "arrow"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kurket",
+              "kln-nandi.mat",
+              "kln-nandi.kwendet",
+              "kln-nandi.kotiek",
+              "kln-nandi.kotet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u14.l03",
+      "position": 3,
+      "title": "Cloth, rope, noise",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u14.l03.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.anget"
+          ],
+          "prompt": {
+            "text": "anget"
+          },
+          "answer": {
+            "options": [
+              "rope, string, thread",
+              "cloth",
+              "tobacco",
+              "noise"
+            ],
+            "correct": 1
+          },
+          "explanation": "anget means 'cloth'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.anget"
+            ],
+            "distractor_ids": [
+              "kln-nandi.polet",
+              "kln-nandi.porowet",
+              "kln-nandi.tumatet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u14.l03.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.porowet"
+          ],
+          "prompt": {
+            "text": "porowet"
+          },
+          "answer": {
+            "options": [
+              "rope, string, thread",
+              "cloth",
+              "noise",
+              "fire"
+            ],
+            "correct": 0
+          },
+          "explanation": "porowet means 'rope, string, thread'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.porowet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.polet",
+              "kln-nandi.anget",
+              "kln-nandi.mat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u14.l03.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.polet"
+          ],
+          "prompt": {
+            "text": "polotet"
+          },
+          "answer": {
+            "options": [
+              "rope, string, thread",
+              "noise",
+              "arrow",
+              "cloth"
+            ],
+            "correct": 1
+          },
+          "explanation": "polotet means 'noise'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.polet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.porowet",
+              "kln-nandi.anget",
+              "kln-nandi.kotet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u14.l03.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.anget"
+          ],
+          "prompt": {
+            "text_en": "cloth"
+          },
+          "answer": {
+            "options": [
+              "orek",
+              "polotet",
+              "anget",
+              "porowet"
+            ],
+            "correct": 2
+          },
+          "explanation": "anget means 'cloth'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.anget"
+            ],
+            "distractor_ids": [
+              "kln-nandi.polet",
+              "kln-nandi.porowet",
+              "kln-nandi.orek"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u14.l03.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.porowet"
+          ],
+          "prompt": {
+            "text_en": "rope, string, thread"
+          },
+          "answer": {
+            "options": [
+              "kotiek",
+              "anget",
+              "porowet",
+              "polotet"
+            ],
+            "correct": 2
+          },
+          "explanation": "porowet means 'rope, string, thread'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.porowet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.anget",
+              "kln-nandi.polet",
+              "kln-nandi.kotiek"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u14.l03.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.polet"
+          ],
+          "prompt": {
+            "text_en": "noise"
+          },
+          "answer": {
+            "options": [
+              "polotet",
+              "porowet",
+              "orek",
+              "anget"
+            ],
+            "correct": 0
+          },
+          "explanation": "polotet means 'noise'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.polet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.anget",
+              "kln-nandi.porowet",
+              "kln-nandi.orek"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u14.l03.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.anget",
+            "kln-nandi.porowet",
+            "kln-nandi.polet",
+            "kln-nandi.orek",
+            "kln-nandi.mat"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "anget",
+                "cloth"
+              ],
+              [
+                "porowet",
+                "rope, string, thread"
+              ],
+              [
+                "polotet",
+                "noise"
+              ],
+              [
+                "orek",
+                "ash"
+              ],
+              [
+                "mat",
+                "fire"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.anget",
+              "kln-nandi.porowet",
+              "kln-nandi.polet",
+              "kln-nandi.orek",
+              "kln-nandi.mat"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u14.l04",
+      "position": 4,
+      "title": "Roof, smoke, stick",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u14.l04.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kesiokut"
+          ],
+          "prompt": {
+            "text": "kesiokut"
+          },
+          "answer": {
+            "options": [
+              "roof",
+              "stick",
+              "smoke",
+              "rope, string, thread"
+            ],
+            "correct": 0
+          },
+          "explanation": "kesiokut means 'roof'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kesiokut"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kirukto",
+              "kln-nandi.iyeto",
+              "kln-nandi.porowet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u14.l04.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.iyeto"
+          ],
+          "prompt": {
+            "text": "iyeto"
+          },
+          "answer": {
+            "options": [
+              "roof",
+              "smoke",
+              "noise",
+              "stick"
+            ],
+            "correct": 1
+          },
+          "explanation": "iyeto means 'smoke'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.iyeto"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kesiokut",
+              "kln-nandi.kirukto",
+              "kln-nandi.polet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u14.l04.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kirukto"
+          ],
+          "prompt": {
+            "text": "krokto"
+          },
+          "answer": {
+            "options": [
+              "smoke",
+              "stick",
+              "thing",
+              "roof"
+            ],
+            "correct": 1
+          },
+          "explanation": "krokto means 'stick'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kirukto"
+            ],
+            "distractor_ids": [
+              "kln-nandi.iyeto",
+              "kln-nandi.kesiokut",
+              "kln-nandi.kii"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u14.l04.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kesiokut"
+          ],
+          "prompt": {
+            "text_en": "roof"
+          },
+          "answer": {
+            "options": [
+              "kesiokut",
+              "krokto",
+              "iyeto",
+              "kurket"
+            ],
+            "correct": 0
+          },
+          "explanation": "kesiokut means 'roof'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kesiokut"
+            ],
+            "distractor_ids": [
+              "kln-nandi.iyeto",
+              "kln-nandi.kirukto",
+              "kln-nandi.kurket"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u14.l04.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.iyeto"
+          ],
+          "prompt": {
+            "text_en": "smoke"
+          },
+          "answer": {
+            "options": [
+              "krokto",
+              "iyeto",
+              "polotet",
+              "kesiokut"
+            ],
+            "correct": 1
+          },
+          "explanation": "iyeto means 'smoke'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.iyeto"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kesiokut",
+              "kln-nandi.kirukto",
+              "kln-nandi.polet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u14.l04.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kirukto"
+          ],
+          "prompt": {
+            "text_en": "stick"
+          },
+          "answer": {
+            "options": [
+              "iyeto",
+              "kesiokut",
+              "ngecheret",
+              "krokto"
+            ],
+            "correct": 3
+          },
+          "explanation": "krokto means 'stick'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kirukto"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kesiokut",
+              "kln-nandi.iyeto",
+              "kln-nandi.ngecheret"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u14.l04.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.kesiokut",
+            "kln-nandi.iyeto",
+            "kln-nandi.kirukto",
+            "kln-nandi.orek",
+            "kln-nandi.polet"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "kesiokut",
+                "roof"
+              ],
+              [
+                "iyeto",
+                "smoke"
+              ],
+              [
+                "krokto",
+                "stick"
+              ],
+              [
+                "orek",
+                "ash"
+              ],
+              [
+                "polotet",
+                "noise"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kesiokut",
+              "kln-nandi.iyeto",
+              "kln-nandi.kirukto",
+              "kln-nandi.orek",
+              "kln-nandi.polet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u14.l05",
+      "position": 5,
+      "title": "Thing, tobacco, stool",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u14.l05.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kii"
+          ],
+          "prompt": {
+            "text": "kii"
+          },
+          "answer": {
+            "options": [
+              "stool, chair",
+              "thing",
+              "tobacco",
+              "roof"
+            ],
+            "correct": 1
+          },
+          "explanation": "kii means 'thing'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kii"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tumatet",
+              "kln-nandi.ngecheret",
+              "kln-nandi.kesiokut"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u14.l05.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.tumatet"
+          ],
+          "prompt": {
+            "text": "tomotet"
+          },
+          "answer": {
+            "options": [
+              "stool, chair",
+              "ash",
+              "thing",
+              "tobacco"
+            ],
+            "correct": 3
+          },
+          "explanation": "tomotet means 'tobacco'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tumatet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kii",
+              "kln-nandi.ngecheret",
+              "kln-nandi.orek"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u14.l05.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.ngecheret"
+          ],
+          "prompt": {
+            "text": "ngecheret"
+          },
+          "answer": {
+            "options": [
+              "thing",
+              "stool, chair",
+              "arrows",
+              "tobacco"
+            ],
+            "correct": 1
+          },
+          "explanation": "ngecheret means 'stool, chair'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ngecheret"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tumatet",
+              "kln-nandi.kii",
+              "kln-nandi.kotiek"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u14.l05.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kii"
+          ],
+          "prompt": {
+            "text_en": "thing"
+          },
+          "answer": {
+            "options": [
+              "ngecheret",
+              "tomotet",
+              "kotet",
+              "kii"
+            ],
+            "correct": 3
+          },
+          "explanation": "kii means 'thing'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kii"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tumatet",
+              "kln-nandi.ngecheret",
+              "kln-nandi.kotet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u14.l05.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.tumatet"
+          ],
+          "prompt": {
+            "text_en": "tobacco"
+          },
+          "answer": {
+            "options": [
+              "anget",
+              "ngecheret",
+              "kii",
+              "tomotet"
+            ],
+            "correct": 3
+          },
+          "explanation": "tomotet means 'tobacco'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tumatet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kii",
+              "kln-nandi.ngecheret",
+              "kln-nandi.anget"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u14.l05.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.ngecheret"
+          ],
+          "prompt": {
+            "text_en": "stool, chair"
+          },
+          "answer": {
+            "options": [
+              "tomotet",
+              "ngecheret",
+              "kii",
+              "orek"
+            ],
+            "correct": 1
+          },
+          "explanation": "ngecheret means 'stool, chair'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ngecheret"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tumatet",
+              "kln-nandi.kii",
+              "kln-nandi.orek"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u14.l05.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.kii",
+            "kln-nandi.tumatet",
+            "kln-nandi.ngecheret",
+            "kln-nandi.kesiokut",
+            "kln-nandi.kirukto"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "kii",
+                "thing"
+              ],
+              [
+                "tomotet",
+                "tobacco"
+              ],
+              [
+                "ngecheret",
+                "stool, chair"
+              ],
+              [
+                "kesiokut",
+                "roof"
+              ],
+              [
+                "krokto",
+                "stick"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kii",
+              "kln-nandi.tumatet",
+              "kln-nandi.ngecheret",
+              "kln-nandi.kesiokut",
+              "kln-nandi.kirukto"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    }
+  ]
+}

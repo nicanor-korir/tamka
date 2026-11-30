@@ -1,0 +1,2029 @@
+{
+  "id": "kln-nandi.u15",
+  "lang": "kln-nandi",
+  "position": 15,
+  "title": "Describing words",
+  "subtitle": "Big, small, good, bad, colours",
+  "lessons": [
+    {
+      "id": "kln-nandi.u15.l01",
+      "position": 1,
+      "title": "Bad, black, good",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u15.l01.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.ya"
+          ],
+          "prompt": {
+            "text": "ya"
+          },
+          "answer": {
+            "options": [
+              "black",
+              "good",
+              "wide",
+              "bad"
+            ],
+            "correct": 3
+          },
+          "explanation": "ya means 'bad'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ya"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tui",
+              "kln-nandi.mie",
+              "kln-nandi.tepes"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l01.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.tui"
+          ],
+          "prompt": {
+            "text": "tui"
+          },
+          "answer": {
+            "options": [
+              "black",
+              "good",
+              "small, little",
+              "bad"
+            ],
+            "correct": 0
+          },
+          "explanation": "tui means 'black'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tui"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ya",
+              "kln-nandi.mie",
+              "kln-nandi.mining"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l01.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.mie"
+          ],
+          "prompt": {
+            "text": "mie"
+          },
+          "answer": {
+            "options": [
+              "beautiful",
+              "black",
+              "good",
+              "bad"
+            ],
+            "correct": 2
+          },
+          "explanation": "mie means 'good'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mie"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tui",
+              "kln-nandi.ya",
+              "kln-nandi.kararan"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l01.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.ya"
+          ],
+          "prompt": {
+            "text_en": "bad"
+          },
+          "answer": {
+            "options": [
+              "ya",
+              "mie",
+              "tui",
+              "tebes"
+            ],
+            "correct": 0
+          },
+          "explanation": "ya means 'bad'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ya"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tui",
+              "kln-nandi.mie",
+              "kln-nandi.tepes"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l01.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.tui"
+          ],
+          "prompt": {
+            "text_en": "black"
+          },
+          "answer": {
+            "options": [
+              "tangus",
+              "mie",
+              "tui",
+              "ya"
+            ],
+            "correct": 2
+          },
+          "explanation": "tui means 'black'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tui"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ya",
+              "kln-nandi.mie",
+              "kln-nandi.tangus"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l01.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.mie"
+          ],
+          "prompt": {
+            "text_en": "good"
+          },
+          "answer": {
+            "options": [
+              "oo",
+              "mie",
+              "ya",
+              "tui"
+            ],
+            "correct": 1
+          },
+          "explanation": "mie means 'good'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mie"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ya",
+              "kln-nandi.tui",
+              "kln-nandi.oo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l01.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.ya",
+            "kln-nandi.tui",
+            "kln-nandi.mie",
+            "kln-nandi.kongoi",
+            "kln-nandi.saisere"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "ya",
+                "bad"
+              ],
+              [
+                "tui",
+                "black"
+              ],
+              [
+                "mie",
+                "good"
+              ],
+              [
+                "Kongoi",
+                "thank you"
+              ],
+              [
+                "Saisere",
+                "goodbye"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ya",
+              "kln-nandi.tui",
+              "kln-nandi.mie",
+              "kln-nandi.kongoi",
+              "kln-nandi.saisere"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u15.l02",
+      "position": 2,
+      "title": "Beautiful, big, small",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u15.l02.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kararan"
+          ],
+          "prompt": {
+            "text": "kararan"
+          },
+          "answer": {
+            "options": [
+              "small, little",
+              "short",
+              "beautiful",
+              "big, great"
+            ],
+            "correct": 2
+          },
+          "explanation": "kararan means 'beautiful'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kararan"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mining",
+              "kln-nandi.oo",
+              "kln-nandi.nuach"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l02.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.oo"
+          ],
+          "prompt": {
+            "text": "oo"
+          },
+          "answer": {
+            "options": [
+              "small, little",
+              "big, great",
+              "old",
+              "beautiful"
+            ],
+            "correct": 1
+          },
+          "explanation": "oo means 'big, great'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.oo"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mining",
+              "kln-nandi.kararan",
+              "kln-nandi.os"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l02.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.mining"
+          ],
+          "prompt": {
+            "text": "mining"
+          },
+          "answer": {
+            "options": [
+              "small, little",
+              "many",
+              "big, great",
+              "beautiful"
+            ],
+            "correct": 0
+          },
+          "explanation": "mining means 'small, little'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mining"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kararan",
+              "kln-nandi.oo",
+              "kln-nandi.chang"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l02.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kararan"
+          ],
+          "prompt": {
+            "text_en": "beautiful"
+          },
+          "answer": {
+            "options": [
+              "kararan",
+              "oo",
+              "mining",
+              "ngatip"
+            ],
+            "correct": 0
+          },
+          "explanation": "kararan means 'beautiful'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kararan"
+            ],
+            "distractor_ids": [
+              "kln-nandi.oo",
+              "kln-nandi.mining",
+              "kln-nandi.ngatip"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l02.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.oo"
+          ],
+          "prompt": {
+            "text_en": "big, great"
+          },
+          "answer": {
+            "options": [
+              "tui",
+              "mining",
+              "kararan",
+              "oo"
+            ],
+            "correct": 3
+          },
+          "explanation": "oo means 'big, great'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.oo"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kararan",
+              "kln-nandi.mining",
+              "kln-nandi.tui"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l02.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.mining"
+          ],
+          "prompt": {
+            "text_en": "small, little"
+          },
+          "answer": {
+            "options": [
+              "mining",
+              "kararan",
+              "chang",
+              "oo"
+            ],
+            "correct": 0
+          },
+          "explanation": "mining means 'small, little'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mining"
+            ],
+            "distractor_ids": [
+              "kln-nandi.oo",
+              "kln-nandi.kararan",
+              "kln-nandi.chang"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l02.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.kararan",
+            "kln-nandi.oo",
+            "kln-nandi.mining",
+            "kln-nandi.ya",
+            "kln-nandi.tui"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "kararan",
+                "beautiful"
+              ],
+              [
+                "oo",
+                "big, great"
+              ],
+              [
+                "mining",
+                "small, little"
+              ],
+              [
+                "ya",
+                "bad"
+              ],
+              [
+                "tui",
+                "black"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kararan",
+              "kln-nandi.oo",
+              "kln-nandi.mining",
+              "kln-nandi.ya",
+              "kln-nandi.tui"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u15.l03",
+      "position": 3,
+      "title": "Long, old, thick",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u15.l03.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.koi"
+          ],
+          "prompt": {
+            "text": "koi"
+          },
+          "answer": {
+            "options": [
+              "old",
+              "thick, fat, heavy",
+              "long, tall",
+              "good"
+            ],
+            "correct": 2
+          },
+          "explanation": "koi means 'long, tall'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.koi"
+            ],
+            "distractor_ids": [
+              "kln-nandi.os",
+              "kln-nandi.nyikis",
+              "kln-nandi.mie"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l03.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.os"
+          ],
+          "prompt": {
+            "text": "os"
+          },
+          "answer": {
+            "options": [
+              "thick, fat, heavy",
+              "long, tall",
+              "short",
+              "old"
+            ],
+            "correct": 3
+          },
+          "explanation": "os means 'old'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.os"
+            ],
+            "distractor_ids": [
+              "kln-nandi.nyikis",
+              "kln-nandi.koi",
+              "kln-nandi.nuach"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l03.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.nyikis"
+          ],
+          "prompt": {
+            "text": "nyigis"
+          },
+          "answer": {
+            "options": [
+              "old",
+              "thick, fat, heavy",
+              "many",
+              "long, tall"
+            ],
+            "correct": 1
+          },
+          "explanation": "nyigis means 'thick, fat, heavy'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.nyikis"
+            ],
+            "distractor_ids": [
+              "kln-nandi.koi",
+              "kln-nandi.os",
+              "kln-nandi.chang"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l03.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.koi"
+          ],
+          "prompt": {
+            "text_en": "long, tall"
+          },
+          "answer": {
+            "options": [
+              "mining",
+              "nyigis",
+              "os",
+              "koi"
+            ],
+            "correct": 3
+          },
+          "explanation": "koi means 'long, tall'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.koi"
+            ],
+            "distractor_ids": [
+              "kln-nandi.os",
+              "kln-nandi.nyikis",
+              "kln-nandi.mining"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l03.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.os"
+          ],
+          "prompt": {
+            "text_en": "old"
+          },
+          "answer": {
+            "options": [
+              "kaitit",
+              "koi",
+              "nyigis",
+              "os"
+            ],
+            "correct": 3
+          },
+          "explanation": "os means 'old'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.os"
+            ],
+            "distractor_ids": [
+              "kln-nandi.koi",
+              "kln-nandi.nyikis",
+              "kln-nandi.kaitit"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l03.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.nyikis"
+          ],
+          "prompt": {
+            "text_en": "thick, fat, heavy"
+          },
+          "answer": {
+            "options": [
+              "nyigis",
+              "os",
+              "koi",
+              "kaitit"
+            ],
+            "correct": 0
+          },
+          "explanation": "nyigis means 'thick, fat, heavy'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.nyikis"
+            ],
+            "distractor_ids": [
+              "kln-nandi.os",
+              "kln-nandi.koi",
+              "kln-nandi.kaitit"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l03.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.koi",
+            "kln-nandi.os",
+            "kln-nandi.nyikis",
+            "kln-nandi.oo",
+            "kln-nandi.tui"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "koi",
+                "long, tall"
+              ],
+              [
+                "os",
+                "old"
+              ],
+              [
+                "nyigis",
+                "thick, fat, heavy"
+              ],
+              [
+                "oo",
+                "big, great"
+              ],
+              [
+                "tui",
+                "black"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.koi",
+              "kln-nandi.os",
+              "kln-nandi.nyikis",
+              "kln-nandi.oo",
+              "kln-nandi.tui"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u15.l04",
+      "position": 4,
+      "title": "Strong, soft, white",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u15.l04.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kim"
+          ],
+          "prompt": {
+            "text": "kim"
+          },
+          "answer": {
+            "options": [
+              "soft",
+              "strong",
+              "thick, fat, heavy",
+              "white, light"
+            ],
+            "correct": 1
+          },
+          "explanation": "kim means 'strong'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kim"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tangus",
+              "kln-nandi.lei",
+              "kln-nandi.nyikis"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l04.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.tangus"
+          ],
+          "prompt": {
+            "text": "tangus"
+          },
+          "answer": {
+            "options": [
+              "white, light",
+              "strong",
+              "soft",
+              "long, tall"
+            ],
+            "correct": 2
+          },
+          "explanation": "tangus means 'soft'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tangus"
+            ],
+            "distractor_ids": [
+              "kln-nandi.lei",
+              "kln-nandi.kim",
+              "kln-nandi.koi"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l04.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.lei"
+          ],
+          "prompt": {
+            "text": "leel"
+          },
+          "answer": {
+            "options": [
+              "bad",
+              "strong",
+              "soft",
+              "white, light"
+            ],
+            "correct": 3
+          },
+          "explanation": "leel means 'white, light'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.lei"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tangus",
+              "kln-nandi.kim",
+              "kln-nandi.ya"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l04.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kim"
+          ],
+          "prompt": {
+            "text_en": "strong"
+          },
+          "answer": {
+            "options": [
+              "leel",
+              "tangus",
+              "kim",
+              "koi"
+            ],
+            "correct": 2
+          },
+          "explanation": "kim means 'strong'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kim"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tangus",
+              "kln-nandi.lei",
+              "kln-nandi.koi"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l04.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.tangus"
+          ],
+          "prompt": {
+            "text_en": "soft"
+          },
+          "answer": {
+            "options": [
+              "leel",
+              "rurot",
+              "tangus",
+              "kim"
+            ],
+            "correct": 2
+          },
+          "explanation": "tangus means 'soft'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tangus"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kim",
+              "kln-nandi.lei",
+              "kln-nandi.rurot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l04.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.lei"
+          ],
+          "prompt": {
+            "text_en": "white, light"
+          },
+          "answer": {
+            "options": [
+              "leel",
+              "tangus",
+              "rurot",
+              "kim"
+            ],
+            "correct": 0
+          },
+          "explanation": "leel means 'white, light'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.lei"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tangus",
+              "kln-nandi.kim",
+              "kln-nandi.rurot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l04.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.kim",
+            "kln-nandi.tangus",
+            "kln-nandi.lei",
+            "kln-nandi.tui",
+            "kln-nandi.os"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "kim",
+                "strong"
+              ],
+              [
+                "tangus",
+                "soft"
+              ],
+              [
+                "leel",
+                "white, light"
+              ],
+              [
+                "tui",
+                "black"
+              ],
+              [
+                "os",
+                "old"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kim",
+              "kln-nandi.tangus",
+              "kln-nandi.lei",
+              "kln-nandi.tui",
+              "kln-nandi.os"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u15.l05",
+      "position": 5,
+      "title": "New, wide, ripe",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u15.l05.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.lel"
+          ],
+          "prompt": {
+            "text": "lel"
+          },
+          "answer": {
+            "options": [
+              "new",
+              "wide",
+              "sharp",
+              "ripe"
+            ],
+            "correct": 0
+          },
+          "explanation": "lel means 'new'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.lel"
+            ],
+            "distractor_ids": [
+              "kln-nandi.rurot",
+              "kln-nandi.tepes",
+              "kln-nandi.ngatip"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l05.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.tepes"
+          ],
+          "prompt": {
+            "text": "tebes"
+          },
+          "answer": {
+            "options": [
+              "wide",
+              "beautiful",
+              "new",
+              "ripe"
+            ],
+            "correct": 0
+          },
+          "explanation": "tebes means 'wide'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tepes"
+            ],
+            "distractor_ids": [
+              "kln-nandi.lel",
+              "kln-nandi.rurot",
+              "kln-nandi.kararan"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l05.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.rurot"
+          ],
+          "prompt": {
+            "text": "rurot"
+          },
+          "answer": {
+            "options": [
+              "big, great",
+              "new",
+              "wide",
+              "ripe"
+            ],
+            "correct": 3
+          },
+          "explanation": "rurot means 'ripe'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.rurot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.lel",
+              "kln-nandi.tepes",
+              "kln-nandi.oo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l05.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.lel"
+          ],
+          "prompt": {
+            "text_en": "new"
+          },
+          "answer": {
+            "options": [
+              "mining",
+              "tebes",
+              "rurot",
+              "lel"
+            ],
+            "correct": 3
+          },
+          "explanation": "lel means 'new'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.lel"
+            ],
+            "distractor_ids": [
+              "kln-nandi.rurot",
+              "kln-nandi.tepes",
+              "kln-nandi.mining"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l05.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.tepes"
+          ],
+          "prompt": {
+            "text_en": "wide"
+          },
+          "answer": {
+            "options": [
+              "tebes",
+              "kim",
+              "lel",
+              "rurot"
+            ],
+            "correct": 0
+          },
+          "explanation": "tebes means 'wide'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tepes"
+            ],
+            "distractor_ids": [
+              "kln-nandi.rurot",
+              "kln-nandi.lel",
+              "kln-nandi.kim"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l05.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.rurot"
+          ],
+          "prompt": {
+            "text_en": "ripe"
+          },
+          "answer": {
+            "options": [
+              "lel",
+              "tebes",
+              "tangus",
+              "rurot"
+            ],
+            "correct": 3
+          },
+          "explanation": "rurot means 'ripe'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.rurot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.lel",
+              "kln-nandi.tepes",
+              "kln-nandi.tangus"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l05.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.lel",
+            "kln-nandi.tepes",
+            "kln-nandi.rurot",
+            "kln-nandi.nyikis",
+            "kln-nandi.mining"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "lel",
+                "new"
+              ],
+              [
+                "tebes",
+                "wide"
+              ],
+              [
+                "rurot",
+                "ripe"
+              ],
+              [
+                "nyigis",
+                "thick, fat, heavy"
+              ],
+              [
+                "mining",
+                "small, little"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.lel",
+              "kln-nandi.tepes",
+              "kln-nandi.rurot",
+              "kln-nandi.nyikis",
+              "kln-nandi.mining"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u15.l06",
+      "position": 6,
+      "title": "Sharp, short, many",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u15.l06.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.ngatip"
+          ],
+          "prompt": {
+            "text": "ngatip"
+          },
+          "answer": {
+            "options": [
+              "sharp",
+              "short",
+              "all, together",
+              "many"
+            ],
+            "correct": 0
+          },
+          "explanation": "ngatip means 'sharp'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ngatip"
+            ],
+            "distractor_ids": [
+              "kln-nandi.nuach",
+              "kln-nandi.chang",
+              "kln-nandi.tukul"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l06.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.nuach"
+          ],
+          "prompt": {
+            "text": "nuach"
+          },
+          "answer": {
+            "options": [
+              "sharp",
+              "many",
+              "short",
+              "cold"
+            ],
+            "correct": 2
+          },
+          "explanation": "nuach means 'short'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.nuach"
+            ],
+            "distractor_ids": [
+              "kln-nandi.chang",
+              "kln-nandi.ngatip",
+              "kln-nandi.kaitit"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l06.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.chang"
+          ],
+          "prompt": {
+            "text": "chang"
+          },
+          "answer": {
+            "options": [
+              "sharp",
+              "short",
+              "many",
+              "wide"
+            ],
+            "correct": 2
+          },
+          "explanation": "chang means 'many'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.chang"
+            ],
+            "distractor_ids": [
+              "kln-nandi.nuach",
+              "kln-nandi.ngatip",
+              "kln-nandi.tepes"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l06.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.ngatip"
+          ],
+          "prompt": {
+            "text_en": "sharp"
+          },
+          "answer": {
+            "options": [
+              "rurot",
+              "chang",
+              "ngatip",
+              "nuach"
+            ],
+            "correct": 2
+          },
+          "explanation": "ngatip means 'sharp'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ngatip"
+            ],
+            "distractor_ids": [
+              "kln-nandi.nuach",
+              "kln-nandi.chang",
+              "kln-nandi.rurot"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l06.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.nuach"
+          ],
+          "prompt": {
+            "text_en": "short"
+          },
+          "answer": {
+            "options": [
+              "nuach",
+              "mining",
+              "ngatip",
+              "chang"
+            ],
+            "correct": 0
+          },
+          "explanation": "nuach means 'short'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.nuach"
+            ],
+            "distractor_ids": [
+              "kln-nandi.chang",
+              "kln-nandi.ngatip",
+              "kln-nandi.mining"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l06.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.chang"
+          ],
+          "prompt": {
+            "text_en": "many"
+          },
+          "answer": {
+            "options": [
+              "nuach",
+              "chang",
+              "tangus",
+              "ngatip"
+            ],
+            "correct": 1
+          },
+          "explanation": "chang means 'many'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.chang"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ngatip",
+              "kln-nandi.nuach",
+              "kln-nandi.tangus"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l06.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.ngatip",
+            "kln-nandi.nuach",
+            "kln-nandi.chang",
+            "kln-nandi.ya",
+            "kln-nandi.tangus"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "ngatip",
+                "sharp"
+              ],
+              [
+                "nuach",
+                "short"
+              ],
+              [
+                "chang",
+                "many"
+              ],
+              [
+                "ya",
+                "bad"
+              ],
+              [
+                "tangus",
+                "soft"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ngatip",
+              "kln-nandi.nuach",
+              "kln-nandi.chang",
+              "kln-nandi.ya",
+              "kln-nandi.tangus"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u15.l07",
+      "position": 7,
+      "title": "Hard, cold",
+      "est_minutes": 2,
+      "items": [
+        {
+          "id": "kln-nandi.u15.l07.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.ui"
+          ],
+          "prompt": {
+            "text": "wui"
+          },
+          "answer": {
+            "options": [
+              "cold",
+              "soft",
+              "bad",
+              "hard"
+            ],
+            "correct": 3
+          },
+          "explanation": "wui means 'hard'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ui"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kaitit",
+              "kln-nandi.ya",
+              "kln-nandi.tangus"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l07.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kaitit"
+          ],
+          "prompt": {
+            "text": "kaitit"
+          },
+          "answer": {
+            "options": [
+              "cold",
+              "slowly, gently",
+              "hard",
+              "long, tall"
+            ],
+            "correct": 0
+          },
+          "explanation": "kaitit means 'cold'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kaitit"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ui",
+              "kln-nandi.mutio",
+              "kln-nandi.koi"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l07.i03",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.ui"
+          ],
+          "prompt": {
+            "text_en": "hard"
+          },
+          "answer": {
+            "options": [
+              "kaitit",
+              "chang",
+              "wui",
+              "tugul"
+            ],
+            "correct": 2
+          },
+          "explanation": "wui means 'hard'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ui"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kaitit",
+              "kln-nandi.chang",
+              "kln-nandi.tukul"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l07.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kaitit"
+          ],
+          "prompt": {
+            "text_en": "cold"
+          },
+          "answer": {
+            "options": [
+              "wui",
+              "kaitit",
+              "tugul",
+              "kararan"
+            ],
+            "correct": 1
+          },
+          "explanation": "kaitit means 'cold'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kaitit"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ui",
+              "kln-nandi.tukul",
+              "kln-nandi.kararan"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l07.i05",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.ui",
+            "kln-nandi.kaitit",
+            "kln-nandi.koi",
+            "kln-nandi.tangus",
+            "kln-nandi.os"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "wui",
+                "hard"
+              ],
+              [
+                "kaitit",
+                "cold"
+              ],
+              [
+                "koi",
+                "long, tall"
+              ],
+              [
+                "tangus",
+                "soft"
+              ],
+              [
+                "os",
+                "old"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ui",
+              "kln-nandi.kaitit",
+              "kln-nandi.koi",
+              "kln-nandi.tangus",
+              "kln-nandi.os"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u15.l08",
+      "position": 8,
+      "title": "Slowly, all",
+      "est_minutes": 2,
+      "items": [
+        {
+          "id": "kln-nandi.u15.l08.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.mutio"
+          ],
+          "prompt": {
+            "text": "komutio"
+          },
+          "answer": {
+            "options": [
+              "big, great",
+              "all, together",
+              "hard",
+              "slowly, gently"
+            ],
+            "correct": 3
+          },
+          "explanation": "komutio means 'slowly, gently'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mutio"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tukul",
+              "kln-nandi.oo",
+              "kln-nandi.ui"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l08.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.tukul"
+          ],
+          "prompt": {
+            "text": "tugul"
+          },
+          "answer": {
+            "options": [
+              "slowly, gently",
+              "all, together",
+              "good",
+              "new"
+            ],
+            "correct": 1
+          },
+          "explanation": "tugul means 'all, together'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tukul"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mutio",
+              "kln-nandi.lel",
+              "kln-nandi.mie"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l08.i03",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.mutio"
+          ],
+          "prompt": {
+            "text_en": "slowly, gently"
+          },
+          "answer": {
+            "options": [
+              "oo",
+              "koi",
+              "komutio",
+              "tugul"
+            ],
+            "correct": 2
+          },
+          "explanation": "komutio means 'slowly, gently'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mutio"
+            ],
+            "distractor_ids": [
+              "kln-nandi.tukul",
+              "kln-nandi.koi",
+              "kln-nandi.oo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l08.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.tukul"
+          ],
+          "prompt": {
+            "text_en": "all, together"
+          },
+          "answer": {
+            "options": [
+              "wui",
+              "komutio",
+              "koi",
+              "tugul"
+            ],
+            "correct": 3
+          },
+          "explanation": "tugul means 'all, together'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.tukul"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mutio",
+              "kln-nandi.koi",
+              "kln-nandi.ui"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u15.l08.i05",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.mutio",
+            "kln-nandi.tukul",
+            "kln-nandi.lei",
+            "kln-nandi.nuach",
+            "kln-nandi.tepes"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "komutio",
+                "slowly, gently"
+              ],
+              [
+                "tugul",
+                "all, together"
+              ],
+              [
+                "leel",
+                "white, light"
+              ],
+              [
+                "nuach",
+                "short"
+              ],
+              [
+                "tebes",
+                "wide"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mutio",
+              "kln-nandi.tukul",
+              "kln-nandi.lei",
+              "kln-nandi.nuach",
+              "kln-nandi.tepes"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    }
+  ]
+}

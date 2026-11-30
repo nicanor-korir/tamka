@@ -1,0 +1,279 @@
+{
+  "id": "kln-nandi.u04",
+  "lang": "kln-nandi",
+  "position": 4,
+  "title": "At the market",
+  "subtitle": "Buying, selling and prices",
+  "lessons": [
+    {
+      "id": "kln-nandi.u04.l01",
+      "position": 1,
+      "title": "Small bag, market place, buy",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u04.l01.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.lolet"
+          ],
+          "prompt": {
+            "text": "lolet"
+          },
+          "answer": {
+            "options": [
+              "small bag",
+              "market-place",
+              "knee",
+              "buy"
+            ],
+            "correct": 0
+          },
+          "explanation": "lolet means 'small bag'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.lolet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.al",
+              "kln-nandi.kapwaliot",
+              "kln-nandi.kutunda"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u04.l01.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.kapwaliot"
+          ],
+          "prompt": {
+            "text": "kapwaliot"
+          },
+          "answer": {
+            "options": [
+              "small bag",
+              "hoe",
+              "market-place",
+              "buy"
+            ],
+            "correct": 2
+          },
+          "explanation": "kapwaliot means 'market-place'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kapwaliot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.lolet",
+              "kln-nandi.al",
+              "kln-nandi.mokombet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u04.l01.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.al"
+          ],
+          "prompt": {
+            "text": "al"
+          },
+          "answer": {
+            "options": [
+              "market-place",
+              "small bag",
+              "buy",
+              "be ill"
+            ],
+            "correct": 2
+          },
+          "explanation": "al means 'buy'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.al"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kapwaliot",
+              "kln-nandi.lolet",
+              "kln-nandi.mian"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u04.l01.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.lolet"
+          ],
+          "prompt": {
+            "text_en": "small bag"
+          },
+          "answer": {
+            "options": [
+              "al",
+              "tiendo",
+              "lolet",
+              "kapwaliot"
+            ],
+            "correct": 2
+          },
+          "explanation": "lolet means 'small bag'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.lolet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kapwaliot",
+              "kln-nandi.al",
+              "kln-nandi.tiendo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u04.l01.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.kapwaliot"
+          ],
+          "prompt": {
+            "text_en": "market-place"
+          },
+          "answer": {
+            "options": [
+              "kororiet",
+              "kapwaliot",
+              "lolet",
+              "al"
+            ],
+            "correct": 1
+          },
+          "explanation": "kapwaliot means 'market-place'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.kapwaliot"
+            ],
+            "distractor_ids": [
+              "kln-nandi.al",
+              "kln-nandi.lolet",
+              "kln-nandi.kororiet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u04.l01.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.al"
+          ],
+          "prompt": {
+            "text_en": "buy"
+          },
+          "answer": {
+            "options": [
+              "lolet",
+              "al",
+              "chup",
+              "kapwaliot"
+            ],
+            "correct": 1
+          },
+          "explanation": "al means 'buy'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.al"
+            ],
+            "distractor_ids": [
+              "kln-nandi.kapwaliot",
+              "kln-nandi.lolet",
+              "kln-nandi.chup"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u04.l01.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.lolet",
+            "kln-nandi.kapwaliot",
+            "kln-nandi.al",
+            "kln-nandi.saisere",
+            "kln-nandi.iamunee"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "lolet",
+                "small bag"
+              ],
+              [
+                "kapwaliot",
+                "market-place"
+              ],
+              [
+                "al",
+                "buy"
+              ],
+              [
+                "Saisere",
+                "goodbye"
+              ],
+              [
+                "Iamunee?",
+                "How are you doing?"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.lolet",
+              "kln-nandi.kapwaliot",
+              "kln-nandi.al",
+              "kln-nandi.saisere",
+              "kln-nandi.iamunee"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    }
+  ]
+}

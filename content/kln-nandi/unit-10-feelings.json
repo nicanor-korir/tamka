@@ -1,0 +1,479 @@
+{
+  "id": "kln-nandi.u10",
+  "lang": "kln-nandi",
+  "position": 10,
+  "title": "Feelings",
+  "subtitle": "How you feel",
+  "lessons": [
+    {
+      "id": "kln-nandi.u10.l01",
+      "position": 1,
+      "title": "Fear, fight, love",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u10.l01.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.nyokoriet"
+          ],
+          "prompt": {
+            "text": "nyogoriet"
+          },
+          "answer": {
+            "options": [
+              "fight",
+              "hate",
+              "fear",
+              "love"
+            ],
+            "correct": 2
+          },
+          "explanation": "nyogoriet means 'fear'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.nyokoriet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.poriet",
+              "kln-nandi.cham",
+              "kln-nandi.wech"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u10.l01.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.poriet"
+          ],
+          "prompt": {
+            "text": "boriet"
+          },
+          "answer": {
+            "options": [
+              "love",
+              "hate",
+              "fight",
+              "fear"
+            ],
+            "correct": 2
+          },
+          "explanation": "boriet means 'fight'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.poriet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.nyokoriet",
+              "kln-nandi.cham",
+              "kln-nandi.wech"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u10.l01.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.cham"
+          ],
+          "prompt": {
+            "text": "cham"
+          },
+          "answer": {
+            "options": [
+              "fight",
+              "fear",
+              "love",
+              "weep, cry"
+            ],
+            "correct": 2
+          },
+          "explanation": "cham means 'love'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.cham"
+            ],
+            "distractor_ids": [
+              "kln-nandi.poriet",
+              "kln-nandi.nyokoriet",
+              "kln-nandi.rir"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u10.l01.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.nyokoriet"
+          ],
+          "prompt": {
+            "text_en": "fear"
+          },
+          "answer": {
+            "options": [
+              "boriet",
+              "nyogoriet",
+              "cham",
+              "wech"
+            ],
+            "correct": 1
+          },
+          "explanation": "nyogoriet means 'fear'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.nyokoriet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.cham",
+              "kln-nandi.poriet",
+              "kln-nandi.wech"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u10.l01.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.poriet"
+          ],
+          "prompt": {
+            "text_en": "fight"
+          },
+          "answer": {
+            "options": [
+              "cham",
+              "wech",
+              "boriet",
+              "nyogoriet"
+            ],
+            "correct": 2
+          },
+          "explanation": "boriet means 'fight'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.poriet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.nyokoriet",
+              "kln-nandi.cham",
+              "kln-nandi.wech"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u10.l01.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.cham"
+          ],
+          "prompt": {
+            "text_en": "love"
+          },
+          "answer": {
+            "options": [
+              "nyogoriet",
+              "cham",
+              "wech",
+              "boriet"
+            ],
+            "correct": 1
+          },
+          "explanation": "cham means 'love'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.cham"
+            ],
+            "distractor_ids": [
+              "kln-nandi.poriet",
+              "kln-nandi.nyokoriet",
+              "kln-nandi.wech"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u10.l01.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.nyokoriet",
+            "kln-nandi.poriet",
+            "kln-nandi.cham",
+            "kln-nandi.iamunee",
+            "kln-nandi.saisere"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "nyogoriet",
+                "fear"
+              ],
+              [
+                "boriet",
+                "fight"
+              ],
+              [
+                "cham",
+                "love"
+              ],
+              [
+                "Iamunee?",
+                "How are you doing?"
+              ],
+              [
+                "Saisere",
+                "goodbye"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.nyokoriet",
+              "kln-nandi.poriet",
+              "kln-nandi.cham",
+              "kln-nandi.iamunee",
+              "kln-nandi.saisere"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u10.l02",
+      "position": 2,
+      "title": "Weep, hate",
+      "est_minutes": 2,
+      "items": [
+        {
+          "id": "kln-nandi.u10.l02.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.rir"
+          ],
+          "prompt": {
+            "text": "rir"
+          },
+          "answer": {
+            "options": [
+              "hate",
+              "fight",
+              "love",
+              "weep, cry"
+            ],
+            "correct": 3
+          },
+          "explanation": "rir means 'weep, cry'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.rir"
+            ],
+            "distractor_ids": [
+              "kln-nandi.wech",
+              "kln-nandi.poriet",
+              "kln-nandi.cham"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u10.l02.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.wech"
+          ],
+          "prompt": {
+            "text": "wech"
+          },
+          "answer": {
+            "options": [
+              "fight",
+              "hate",
+              "weep, cry",
+              "love"
+            ],
+            "correct": 1
+          },
+          "explanation": "wech means 'hate'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.wech"
+            ],
+            "distractor_ids": [
+              "kln-nandi.rir",
+              "kln-nandi.poriet",
+              "kln-nandi.cham"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u10.l02.i03",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.rir"
+          ],
+          "prompt": {
+            "text_en": "weep, cry"
+          },
+          "answer": {
+            "options": [
+              "rir",
+              "boriet",
+              "nyogoriet",
+              "wech"
+            ],
+            "correct": 0
+          },
+          "explanation": "rir means 'weep, cry'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.rir"
+            ],
+            "distractor_ids": [
+              "kln-nandi.wech",
+              "kln-nandi.poriet",
+              "kln-nandi.nyokoriet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u10.l02.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.wech"
+          ],
+          "prompt": {
+            "text_en": "hate"
+          },
+          "answer": {
+            "options": [
+              "boriet",
+              "wech",
+              "nyogoriet",
+              "rir"
+            ],
+            "correct": 1
+          },
+          "explanation": "wech means 'hate'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.wech"
+            ],
+            "distractor_ids": [
+              "kln-nandi.rir",
+              "kln-nandi.poriet",
+              "kln-nandi.nyokoriet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u10.l02.i05",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.rir",
+            "kln-nandi.wech",
+            "kln-nandi.nyokoriet",
+            "kln-nandi.poriet",
+            "kln-nandi.cham"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "rir",
+                "weep, cry"
+              ],
+              [
+                "wech",
+                "hate"
+              ],
+              [
+                "nyogoriet",
+                "fear"
+              ],
+              [
+                "boriet",
+                "fight"
+              ],
+              [
+                "cham",
+                "love"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.rir",
+              "kln-nandi.wech",
+              "kln-nandi.nyokoriet",
+              "kln-nandi.poriet",
+              "kln-nandi.cham"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    }
+  ]
+}

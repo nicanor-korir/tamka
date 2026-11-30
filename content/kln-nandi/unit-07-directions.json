@@ -1,0 +1,679 @@
+{
+  "id": "kln-nandi.u07",
+  "lang": "kln-nandi",
+  "position": 7,
+  "title": "Directions",
+  "subtitle": "Places and finding the way",
+  "lessons": [
+    {
+      "id": "kln-nandi.u07.l01",
+      "position": 1,
+      "title": "Road, journey, come",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u07.l01.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.oret"
+          ],
+          "prompt": {
+            "text": "oret"
+          },
+          "answer": {
+            "options": [
+              "journey",
+              "far, far off",
+              "road, way",
+              "come"
+            ],
+            "correct": 2
+          },
+          "explanation": "oret means 'road, way'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.oret"
+            ],
+            "distractor_ids": [
+              "kln-nandi.nyo",
+              "kln-nandi.rutoito",
+              "kln-nandi.loo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u07.l01.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.rutoito"
+          ],
+          "prompt": {
+            "text": "rutoito"
+          },
+          "answer": {
+            "options": [
+              "road, way",
+              "journey",
+              "there",
+              "come"
+            ],
+            "correct": 1
+          },
+          "explanation": "rutoito means 'journey'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.rutoito"
+            ],
+            "distractor_ids": [
+              "kln-nandi.nyo",
+              "kln-nandi.oret",
+              "kln-nandi.yun"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u07.l01.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.nyo"
+          ],
+          "prompt": {
+            "text": "nyo"
+          },
+          "answer": {
+            "options": [
+              "go",
+              "road, way",
+              "come",
+              "journey"
+            ],
+            "correct": 2
+          },
+          "explanation": "nyo means 'come'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.nyo"
+            ],
+            "distractor_ids": [
+              "kln-nandi.rutoito",
+              "kln-nandi.oret",
+              "kln-nandi.ui_go"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u07.l01.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.oret"
+          ],
+          "prompt": {
+            "text_en": "road, way"
+          },
+          "answer": {
+            "options": [
+              "yu",
+              "nyo",
+              "rutoito",
+              "oret"
+            ],
+            "correct": 3
+          },
+          "explanation": "oret means 'road, way'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.oret"
+            ],
+            "distractor_ids": [
+              "kln-nandi.nyo",
+              "kln-nandi.rutoito",
+              "kln-nandi.yu"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u07.l01.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.rutoito"
+          ],
+          "prompt": {
+            "text_en": "journey"
+          },
+          "answer": {
+            "options": [
+              "yun",
+              "rutoito",
+              "nyo",
+              "oret"
+            ],
+            "correct": 1
+          },
+          "explanation": "rutoito means 'journey'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.rutoito"
+            ],
+            "distractor_ids": [
+              "kln-nandi.nyo",
+              "kln-nandi.oret",
+              "kln-nandi.yun"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u07.l01.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.nyo"
+          ],
+          "prompt": {
+            "text_en": "come"
+          },
+          "answer": {
+            "options": [
+              "oret",
+              "rutoito",
+              "nyo",
+              "yun"
+            ],
+            "correct": 2
+          },
+          "explanation": "nyo means 'come'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.nyo"
+            ],
+            "distractor_ids": [
+              "kln-nandi.rutoito",
+              "kln-nandi.oret",
+              "kln-nandi.yun"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u07.l01.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.oret",
+            "kln-nandi.rutoito",
+            "kln-nandi.nyo",
+            "kln-nandi.kongoi_missing",
+            "kln-nandi.iamunee"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "oret",
+                "road, way"
+              ],
+              [
+                "rutoito",
+                "journey"
+              ],
+              [
+                "nyo",
+                "come"
+              ],
+              [
+                "Kongoi missing",
+                "thank you very much"
+              ],
+              [
+                "Iamunee?",
+                "How are you doing?"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.oret",
+              "kln-nandi.rutoito",
+              "kln-nandi.nyo",
+              "kln-nandi.kongoi_missing",
+              "kln-nandi.iamunee"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u07.l02",
+      "position": 2,
+      "title": "Go, here",
+      "est_minutes": 2,
+      "items": [
+        {
+          "id": "kln-nandi.u07.l02.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.ui_go"
+          ],
+          "prompt": {
+            "text": "wui"
+          },
+          "answer": {
+            "options": [
+              "far, far off",
+              "here",
+              "road, way",
+              "go"
+            ],
+            "correct": 3
+          },
+          "explanation": "wui means 'go'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ui_go"
+            ],
+            "distractor_ids": [
+              "kln-nandi.yu",
+              "kln-nandi.loo",
+              "kln-nandi.oret"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u07.l02.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.yu"
+          ],
+          "prompt": {
+            "text": "yu"
+          },
+          "answer": {
+            "options": [
+              "far, far off",
+              "go",
+              "there",
+              "here"
+            ],
+            "correct": 3
+          },
+          "explanation": "yu means 'here'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.yu"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ui_go",
+              "kln-nandi.loo",
+              "kln-nandi.yun"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u07.l02.i03",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.ui_go"
+          ],
+          "prompt": {
+            "text_en": "go"
+          },
+          "answer": {
+            "options": [
+              "wui",
+              "yu",
+              "oret",
+              "yun"
+            ],
+            "correct": 0
+          },
+          "explanation": "wui means 'go'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ui_go"
+            ],
+            "distractor_ids": [
+              "kln-nandi.yu",
+              "kln-nandi.oret",
+              "kln-nandi.yun"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u07.l02.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.yu"
+          ],
+          "prompt": {
+            "text_en": "here"
+          },
+          "answer": {
+            "options": [
+              "yu",
+              "oret",
+              "nyo",
+              "wui"
+            ],
+            "correct": 0
+          },
+          "explanation": "yu means 'here'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.yu"
+            ],
+            "distractor_ids": [
+              "kln-nandi.ui_go",
+              "kln-nandi.oret",
+              "kln-nandi.nyo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u07.l02.i05",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.ui_go",
+            "kln-nandi.yu",
+            "kln-nandi.rutoito",
+            "kln-nandi.nyo",
+            "kln-nandi.oret"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "wui",
+                "go"
+              ],
+              [
+                "yu",
+                "here"
+              ],
+              [
+                "rutoito",
+                "journey"
+              ],
+              [
+                "nyo",
+                "come"
+              ],
+              [
+                "oret",
+                "road, way"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.ui_go",
+              "kln-nandi.yu",
+              "kln-nandi.rutoito",
+              "kln-nandi.nyo",
+              "kln-nandi.oret"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u07.l03",
+      "position": 3,
+      "title": "There, far",
+      "est_minutes": 2,
+      "items": [
+        {
+          "id": "kln-nandi.u07.l03.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.yun"
+          ],
+          "prompt": {
+            "text": "yun"
+          },
+          "answer": {
+            "options": [
+              "there",
+              "far, far off",
+              "journey",
+              "come"
+            ],
+            "correct": 0
+          },
+          "explanation": "yun means 'there'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.yun"
+            ],
+            "distractor_ids": [
+              "kln-nandi.loo",
+              "kln-nandi.nyo",
+              "kln-nandi.rutoito"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u07.l03.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.loo"
+          ],
+          "prompt": {
+            "text": "loo missing"
+          },
+          "answer": {
+            "options": [
+              "come",
+              "here",
+              "there",
+              "far, far off"
+            ],
+            "correct": 3
+          },
+          "explanation": "loo missing means 'far, far off'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.loo"
+            ],
+            "distractor_ids": [
+              "kln-nandi.yun",
+              "kln-nandi.nyo",
+              "kln-nandi.yu"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u07.l03.i03",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.yun"
+          ],
+          "prompt": {
+            "text_en": "there"
+          },
+          "answer": {
+            "options": [
+              "nyo",
+              "rutoito",
+              "yun",
+              "loo missing"
+            ],
+            "correct": 2
+          },
+          "explanation": "yun means 'there'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.yun"
+            ],
+            "distractor_ids": [
+              "kln-nandi.loo",
+              "kln-nandi.nyo",
+              "kln-nandi.rutoito"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u07.l03.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.loo"
+          ],
+          "prompt": {
+            "text_en": "far, far off"
+          },
+          "answer": {
+            "options": [
+              "yu",
+              "loo missing",
+              "nyo",
+              "yun"
+            ],
+            "correct": 1
+          },
+          "explanation": "loo missing means 'far, far off'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.loo"
+            ],
+            "distractor_ids": [
+              "kln-nandi.yun",
+              "kln-nandi.yu",
+              "kln-nandi.nyo"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u07.l03.i05",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.yun",
+            "kln-nandi.loo",
+            "kln-nandi.yu",
+            "kln-nandi.ui_go",
+            "kln-nandi.oret"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "yun",
+                "there"
+              ],
+              [
+                "loo missing",
+                "far, far off"
+              ],
+              [
+                "yu",
+                "here"
+              ],
+              [
+                "wui",
+                "go"
+              ],
+              [
+                "oret",
+                "road, way"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.yun",
+              "kln-nandi.loo",
+              "kln-nandi.yu",
+              "kln-nandi.ui_go",
+              "kln-nandi.oret"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    }
+  ]
+}

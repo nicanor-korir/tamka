@@ -1,0 +1,749 @@
+{
+  "id": "kln-nandi.u08",
+  "lang": "kln-nandi",
+  "position": 8,
+  "title": "Time",
+  "subtitle": "Days, parts of the day, today and tomorrow",
+  "lessons": [
+    {
+      "id": "kln-nandi.u08.l01",
+      "position": 1,
+      "title": "Dawn, evening, moon",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u08.l01.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.korirunet"
+          ],
+          "prompt": {
+            "text": "karon"
+          },
+          "answer": {
+            "options": [
+              "dawn, morning",
+              "moon, month",
+              "tomorrow",
+              "evening"
+            ],
+            "correct": 0
+          },
+          "explanation": "karon means 'dawn, morning'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.korirunet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.arawet",
+              "kln-nandi.imenet",
+              "kln-nandi.mutai"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u08.l01.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.imenet"
+          ],
+          "prompt": {
+            "text": "Koskoleny"
+          },
+          "answer": {
+            "options": [
+              "tomorrow",
+              "dawn, morning",
+              "evening",
+              "moon, month"
+            ],
+            "correct": 2
+          },
+          "explanation": "Koskoleny means 'evening'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.imenet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.arawet",
+              "kln-nandi.korirunet",
+              "kln-nandi.mutai"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u08.l01.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.arawet"
+          ],
+          "prompt": {
+            "text": "arawet"
+          },
+          "answer": {
+            "options": [
+              "yesterday",
+              "dawn, morning",
+              "moon, month",
+              "evening"
+            ],
+            "correct": 2
+          },
+          "explanation": "arawet means 'moon, month'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.arawet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.korirunet",
+              "kln-nandi.imenet",
+              "kln-nandi.amut"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u08.l01.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.korirunet"
+          ],
+          "prompt": {
+            "text_en": "dawn, morning"
+          },
+          "answer": {
+            "options": [
+              "arawet",
+              "Koskoleny",
+              "rani",
+              "karon"
+            ],
+            "correct": 3
+          },
+          "explanation": "karon means 'dawn, morning'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.korirunet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.arawet",
+              "kln-nandi.imenet",
+              "kln-nandi.rani"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u08.l01.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.imenet"
+          ],
+          "prompt": {
+            "text_en": "evening"
+          },
+          "answer": {
+            "options": [
+              "karon",
+              "Koskoleny",
+              "arawet",
+              "rani"
+            ],
+            "correct": 1
+          },
+          "explanation": "Koskoleny means 'evening'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.imenet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.arawet",
+              "kln-nandi.korirunet",
+              "kln-nandi.rani"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u08.l01.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.arawet"
+          ],
+          "prompt": {
+            "text_en": "moon, month"
+          },
+          "answer": {
+            "options": [
+              "arawet",
+              "Koskoleny",
+              "karon",
+              "amut"
+            ],
+            "correct": 0
+          },
+          "explanation": "arawet means 'moon, month'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.arawet"
+            ],
+            "distractor_ids": [
+              "kln-nandi.imenet",
+              "kln-nandi.korirunet",
+              "kln-nandi.amut"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u08.l01.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.korirunet",
+            "kln-nandi.imenet",
+            "kln-nandi.arawet",
+            "kln-nandi.kongoi_missing",
+            "kln-nandi.kongoi"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "karon",
+                "dawn, morning"
+              ],
+              [
+                "Koskoleny",
+                "evening"
+              ],
+              [
+                "arawet",
+                "moon, month"
+              ],
+              [
+                "Kongoi missing",
+                "thank you very much"
+              ],
+              [
+                "Kongoi",
+                "thank you"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.korirunet",
+              "kln-nandi.imenet",
+              "kln-nandi.arawet",
+              "kln-nandi.kongoi_missing",
+              "kln-nandi.kongoi"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u08.l02",
+      "position": 2,
+      "title": "Afternoon, now, today",
+      "est_minutes": 4,
+      "items": [
+        {
+          "id": "kln-nandi.u08.l02.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.koskolingut"
+          ],
+          "prompt": {
+            "text": "koskolingut"
+          },
+          "answer": {
+            "options": [
+              "afternoon, evening",
+              "today",
+              "moon, month",
+              "now"
+            ],
+            "correct": 0
+          },
+          "explanation": "koskolingut means 'afternoon, evening'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.koskolingut"
+            ],
+            "distractor_ids": [
+              "kln-nandi.rani",
+              "kln-nandi.nguno",
+              "kln-nandi.arawet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u08.l02.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.nguno"
+          ],
+          "prompt": {
+            "text": "nguno"
+          },
+          "answer": {
+            "options": [
+              "now",
+              "today",
+              "dawn, morning",
+              "afternoon, evening"
+            ],
+            "correct": 0
+          },
+          "explanation": "nguno means 'now'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.nguno"
+            ],
+            "distractor_ids": [
+              "kln-nandi.rani",
+              "kln-nandi.koskolingut",
+              "kln-nandi.korirunet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u08.l02.i03",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.rani"
+          ],
+          "prompt": {
+            "text": "rani"
+          },
+          "answer": {
+            "options": [
+              "afternoon, evening",
+              "today",
+              "now",
+              "dawn, morning"
+            ],
+            "correct": 1
+          },
+          "explanation": "rani means 'today'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.rani"
+            ],
+            "distractor_ids": [
+              "kln-nandi.nguno",
+              "kln-nandi.koskolingut",
+              "kln-nandi.korirunet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u08.l02.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.koskolingut"
+          ],
+          "prompt": {
+            "text_en": "afternoon, evening"
+          },
+          "answer": {
+            "options": [
+              "nguno",
+              "koskolingut",
+              "arawet",
+              "rani"
+            ],
+            "correct": 1
+          },
+          "explanation": "koskolingut means 'afternoon, evening'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.koskolingut"
+            ],
+            "distractor_ids": [
+              "kln-nandi.nguno",
+              "kln-nandi.rani",
+              "kln-nandi.arawet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u08.l02.i05",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.nguno"
+          ],
+          "prompt": {
+            "text_en": "now"
+          },
+          "answer": {
+            "options": [
+              "koskolingut",
+              "karon",
+              "nguno",
+              "rani"
+            ],
+            "correct": 2
+          },
+          "explanation": "nguno means 'now'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.nguno"
+            ],
+            "distractor_ids": [
+              "kln-nandi.koskolingut",
+              "kln-nandi.rani",
+              "kln-nandi.korirunet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u08.l02.i06",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.rani"
+          ],
+          "prompt": {
+            "text_en": "today"
+          },
+          "answer": {
+            "options": [
+              "rani",
+              "koskolingut",
+              "nguno",
+              "mutai"
+            ],
+            "correct": 0
+          },
+          "explanation": "rani means 'today'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.rani"
+            ],
+            "distractor_ids": [
+              "kln-nandi.koskolingut",
+              "kln-nandi.nguno",
+              "kln-nandi.mutai"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u08.l02.i07",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.koskolingut",
+            "kln-nandi.nguno",
+            "kln-nandi.rani",
+            "kln-nandi.korirunet",
+            "kln-nandi.arawet"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "koskolingut",
+                "afternoon, evening"
+              ],
+              [
+                "nguno",
+                "now"
+              ],
+              [
+                "rani",
+                "today"
+              ],
+              [
+                "karon",
+                "dawn, morning"
+              ],
+              [
+                "arawet",
+                "moon, month"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.koskolingut",
+              "kln-nandi.nguno",
+              "kln-nandi.rani",
+              "kln-nandi.korirunet",
+              "kln-nandi.arawet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    },
+    {
+      "id": "kln-nandi.u08.l03",
+      "position": 3,
+      "title": "Tomorrow, yesterday",
+      "est_minutes": 2,
+      "items": [
+        {
+          "id": "kln-nandi.u08.l03.i01",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.mutai"
+          ],
+          "prompt": {
+            "text": "mutai"
+          },
+          "answer": {
+            "options": [
+              "tomorrow",
+              "now",
+              "yesterday",
+              "today"
+            ],
+            "correct": 0
+          },
+          "explanation": "mutai means 'tomorrow'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mutai"
+            ],
+            "distractor_ids": [
+              "kln-nandi.amut",
+              "kln-nandi.nguno",
+              "kln-nandi.rani"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u08.l03.i02",
+          "type": "choose_meaning",
+          "lexemes": [
+            "kln-nandi.amut"
+          ],
+          "prompt": {
+            "text": "amut"
+          },
+          "answer": {
+            "options": [
+              "yesterday",
+              "tomorrow",
+              "dawn, morning",
+              "today"
+            ],
+            "correct": 0
+          },
+          "explanation": "amut means 'yesterday'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.amut"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mutai",
+              "kln-nandi.rani",
+              "kln-nandi.korirunet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u08.l03.i03",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.mutai"
+          ],
+          "prompt": {
+            "text_en": "tomorrow"
+          },
+          "answer": {
+            "options": [
+              "mutai",
+              "nguno",
+              "amut",
+              "arawet"
+            ],
+            "correct": 0
+          },
+          "explanation": "mutai means 'tomorrow'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mutai"
+            ],
+            "distractor_ids": [
+              "kln-nandi.amut",
+              "kln-nandi.nguno",
+              "kln-nandi.arawet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u08.l03.i04",
+          "type": "choose_target",
+          "lexemes": [
+            "kln-nandi.amut"
+          ],
+          "prompt": {
+            "text_en": "yesterday"
+          },
+          "answer": {
+            "options": [
+              "mutai",
+              "amut",
+              "Koskoleny",
+              "nguno"
+            ],
+            "correct": 1
+          },
+          "explanation": "amut means 'yesterday'.",
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.amut"
+            ],
+            "distractor_ids": [
+              "kln-nandi.mutai",
+              "kln-nandi.nguno",
+              "kln-nandi.imenet"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        },
+        {
+          "id": "kln-nandi.u08.l03.i05",
+          "type": "match_pairs",
+          "lexemes": [
+            "kln-nandi.mutai",
+            "kln-nandi.amut",
+            "kln-nandi.nguno",
+            "kln-nandi.arawet",
+            "kln-nandi.koskolingut"
+          ],
+          "prompt": {
+            "instruction": "Match the pairs"
+          },
+          "answer": {
+            "pairs": [
+              [
+                "mutai",
+                "tomorrow"
+              ],
+              [
+                "amut",
+                "yesterday"
+              ],
+              [
+                "nguno",
+                "now"
+              ],
+              [
+                "arawet",
+                "moon, month"
+              ],
+              [
+                "koskolingut",
+                "afternoon, evening"
+              ]
+            ]
+          },
+          "trust": "pending_review",
+          "notes": "Built from verified words by tamka_ml.units (units-template.v1, run 2026-11-30T0336Z-37d960). TODO(native reviewer): check the exercise, and that no two options or pairs could be confused, before approving.",
+          "provenance": {
+            "source": "template",
+            "template": "units-template.v1",
+            "lexeme_ids": [
+              "kln-nandi.mutai",
+              "kln-nandi.amut",
+              "kln-nandi.nguno",
+              "kln-nandi.arawet",
+              "kln-nandi.koskolingut"
+            ],
+            "run_id": "2026-11-30T0336Z-37d960"
+          }
+        }
+      ]
+    }
+  ]
+}
