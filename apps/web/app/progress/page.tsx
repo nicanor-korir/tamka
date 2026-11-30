@@ -9,8 +9,9 @@ import type { Progress } from "@/lib/progress/types";
 import { parseSort, progressHref } from "@/lib/progress/view";
 import { ProgressView } from "./ProgressView";
 import styles from "./progress.module.css";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Progress · Tamka" };
+export const metadata: Metadata = privateMetadata("Progress");
 
 type Params = { lang?: string | string[]; sort?: string | string[]; words?: string | string[] };
 

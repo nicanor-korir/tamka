@@ -7,8 +7,9 @@ import type { Queue } from "@/lib/trust/types";
 import { wordQueryFrom, wordQueueParams, wordReviewHref } from "@/lib/trust/words";
 import styles from "../reviewer.module.css";
 import { WordReview } from "./WordReview";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Word review · Tamka" };
+export const metadata: Metadata = privateMetadata("Word review");
 
 const LOGIN = "/save?intent=login";
 

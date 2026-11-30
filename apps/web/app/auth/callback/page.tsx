@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import { safeNext } from "@/lib/auth";
 import { AuthCallback } from "./AuthCallback";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Signing in · Tamka", referrer: "no-referrer" };
+export const metadata: Metadata = privateMetadata("Signing in", { referrer: "no-referrer" });
 
 /**
  * /auth/callback?token=… — the magic link from the email (M3-06). `next` (P7: the reviewer

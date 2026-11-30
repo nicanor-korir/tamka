@@ -33,6 +33,23 @@ const DEMO: Demo = {
   lesson: { id: "sw.u01.l01", title: "Saying hello", unit_title: "Greetings", lang: "sw", lang_name: "Kiswahili", est_minutes: 5 },
 };
 
+/** kln-nandi.u01.l01.i01 in content/ (verified, owner-reviewed), options as the API shuffles them. */
+const NANDI_DEMO: Demo = {
+  item: {
+    id: "kln-nandi.u01.l01.i01",
+    revision: 1,
+    type: "choose_meaning",
+    text: "Chamgei",
+    options: ["Bye bye", "How are you doing?", "Hello"],
+    correct: 2,
+    explanation: "Chamgei is the everyday hello.",
+    trust: "verified",
+    origin: "person",
+    checked_by: { count: 1, lang: "kln-nandi", lang_name: "Nandi" },
+  },
+  lesson: { id: "kln-nandi.u01.l01", title: "Saying hello", unit_title: "Greetings", lang: "kln-nandi", lang_name: "Nandi", est_minutes: 3 },
+};
+
 const api = vi.hoisted(() => ({ up: true }));
 vi.mock("@/lib/api-server", () => ({
   // A visitor: no session cookie, so the sample is the cached, default one (M8-03).
@@ -40,7 +57,8 @@ vi.mock("@/lib/api-server", () => ({
   apiGet: vi.fn(async (path: string) => {
     if (!api.up) return { ok: false, status: 503 };
     if (path === "/v1/languages") return { ok: true, data: LANGUAGES };
-    if (path === "/v1/demo/item") return { ok: true, data: DEMO };
+    if (path === "/v1/demo/item?lang=sw") return { ok: true, data: DEMO };
+    if (path === "/v1/demo/item?lang=kln-nandi") return { ok: true, data: NANDI_DEMO };
     return { ok: false, status: 404 };
   }),
 }));
@@ -138,6 +156,37 @@ describe("landing page", () => {
     expect(within(sample).getByRole("link", { name: "Try the whole lesson · 5 min" }).getAttribute("href")).toBe("/lesson/sw.u01.l01");
     // Graded here only: no request at all, so nothing reaches /attempts or analytics.
     expect(fetched).toEqual([]);
+  });
+
+  it("L-01: one slide per live language, each with its own eyebrow and lesson link", async () => {
+    const { container } = await renderLanding();
+    const carousel = screen.getByRole("region", { name: "Try a sample question" });
+    expect(carousel.getAttribute("aria-roledescription")).toBe("carousel");
+    const slides = container.querySelectorAll('[aria-roledescription="slide"]');
+    expect([...slides].map((s) => s.getAttribute("aria-label"))).toEqual(["Kiswahili, 1 of 2", "Nandi, 2 of 2"]);
+    // Only live languages: no slide for Gĩkũyũ, Sheng or Kenyan English.
+    const picker = within(carousel).getByRole("group", { name: "Sample language" });
+    expect(within(picker).getAllByRole("button").map((b) => b.textContent)).toEqual(["Kiswahili", "Nandi"]);
+    expect(within(carousel).getByText("Kiswahili · Greetings · try it")).toBeTruthy();
+    fireEvent.click(within(picker).getByRole("button", { name: "Nandi" }));
+    const sample = screen.getByRole("region", { name: "Sample lesson" });
+    expect(within(sample).getByText("Nandi · Greetings · try it")).toBeTruthy();
+    expect(within(sample).getByText("Chamgei", { selector: "p" }).getAttribute("lang")).toBe("kln");
+    expect(within(sample).getByRole("link", { name: "Try the whole lesson · 3 min" }).getAttribute("href")).toBe("/lesson/kln-nandi.u01.l01");
+  });
+
+  it("L-01: a language without a sample gets no slide; none at all falls back to the plain card", async () => {
+    const { apiGet } = await import("@/lib/api-server");
+    const real = vi.mocked(apiGet).getMockImplementation()!;
+    vi.mocked(apiGet).mockImplementation(async (path: string, o?: unknown) => (path.includes("kln-nandi") ? { ok: false, status: 404 } : real(path, o as never)) as never);
+    const { unmount } = await renderLanding();
+    expect(screen.queryByRole("region", { name: "Try a sample question" })).toBeNull();
+    screen.getByRole("region", { name: "Sample lesson" });
+    unmount();
+    vi.mocked(apiGet).mockImplementation(async (path: string, o?: unknown) => (path.startsWith("/v1/demo/") ? { ok: false, status: 404 } : real(path, o as never)) as never);
+    await renderLanding();
+    screen.getByRole("link", { name: "Pick a language" });
+    vi.mocked(apiGet).mockImplementation(real);
   });
 
   it("grades against the key", () => {

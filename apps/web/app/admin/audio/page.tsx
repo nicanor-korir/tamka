@@ -5,8 +5,9 @@ import { adminLanguages } from "@/lib/admin/server";
 import { apiGet, hasSessionCookie } from "@/lib/api-server";
 import { AdminProblem, AdminShell, LOGIN } from "../AdminShell";
 import { AudioView } from "./AudioView";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Audio · Admin · Tamka" };
+export const metadata: Metadata = privateMetadata("Audio · Admin");
 
 /** /admin/audio (A-01): clips by source, and old browser recordings to transcode to Opus. */
 export default async function AudioRoute() {

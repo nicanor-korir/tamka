@@ -62,6 +62,7 @@ describe("ReviewerDesk", () => {
     expect(t({ item_type: "match_pairs", title: "Match: nyanya, vitunguu", subtitle_en: "tomatoes, onions" }).subtitle).toBe("tomatoes, onions · Match pairs");
     expect(t({ lang: "ki", title: "Nĩ wega", title_lang: "ki", subtitle_en: "Thank you" }).titleLang).toBe("ki");
     expect(t({ lang: "kln-nandi", title: "x", title_lang: undefined }).titleLang).toBe("kln");
+    expect(t({ lang: "sheng", title: "Niaje", title_lang: "sheng" }).titleLang).toBeUndefined();
     expect(t({ title: undefined, subtitle_en: undefined, preview: "tatu" })).toEqual({ title: "tatu", titleLang: "sw", subtitle: "Choose the meaning" });
   });
 

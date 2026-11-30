@@ -7,8 +7,9 @@ import { lessonSource } from "@/lib/lesson/source";
 import type { LessonPayload } from "@/lib/lesson/types";
 import { LessonPlayer } from "./LessonPlayer";
 import styles from "./lesson.module.css";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Lesson · Tamka" };
+export const metadata: Metadata = privateMetadata("Lesson");
 
 /** /lesson/[id]: fetches the lesson on the server, then hands it to the client player. */
 export default async function LessonPage({ params }: { params: Promise<{ id: string }> }) {

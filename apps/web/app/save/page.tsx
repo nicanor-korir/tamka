@@ -4,8 +4,9 @@ import { pickLanguage } from "@/lib/learn/path";
 import type { CoursePath, Me } from "@/lib/learn/types";
 import { phoneOption, type SignInMethods } from "@/lib/phone";
 import { SaveProgress } from "./SaveProgress";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Save your progress · Tamka" };
+export const metadata: Metadata = privateMetadata("Save your progress");
 
 /**
  * /save (M3-06 email magic link; M8-05 phone + SMS code once the API has a provider, Google is v2).

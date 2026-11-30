@@ -841,7 +841,7 @@ Store them in GitHub Actions secrets and in the host's secret stores. Never comm
 ## Security headers (S-01)
 
 - **The web app sets them** (`apps/web/next.config.ts`), so every deployment gets them whatever proxy is in front: an enforced CSP limited to what can't break the app (`frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'`), the full policy as `Content-Security-Policy-Report-Only` (watch the browser console before enforcing it; scripts still need `'unsafe-inline'` until nonces are wired in), `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy` (microphone for this site only: Speak and the reviewer recorder), `Cross-Origin-Opener-Policy: same-origin`, no `X-Powered-By`.
-- **Caddy adds** HSTS (it terminates TLS) and repeats some of the above with the same values; `X-Robots-Tag: noindex` on staging.
+- **Caddy adds** HSTS (it terminates TLS) and repeats some of the above with the same values; `X-Robots-Tag: noindex` on staging. The web app's own indexing switch (`SITE_INDEXING`, `SITE_URL`; robots.txt, sitemap, link previews) is in `docs/brand.md` (L-02).
 - **Media host:** only `GET`/`HEAD` of `/<bucket>/audio/*` reach SeaweedFS (signed URLs); every other method or path is `403` at Caddy, so the S3 API (writes, listing) isn't reachable from the internet even with leaked keys. Production on R2: a private bucket with signed URLs and no public listing gives the same.
 - Findings, fixes and open items: `docs/security/2026-11-24-audit.md`.
 

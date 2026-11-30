@@ -9,8 +9,9 @@ import { pickLanguage } from "@/lib/learn/path";
 import type { Me } from "@/lib/learn/types";
 import { parseMode, reviewHref, sessionHref } from "@/lib/review/api";
 import type { ReviewSessionPayload } from "@/lib/review/types";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Review · Tamka" };
+export const metadata: Metadata = privateMetadata("Review");
 
 /**
  * /review/session?lang=&mode= (M4-02). Due cards as items from GET /reviews/session, played by the

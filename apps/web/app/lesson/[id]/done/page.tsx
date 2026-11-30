@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { apiGet, hasSessionCookie } from "@/lib/api-server";
 import type { Me } from "@/lib/learn/types";
 import { LessonDone } from "./LessonDone";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Lesson complete · Tamka" };
+export const metadata: Metadata = privateMetadata("Lesson complete");
 
 /** /lesson/[id]/done: the M2-06 summary. The player hands over the API's numbers. */
 export default async function LessonDonePage({ params }: { params: Promise<{ id: string }> }) {

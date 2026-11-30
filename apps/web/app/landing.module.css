@@ -213,6 +213,93 @@
   font-size: 15px;
 }
 
+/* L-01: the try-it slider. Slides share one grid cell, so the card keeps the tallest slide's
+   height and nothing below jumps; the hidden one fades and slides 32px aside, then turns
+   invisible. Under reduced motion it's an instant swap and nothing advances by itself. */
+.slider {
+  position: relative;
+  width: 100%;
+  max-width: 380px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.slides {
+  display: grid;
+}
+.slide {
+  grid-area: 1 / 1;
+  display: flex;
+  border-radius: var(--radius-lg);
+  transition:
+    opacity 0.35s ease,
+    transform 0.35s ease,
+    visibility 0s;
+}
+.slide:focus {
+  outline: none;
+}
+.slide:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.slide[aria-hidden="true"] {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translateX(32px);
+  transition:
+    opacity 0.35s ease,
+    transform 0.35s ease,
+    visibility 0s 0.35s;
+}
+.slide[data-side="before"] {
+  transform: translateX(-32px);
+}
+.slide > .lessonCard {
+  max-width: none;
+}
+.slide .cardFoot {
+  margin-top: auto;
+}
+.sliderControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sliderPicker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.slideButton[aria-current="true"] {
+  border-color: var(--c);
+  background: var(--surface-sunken);
+}
+.rotation {
+  min-height: 44px;
+}
+/* Reduced motion: an instant swap (globals.css already cuts transitions to 0.01 ms), no sideways
+   offset, and no pause/play control because nothing rotates. */
+@media (prefers-reduced-motion: reduce) {
+  .slide[aria-hidden="true"],
+  .slide[data-side="before"] {
+    transform: none;
+  }
+  .rotation {
+    display: none;
+  }
+}
+:root[data-motion="reduce"] .slide[aria-hidden="true"],
+:root[data-motion="reduce"] .slide[data-side="before"] {
+  transform: none;
+}
+:root[data-motion="reduce"] .rotation {
+  display: none;
+}
+
 /* Sections */
 .band {
   background: var(--surface-raised);

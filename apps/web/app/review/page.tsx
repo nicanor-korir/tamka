@@ -11,8 +11,9 @@ import type { LexemeMemory, ReviewSummary } from "@/lib/review/types";
 import type { Notification } from "@/lib/trust/types";
 import { ReviewHub } from "./ReviewHub";
 import styles from "./review.module.css";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Review · Tamka" };
+export const metadata: Metadata = privateMetadata("Review");
 
 /**
  * /review (M4-03). Same language rule as /learn: `?lang=` if enrolled, else the newest enrolment;

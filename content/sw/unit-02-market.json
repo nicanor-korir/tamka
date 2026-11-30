@@ -277,7 +277,10 @@
             ],
             "correct": 1
           },
-          "trust": "pending_review"
+          "trust": "verified",
+          "reviewed_by": [
+            "user:c85170b9-d41f-4b9b-9d92-1a91ab2f5b56"
+          ]
         },
         {
           "id": "sw.u02.l02.i04",
@@ -335,7 +338,10 @@
             ],
             "strict_diacritics": false
           },
-          "trust": "pending_review"
+          "trust": "verified",
+          "reviewed_by": [
+            "user:c85170b9-d41f-4b9b-9d92-1a91ab2f5b56"
+          ]
         },
         {
           "id": "sw.u02.l02.i07",
@@ -353,7 +359,10 @@
             ],
             "strict_diacritics": false
           },
-          "trust": "pending_review"
+          "trust": "verified",
+          "reviewed_by": [
+            "user:c85170b9-d41f-4b9b-9d92-1a91ab2f5b56"
+          ]
         },
         {
           "id": "sw.u02.l02.i08",
