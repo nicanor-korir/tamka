@@ -41,3 +41,12 @@ export type DemoVerdict = "correct" | "incorrect";
 /** The landing's own (client-only) grading: the chosen index against the key. Never posted. */
 export const gradeDemo = (item: Pick<DemoItem, "correct" | "options">, choice: number): DemoVerdict =>
   choice === item.correct && choice >= 0 && choice < item.options.length ? "correct" : "incorrect";
+
+/**
+ * L-01: the languages the landing's try-it slider offers, in slide order: one entry per live
+ * language with verified content (adding a language is one entry here). Each slide is that
+ * language's GET /v1/demo/item?lang= sample, so its text and options are a verified item from
+ * content/, never written here. A language GET /v1/languages doesn't list as core or beta is
+ * skipped, so Gĩkũyũ, Sheng and Kenyan English stay off until they're live and listed.
+ */
+export const DEMO_LANGS: readonly string[] = ["sw", "kln-nandi"];

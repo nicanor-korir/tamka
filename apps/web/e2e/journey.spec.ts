@@ -63,6 +63,8 @@ test.describe("M3-01/02: landing to the first lesson", () => {
     const started = Date.now();
     await page.goto("/");
     await page.getByRole("banner").getByRole("link", { name: "Get started", exact: true }).click();
+    // L-01: the landing has its own "Kiswahili" button now (the try-it slider), so wait for /start.
+    await page.waitForURL("**/start");
     await page.getByRole("button", { name: /Kiswahili/ }).click();
     await page.getByRole("button", { name: "Continue", exact: true }).click();
     await page.getByRole("button", { name: /Family & heritage/ }).click();
@@ -103,7 +105,8 @@ test.describe("landing without JavaScript", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Speak Kenya's languages the way people really talk." })).toBeVisible();
     // The hero card is the API's demo item (a verified choose_meaning item), server-rendered: its
     // text, its options and a link to the whole lesson work without JavaScript (design pass item 1).
-    const demo = (await (await page.request.get("/api/v1/demo/item")).json()) as { item: { text: string; options: string[] }; lesson: { id: string; lang: string } };
+    // L-01: the first slide (Kiswahili) is the one shown; the others stay hidden without JS.
+    const demo = (await (await page.request.get("/api/v1/demo/item?lang=sw")).json()) as { item: { text: string; options: string[] }; lesson: { id: string; lang: string } };
     const sample = page.getByRole("region", { name: "Sample lesson", exact: true });
     await expect(sample.locator("p", { hasText: demo.item.text }).first()).toBeVisible();
     await expect(sample.getByRole("group", { name: "Answers", exact: true }).getByRole("button")).toHaveCount(demo.item.options.length);

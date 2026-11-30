@@ -9,11 +9,12 @@ import { enrolGuest, expectNoAxeViolations } from "./helpers";
 
 interface DemoOut {
   item: { id: string; text: string; options: string[]; correct: number };
-  lesson: { id: string; lang: string; est_minutes: number };
+  lesson: { id: string; lang: string; lang_name: string; unit_title: string; est_minutes: number };
 }
 
-async function demo(page: Page): Promise<DemoOut> {
-  const res = await page.request.get("/api/v1/demo/item");
+/** The sample a slide shows: the first slide is Kiswahili's (L-01: one slide per live language). */
+async function demo(page: Page, lang = "sw"): Promise<DemoOut> {
+  const res = await page.request.get(`/api/v1/demo/item?lang=${lang}`);
   expect(res.ok()).toBe(true);
   return (await res.json()) as DemoOut;
 }
@@ -26,6 +27,8 @@ test.describe("landing: the playable hero card", () => {
       if (url.pathname.startsWith("/api/") && (req.method() !== "GET" || url.pathname.startsWith("/api/v1/attempts"))) sent.push(`${req.method()} ${url.pathname}`);
     });
     const { item, lesson } = await demo(page);
+    // Reduced motion: the slider never moves by itself, so slow hydration can't swap the card mid-test.
+    await page.emulateMedia({ reducedMotion: "reduce" });
     await page.goto("/");
     const sample = page.getByRole("region", { name: "Sample lesson", exact: true });
     const check = sample.getByRole("button", { name: "Check", exact: true });
@@ -49,6 +52,93 @@ test.describe("landing: the playable hero card", () => {
     await page.waitForTimeout(500);
     expect(sent).toEqual([]);
     await expectNoAxeViolations(page);
+  });
+
+  // L-01: the try-it card slides across the live languages (Kiswahili, Nandi beta).
+  const shown = (page: Page) => page.locator('[aria-roledescription="slide"]:not([aria-hidden])');
+  /** Hydrated: the slides go aria-live="off" once the client knows motion is allowed and rotation runs. */
+  const hydrated = (page: Page) => expect(page.locator('[aria-roledescription="carousel"] [aria-live="off"]')).toHaveCount(1, { timeout: 20_000 });
+
+  test("slider: auto-advances after 5 s, language buttons and Pause/Play, no axe violations", async ({ page }) => {
+    const nandi = await demo(page, "kln-nandi");
+    await page.clock.install();
+    await page.goto("/");
+    const carousel = page.getByRole("region", { name: "Try a sample question", exact: true });
+    const picker = carousel.getByRole("group", { name: "Sample language", exact: true });
+    await expect(picker.getByRole("button")).toHaveText(["Kiswahili", "Nandi"]);
+    await hydrated(page);
+    await expect(shown(page)).toHaveAttribute("data-lang", "sw");
+    await expect(shown(page)).toContainText("Kiswahili · Greetings · try it", { ignoreCase: true });
+    await page.clock.fastForward(5_100);
+    await expect(shown(page)).toHaveAttribute("data-lang", "kln-nandi");
+    const sample = page.getByRole("region", { name: "Sample lesson", exact: true });
+    await expect(sample.getByText(`${nandi.lesson.lang_name} · ${nandi.lesson.unit_title} · try it`, { exact: true })).toBeVisible();
+    await expect(sample.locator("p", { hasText: nandi.item.text }).first()).toHaveAttribute("lang", "kln");
+    await expect(sample.getByRole("link", { name: /^Try the whole lesson/ })).toHaveAttribute("href", `/lesson/${nandi.lesson.id}`);
+    await page.clock.fastForward(5_100);
+    await expect(shown(page)).toHaveAttribute("data-lang", "sw");
+    // Pause stops it; the language buttons jump.
+    await carousel.getByRole("button", { name: "Pause slides", exact: true }).click();
+    await page.clock.fastForward(12_000);
+    await expect(shown(page)).toHaveAttribute("data-lang", "sw");
+    await expect(page.locator('[aria-roledescription="carousel"] [aria-live="polite"]')).toHaveCount(1);
+    await picker.getByRole("button", { name: "Nandi", exact: true }).click();
+    await expect(shown(page)).toHaveAttribute("data-lang", "kln-nandi");
+    await expect(picker.getByRole("button", { name: "Nandi", exact: true })).toHaveAttribute("aria-current", "true");
+    for (const b of await picker.getByRole("button").all()) {
+      const box = (await b.boundingBox())!;
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+    // Let the fade finish (CSS transitions run on real time, not page.clock): mid-fade text fails contrast.
+    await expect(shown(page)).toHaveCSS("opacity", "1");
+    await expect(page.locator('[aria-roledescription="slide"][aria-hidden="true"]')).toHaveCSS("visibility", "hidden");
+    await expectNoAxeViolations(page);
+  });
+
+  test("slider: hovering the card stops auto-advance for good", async ({ page }) => {
+    await page.clock.install();
+    await page.goto("/");
+    await hydrated(page);
+    await shown(page).hover();
+    await page.clock.fastForward(20_000);
+    await expect(shown(page)).toHaveAttribute("data-lang", "sw");
+    await expect(page.getByRole("button", { name: "Play slides", exact: true })).toBeVisible();
+  });
+
+  test("slider: finishing the Kiswahili question moves on to Nandi after a beat", async ({ page }) => {
+    const sw = await demo(page, "sw");
+    const nandi = await demo(page, "kln-nandi");
+    await page.goto("/");
+    await hydrated(page);
+    const sample = page.getByRole("region", { name: "Sample lesson", exact: true });
+    await sample.getByRole("group", { name: "Answers", exact: true }).getByRole("button").nth(sw.item.correct).click();
+    await sample.getByRole("button", { name: "Check", exact: true }).click();
+    await expect(sample.getByRole("status").getByRole("heading", { name: "Correct!", exact: true })).toBeVisible();
+    await expect(shown(page)).toHaveAttribute("data-lang", "sw");
+    await expect(shown(page)).toHaveAttribute("data-lang", "kln-nandi", { timeout: 6_000 });
+    await expect(sample.locator("p", { hasText: nandi.item.text }).first()).toBeVisible();
+    // Finishing the last one ends there: no wrap back.
+    await sample.getByRole("group", { name: "Answers", exact: true }).getByRole("button").nth(nandi.item.correct).click();
+    await sample.getByRole("button", { name: "Check", exact: true }).click();
+    await expect(sample.getByRole("status").getByRole("heading", { name: "Correct!", exact: true })).toBeVisible();
+    await page.waitForTimeout(3_500);
+    await expect(shown(page)).toHaveAttribute("data-lang", "kln-nandi");
+  });
+
+  test("slider: under reduced motion nothing moves by itself and there's no Pause/Play", async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: "reduce" });
+    await page.clock.install();
+    await page.goto("/");
+    const picker = page.getByRole("group", { name: "Sample language", exact: true });
+    await expect(picker.getByRole("button")).toHaveCount(2);
+    await expect(page.getByRole("button", { name: /^(Pause|Play) slides$/ })).toBeHidden();
+    await page.clock.fastForward(20_000);
+    await expect(shown(page)).toHaveAttribute("data-lang", "sw");
+    await expect(page.locator('[aria-roledescription="carousel"] [aria-live="polite"]')).toHaveCount(1);
+    await expect(async () => {
+      await picker.getByRole("button", { name: "Nandi", exact: true }).click();
+      await expect(shown(page)).toHaveAttribute("data-lang", "kln-nandi", { timeout: 1_000 });
+    }).toPass({ timeout: 20_000 });
   });
 
   for (const width of [390, 1440]) {

@@ -5,10 +5,10 @@ import { LegalLinks } from "@/components/legal/LegalLinks";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { apiGet, hasSessionCookie } from "@/lib/api-server";
-import type { Demo } from "@/lib/landing/demo";
+import { DEMO_LANGS, type Demo } from "@/lib/landing/demo";
 import { BLURB, FALLBACK_LANGUAGES, GREETING, STATUS_LABEL, availability, isAvailable, langColorStyle, langTagFor, listOf, orderLanguages, type Language } from "@/lib/languages";
 import { REVIEWERS_WANTED, REVIEW_SIGNUP_LANGS, helpReviewCopy, helpWantedCopy, reviewerJoinHref } from "@/lib/reviewers";
-import { HeroLesson } from "./HeroLesson";
+import { HeroSlider, type HeroSlide } from "./HeroSlider";
 import styles from "./landing.module.css";
 
 /** GET /v1/languages, or the fallback list when the API is down. */
@@ -38,16 +38,23 @@ const PIPELINE = [
 /**
  * M3-01 landing (design/SCREENS.md → Landing page `Main`). A Server Component; the client parts are
  * the theme toggle and the playable hero card (design pass: a real verified item from
- * GET /v1/demo/item, graded in the browser, nothing logged). What's available is derived from
+ * GET /v1/demo/item, graded in the browser, nothing logged; L-01: one slide per live language). What's available is derived from
  * GET /v1/languages, never hard-coded.
  */
 export default async function LandingPage() {
   // The demo's clip URL is signed for 1 h, so it's cached for half that. With a session it isn't
   // cached: the learner's "Native recordings only" applies to the sample too (M8-03).
   const demoOptions = (await hasSessionCookie()) ? { session: true } : { revalidate: 1800 };
-  const [all, demoRes] = await Promise.all([languages(), apiGet<Demo>("/v1/demo/item", demoOptions)]);
+  // L-01: one sample per live language in DEMO_LANGS, fetched in parallel; a language the API
+  // doesn't list as core/beta, or that has no verified sample, gets no slide.
+  const [all, ...demoRes] = await Promise.all([languages(), ...DEMO_LANGS.map((code) => apiGet<Demo>(`/v1/demo/item?lang=${encodeURIComponent(code)}`, demoOptions))]);
   const { available, soon, lead, heading } = availability(all);
-  const demo = demoRes.ok ? demoRes.data : null;
+  const live = new Set(available.map((l) => l.code));
+  const slides: HeroSlide[] = demoRes.flatMap((res, i) =>
+    res.ok && res.data.lesson.lang === DEMO_LANGS[i] && live.has(res.data.lesson.lang)
+      ? [{ demo: res.data, lang: langTagFor(res.data.lesson.lang), color: langColorStyle(res.data.lesson.lang) }]
+      : [],
+  );
   const nandi = langTagFor("kln-nandi");
   const nandiAvailable = available.some((l) => l.code === "kln-nandi");
 
@@ -96,8 +103,8 @@ export default async function LandingPage() {
 
           <div className={styles.heroArt}>
             <div className={styles.heroBackdrop} aria-hidden="true" />
-            {demo ? (
-              <HeroLesson demo={demo} lang={langTagFor(demo.lesson.lang)} />
+            {slides.length > 0 ? (
+              <HeroSlider slides={slides} />
             ) : (
               <section className={`tk-card ${styles.lessonCard}`} aria-label="Sample lesson">
                 <h2 className={styles.cardTitle}>Try a lesson</h2>
