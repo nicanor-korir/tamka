@@ -6,8 +6,9 @@ import { apiGet, hasSessionCookie } from "@/lib/api-server";
 import type { NeedsAudioPage, Queue } from "@/lib/trust/types";
 import styles from "../reviewer.module.css";
 import { NeedsAudioDesk } from "./NeedsAudioDesk";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Needs audio · Tamka" };
+export const metadata: Metadata = privateMetadata("Needs audio");
 
 const LOGIN = "/save?intent=login";
 

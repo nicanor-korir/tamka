@@ -9,8 +9,9 @@ import type { Notification } from "@/lib/trust/types";
 import { OfflineSync } from "@/components/OfflineSync";
 import { LearnView } from "./LearnView";
 import styles from "./learn.module.css";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Learn · Tamka" };
+export const metadata: Metadata = privateMetadata("Learn");
 
 /**
  * /learn (M3-04). Reads the learner (GET /me, cookies forwarded) and their course path. No session

@@ -5,8 +5,9 @@ import { periodOf, type Usage } from "@/lib/admin/usage";
 import { apiGet, hasSessionCookie } from "@/lib/api-server";
 import { AdminProblem, AdminShell, LOGIN } from "../AdminShell";
 import { UsageView } from "./UsageView";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Usage · Admin · Tamka" };
+export const metadata: Metadata = privateMetadata("Usage · Admin");
 
 /** /admin/usage (M7-03): product analytics and request metrics; `?days=30` for the last 30 days. */
 export default async function UsageRoute({ searchParams }: { searchParams: Promise<Record<"days", string | string[] | undefined>> }) {

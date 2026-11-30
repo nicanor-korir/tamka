@@ -13,8 +13,9 @@ import { courseSummary, learningSince, type CourseRow } from "@/lib/settings/vie
 import type { ConsentStatus } from "@/lib/trust/types";
 import { SettingsPanel, type AccountView } from "./SettingsPanel";
 import styles from "./settings.module.css";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Profile and settings · Tamka" };
+export const metadata: Metadata = privateMetadata("Profile and settings");
 
 const SECTIONS = [
   ["account", "Account"],

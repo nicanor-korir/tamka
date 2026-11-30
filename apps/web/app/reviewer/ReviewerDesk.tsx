@@ -1,6 +1,6 @@
 "use client";
 
-import { Banner, Button, ProgressBar, Tag, type BannerTone } from "@tamka/ui";
+import { Banner, Button, LANGUAGE_TAG, ProgressBar, Tag, type BannerTone } from "@tamka/ui";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { Logo } from "@/components/Logo";
@@ -74,7 +74,9 @@ export function queueCardText(t: TaskSummary): { title: string; titleLang: strin
   const type = isLexemeKind(t.kind) ? (t.kind === "new_lexeme" ? "Suggested word" : "Lexicon word") : typeLabel(t.item_type);
   return {
     title: t.title || t.preview,
-    titleLang: t.title_lang || langTag(t.lang),
+    // The shared tag map wins for a language it knows: Sheng has no valid BCP 47 tag, so it gets
+    // no `lang` attribute (axe valid-lang) even when the API echoes its code.
+    titleLang: t.lang in LANGUAGE_TAG ? langTag(t.lang) : t.title_lang || undefined,
     subtitle: t.subtitle_en ? `${t.subtitle_en} · ${type}` : type,
   };
 }

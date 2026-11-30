@@ -10,8 +10,9 @@ import { appNav } from "@/lib/learn/nav";
 import type { CoursePath, Guidebook } from "@/lib/learn/types";
 import { languageName } from "@/lib/lesson/language";
 import styles from "./guide.module.css";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Unit guidebook · Tamka" };
+export const metadata: Metadata = privateMetadata("Unit guidebook");
 
 /**
  * Unit guidebook (design/SCREENS.md → Unit guidebook). The text is the unit's `guidebook_md` from

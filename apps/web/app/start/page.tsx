@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import { apiGet } from "@/lib/api-server";
 import { FALLBACK_LANGUAGES, isAvailable, orderLanguages, type Language } from "@/lib/languages";
 import { Onboarding } from "./Onboarding";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Get started · Tamka" };
+export const metadata: Metadata = privateMetadata("Get started");
 
 /** /start (M3-02). `?lang=sw` preselects a language (from the landing page's language cards). */
 export default async function StartPage({ searchParams }: { searchParams: Promise<{ lang?: string | string[] }> }) {

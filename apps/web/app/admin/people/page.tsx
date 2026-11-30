@@ -8,8 +8,9 @@ import { AdminProblem, AdminShell, LOGIN } from "../AdminShell";
 import styles from "../admin.module.css";
 import { PeopleDesk } from "./PeopleDesk";
 import { ScheduledDeletions } from "./ScheduledDeletions";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "People and roles · Admin · Tamka" };
+export const metadata: Metadata = privateMetadata("People and roles · Admin");
 
 type Params = Record<"q" | "role" | "lang" | "offset", string | string[] | undefined>;
 

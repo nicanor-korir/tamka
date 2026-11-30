@@ -13,16 +13,19 @@ import styles from "./landing.module.css";
  * Graded here only and never sent: no session, no POST /attempts, no analytics (docs/05 → Demo
  * item). The same option, Check and feedback components as the lesson player, from @tamka/ui,
  * without the player itself. Without JavaScript the card still shows the item and links to the
- * lesson.
+ * lesson. On the landing it's one slide of HeroSlider (L-01), which hears about each Check.
  */
-export function HeroLesson({ demo, lang }: { demo: Demo; lang?: string }) {
+export function HeroLesson({ demo, lang, onCheck }: { demo: Demo; lang?: string; onCheck?: (verdict: DemoVerdict) => void }) {
   const { item, lesson } = demo;
   const [choice, setChoice] = useState<number | null>(null);
   const [verdict, setVerdict] = useState<DemoVerdict | null>(null);
   const options = useRef<HTMLDivElement>(null);
 
   const check = () => {
-    if (choice !== null) setVerdict(gradeDemo(item, choice));
+    if (choice === null) return;
+    const v = gradeDemo(item, choice);
+    setVerdict(v);
+    onCheck?.(v); // L-01: the slider moves on to the next language after a beat
   };
   const reset = () => {
     setChoice(null);

@@ -74,6 +74,9 @@ services:
     environment:
       # Server-side fetches (the /api/* rewrite is baked into the image with the same value).
       API_ORIGIN: http://api:8000
+      # L-02: og:image, canonical links, robots.txt and sitemap.xml use this origin; indexable.
+      SITE_URL: https://${SITE_HOST:?set SITE_HOST}
+      SITE_INDEXING: "on"
     depends_on:
       api: { condition: service_healthy }
     healthcheck:
@@ -123,7 +126,7 @@ services:
         python -m tamka.content.load /srv/content --only-verified &&
         python -m tamka.evals.load /srv/evals/results --calibration /srv/ml/reports/generation-calibration.json &&
         python -m tamka.admin purge-analytics --older-than 400d &&
-        if [ -n "$${OWNER_EMAIL:-}" ]; then python -m tamka.admin backfill-content-approvals --email "$$OWNER_EMAIL" --lang kln-nandi --at 2026-11-25T06:09:39Z --commit 513d546; fi
+        if [ -n "$${OWNER_EMAIL:-}" ]; then python -m tamka.admin backfill-content-approvals --email "$$OWNER_EMAIL" --lang kln-nandi --at 2026-11-29T16:42:36Z --commit 911632d; fi
     mem_limit: 1g
 
   db:

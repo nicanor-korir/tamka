@@ -93,7 +93,7 @@ for (const colorScheme of ["light", "dark"] as const) {
     test(`landing hero feedback (${viewport.name}, ${colorScheme})`, async ({ page }) => {
       await page.setViewportSize(viewport.size);
       await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
-      const demo = (await (await page.request.get("/api/v1/demo/item")).json()) as { item: { options: string[]; correct: number } };
+      const demo = (await (await page.request.get("/api/v1/demo/item?lang=sw")).json()) as { item: { options: string[]; correct: number } };
       await page.goto("/");
       const sample = page.getByRole("region", { name: "Sample lesson", exact: true });
       const answers = sample.getByRole("group", { name: "Answers", exact: true }).getByRole("button");
@@ -105,6 +105,26 @@ for (const colorScheme of ["light", "dark"] as const) {
       await sample.getByRole("button", { name: "Check", exact: true }).click();
       await expect(sample.getByRole("status")).toBeVisible();
       await sample.screenshot({ path: path.join(OUT, `landing-hero-feedback-${viewport.name}-${colorScheme}.png`) });
+    });
+  }
+}
+
+// L-01: each slide of the landing's try-it slider (Kiswahili, Nandi), picked with its language button.
+for (const colorScheme of ["light", "dark"] as const) {
+  for (const viewport of VIEWPORTS) {
+    test(`landing hero slides (${viewport.name}, ${colorScheme})`, async ({ page }) => {
+      await page.setViewportSize(viewport.size);
+      await page.emulateMedia({ colorScheme, reducedMotion: "reduce" });
+      await page.goto("/");
+      const carousel = page.getByRole("region", { name: "Try a sample question", exact: true });
+      const picker = carousel.getByRole("group", { name: "Sample language", exact: true });
+      for (const [name, code] of [["Kiswahili", "sw"], ["Nandi", "kln-nandi"]] as const) {
+        await expect(async () => {
+          await picker.getByRole("button", { name, exact: true }).click();
+          await expect(page.locator('[aria-roledescription="slide"]:not([aria-hidden])')).toHaveAttribute("data-lang", code, { timeout: 1_000 });
+        }).toPass({ timeout: 20_000 });
+        await carousel.screenshot({ path: path.join(OUT, `landing-hero-slide-${code}-${viewport.name}-${colorScheme}.png`) });
+      }
     });
   }
 }

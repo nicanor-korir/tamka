@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Logo } from "@/components/Logo";
 import styles from "./not-found.module.css";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Page not found · Tamka" };
+export const metadata: Metadata = privateMetadata("Page not found");
 
 /** 404 (M7-01): a real heading, a way back, tokens only. */
 export default function NotFound() {
