@@ -10,8 +10,9 @@ import { QUEUE_LIMIT } from "@/lib/trust/api";
 import type { ConsentStatus, Queue, TaskDetail } from "@/lib/trust/types";
 import { ReviewerDesk } from "./ReviewerDesk";
 import styles from "./reviewer.module.css";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Reviewer · Tamka" };
+export const metadata: Metadata = privateMetadata("Reviewer");
 
 const LOGIN = "/save?intent=login";
 

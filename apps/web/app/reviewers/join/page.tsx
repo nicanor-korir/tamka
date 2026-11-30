@@ -2,8 +2,13 @@ import type { Metadata } from "next";
 import { apiGet } from "@/lib/api-server";
 import { FALLBACK_LANGUAGES, orderLanguages, type Language } from "@/lib/languages";
 import { JoinForm } from "./JoinForm";
+import { publicMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Become a reviewer · Tamka" };
+export const metadata: Metadata = publicMetadata(
+  "/reviewers/join",
+  "Become a reviewer",
+  "Speak a Kenyan language? Help check Tamka's lessons before learners see them.",
+);
 
 /**
  * /reviewers/join (owner decision 2026-11-23): a speaker offers to review a language. `?lang=ki`

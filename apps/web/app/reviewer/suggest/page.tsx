@@ -7,8 +7,9 @@ import { apiGet, hasSessionCookie } from "@/lib/api-server";
 import type { Queue } from "@/lib/trust/types";
 import styles from "../reviewer.module.css";
 import { SuggestWordForm } from "./SuggestWordForm";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Suggest a word · Tamka" };
+export const metadata: Metadata = privateMetadata("Suggest a word");
 
 const LOGIN = "/save?intent=login";
 

@@ -5,8 +5,9 @@ import { adminLanguages } from "@/lib/admin/server";
 import { apiGet, hasSessionCookie } from "@/lib/api-server";
 import { AdminProblem, AdminShell, LOGIN } from "../AdminShell";
 import { ReviewersView } from "./ReviewersView";
+import { privateMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Reviewer quality · Admin · Tamka" };
+export const metadata: Metadata = privateMetadata("Reviewer quality · Admin");
 
 /** /admin/reviewers (A-01): reviewer quality per language (`?lang=` narrows it). */
 export default async function ReviewersRoute({ searchParams }: { searchParams: Promise<{ lang?: string | string[] }> }) {

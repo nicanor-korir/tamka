@@ -17,9 +17,9 @@ sw-f8597a16a6	mbili	two	sw.mbili,sw.u02.l01.i02,sw.u02.l01.i04,sw.u02.l01.i08
 sw-0f58b74c3a	tatu	three	sw.tatu,sw.u02.l01.i04,sw.u02.l01.i06,sw.u02.l01.i08
 sw-3d426188d8	nne	four	sw.nne,sw.u02.l01.i03,sw.u02.l01.i05,sw.u02.l01.i08
 sw-b9a7e6e0fe	tano	five	sw.tano,sw.u02.l01.i03,sw.u02.l01.i07
-sw-0d63878442	Bei gani?	How much is it?	sw.bei_gani,sw.u02.l02.i01
-sw-68b39ee9b6	Nataka	I want	sw.nataka,sw.u02.l02.i02
-sw-bdaab0501a	nyanya	tomato, tomatoes	sw.nyanya
-sw-cc77841d64	vitunguu	onions	sw.vitunguu
-sw-9059949465	shilingi	shilling(s)	sw.shilingi
+sw-0d63878442	Bei gani?	How much is it?	sw.bei_gani,sw.u02.l02.i01,sw.u02.l02.i06
+sw-68b39ee9b6	Nataka	I want	sw.nataka,sw.u02.l02.i02,sw.u02.l02.i07
+sw-bdaab0501a	nyanya	tomato, tomatoes	sw.nyanya,sw.u02.l02.i03
+sw-cc77841d64	vitunguu	onions	sw.vitunguu,sw.u02.l02.i03
+sw-9059949465	shilingi	shilling(s)	sw.shilingi,sw.u02.l02.i03
 sw-ffb66ed6d7	sokoni	at the market	sw.sokoni

@@ -4,6 +4,9 @@ import Link from "next/link";
 import { LegalLinks } from "@/components/legal/LegalLinks";
 import { Logo } from "@/components/Logo";
 import { ThemeToggle } from "@/components/ThemeToggle";
+// L-02 (kept apart from the landing imports below, which L-01 edits).
+import { jsonLdScript, landingJsonLd } from "@/lib/jsonld";
+import { DEFAULT_TITLE, publicMetadata, siteUrl } from "@/lib/seo";
 import { apiGet, hasSessionCookie } from "@/lib/api-server";
 import { DEMO_LANGS, type Demo } from "@/lib/landing/demo";
 import { BLURB, FALLBACK_LANGUAGES, GREETING, STATUS_LABEL, availability, isAvailable, langColorStyle, langTagFor, listOf, orderLanguages, type Language } from "@/lib/languages";
@@ -20,12 +23,12 @@ async function languages(): Promise<Language[]> {
 export async function generateMetadata(): Promise<Metadata> {
   const { available } = availability(await languages());
   const names = listOf(available.map((l) => l.name));
-  return {
-    title: "Tamka: speak Kenya's languages",
-    description: names
-      ? `Voice-first lessons in ${names}, checked by native speakers before you see them.`
-      : "Voice-first lessons in Kenya's languages, checked by native speakers before you see them.",
-  };
+  const description = names
+    ? `Voice-first lessons in ${names}, checked by native speakers before you see them.`
+    : "Voice-first lessons in Kenya's languages, checked by native speakers before you see them.";
+  // L-02: the layout's title template doesn't apply (`absolute`); canonical link.
+  const meta = publicMetadata("/", DEFAULT_TITLE, description);
+  return { ...meta, title: { absolute: DEFAULT_TITLE } };
 }
 
 const PIPELINE = [
@@ -60,6 +63,8 @@ export default async function LandingPage() {
 
   return (
     <div className={styles.page}>
+      {/* L-02: Organization, WebSite and one Course per available language (lib/jsonld.ts). */}
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: jsonLdScript(landingJsonLd(siteUrl(), available)) }} />
       <header className={styles.header}>
         <Logo />
         <nav aria-label="Main" className={styles.nav}>

@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Contact, LegalPage, LegalSection, legalStyles as styles, loadLegal } from "@/components/legal/LegalPage";
+import { publicMetadata } from "@/lib/seo";
 
-export const metadata: Metadata = {
-  title: "Privacy notice · Tamka",
-  description: "What Tamka keeps about you, why, for how long, and how to download or delete it.",
-};
+export const metadata: Metadata = publicMetadata(
+  "/privacy",
+  "Privacy notice",
+  "What Tamka keeps about you, why, for how long, and how to download or delete it.",
+);
 
 const SECTIONS = [
   ["who", "Who we are"],
